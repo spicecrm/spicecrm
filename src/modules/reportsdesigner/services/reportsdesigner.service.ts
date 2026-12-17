@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {ChangeDetectorRef, EventEmitter, Injectable} from '@angular/core';
+import {ChangeDetectorRef, EventEmitter, Injectable, signal} from '@angular/core';
 import {CdkDropList} from "@angular/cdk/drag-drop";
 import {configurationService} from "../../../services/configuration.service";
 import {backend} from "../../../services/backend.service";
@@ -28,6 +28,10 @@ export class ReportsDesignerService {
     public manipulateExpandedItemId: string = '';
     public visualizeActiveLayoutItem: string = '';
     public visualizeColorTheme: any[] = [];
+    /**
+     * turns true once the color schemes are loaded, so the components showing them can refresh
+     */
+    public visualizeColorThemeLoaded = signal<boolean>(false);
 
     constructor(public configurationService: configurationService,
                 public backend: backend,
@@ -118,6 +122,7 @@ export class ReportsDesignerService {
                 item.colors = item.colors.split('*');
                 return item;
             });
+            this.visualizeColorThemeLoaded.set(true);
         });
     }
 

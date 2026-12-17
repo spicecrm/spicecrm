@@ -2,14 +2,15 @@
  * @module ModuleEmails
  */
 import {
-    Component,
-    ViewContainerRef,
-    ViewChild,
-    AfterViewInit,
-    OnInit,
-    Input,
-    Output,
-    EventEmitter
+  Component,
+  ViewContainerRef,
+  ViewChild,
+  AfterViewInit,
+  OnInit,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
@@ -21,6 +22,7 @@ import {backend} from "../../../services/backend.service";
     selector: "email-to-object-modal",
     templateUrl: "../templates/emailtoobjectmodal.html",
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailToObjectModal implements OnInit, AfterViewInit {

@@ -1,7 +1,7 @@
 /**
  * @module ModuleDashboard
  */
-import {Component, OnDestroy, OnInit} from "@angular/core";
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {view} from "../../../services/view.service";
 import {metadata} from "../../../services/metadata.service";
@@ -15,6 +15,7 @@ import {layout} from "../../../services/layout.service";
     selector: "dashboard-generic-dashlet",
     templateUrl: "../templates/dashboardgenericdashlet.html",
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardGenericDashlet implements OnInit, OnDestroy {

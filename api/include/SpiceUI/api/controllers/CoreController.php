@@ -7,6 +7,7 @@ use Exception;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\BadRequestException;
+use SpiceCRM\includes\ErrorHandlers\ServiceUnavailableException;
 use SpiceCRM\includes\RESTManager;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
@@ -25,28 +26,28 @@ class CoreController
 
 
     /**
-     * returns a list of all loaded extensions
-     *
-     * @param $req
-     * @param $res
-     * @param $args
-     * @return mixed
-     */
-    public function getExtensions($req, $res, $args) {
-        $RESTManager = RESTManager::getInstance();
-        return $res->withJson([
-            'version' => '2.0',
-            'extensions' => $RESTManager->extensions
-        ]);
-    }
-
-    /**
-     * returns general system information
+     * returns a list of all loaded extensions, only the ones released for the login when the session is not authenticated
      *
      * @param Request $req
      * @param Response $res
      * @param array $args
-     * @return mixed
+     * @return Response
+     */
+    public function getExtensions(Request $req, Response $res, array $args): Response {
+        $RESTManager = RESTManager::getInstance();
+        return $res->withJson([
+            'version' => '2.0',
+            'extensions' => AuthenticationController::getInstance()->isAuthenticated() ? $RESTManager->extensions : $RESTManager->getInitialExtensions()
+        ]);
+    }
+
+    /**
+     * returns the system information the login screen needs, safe to hand to an unauthenticated client
+     *
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
      * @throws Exception
      */
     public function getSysinfo(Request $req, Response $res, array $args): Response {
@@ -63,48 +64,52 @@ class CoreController
             'LBL_LOGIN_WITH_PASSKEY', 'LBL_TO', 'MSG_RESEND_CODE_VIA_EMAIL', 'MSG_RESEND_CODE_VIA_SMS', 'LBL_PROCESSING'
         ]);
 
-        // CR1000463 User Manager cleanup.. we need to know in frontend if spiceacl is running
-        $aclcontroller = 'spiceacl';
-        if (SpiceConfig::getInstance()->config['acl']['controller'] && !preg_match('/SpiceACL/', SpiceConfig::getInstance()->config['acl']['controller'])) {
-            $aclcontroller = 'bwcacl';
-        }
-
         $uiRestHandler = new SpiceUIRESTHandler();
         SystemStartupMode::checkDictionary();
+        $config = SpiceConfig::getInstance()->config;
 
+        # anything that does not render the login belongs into getSessionSysInfo, this route answers anonymous requests
         $payload = [
             'startup_mode' => SystemStartupMode::getMode(),
-            'version' => SpiceConfig::getSystemVersion(),
-            'systemsettings' => [
-                'upload_maxsize' => SpiceConfig::getInstance()->config['upload_maxsize'],
-                'enableSettingUserPrefsByAdmin' => isset(SpiceConfig::getInstance()->config['enableSettingUserPrefsByAdmin']) ? (bool)@SpiceConfig::getInstance()->config['enableSettingUserPrefsByAdmin'] : false,
-                'aclcontroller' => $aclcontroller, //CR1000463
-                'stack_trace_errors' => SpiceUtils::getStackTrace(),
-                'international_email_addresses' => SpiceConfig::getInstance()->config['international_email_addresses'] ?? 0,
-                'translatable_fields' => SpiceConfig::getInstance()->get('system.translatable_fields') ?? 0,
-            ],
-            'extensions' => RESTManager::getInstance()->extensions,
+            'name' => $config['system']['name'],
+            'extensions' => RESTManager::getInstance()->getInitialExtensions(),
             'languages' => $languages,
-            'elastic' => SpiceFTSUtils::checkElastic(),
-            'php' => [
-                'version' => phpversion(),
-                'extensions' => get_loaded_extensions()
-            ],
-            'socket_frontend' => SpiceConfig::getInstance()->config['core']['socket_frontend'],
-            'loginSidebarUrl' => isset (SpiceConfig::getInstance()->config['uiLoginSidebarUrl'][0]) ? SpiceConfig::getInstance()->config['uiLoginSidebarUrl'] : false,
-            'displayloginsidebar' => SpiceConfig::getInstance()->config['uiDisplayLoginSidebar'] ?: false,
-            'allowForgotPass' => (bool)( SpiceConfig::getInstance()->config['uiAllowForgotPass'] ),
-            'ChangeRequestRequired' => isset(SpiceConfig::getInstance()->config['change_request_required']) ? (bool)SpiceConfig::getInstance()->config['change_request_required'] : false,
-            'sessionMaxLifetime' => (int)ini_get('session.gc_maxlifetime'),
-            'unique_key' => SpiceConfig::getInstance()->config['unique_key'],
-            'name' => SpiceConfig::getInstance()->config['system']['name'],
+            'loginSidebarUrl' => isset ($config['uiLoginSidebarUrl'][0]) ? $config['uiLoginSidebarUrl'] : false,
+            'displayloginsidebar' => $config['uiDisplayLoginSidebar'] ?: false,
+            'allowForgotPass' => (bool)( $config['uiAllowForgotPass'] ),
             'assets' => $uiRestHandler->getAssets(),
             'publicRoutes' => SpiceUIRoutesController::getPublicRoutes()
         ];
 
-        $response = RESTManager::getInstance()->app->getResponseFactory()->createResponse();
-        $response->getBody()->write(json_encode($payload));
-        return $response->withHeader('Content-Type', 'application/json');
+        return $res->withJson($payload);
+    }
+
+    /**
+     * returns the system information an authenticated session needs on top of the login sysinfo
+     *
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     */
+    public function getSessionSysInfo(Request $req, Response $res, array $args): Response {
+        $config = SpiceConfig::getInstance()->config;
+
+        $payload = [
+            'version' => SpiceConfig::getSystemVersion(),
+            'systemsettings' => [
+                'upload_maxsize' => $config['upload_maxsize'],
+                'stack_trace_errors' => SpiceUtils::getStackTrace(),
+                'international_email_addresses' => $config['international_email_addresses'] ?? 0,
+                'translatable_fields' => SpiceConfig::getInstance()->get('system.translatable_fields') ?? 0,
+            ],
+            'extensions' => RESTManager::getInstance()->extensions,
+            'socket_frontend' => $config['core']['socket_frontend'],
+            'ChangeRequestRequired' => isset($config['change_request_required']) ? (bool)$config['change_request_required'] : false,
+            'sessionMaxLifetime' => (int)ini_get('session.gc_maxlifetime'),
+        ];
+
+        return $res->withJson($payload);
     }
 
     /**
@@ -316,7 +321,7 @@ class CoreController
     public function setIpClientAccess( $req, $res, $args )
     {
         $bodyParams  = $req->getParsedBody();
-        $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance();
+        $db = DBManagerFactory::getInstance();
 
         $clientsInDB = self::loadClientAccessFromDB( $bodyParams['routePattern'], $bodyParams['routeMethod'] );
 

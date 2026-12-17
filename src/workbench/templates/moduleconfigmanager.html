@@ -1,95 +1,99 @@
 <div system-to-bottom-noscroll>
-    <div class="slds-p-around--medium slds-theme--shade">
-        <div class="slds-page-header__row">
-            <div class="slds-page-header__col-title">
-                <div class="slds-media">
-                    <system-icon icon="custom19" sprite="custom"></system-icon>
-                    <div class="slds-media__body">
-                        <div class="slds-page-header__name">
-                            <div class="slds-page-header__name-title">
-                                <h1>
-                                    <span class="slds-page-header__title slds-truncate"><system-label label="LBL_CONFIGURATION_MANAGER"></system-label></span>
-                                </h1>
-                            </div>
-                        </div>
-                        <div class="slds-page-header__name-meta slds-grid">
-                        </div>
-                    </div>
-                </div>
+  <div class="slds-p-around_medium slds-theme_shade">
+    <div class="slds-page-header__row">
+      <div class="slds-page-header__col-title">
+        <div class="slds-media">
+          <system-icon icon="custom19" sprite="custom"></system-icon>
+          <div class="slds-media__body">
+            <div class="slds-page-header__name">
+              <div class="slds-page-header__name-title">
+                <h1>
+                  <span class="slds-page-header__title slds-truncate"><system-label label="LBL_CONFIGURATION_MANAGER"></system-label></span>
+                </h1>
+              </div>
             </div>
+            <div class="slds-page-header__name-meta slds-grid"></div>
+          </div>
         </div>
+      </div>
     </div>
-    <div class="slds-grid slds-form--inline slds-p-around--small slds-border--bottom">
-        <div class="slds-form-element slds-size--1-of-1">
-            <label class="slds-form-element__label"><system-label label="LBL_MODULE"></system-label></label>
-            <div class="slds-form-element__control slds-size--1-of-8">
-                <system-input-module [(ngModel)]="currentModule" [disabled]="!initialized" [displayAsterisk]="true" (ngModelChange)="selectedModule()"/>
+  </div>
+  <div class="slds-grid slds-form_inline slds-p-around_small slds-border_bottom">
+    <div class="slds-form-element slds-size_1-of-1">
+      <label class="slds-form-element__label"><system-label label="LBL_MODULE"></system-label></label>
+      <div class="slds-form-element__control slds-size_1-of-8">
+        <system-input-module [(ngModel)]="currentModule" [disabled]="!initialized" [displayAsterisk]="true" (ngModelChange)="selectedModule()" />
+      </div>
+    </div>
+  </div>
+  <!-- show a spinner unlöess we are initialized-->
+  @if (!initialized) {
+  <div class="slds-align_absolute-center slds-p-around_large">
+    <system-spinner></system-spinner>
+  </div>
+  }
+  <div class="slds-grid" [ngClass]="{'slds-hidden':!initialized}">
+    <div class="slds-size_2-of-5 slds-border_right">
+      <div class="slds-tree_container" role="application" style="max-width: none">
+        <div class="slds-tabs_default" style="background-color: transparent">
+          <ul class="slds-tabs_default__nav" role="tablist">
+            <li class="slds-tabs_default__item slds-is-active" [ngClass]="{'slds-is-active': currentTableActive == 'global' || currentTableActive == 'default'}" title="Item One" role="presentation">
+              <div class="slds-grid slds-grid_vertical-align-center">
+                <system-custom-icon icon="global" size="x-small"></system-custom-icon>
+                <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" tabindex="0" (click)="loadGlobal()" id="tab-default-1__item"><system-label label="LBL_GLOBAL"></system-label></a>
+              </div>
+            </li>
+            <li class="slds-tabs_default__item" [ngClass]="{'slds-is-active': currentTableActive == 'custom' || currentTableActive == 'default_custom'}" title="Item Two" role="presentation">
+              <div class="slds-grid slds-grid_vertical-align-center">
+                <system-custom-icon icon="custom" size="x-small"></system-custom-icon>
+                <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-default-2" (click)="loadCustom()" id="tab-default-2__item"><system-label label="LBL_CUSTOM"></system-label></a>
+              </div>
+            </li>
+          </ul>
+          <div #treecontainer class="slds-tabs_default__content slds-p-vertical_none" role="tabpanel">
+            <div class="slds-scrollable_y slds-border_bottom" system-to-bottom [marginBottom]="45">
+              <system-tree [sourceList]="treelist" [selectedItem]="selectedComponent.id" (selectedItemChange)="selectedOutputItem($event)"></system-tree>
             </div>
+            <div #addconfigcontainer class="slds-p-around_small slds-align_absolute-center">
+              <button [disabled]="!view.isEditMode()" class="slds-button slds-button_icon" title="add item" (click)="addConf()">
+                <system-utility-icon [icon]="'new'" [size]="'xx-small'" [addclasses]="'slds-section__title-action-icon slds-button__icon slds-button__icon_left'"></system-utility-icon>
+              </button>
+            </div>
+          </div>
         </div>
+      </div>
     </div>
-    <!-- show a spinner unlöess we are initialized-->
-    <div *ngIf="!initialized" class="slds-align_absolute-center slds-p-around--large">
-        <system-spinner></system-spinner>
-    </div>
-    <div class="slds-grid" [ngClass]="{'slds-hidden':!initialized}">
-        <div class="slds-size--2-of-5 slds-border--right">
-            <div class="slds-tree_container" role="application" style="max-width: none;">
-                <div class="slds-tabs_default" style="background-color: transparent">
-                    <ul class="slds-tabs_default__nav" role="tablist">
-                        <li class="slds-tabs_default__item slds-is-active" [ngClass]="{'slds-is-active': currentTableActive == 'global' || currentTableActive == 'default'}" title="Item One" role="presentation">
-                            <div class="slds-grid slds-grid--vertical-align-center">
-                                <system-custom-icon icon="global" size="x-small"></system-custom-icon>
-                                <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" tabindex="0" (click)="loadGlobal()" id="tab-default-1__item"><system-label label="LBL_GLOBAL"></system-label></a>
-                            </div>
-                        </li>
-                        <li class="slds-tabs_default__item" [ngClass]="{'slds-is-active': currentTableActive == 'custom' || currentTableActive == 'default_custom'}" title="Item Two" role="presentation">
-                            <div class="slds-grid slds-grid--vertical-align-center">
-                                <system-custom-icon icon="custom" size="x-small"></system-custom-icon>
-                                <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-default-2" (click)="loadCustom()" id="tab-default-2__item"><system-label label="LBL_CUSTOM"></system-label></a>
-                            </div>
-                        </li>
-                    </ul>
-                    <div #treecontainer class="slds-tabs_default__content slds-p-vertical_none" role="tabpanel">
-                        <div class="slds-scrollable_y slds-border_bottom" system-to-bottom [marginBottom]="45">
-                            <system-tree [sourceList]="treelist" [selectedItem]="selectedComponent.id" (selectedItemChange)="selectedOutputItem($event)"></system-tree>
-                        </div>
-                        <div #addconfigcontainer class="slds-p-around--small slds-align--absolute-center">
-                            <button [disabled]="!view.isEditMode()" class="slds-button slds-button--icon" title="add item" (click)="addConf()">
-                                <system-utility-icon [icon]="'new'" [size]="'xx-small'"  [addclasses]="'slds-section__title-action-icon slds-button__icon slds-button__icon_left'"></system-utility-icon>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <div class="slds-size_3-of-5 slds-p-horizontal_small slds-p-top_x-small">
+      <div class="slds-grid slds-grid_vertical-align-center">
+        @if (selectedComponent.component) {
+        <div class="slds-text-heading_small">{{selectedComponent.component}} / {{selectedComponent.role_name}}</div>
+        }
+        <div class="slds-col_bump-left">
+          <button [disabled]="!view.isEditMode() || !selectedComponent?.id" class="slds-button slds-button_neutral" system-title="LBL_DELETE" (click)="delete()">
+            <system-button-icon icon="delete"></system-button-icon>
+          </button>
+          <button [disabled]="!getAllowCopyButton" type="button" class="slds-m-bottom_small slds-col_bump-left slds-button slds-button_neutral" (click)="copyConf()">
+            <system-label label="LBL_COPY"></system-label>
+          </button>
+          <button [disabled]="!view.isEditMode() || !selectedComponent?.id" type="button" class="slds-m-bottom_small slds-col_bump-left slds-button slds-button_brand" (click)="saveChanges()">
+            <system-label label="LBL_SAVE"></system-label>
+          </button>
         </div>
-        <div class="slds-size--3-of-5 slds-p-horizontal--small slds-p-top--x-small ">
-            <div class="slds-grid slds-grid--vertical-align-center">
-                <div *ngIf="selectedComponent.component" class="slds-text-heading_small">
-                    {{selectedComponent.component}} / {{selectedComponent.role_name}}
-                </div>
-                <div class="slds-col--bump-left">
-                    <button [disabled]="!view.isEditMode() || !selectedComponent?.id" class="slds-button slds-button--neutral" system-title="LBL_DELETE" (click)="delete()">
-                        <system-button-icon icon="delete"></system-button-icon>
-                    </button>
-                    <button [disabled]="!getAllowCopyButton" type="button" class="slds-m-bottom_small slds-col--bump-left slds-button slds-button--neutral" (click)="copyConf()">
-                        <system-label label="LBL_COPY"></system-label>
-                    </button>
-                    <button [disabled]="!view.isEditMode() || !selectedComponent?.id" type="button" class="slds-m-bottom_small slds-col--bump-left slds-button slds-button--brand" (click)="saveChanges()">
-                        <system-label label="LBL_SAVE"></system-label>
-                    </button>
-                </div>
-            </div>
-            <div *ngIf="selectedComponent?.id" class="slds-grid slds-grid--vertical-align-center slds-m-vertical--xxx-small">
-                <div class="slds-size--1-of-2 slds-p-right--xx-small">
-                    <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
-                    <system-input-package [(ngModel)]="selectedComponent.package"/>
-                </div>
-                <div class="slds-size--1-of-2 slds-p-left--xx-small">
-                    <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
-                    <system-input-version [(ngModel)]="selectedComponent.version"/>
-                </div>
-            </div>
-            <workbench-config *ngIf="selectedComponent?.id" [module]="currentModule" [component]="component" [configValues]="configValues"></workbench-config>
+      </div>
+      @if (selectedComponent?.id) {
+      <div class="slds-grid slds-grid_vertical-align-center slds-m-vertical_xxx-small">
+        <div class="slds-size_1-of-2 slds-p-right_xx-small">
+          <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
+          <system-input-package [(ngModel)]="selectedComponent.package" />
         </div>
+        <div class="slds-size_1-of-2 slds-p-left_xx-small">
+          <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
+          <system-input-version [(ngModel)]="selectedComponent.version" />
+        </div>
+      </div>
+      } @if (selectedComponent?.id) {
+      <workbench-config [module]="currentModule" [component]="component" [configValues]="configValues"></workbench-config>
+      }
     </div>
+  </div>
 </div>

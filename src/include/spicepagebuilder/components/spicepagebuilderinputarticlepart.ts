@@ -1,4 +1,4 @@
-import {Component, forwardRef, input, InputSignal, model, ModelSignal, signal, WritableSignal} from '@angular/core';
+import {Component, forwardRef, input, InputSignal, model, ModelSignal, signal, WritableSignal, ChangeDetectionStrategy} from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 import {language} from "../../../services/language.service";
 
@@ -10,6 +10,7 @@ import {language} from "../../../services/language.service";
         provide: NG_VALUE_ACCESSOR,
         useExisting: forwardRef(() => SpicePageBuilderInputArticlePart)
     }],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpicePageBuilderInputArticlePart implements ControlValueAccessor {

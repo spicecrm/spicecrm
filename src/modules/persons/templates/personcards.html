@@ -1,0 +1,55 @@
+<div (system-to-bottom)="loadmore()" [marginBottom]="28" class="slds-scrollable slds-size_1-of-1">
+  <div #forExport class="slds-theme_shade slds-height_full">
+    <div class="slds-grid slds-wrap">
+      @for (item of modellist.listData.list; track item.id) {
+      <div class="slds-col slds-p-around_xx-small" [ngClass]="tileWidthClass">
+        <person-card [data]="item" />
+      </div>
+      } @if (modellist.isLoading){ @for (item of stencilsArray; track item.id) {
+      <div class="slds-p-around_xx-small" [ngClass]="tileWidthClass">
+        <person-card-stencil />
+      </div>
+      } }
+    </div>
+  </div>
+</div>
+<div class="slds-utility-bar_container spice-sticky-bottom spice-sticky-left slds-size_1-of-1">
+  <div class="slds-utility-bar" style="height: fit-content; position: static">
+    <div class="slds-grid slds-size_1-of-1 slds-grid_align-spread slds-wrap">
+      <div class="slds-grid slds-grid_vertical-align-center slds-p-horizontal_x-small slds-size_1-of-1 slds-p-vertical_xx-small">
+        <div class="slds-form-element__control slds-col">
+          <div class="slds-select_container">
+            <select class="slds-select" [(ngModel)]="sortField" (ngModelChange)="modellist.reLoadList()">
+              <option value="select" [selected]="isDisabled" [hidden]="sortField != ''">
+                <system-label label="LBL_SELECT"></system-label>
+              </option>
+              @for (field of sortfields; track field) {
+              <option [value]="field">
+                <system-label-fieldname [module]="modellist.module" [field]="field"></system-label-fieldname>
+              </option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="slds-form-element__control slds-col slds-p-left_x-small">
+          <div class="slds-select_container">
+            <select class="slds-select" [disabled]="isDisabled" [(ngModel)]="sortDirection" (ngModelChange)="modellist.reLoadList()">
+              <option value="ASC">
+                <system-label label="LBL_ASCENDING"></system-label>
+              </option>
+              <option value="DESC">
+                <system-label label="LBL_DESCENDING"></system-label>
+              </option>
+            </select>
+          </div>
+        </div>
+        @if (canExport) {
+        <button class="slds-col_bump-left slds-button slds-button_neutral" (click)="export()">
+          <system-button-icon position="left" icon="doctype:pdf" />
+          <system-label label="LBL_EXPORT" />
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>

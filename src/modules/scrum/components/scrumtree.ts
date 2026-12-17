@@ -1,13 +1,14 @@
 /**
  * @module ModuleScrum
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {modellist} from '../../../services/modellist.service';
 import {scrum} from '../services/scrum.service';
 
 @Component({
     selector: 'scrum-tree',
     templateUrl: '../templates/scrumtree.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ScrumTree {

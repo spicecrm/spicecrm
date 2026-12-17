@@ -2,8 +2,12 @@
 
 namespace SpiceCRM\includes\SpiceUI;
 
+use stdClass;
+use Psr\Http\Message\ServerRequestInterface;
+use SpiceCRM\modules\Administration\AdministrationAccess;
 use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR;
 use SpiceCRM\includes\authentication\AuthenticationController;
+use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
@@ -29,13 +33,6 @@ class SpiceUIRESTHandler
         $this->db = $db;
     }
 
-    function checkAdmin()
-    {
-        if (!AuthenticationController::getInstance()->getCurrentUser()->is_admin)
-            // set for cors
-            // header("Access-Control-Allow-Origin: *");
-            throw (new ForbiddenException('No administration privileges.'))->setErrorCode('notAdmin');
-    }
 
     /**
      * @deprected move to controller
@@ -83,19 +80,18 @@ class SpiceUIRESTHandler
      */
     function getModules()
     {
-        global $modInvisList;
+
         $globalModuleList = SpiceModules::getInstance()->getModuleList();
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
 
         SpiceACL::getInstance()->filterModuleList($globalModuleList);
-        SpiceACL::getInstance()->filterModuleList($modInvisList);
 
         $retArray = [];
 
         $dbresult = $this->db->query("SELECT * FROM sysmodules UNION SELECT * FROM syscustommodules");
         while ($m = $this->db->fetchByAssoc($dbresult)) {
             // check if we have the module or if it has been filtered out
-            if (!$m['acl'] || $current_user->is_admin || array_search($m['module'], $globalModuleList) !== false || array_search($m['module'], $modInvisList) !== false)
+            if (!$m['acl'] || $current_user->is_admin || array_search($m['module'], $globalModuleList) !== false)
                 $modules[$m['module']] = $m;
         }
 
@@ -132,8 +128,8 @@ class SpiceUIRESTHandler
                     'track' => $module['track'],
                     'visible' => $module['visible'] ? true : false,
                     'audited' => $seed ? $seed->is_AuditEnabled() : false,
-                    'tagging' => $module['tagging'] ? true : false,
-                    'workflow' => $module['workflow'] ? true : false,
+                    'tagging' => SpiceModules::getInstance()->taggingActive($module['module']),
+                    'workflow' => (bool)SpiceModules::getInstance()->getModuleDetails($module['module'])['workflow'],
                     'duplicatecheck' => $module['duplicatecheck'],
                     'favorites' => $module['favorites'],
                     'listtypes' => $listArray,
@@ -212,11 +208,11 @@ class SpiceUIRESTHandler
      * @throws ForbiddenException
      * @throws \Exception
      */
-    function setComponentSets($data): bool
+    function setComponentSets($data, ?ServerRequestInterface $request = null): bool
     {
         $db = DBManagerFactory::getInstance();
 
-        $this->checkAdmin();
+        AdministrationAccess::checkAdministrator($request);
 
         foreach ($data['add'] as $componentsetId => $componentsetData) {
 
@@ -303,7 +299,7 @@ class SpiceUIRESTHandler
 
                 $data = [
                     'sequence' => $componentsetItem['sequence'],
-                    'componentconfig' => json_encode($componentsetItem['componentconfig']),
+                    'componentconfig' => json_encode($componentsetItem['componentconfig'] ?: new stdClass()),
                     'package' => $componentsetItem['package'],
                     'version' => $componentsetItem['version']
                 ];
@@ -342,7 +338,7 @@ class SpiceUIRESTHandler
             'componentset_id' => $componentsetId,
             'component' => $componentsetItem['component'],
             'sequence' => $componentsetItem['sequence'],
-            'componentconfig' => json_encode($componentsetItem['componentconfig']),
+            'componentconfig' => json_encode($componentsetItem['componentconfig'] ?: new stdClass()),
             'package' => $componentsetItem['package'],
             'version' => $componentsetItem['version']
         ];
@@ -380,10 +376,10 @@ class SpiceUIRESTHandler
      * @return bool
      * @throws \Exception
      */
-    function deleteComponentset($params): bool
+    function deleteComponentset($params, ?ServerRequestInterface $request = null): bool
     {
         $db = DBManagerFactory::getInstance();
-        SpiceUIRESTHelper::checkAdmin();
+        AdministrationAccess::checkAdministrator($request);
 
         $componentsetComponentsTable = strpos($params['table'], 'custom') ? 'sysuicustomcomponentsetscomponents' : 'sysuicomponentsetscomponents';
         $componentsetComponentsQuery = "SELECT id FROM {$componentsetComponentsTable} WHERE componentset_id = '{$params['id']}'";
@@ -621,6 +617,12 @@ class SpiceUIRESTHandler
             }
         }
 
+        foreach ($retArray as $sysuiroleid => &$sysuirolemodules) {
+            usort($retArray[$sysuiroleid], function($a, $b) {
+                return (int) $a['sequence'] > (int) $b['sequence'] ? 1 : -1;
+            });
+        }
+
         return $retArray;
     }
 
@@ -700,46 +702,70 @@ class SpiceUIRESTHandler
         return $retArray;
     }
 
+    /**
+     * returns the component module config of the component, role and module, false if none exists
+     * @param array{component?: string, role_id?: string, module?: string, type?: string} $params type custom checks the custom table
+     * @return array|false
+     * @throws \Exception
+     */
     function checkComponentModuleAlreadyExists($params)
     {
-
-        if ($params['type'] == "custom") {
-            $sysuiconfigs = $this->db->query("SELECT * FROM sysuicustomcomponentmoduleconf WHERE component = '" . $params['component'] . "' AND role_id = '" . $params['role_id'] . "' AND module = '" . $params['module'] . "'");
-        } else {
-            $sysuiconfigs = $this->db->query("SELECT * FROM sysuicomponentmoduleconf WHERE component = '" . $params['component'] . "' AND role_id = '" . $params['role_id'] . "' AND module = '" . $params['module'] . "'");
-        }
-        $result = $this->db->fetchByAssoc($sysuiconfigs);
-
-        return $result;
+        return $this->findConfigRow('sysuicomponentmoduleconf', 'sysuicustomcomponentmoduleconf', ($params['type'] ?? '') === 'custom', [
+            'component' => $params['component'] ?? '',
+            'role_id' => $params['role_id'] ?? '',
+            'module' => $params['module'] ?? '',
+        ]);
     }
 
-    function checkComponentDefaultAlreadyExists($params)
+    /**
+     * returns the component default config of the component and role, false if none exists
+     * @param array{component?: string, role_id?: string, type?: string} $params type custom checks the custom table
+     * @return array|false
+     * @throws \Exception
+     */
+    function checkComponentDefaultAlreadyExists(array $params): false|array
     {
-        if ($params['type'] == "custom") {
-            $sysuiconfigs = $this->db->query("SELECT * FROM sysuicustomcomponentdefaultconf WHERE component = '" . $params['component'] . "' AND role_id = '" . $params['role_id'] . "'");
-        } else {
-            $sysuiconfigs = $this->db->query("SELECT * FROM sysuicomponentdefaultconf WHERE component = '" . $params['component'] . "' AND role_id = '" . $params['role_id'] . "'");
-        }
-        $result = $this->db->fetchByAssoc($sysuiconfigs);
-
-        return $result;
+        return $this->findConfigRow('sysuicomponentdefaultconf', 'sysuicustomcomponentdefaultconf', ($params['type'] ?? '') === 'custom', [
+            'component' => $params['component'] ?? '',
+            'role_id' => $params['role_id'] ?? '',
+        ]);
     }
 
-
+    /**
+     * returns the fieldset of the module (global for all modules) with the name, false if none exists
+     * @param array{module?: string, name?: string, type?: string} $params type custom checks the custom table
+     * @return array|false
+     * @throws \Exception
+     */
     function checkFieldSetAlreadyExists($params)
     {
+        $module = ($params['module'] ?? '') === 'global' ? '*' : ($params['module'] ?? '');
 
-        if ($params['module'] == 'global') {
-            $params['module'] = "*";
+        return $this->findConfigRow('sysuifieldsets', 'sysuicustomfieldsets', ($params['type'] ?? '') === 'custom', [
+            'module' => $module,
+            'name' => $params['name'] ?? '',
+        ]);
+    }
+
+    /**
+     * returns the first row of the global or custom config table matching all conditions, false if none matches; the table is one of the two given names and every value is quoted
+     * @param string $globalTable
+     * @param string $customTable
+     * @param bool $isCustom
+     * @param array<string, string> $conditions column => value
+     * @return array|false
+     * @throws \Exception
+     */
+    private function findConfigRow(string $globalTable, string $customTable, bool $isCustom, array $conditions): array|false
+    {
+        $where = [];
+        foreach ($conditions as $column => $value) {
+            $where[] = "$column = '" . $this->db->quote((string)$value) . "'";
         }
 
-        if ($params['type'] == "custom") {
-            $sysuiconfigs = $this->db->query("SELECT * FROM sysuicustomfieldsets WHERE module = '" . $params['module'] . "' AND name = '" . $params['name'] . "'");
-        } else {
-            $sysuiconfigs = $this->db->query("SELECT * FROM sysuifieldsets WHERE module = '" . $params['module'] . "' AND name = '" . $params['name'] . "'");
-        }
-        $result = $this->db->fetchByAssoc($sysuiconfigs);
-        return $result;
+        $table = $isCustom ? $customTable : $globalTable;
+
+        return $this->db->fetchByAssoc($this->db->query("SELECT * FROM $table WHERE " . implode(' AND ', $where)));
     }
 
     /**
@@ -907,7 +933,7 @@ class SpiceUIRESTHandler
     public function getModuleModelValidations($module)
     {
         $sql = "SELECT id FROM sysuimodelvalidations 
-                WHERE `module` = '{$module}' AND deleted = 0 AND active = 1
+                WHERE " . $this->db->quoteIdentifier('module') . " = '{$module}' AND deleted = 0 AND active = 1
                 ORDER BY priority ASC";
         $res = $this->db->query($sql);
         while ($row = $this->db->fetchByAssoc($res)) {
@@ -1079,7 +1105,7 @@ class SpiceUIRESTHandler
     /**
      * @deprecated
      * @return array
-     * @throws \SpiceCRM\includes\ErrorHandlers\DatabaseException
+     * @throws DatabaseException
      */
     public function getSelectTrees()
     {
@@ -1097,7 +1123,7 @@ class SpiceUIRESTHandler
      * @deprecated
      * @param $id
      * @return array
-     * @throws \SpiceCRM\includes\ErrorHandlers\DatabaseException
+     * @throws DatabaseException
      */
     public function getSelectTreeList($id)
     {
@@ -1116,7 +1142,7 @@ class SpiceUIRESTHandler
      * @deprecated
      * @param $id
      * @return array
-     * @throws \SpiceCRM\includes\ErrorHandlers\DatabaseException
+     * @throws DatabaseException
      */
     public function getSelectTree($id)
     {
@@ -1137,7 +1163,7 @@ class SpiceUIRESTHandler
      * @deprecated
      * @param $cat
      * @return array
-     * @throws \SpiceCRM\includes\ErrorHandlers\DatabaseException
+     * @throws DatabaseException
      */
     private function getSelectTreeChilds(&$cat)
     {
@@ -1157,11 +1183,11 @@ class SpiceUIRESTHandler
      * @param $selecttree
      * @return bool
      * @throws ForbiddenException
-     * @throws \SpiceCRM\includes\ErrorHandlers\DatabaseException
+     * @throws DatabaseException
      */
     public function setSelectTree($selecttree)
     {
-        $this->checkAdmin();
+        AdministrationAccess::checkAdministrator();
         $table = 'sysselecttree_fields';
         $sql = "DELETE FROM {$table} WHERE tree = '" . $selecttree[0]['tree'] . "'";
         $this->db->query($sql);
@@ -1213,7 +1239,7 @@ class SpiceUIRESTHandler
      */
     public function setTree($tree)
     {
-        $this->checkAdmin();
+        AdministrationAccess::checkAdministrator();
         $insertData = [
             'id' => $tree['id'],
             'name' => $tree['name'],
@@ -1294,17 +1320,14 @@ class SpiceUIRESTHandler
 
     function setListType($id, $params)
     {
-        $updArray = [];
-        foreach ($params as $paramkey => $paramvalue)
-            $updArray[] = "$paramkey = '$paramvalue'";
-
-        $this->db->query("UPDATE sysmodulelists SET " . implode(', ', $updArray) . " WHERE id = '$id'");
+        # only dictionary fields of sysmodulelists are written, every value is quoted
+        if (!empty($params)) $this->db->updateQuery('sysmodulelists', ['id' => $id], $params);
         return true;
     }
 
     function deleteListType($id)
     {
-        $this->db->query("DELETE FROM sysmodulelists WHERE id = '$id'");
+        $this->db->query("DELETE FROM sysmodulelists WHERE id = " . $this->db->quoted($id));
         return true;
     }
 
@@ -1314,7 +1337,7 @@ class SpiceUIRESTHandler
         $db = DBManagerFactory::getInstance();
         $navElements = [];
 
-        if ($current_user->is_admin) {
+        if ($current_user->is_admin || SpiceACL::getInstance()->checkAccess('Administration', '*')) {
             $globalGroups = $db->query("SELECT id, name, label, sequence FROM sysuiadmingroups ORDER BY sequence ASC");
             $customGroups = $db->query("SELECT id, name, label, sequence FROM sysuicustomadmingroups ORDER BY sequence ASC");
 
@@ -1328,10 +1351,13 @@ class SpiceUIRESTHandler
 
             foreach ($groups as $group) {
                 $groupComponents = [];
-                $groupComponentsObjects = $db->query("SELECT id, adminaction, sequence, component, componentconfig, admin_label, icon FROM sysuiadmincomponents WHERE admingroup='{$group['name']}' UNION ALL SELECT id, adminaction, sequence, component, componentconfig, admin_label, icon FROM sysuicustomadmincomponents WHERE admingroup='{$group['name']}' ORDER BY sequence ASC");
+                $groupComponentsObjects = $db->query("SELECT id, adminaction, aclaction, sequence, component, componentconfig, admin_label, icon, readme FROM sysuiadmincomponents WHERE admingroup='{$group['name']}' UNION ALL SELECT id, adminaction, aclaction, sequence, component, componentconfig, admin_label, icon, readme FROM sysuicustomadmincomponents WHERE admingroup='{$group['name']}' ORDER BY sequence ASC");
                 while ($groupComponent = $db->fetchByAssoc($groupComponentsObjects)) {
-                    $groupComponent['componentconfig'] = json_decode(str_replace(["\r", "\n", "\t", "&#039;", "'"], ['', '', '', '"', '"'], html_entity_decode($groupComponent['componentconfig'])), true) ?: [];
-                    $groupComponents[] = $groupComponent;
+                    // chek that the user is either admin or has the proper adminisztration access right
+                    if($current_user->is_admin || (!empty($groupComponent['aclaction']) && SpiceACL::getInstance()->checkAccess('Administration', $groupComponent['aclaction']))){
+                        $groupComponent['componentconfig'] = json_decode(str_replace(["\r", "\n", "\t", "&#039;", "'"], ['', '', '', '"', '"'], html_entity_decode($groupComponent['componentconfig'])), true) ?: [];
+                        $groupComponents[] = $groupComponent;
+                    }
                 }
 
                 if (!empty($groupComponents)) {
@@ -1364,7 +1390,7 @@ class SpiceUIRESTHandler
                 // $modules[] = $sysmodule;
                 $modulestmp[$sysmodule['module']] = $sysmodule;
             }
-        };
+        }
 
         // CR1000442 make $modulestmp to numeric array
         foreach ($modulestmp as $module => $moduledata) {

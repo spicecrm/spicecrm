@@ -1,6 +1,7 @@
 <?php
 namespace SpiceCRM\includes\SpiceSwagger;
 
+use Exception;
 use SpiceCRM\includes\Middleware\ValidationMiddleware;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDomainLoader;
@@ -40,7 +41,7 @@ class SpiceSwaggerParameter
 
             $this->swaggerParameter['description'] = $this->parameterArray['description'] ?? "";
             $this->generateSchema();
-        }catch(\Exception $e){
+        }catch(Exception $e){
             error_log('Error generating path for route: '. json_encode($this->parameterArray));
             error_log('Exception: '. $e->getMessage());
         }
@@ -74,6 +75,12 @@ class SpiceSwaggerParameter
             }
 
             $propertySchema = $this->resolveType($this->parameterArray['type'], $this->parameterArray['subtype'] ?? null);
+
+            # the description belongs to the property itself, otherwise it is lost on the way into the schema
+            if (!empty($this->parameterArray['description']) && is_array($propertySchema) && !isset($propertySchema['$ref'])) {
+                $propertySchema['description'] = $this->parameterArray['description'];
+            }
+
             $schemaParameter['properties'][$this->parameterName] = $propertySchema;
 
             if ($this->parameterArray['required'] ?? false) {
@@ -85,7 +92,7 @@ class SpiceSwaggerParameter
             }
 
             return $schemaParameter;
-        }catch(\Exception $e){
+        }catch(Exception $e){
             error_log('Error generating schema parameter for: '. json_encode($this->parameterArray));
             error_log('Exception: '. $e->getMessage());
             return null;
@@ -105,6 +112,11 @@ class SpiceSwaggerParameter
     }
 
     private function resolveType(string|null $type, /*?string*/ $subtype = null): ?array {
+        # a schema pointing at a component is taken as it is, there is nothing left to resolve
+        if (!empty($this->parameterArray['$ref'])) {
+            return ['$ref' => $this->parameterArray['$ref']];
+        }
+
         switch ($type) {
             case 'alphanumeric':
             case 'module':
@@ -140,7 +152,6 @@ class SpiceSwaggerParameter
             case 'numeric':
                 return [
                     'type'   => self::TYPE_NUMBER,
-                    'format' => 'guid',
                 ];
             case 'email':
                 return [
@@ -158,7 +169,14 @@ class SpiceSwaggerParameter
                     'format' => 'byte',
                 ];
             case 'array':
-                if (is_string($subtype)) {
+                if (!empty($this->parameterArray['items'])) {
+                    $currentParameter = new SpiceSwaggerParameter('subitem', $this->parameterArray['items'], $this->beanSchemas);
+                    $items = $currentParameter->generateSwaggerSchemaParameter()['properties']['subitem'];
+                    return [
+                        'type'  => self::TYPE_ARRAY,
+                        'items' => $items,
+                    ];
+                } else if (is_string($subtype)) {
                     return [
                         'type'  => self::TYPE_ARRAY,
                         'items' => $this->resolveType($subtype),
@@ -175,16 +193,34 @@ class SpiceSwaggerParameter
                     ];
                 }
             case ValidationMiddleware::TYPE_OBJECT:
+                $schema = ['type' => self::TYPE_OBJECT];
                 $properties = [];
 
-                foreach ($this->parameterArray['properties'] as $propName => $property) {
-                    $properties[$propName] = $this->resolveType($property['type'], $property['subtype'] ?? null);
+                # every property is resolved by its own instance, so a nested array or object is read off that
+                # property and not off the object holding it - reading it off the holder recursed endlessly
+                foreach ($this->parameterArray['properties'] ?? [] as $propName => $property) {
+                    $currentParameter = new SpiceSwaggerParameter($propName, $property, $this->beanSchemas);
+                    $properties[$propName] = $currentParameter->generateSwaggerSchemaParameter()['properties'][$propName];
                 }
 
-                return [
-                    'type'  => self::TYPE_OBJECT,
-                    'properties' => $properties,
-                ];
+                if (!empty($properties)) {
+                    $schema['properties'] = $properties;
+                }
+
+                if (isset($this->parameterArray['additionalProperties'])) {
+                    $schema['additionalProperties'] = self::resolveAdditionalProperties($this->parameterArray['additionalProperties'], $this->beanSchemas);
+                }
+
+                return $schema;
+            case ValidationMiddleware::TYPE_ONE_OF:
+                $oneOf = [];
+
+                foreach ($this->parameterArray['oneOfSchemas'] ?? [] as $oneOfSchema) {
+                    $currentParameter = new SpiceSwaggerParameter('schema', $oneOfSchema, $this->beanSchemas);
+                    $oneOf[] = $currentParameter->generateSwaggerSchemaParameter()['properties']['schema'];
+                }
+
+                return ['oneOf' => $oneOf];
             case ValidationMiddleware::TYPE_COMPLEX:
                 if (isset($this->parameterArray['schema'])) {
                     return $this->parameterArray['schema'];
@@ -259,6 +295,23 @@ class SpiceSwaggerParameter
             default:
                 return null;
         }
+    }
+
+    /**
+     * resolves the schema the entries of an object with dynamic keys share, e.g. one entry per module, so the
+     * entries are described without naming a key that is not fix
+     * @param array|bool $additionalProperties true for entries of any shape
+     * @param array $beanSchemas
+     * @return array|bool
+     */
+    public static function resolveAdditionalProperties(array|bool $additionalProperties, array $beanSchemas = []): array|bool {
+        if (!is_array($additionalProperties)) {
+            return $additionalProperties;
+        }
+
+        $currentParameter = new SpiceSwaggerParameter('entry', $additionalProperties, $beanSchemas);
+
+        return $currentParameter->generateSwaggerSchemaParameter()['properties']['entry'];
     }
 
     private function generateEnumOptions() {

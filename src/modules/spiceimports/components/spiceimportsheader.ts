@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceImports
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 
 import {spiceimportsservice} from '../services/spiceimports.service';
@@ -9,6 +9,7 @@ import {spiceimportsservice} from '../services/spiceimports.service';
 @Component({
     selector: 'spice-imports-header',
     templateUrl: '../templates/spiceimportsheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

@@ -1,307 +1,406 @@
-<div class="slds-p-around--medium slds-theme--shade slds-border--bottom">
-    <div class="slds-page-header__row">
-        <div class="slds-page-header__col-title">
-            <div class="slds-media">
-                <system-icon icon="settings"></system-icon>
-                <div class="slds-media__body">
-                    <div class="slds-page-header__name">
-                        <div class="slds-page-header__name-title">
-                            <h1>
-                                <span class="slds-page-header__title slds-truncate"><system-label label="LBL_GENERAL_SETTINGS"></system-label></span>
-                            </h1>
-                        </div>
-                    </div>
-                    <p class="slds-page-header__name-meta"><ng-content></ng-content></p>
-                </div>
+<div class="slds-p-around_medium slds-theme_shade slds-border_bottom">
+  <div class="slds-page-header__row">
+    <div class="slds-page-header__col-title">
+      <div class="slds-media">
+        <system-icon icon="settings"></system-icon>
+        <div class="slds-media__body">
+          <div class="slds-page-header__name">
+            <div class="slds-page-header__name-title">
+              <h1>
+                <span class="slds-page-header__title slds-truncate"><system-label label="LBL_GENERAL_SETTINGS"></system-label></span>
+              </h1>
             </div>
+          </div>
+          <p class="slds-page-header__name-meta"><ng-content></ng-content></p>
         </div>
-        <button class="slds-button slds-button--neutral" (click)="save()"><system-label label="LBL_SAVE"></system-label></button>
+      </div>
     </div>
+    <button class="slds-button slds-button_neutral" (click)="save()">
+      <system-label label="LBL_SAVE"></system-label>
+    </button>
+  </div>
 </div>
-<div class="slds-theme--default slds-p-around--xx-small" system-to-bottom>
-    <div class="slds-section slds-is-open">
-        <h3 class="slds-section__title">
-            <button aria-expanded="true" class="slds-button slds-section__title-action">
-                <span class="slds-truncate"><system-label label="LBL_GENERAL_SETTINGS"></system-label></span>
-            </button>
-        </h3>
-        <div class="slds-section__content">
-            <div class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-form-element__control slds-size--1-of-1 slds-p-around--x-small">
-                    <system-label label="LBL_NAME"></system-label>
-                    <system-input-text autocomplete="off" [(ngModel)]="settings.system.name"></system-input-text>
-                </div>
-            </div>
-            <div class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-form-element__control slds-size--1-of-1 slds-p-around--x-small">
-                    <system-label label="LBL_SITE_URL"></system-label>
-                    <system-input-text autocomplete="off" [(ngModel)]="settings.system.site_url"></system-input-text>
-                </div>
-            </div>
-            <div class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-form-element__control slds-size--1-of-2 slds-p-around--x-small">
-                    <label class="slds-form-element__label"><system-label label="LBL_UNIQUE_KEY"></system-label></label>
-                    <system-input-text [disabled]="true" autocomplete="off" [(ngModel)]="settings.system.unique_key"></system-input-text>
-                </div>
-                <div class="slds-p-around--x-small slds-size--1-of-4">
-                    <div class="slds-form-element">
-                        <label class="slds-form-element__label"><system-label label="LBL_STARTUP_MODE"></system-label></label>
-                        <div class="slds-form-element__control">
-                            <div class="slds-select_container">
-                                <select class="slds-select" [(ngModel)]="settings.system.startup_mode">
-                                    <option value="normal"><system-label label="LBL_NORMAL"/></option>
-                                    <option value="maintenance"><system-label label="LBL_MAINTENANCE"/></option>
-                                    <option value="recovery"><system-label label="LBL_RECOVERY"/></option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="slds-p-around--x-small slds-size--1-of-4">
-                    <div class="slds-form-element">
-                        <label class="slds-form-element__label"><system-label label="LBL_EDIT_MODE"></system-label></label>
-                        <div class="slds-form-element__control">
-                            <div class="slds-select_container">
-                                <select class="slds-select" [(ngModel)]="settings.system.edit_mode">
-                                    <option value="none"><system-label label="LBL_NONE"/></option>
-                                    <option value="custom"><system-label label="LBL_CUSTOM"/></option>
-                                    <option value="all"><system-label label="LBL_ALL"/></option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<div class="slds-theme_default slds-p-around_xx-small" system-to-bottom>
+  <div class="slds-section slds-is-open">
+    <h3 class="slds-section__title">
+      <button aria-expanded="true" class="slds-button slds-section__title-action">
+        <span class="slds-truncate"><system-label label="LBL_GENERAL_SETTINGS"></system-label></span>
+      </button>
+    </h3>
+    <div class="slds-section__content">
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-form-element__control slds-size_1-of-1 slds-p-around_x-small">
+          <system-label label="LBL_NAME"></system-label>
+          <system-input-text autocomplete="off" [(ngModel)]="settings.system.name"></system-input-text>
         </div>
+      </div>
+      <div class="slds-grid slds-wrap slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-form-element__control slds-size_1-of-1 slds-medium-size_1-of-2 slds-p-around_x-small">
+          <system-label label="LBL_SITE_URL"></system-label>
+          <system-input-text autocomplete="off" [(ngModel)]="settings.system.site_url"></system-input-text>
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-1 slds-medium-size_1-of-2 slds-p-around_x-small">
+          <system-label label="LBL_PROXY"></system-label>
+          <system-input-text autocomplete="off" [(ngModel)]="settings.system.proxy"></system-input-text>
+        </div>
+      </div>
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-form-element__control slds-size_1-of-2 slds-p-around_x-small">
+          <label class="slds-form-element__label"><system-label label="LBL_UNIQUE_KEY"></system-label></label>
+          <system-input-text [disabled]="true" autocomplete="off" [(ngModel)]="settings.system.unique_key"></system-input-text>
+        </div>
+        <div class="slds-p-around_x-small slds-size_1-of-4">
+          <div class="slds-form-element">
+            <label class="slds-form-element__label"><system-label label="LBL_STARTUP_MODE"></system-label></label>
+            <div class="slds-form-element__control">
+              <div class="slds-select_container">
+                <select class="slds-select" [(ngModel)]="settings.system.startup_mode">
+                  <option value="normal">
+                    <system-label label="LBL_NORMAL" />
+                  </option>
+                  <option value="maintenance">
+                    <system-label label="LBL_MAINTENANCE" />
+                  </option>
+                  <option value="recovery">
+                    <system-label label="LBL_RECOVERY" />
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slds-p-around_x-small slds-size_1-of-4">
+          <div class="slds-form-element">
+            <label class="slds-form-element__label"><system-label label="LBL_EDIT_MODE"></system-label></label>
+            <div class="slds-form-element__control">
+              <div class="slds-select_container">
+                <select class="slds-select" [(ngModel)]="settings.system.edit_mode">
+                  <option value="none">
+                    <system-label label="LBL_NONE" />
+                  </option>
+                  <option value="custom">
+                    <system-label label="LBL_CUSTOM" />
+                  </option>
+                  <option value="all"><system-label label="LBL_ALL" /></option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="slds-section slds-is-open">
-        <h3 class="slds-section__title">
-            <button aria-expanded="true" class="slds-button slds-section__title-action">
-                <span class="slds-truncate"><system-label label="LBL_ADVANCED_SETTINGS"></system-label></span>
-            </button>
-        </h3>
-        <div class="slds-section__content">
-            <div class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-p-around--x-small slds-size--1-of-3">
-                    <div class="slds-form-element">
-                        <system-label label="LBL_GATEWAY_SERVER_DOMAIN"/>
-                        <system-input-text autocomplete="off" [(ngModel)]="settings.advanced.gateway_server_domain"/>
-                    </div>
-                </div>
-                <div class="slds-p-around--x-small slds-size--1-of-3">
-                    <div class="slds-form-element">
-                        <system-label label="LBL_GATEWAY_SERVER_API_KEY"/>
-                        <system-input-text autocomplete="off" [(ngModel)]="settings.advanced.gateway_server_api_key"/>
-                    </div>
-                </div>
-                <div class="slds-p-around--x-small slds-size--1-of-3">
-                    <div class="slds-form-element">
-                        <system-label label="LBL_ENCRYPTION_HASH_SALT"/>
-                        <system-input-text autocomplete="off" [(ngModel)]="settings.advanced.encryption_hash_salt"/>
-                    </div>
-                </div>
-            </div>
-            <div class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <div class="slds-form-element">
-                        <label class="slds-form-element__label"><system-label label="LBL_STACKTRACE"></system-label></label>
-                        <div class="slds-form-element__control">
-                            <div class="slds-select_container">
-                                <select class="slds-select" [(ngModel)]="settings.advanced.stack_trace_errors">
-                                    <option value="0">off</option>
-                                    <option value="1">on main error information</option>
-                                    <option value="2">on full stack trace</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!--div class="slds-form-element__control slds-size--1-of-6 slds-truncate slds-p-around--x-small">
-                    <system-label label="LBL_LOG_SLOW_QUERIES"></system-label>
-                    <div class="slds-p-vertical--xx-small">
-                        <system-checkbox [(ngModel)]="settings.advanced.dump_slow_queries"></system-checkbox>
-                    </div>
-                </div-->
-
-            </div>
-            <div class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-form-element__control slds-size--1-of-2 slds-p-around--x-small">
-                    <system-label label="LBL_MAXIMUM_UPLOAD_SIZE"></system-label>
-                    <system-input-integer [(ngModel)]="settings.advanced.upload_maxsize"></system-input-integer>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-2 slds-p-around--x-small">
-                    <system-label label="LBL_EXPORT_LINES"></system-label>
-                    <system-input-integer [disabled]="true" [(ngModel)]="settings.advanced.maximum_export_lines"></system-input-integer>
-                </div>
-            </div>
-            <div class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <div class="slds-form-element">
-                        <workbench-config-label [option]="language.getLabel('LBL_FILE_TYPES')"
-                                                [description]="language.getLabel('LBL_FILE_TYPES_EXAMPLE')"/>
-                        <div class="slds-grid">
-                            <div class="slds-form-element slds-size--1-of-7">
-                                <div class="slds-form-element__control">
-                                    <div class="slds-select_container">
-                                        <select class="slds-select" [(ngModel)]="actionToPerform" (ngModelChange)="onFileTypesChange($event)">
-                                            <option value="include"><system-label label="LBL_INCLUDE"/></option>
-                                            <option value="exclude"><system-label label="LBL_EXCLUDE"/></option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="slds-form-element slds-size--6-of-7 slds-p-left--medium">
-                                <div class="slds-form-element__control">
-                                    <input type="text" class="slds-input" [(ngModel)]="fileTypes" (ngModelChange)="onFileTypesChange($event)">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <div class="slds-grid slds-grid_vertical">
-                        <system-label label="LBL_INTERNATIONAL_EMAIL_ADDRESSES"></system-label>
-                        <system-checkbox class="slds-p-vertical--xx-small" [(ngModel)]="settings.advanced.international_email_addresses"></system-checkbox>
-                    </div>
-                </div>
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <div class="slds-grid slds-grid_vertical">
-                        <system-label label="LBL_TRANSLATABLE_FIELDS"></system-label>
-                        <system-checkbox class="slds-p-vertical--xx-small" [(ngModel)]="settings.advanced.translatable_fields"></system-checkbox>
-                    </div>
-                </div>
-            </div>
+  </div>
+  <div class="slds-section slds-is-open">
+    <h3 class="slds-section__title">
+      <button aria-expanded="true" class="slds-button slds-section__title-action">
+        <span class="slds-truncate"><system-label label="LBL_ADVANCED_SETTINGS"></system-label></span>
+      </button>
+    </h3>
+    <div class="slds-section__content">
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-p-around_x-small slds-size_1-of-4">
+          <div class="slds-form-element">
+            <system-label label="LBL_GATEWAY_SERVER_DOMAIN" />
+            <system-input-text autocomplete="off" [(ngModel)]="settings.advanced.gateway_server_domain" />
+          </div>
         </div>
-    </div><div class="slds-section slds-is-open">
-        <h3 class="slds-section__title">
-            <button aria-expanded="true" class="slds-button slds-section__title-action">
-                <span class="slds-truncate"><system-label label="LBL_CACHE"></system-label></span>
-            </button>
-        </h3>
-        <div class="slds-section__content">
-            <div class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <div class="slds-form-element">
-                        <label class="slds-form-element__label"><system-label label="LBL_CACHE_TYPE"></system-label></label>
-                        <div class="slds-form-element__control">
-                            <div class="slds-select_container">
-                                <select class="slds-select" [(ngModel)]="settings.cache.class">
-                                    <option value="SpiceCacheFile">File</option>
-                                    <option value="SpiceCacheRedis">Redis</option>
-                                    <option value="SpiceCacheMemcached">Memcached</option>
-                                    <option value="SpiceCacheMemory">Memoryt</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-2 slds-truncate slds-p-around--x-small">
-                    <system-label label="LBL_DISABLE_EXTERNAL_CACHE"></system-label>
-                    <div class="slds-p-vertical--xx-small">
-                        <system-checkbox [(ngModel)]="settings.cache.external_cache_disabled"><system-label label="LBL_CACHE_DISABLED"></system-label></system-checkbox>
-                    </div>
-                </div>
-            </div>
-            <div *ngIf="settings.cache.class == 'SpiceCacheFile'" class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <system-label label="LBL_FILE_LOCTATION"></system-label>
-                    <div class="slds-form-element__control">
-                        <div class="slds-select_container">
-                            <select class="slds-select" [(ngModel)]="settings.cache.file_location">
-                                <option value="cache">./cache</option>
-                                <option value="systemdir">System Temp Dir</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <div class="slds-grid slds-grid_vertical">
-                        <system-label label="LBL_FILE_NAME"></system-label>
-                        <system-checkbox class="slds-p-vertical--xx-small" [(ngModel)]="settings.cache.file_transparentnames"><system-label label="LBL_TRANSPARENT_FILENAMES"></system-label></system-checkbox>
-                    </div>
-                </div>
-            </div>
-            <div *ngIf="settings.cache.class == 'SpiceCacheRedis'" class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <system-label label="LBL_REDIS_HOST"></system-label>
-                    <system-input-text autocomplete="off" [(ngModel)]="settings.cache.redis_host"></system-input-text>
-                </div>
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <system-label label="LBL_REDIS_PORT"></system-label>
-                    <system-input-integer autocomplete="off" [(ngModel)]="settings.cache.redis_port"></system-input-integer>
-                </div>
-            </div>
-            <div *ngIf="settings.cache.class == 'SpiceCacheMemcached'" class="slds-grid slds-m-vertical--xx-small slds-grid--align-spread">
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <system-label label="LBL_MEMCACHED_HOST"></system-label>
-                    <system-input-text autocomplete="off" [(ngModel)]="settings.cache.memcached_host"></system-input-text>
-                </div>
-                <div class="slds-p-around--x-small slds-size--1-of-2">
-                    <system-label label="LBL_MEMCACHED_PORT"></system-label>
-                    <system-input-integer autocomplete="off" [(ngModel)]="settings.cache.memcached_port"></system-input-integer>
-                </div>
-            </div>
+        <div class="slds-p-around_x-small slds-size_1-of-4">
+          <div class="slds-form-element">
+            <system-label label="LBL_GATEWAY_SERVER_API_KEY" />
+            <system-input-text autocomplete="off" [(ngModel)]="settings.advanced.gateway_server_api_key" />
+          </div>
         </div>
+        <div class="slds-p-around_x-small slds-size_1-of-4">
+          <div class="slds-form-element">
+            <system-label label="LBL_ENCRYPTION_PASSPHRASE" />
+            <system-input-text autocomplete="off" [disabled]="true" [(ngModel)]="settings.advanced.encryption_passphrase" />
+          </div>
+        </div>
+        <div class="slds-p-around_x-small slds-size_1-of-4">
+          <div class="slds-form-element">
+            <system-label label="LBL_BREAK_GLASS_KEY" />
+            <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+              @if (breakGlassActive()) {
+              @if (breakGlassMetadata()?.icon_light) {
+              <img style="width: 20px; height: 20px" [src]="breakGlassMetadata().icon_light" class="slds-m-right_xx-small" [alt]="breakGlassMetadata().name" />
+              }
+              <span class="slds-truncate">{{breakGlassMetadata()?.name}}</span>
+              <button (click)="removeBreakGlassKey()" class="slds-button slds-button_icon slds-m-left_x-small">
+                <system-button-icon icon="delete" />
+              </button>
+              } @else {
+              <button (click)="registerBreakGlassKey()" class="slds-button slds-button_icon">
+                <system-button-icon icon="new" />
+              </button>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <div class="slds-form-element">
+            <label class="slds-form-element__label"><system-label label="LBL_STACKTRACE"></system-label></label>
+            <div class="slds-form-element__control">
+              <div class="slds-select_container">
+                <select class="slds-select" [(ngModel)]="settings.advanced.stack_trace_errors">
+                  <option value="0">off</option>
+                  <option value="1">on main error information</option>
+                  <option value="2">on full stack trace</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--div class="slds-form-element__control slds-size_1-of-6 slds-truncate slds-p-around_x-small">
+        <system-label label="LBL_LOG_SLOW_QUERIES"></system-label>
+        <div class="slds-p-vertical_xx-small">
+          <system-checkbox [(ngModel)]="settings.advanced.dump_slow_queries"></system-checkbox>
+        </div>
+      </div-->
+      </div>
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-form-element__control slds-size_1-of-2 slds-p-around_x-small">
+          <system-label label="LBL_MAXIMUM_UPLOAD_SIZE"></system-label>
+          <system-input-integer [(ngModel)]="settings.advanced.upload_maxsize"></system-input-integer>
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-2 slds-p-around_x-small">
+          <system-label label="LBL_EXPORT_LINES"></system-label>
+          <system-input-integer [disabled]="true" [(ngModel)]="settings.advanced.maximum_export_lines"></system-input-integer>
+        </div>
+      </div>
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <div class="slds-form-element">
+            <workbench-config-label [option]="language.getLabel('LBL_FILE_TYPES')" [description]="language.getLabel('LBL_FILE_TYPES_EXAMPLE')" />
+            <div class="slds-grid">
+              <div class="slds-form-element slds-size_1-of-7">
+                <div class="slds-form-element__control">
+                  <div class="slds-select_container">
+                    <select class="slds-select" [(ngModel)]="actionToPerform" (ngModelChange)="onFileTypesChange($event)">
+                      <option value="include">
+                        <system-label label="LBL_INCLUDE" />
+                      </option>
+                      <option value="exclude">
+                        <system-label label="LBL_EXCLUDE" />
+                      </option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="slds-form-element slds-size_6-of-7 slds-p-left_medium">
+                <div class="slds-form-element__control">
+                  <input type="text" class="slds-input" [(ngModel)]="fileTypes" (ngModelChange)="onFileTypesChange($event)" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-p-around_x-small slds-size_1-of-3">
+          <div class="slds-grid slds-grid_vertical">
+            <system-label label="LBL_INTERNATIONAL_EMAIL_ADDRESSES"></system-label>
+            <system-checkbox class="slds-p-vertical_xx-small" [(ngModel)]="settings.advanced.international_email_addresses"></system-checkbox>
+          </div>
+        </div>
+        <div class="slds-p-around_x-small slds-size_1-of-3">
+          <div class="slds-grid slds-grid_vertical">
+            <system-label label="LBL_TRANSLATABLE_FIELDS"></system-label>
+            <system-checkbox class="slds-p-vertical_xx-small" [(ngModel)]="settings.advanced.translatable_fields"></system-checkbox>
+          </div>
+        </div>
+        <div class="slds-p-around_x-small slds-size_1-of-3">
+          <div class="slds-grid slds-grid_vertical">
+            <system-label label="LBL_ALLOW_SHORT_GUIDS"></system-label>
+            <system-checkbox class="slds-p-vertical_xx-small" [(ngModel)]="shortGuid"></system-checkbox>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="slds-section slds-is-open">
-        <h3 class="slds-section__title">
-            <button aria-expanded="true" class="slds-button slds-section__title-action">
-                <span class="slds-truncate"><system-label label="LBL_LOGGER_SETTINGS"></system-label></span>
-            </button>
-        </h3>
-        <div class="slds-section__content">
-            <div class="slds-grid slds-m-vertical--xx-small">
-                <div class="slds-size--1-of-2">
-                    <div class="slds-p-around--x-small">
-                        <label class="slds-form-element__label">
-                            <system-label label="LBL_LOGFILE_NAME"/>
-                        </label>
-                        <div class="slds-grid">
-                            <div class="slds-form-element__control slds-size--5-of-6 slds-p-right--x-small">
-                                <system-input-text autocomplete="off" [(ngModel)]="settings.logger.file_name"></system-input-text>
-                            </div>
-                            <div class="slds-form-element__control slds-size--1-of-6 slds-p-left--x-small">
-                                <system-input-text autocomplete="off" [(ngModel)]="settings.logger.file_ext"></system-input-text>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="slds-grid">
-                        <div class="slds-form-element__control slds-size--1-of-2 slds-p-around--x-small">
-                            <system-label label="LBL_LOGFILE_MAX_SIZE"></system-label>
-                            <div class="slds-grid slds-grid--vertical-align-center">
-                                <system-input-integer class="slds-grow" autocomplete="off" [(ngModel)]="loggerMaxSize"></system-input-integer>
-                                <div class="slds-p-left--x-small">MB</div>
-                            </div>
-                        </div>
-                        <div class="slds-form-element__control slds-size--1-of-2 slds-p-around--x-small">
-                            <system-label label="LBL_LOGFILE_MAX_NUMBER"></system-label>
-                            <system-input-integer autocomplete="off" [(ngModel)]="settings.logger.file_maxlogs"></system-input-integer>
-                        </div>
-                    </div>
-                    <div class="slds-form-element__control slds-size--1-of-1 slds-p-around--x-small">
-                        <system-label label="LBL_SLOW_QUERYTIME_TRESHHOLD"></system-label>
-                        <system-input-integer [(ngModel)]="settings.advanced.slow_query_time_msec"></system-input-integer>
-                    </div>
-                </div>
-                <div class="slds-size--1-of-2 slds-grid slds-grid--vertical">
-                    <div class="slds-form-element__control slds-size--1-of-1 slds-p-around--x-small">
-                        <system-label label="LBL_LOGFILE_LEVEL"></system-label>
-                        <system-checkbox-group [(ngModel)]="loglevels" class="slds-grid slds-wrap">
-                            <system-checkbox-group-checkbox value="debug" class="slds-size--1-of-2 slds-p-vertical--xxx-small"><system-label label="LBL_LOGLEVEL_DEBUG"></system-label></system-checkbox-group-checkbox>
-                            <system-checkbox-group-checkbox value="info" class="slds-size--1-of-2 slds-p-vertical--xxx-small"><system-label label="LBL_LOGLEVEL_INFO"></system-label></system-checkbox-group-checkbox>
-                            <system-checkbox-group-checkbox value="error" class="slds-size--1-of-2 slds-p-vertical--xxx-small"><system-label label="LBL_LOGLEVEL_ERROR"></system-label></system-checkbox-group-checkbox>
-                            <system-checkbox-group-checkbox value="warn" class="slds-size--1-of-2 slds-p-vertical--xxx-small"><system-label label="LBL_LOGLEVEL_WARN"></system-label></system-checkbox-group-checkbox>
-                            <system-checkbox-group-checkbox value="security" class="slds-size--1-of-2 slds-p-vertical--xxx-small"><system-label label="LBL_LOGLEVEL_SECURITY"></system-label></system-checkbox-group-checkbox>
-                            <system-checkbox-group-checkbox value="fatal" class="slds-size--1-of-2 slds-p-vertical--xxx-small"><system-label label="LBL_LOGLEVEL_FATAL"></system-label></system-checkbox-group-checkbox>
-                            <system-checkbox-group-checkbox value="sql" class="slds-size--1-of-2 slds-p-vertical--xxx-small"><system-label label="LBL_LOGLEVEL_SQL"></system-label></system-checkbox-group-checkbox>
-                            <system-checkbox-group-checkbox value="slowsql" class="slds-size--1-of-2 slds-p-vertical--xxx-small"><system-label label="LBL_LOGLEVEL_SLOWSQL"></system-label></system-checkbox-group-checkbox>
-                            <system-checkbox-group-checkbox value="developer" class="slds-size--1-of-2 slds-p-vertical--xxx-small"><system-label label="LBL_LOGLEVEL_DEVELOPER"></system-label></system-checkbox-group-checkbox>
-                        </system-checkbox-group>
-                    </div>
-                </div>
+  </div>
+  <div class="slds-section slds-is-open">
+    <h3 class="slds-section__title">
+      <button aria-expanded="true" class="slds-button slds-section__title-action">
+        <span class="slds-truncate"><system-label label="LBL_CACHE"></system-label></span>
+      </button>
+    </h3>
+    <div class="slds-section__content">
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <div class="slds-form-element">
+            <label class="slds-form-element__label"><system-label label="LBL_CACHE_TYPE"></system-label></label>
+            <div class="slds-form-element__control">
+              <div class="slds-select_container">
+                <select class="slds-select" [(ngModel)]="settings.cache.class">
+                  <option value="SpiceCacheFile">File</option>
+                  <option value="SpiceCacheRedis">Redis</option>
+                  <option value="SpiceCacheMemcached">Memcached</option>
+                  <option value="SpiceCacheMemory">Memoryt</option>
+                </select>
+              </div>
             </div>
+          </div>
         </div>
+        <div class="slds-form-element__control slds-size_1-of-2 slds-truncate slds-p-around_x-small">
+          <system-label label="LBL_DISABLE_EXTERNAL_CACHE"></system-label>
+          <div class="slds-p-vertical_xx-small">
+            <system-checkbox [(ngModel)]="settings.cache.external_cache_disabled"><system-label label="LBL_CACHE_DISABLED"></system-label></system-checkbox>
+          </div>
+        </div>
+      </div>
+      @if (settings.cache.class == 'SpiceCacheFile') {
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <system-label label="LBL_FILE_LOCTATION"></system-label>
+          <div class="slds-form-element__control">
+            <div class="slds-select_container">
+              <select class="slds-select" [(ngModel)]="settings.cache.file_location">
+                <option value="cache">./cache</option>
+                <option value="systemdir">System Temp Dir</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <div class="slds-grid slds-grid_vertical">
+            <system-label label="LBL_FILE_NAME"></system-label>
+            <system-checkbox class="slds-p-vertical_xx-small" [(ngModel)]="settings.cache.file_transparentnames"><system-label label="LBL_TRANSPARENT_FILENAMES"></system-label></system-checkbox>
+          </div>
+        </div>
+      </div>
+      } @if (settings.cache.class == 'SpiceCacheRedis') {
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <system-label label="LBL_REDIS_HOST"></system-label>
+          <system-input-text autocomplete="off" [(ngModel)]="settings.cache.redis_host"></system-input-text>
+        </div>
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <system-label label="LBL_REDIS_PORT"></system-label>
+          <system-input-integer autocomplete="off" [(ngModel)]="settings.cache.redis_port"></system-input-integer>
+        </div>
+      </div>
+      } @if (settings.cache.class == 'SpiceCacheMemcached') {
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <system-label label="LBL_MEMCACHED_HOST"></system-label>
+          <system-input-text autocomplete="off" [(ngModel)]="settings.cache.memcached_host"></system-input-text>
+        </div>
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <system-label label="LBL_MEMCACHED_PORT"></system-label>
+          <system-input-integer autocomplete="off" [(ngModel)]="settings.cache.memcached_port"></system-input-integer>
+        </div>
+      </div>
+      }
     </div>
+  </div>
+  <div class="slds-section slds-is-open">
+    <h3 class="slds-section__title">
+      <button aria-expanded="true" class="slds-button slds-section__title-action">
+        <span class="slds-truncate"><system-label label="LBL_SESSION_HANDLING"></system-label></span>
+      </button>
+    </h3>
+    <div class="slds-section__content">
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <div class="slds-form-element">
+            <label class="slds-form-element__label"><system-label label="LBL_SESSION_HANDLER"></system-label></label>
+            <div class="slds-form-element__control">
+              <div class="slds-select_container">
+                <select class="slds-select" [(ngModel)]="settings.session.class">
+                  <option value="">
+                    <system-label label="LBL_PHP_HANDLED" />
+                  </option>
+                  <option value="SpiceSessionFile">SpiceFile</option>
+                  <option value="SpiceSessionRedis">SpiceRedis</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        @if (settings.session.class) {
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <div class="slds-form-element">
+            <label class="slds-form-element__label"><system-label label="LBL_GC_MAXLIFETIME"></system-label></label>
+            <div class="slds-form-element__control">
+              <system-input-integer autocomplete="off" [(ngModel)]="settings.session.gc_maxlifetime"></system-input-integer>
+            </div>
+          </div>
+        </div>
+        }
+      </div>
+      @if (settings.session.class == 'SpiceSessionRedis') {
+      <div class="slds-grid slds-m-vertical_xx-small slds-grid_align-spread">
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <system-label label="LBL_REDIS_HOST"></system-label>
+          <system-input-text autocomplete="off" [(ngModel)]="settings.session.redis_host"></system-input-text>
+        </div>
+        <div class="slds-p-around_x-small slds-size_1-of-2">
+          <system-label label="LBL_REDIS_PORT"></system-label>
+          <system-input-integer autocomplete="off" [(ngModel)]="settings.session.redis_port"></system-input-integer>
+        </div>
+      </div>
+      }
+    </div>
+  </div>
+  <div class="slds-section slds-is-open">
+    <h3 class="slds-section__title">
+      <button aria-expanded="true" class="slds-button slds-section__title-action">
+        <span class="slds-truncate"><system-label label="LBL_LOGGER_SETTINGS"></system-label></span>
+      </button>
+    </h3>
+    <div class="slds-section__content">
+      <div class="slds-grid slds-m-vertical_xx-small">
+        <div class="slds-size_1-of-2">
+          <div class="slds-p-around_x-small">
+            <label class="slds-form-element__label">
+              <system-label label="LBL_LOGFILE_NAME" />
+            </label>
+            <div class="slds-grid">
+              <div class="slds-form-element__control slds-size_5-of-6 slds-p-right_x-small">
+                <system-input-text autocomplete="off" [(ngModel)]="settings.logger.file_name"></system-input-text>
+              </div>
+              <div class="slds-form-element__control slds-size_1-of-6 slds-p-left_x-small">
+                <system-input-text autocomplete="off" [(ngModel)]="settings.logger.file_ext"></system-input-text>
+              </div>
+            </div>
+          </div>
+          <div class="slds-grid">
+            <div class="slds-form-element__control slds-size_1-of-2 slds-p-around_x-small">
+              <system-label label="LBL_LOGFILE_MAX_SIZE"></system-label>
+              <div class="slds-grid slds-grid_vertical-align-center">
+                <system-input-integer class="slds-grow" autocomplete="off" [(ngModel)]="loggerMaxSize"></system-input-integer>
+                <div class="slds-p-left_x-small">MB</div>
+              </div>
+            </div>
+            <div class="slds-form-element__control slds-size_1-of-2 slds-p-around_x-small">
+              <system-label label="LBL_LOGFILE_MAX_NUMBER"></system-label>
+              <system-input-integer autocomplete="off" [(ngModel)]="settings.logger.file_maxlogs"></system-input-integer>
+            </div>
+          </div>
+          <div class="slds-form-element__control slds-size_1-of-1 slds-p-around_x-small">
+            <system-label label="LBL_SLOW_QUERYTIME_TRESHHOLD"></system-label>
+            <system-input-integer [(ngModel)]="settings.advanced.slow_query_time_msec"></system-input-integer>
+          </div>
+        </div>
+        <div class="slds-size_1-of-2 slds-grid slds-grid_vertical">
+          <div class="slds-form-element__control slds-size_1-of-1 slds-p-around_x-small">
+            <system-label label="LBL_LOGFILE_LEVEL"></system-label>
+            <system-checkbox-group [(ngModel)]="loglevels" class="slds-grid slds-wrap">
+              <system-checkbox-group-checkbox value="debug" class="slds-size_1-of-2 slds-p-vertical_xxx-small"><system-label label="LBL_LOGLEVEL_DEBUG"></system-label></system-checkbox-group-checkbox>
+              <system-checkbox-group-checkbox value="info" class="slds-size_1-of-2 slds-p-vertical_xxx-small"><system-label label="LBL_LOGLEVEL_INFO"></system-label></system-checkbox-group-checkbox>
+              <system-checkbox-group-checkbox value="error" class="slds-size_1-of-2 slds-p-vertical_xxx-small"><system-label label="LBL_LOGLEVEL_ERROR"></system-label></system-checkbox-group-checkbox>
+              <system-checkbox-group-checkbox value="warn" class="slds-size_1-of-2 slds-p-vertical_xxx-small"><system-label label="LBL_LOGLEVEL_WARN"></system-label></system-checkbox-group-checkbox>
+              <system-checkbox-group-checkbox value="security" class="slds-size_1-of-2 slds-p-vertical_xxx-small"><system-label label="LBL_LOGLEVEL_SECURITY"></system-label></system-checkbox-group-checkbox>
+              <system-checkbox-group-checkbox value="fatal" class="slds-size_1-of-2 slds-p-vertical_xxx-small"><system-label label="LBL_LOGLEVEL_FATAL"></system-label></system-checkbox-group-checkbox>
+              <system-checkbox-group-checkbox value="sql" class="slds-size_1-of-2 slds-p-vertical_xxx-small"><system-label label="LBL_LOGLEVEL_SQL"></system-label></system-checkbox-group-checkbox>
+              <system-checkbox-group-checkbox value="slowsql" class="slds-size_1-of-2 slds-p-vertical_xxx-small"><system-label label="LBL_LOGLEVEL_SLOWSQL"></system-label></system-checkbox-group-checkbox>
+              <system-checkbox-group-checkbox value="developer" class="slds-size_1-of-2 slds-p-vertical_xxx-small"><system-label label="LBL_LOGLEVEL_DEVELOPER"></system-label></system-checkbox-group-checkbox>
+              <system-checkbox-group-checkbox value="workflow" class="slds-size_1-of-2 slds-p-vertical_xxx-small"><system-label label="LBL_LOGLEVEL_WORKFLOW"/></system-checkbox-group-checkbox>
+            </system-checkbox-group>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

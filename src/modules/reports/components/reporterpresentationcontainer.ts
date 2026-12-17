@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
 import {reporterconfig} from "../services/reporterconfig";
@@ -11,6 +11,7 @@ import {Subject} from "rxjs";
     selector: 'reporter-presentation-container',
     templateUrl: '../templates/reporterpresentationcontainer.html',
     providers: [reporterconfig],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterPresentationContainer {

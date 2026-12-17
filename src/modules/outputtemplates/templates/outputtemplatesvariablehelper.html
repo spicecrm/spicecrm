@@ -1,290 +1,333 @@
 <system-modal size="large">
+  <system-modal-header (close)="cancel()"><system-label label="LBL_TEMPLATE_VARIABLE_HELPER"></system-label></system-modal-header>
 
-    <system-modal-header (close)="cancel()"><system-label label="LBL_TEMPLATE_VARIABLE_HELPER"></system-label></system-modal-header>
-
-    <system-modal-content margin="none" system-modal-content-grow>
-
-        <div class="slds-grid slds-grid--vertical" style="height:100%">
-            <div class="slds-grid slds-grow" style="height:0">
-
-                <div class="slds-size--3-of-5 slds-border--right slds-grid slds-grid--vertical" style="height: 100%;">
-
-                    <div class="slds-grid slds-grid--vertical slds-grow" style="height:0">
-
-                        <div class="slds-border--bottom slds-grid slds-grid--vertical" [ngStyle]="{height: ( sourceType === 'bean' ) ? '50%':'auto' }">
-
-                            <div class="slds-form-element slds-m-around--small" style="margin-top:0">
-                                <label class="slds-form-element__label" for="templateVarHelperSource">Variable Source</label>
-                                <div class="slds-form-element__control">
-                                    <div class="slds-select_container">
-                                        <select class="slds-select" id="templateVarHelperSource" [(ngModel)]="source" (ngModelChange)="sourceSelected()" [ngStyle]="{'font-style':source?'normal':'italic'}">
-                                            <option disabled hidden selected value=""><system-label label="LBL_SELECT"></system-label> &hellip;</option>
-                                            <ng-container *ngFor="let module of offeredModules; trackBy: trackByFn">
-                                                <option *ngIf="module.templateObjectName !== 'current_user' && module.templateObjectName !== 'template'" [value]="module.templateObjectName" style="font-style:normal">{{module.displayName}}</option>
-                                            </ng-container>
-                                            <hr *ngIf="offeredModules.length"/>
-                                            <option value="current_user" style="font-style:normal"><system-label label="LBL_CURRENT_USER"></system-label></option>
-                                            <ng-container *ngIf="hasTemplate">
-                                                <hr>
-                                                <option value="template" style="font-style:normal"><system-label label="LBL_TEMPLATE"></system-label></option>
-                                            </ng-container>
-                                            <hr>
-                                            <option value="label" style="font-style:normal"><system-label label="LBL_LABEL"></system-label></option>
-                                            <hr>
-                                            <option value="function" style="font-style:normal"><system-label label="LBL_STANDALONE_FUNCTION"></system-label></option>
-                                            <hr>
-                                            <option value="ai" style="font-style:normal"><system-label label="LBL_GENERATIVE_AI"></system-label></option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div *ngIf="!!sourceType && sourceType !== 'label'" class="slds-grid slds-grid--vertical slds-grow">
-                                <div class="slds-grow" style="height:0">
-                                    <div *ngFor="let module of offeredModules; trackBy: trackByFn" [class.slds-hide]="source != module.templateObjectName" class="slds-scrollable--y" style="height: 100%">
-                                        <system-module-tree [module]="module.name" (itemSelected)="treeItemSelected( $event, module.name )"></system-module-tree>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        @if ( sourceType && sourceType !== 'function' ) {
-                        <div class="slds-grid slds-grid--vertical" style="overflow:hidden" [ngStyle]="{height: sourceType === 'label' ? 'auto' : '50%'}">
-
-                            @if (sourceType !== 'ai') {
-                                <div class="slds-input-has-icon slds-input-has-icon_left slds-m-vertical--x-small slds-m-horizontal--small" role="none">
-                                    <system-utility-icon icon="search" addclasses="slds-input__icon slds-input__icon--left"></system-utility-icon>
-                                    <input class="slds-input" type="search" [placeholder]="language.getLabel('LBL_SEARCH')" [(ngModel)]="fieldFilter" (ngModelChange)="searchInput()"/>
-                                </div>
-                            }
-                                <div class="slds-grow slds-scrollable--y slds-m-bottom--x-small">
-                                    @if (sourceType === 'ai') {
-                                        <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table--header-fixed" style="border-top:none">
-                                            <thead>
-                                            <tr>
-                                                <th scope="col" style="min-width:7rem">
-                                                    <div class="slds-truncate"><system-label label="LBL_FUNCTION"></system-label></div>
-                                                </th>
-                                                <th scope="col" class="slds-p-horizontal--x-small" style="width:100%">
-                                                    <div class="slds-truncate slds-p-left--x-small"><system-label label="LBL_DESCRIPTION"></system-label></div>
-                                                </th>
-                                            </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr (click)="selectAIFunction('generateContent')" [class.slds-theme--info]="functionResult == 'generateContent'">
-                                                    <td>
-                                                        <div class="slds-truncate">
-                                                            <a href="javascript:void(0)" class="slds-truncate slds-text-font_monospace">
-                                                                generateContent
-                                                            </a>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <span class="slds-truncate">
-                                                            <system-label label="MSG_AI_FN_GENERATE_CONTENT"/>
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                                <tr (click)="selectAIFunction('parsePrompt')" [class.slds-theme--info]="functionResult == 'parsePrompt'">
-                                                    <td>
-                                                        <div class="slds-truncate">
-                                                            <a href="javascript:void(0)" class="slds-truncate slds-text-font_monospace">
-                                                                parsePrompt
-                                                            </a>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <span class="slds-truncate">
-                                                            <system-label label="MSG_AI_FN_PARSE_PROMPT"/>
-                                                        </span>
-                                                    </td>
-                                                </tr>
-
-                                            </tbody>
-                                        </table>
-                                        <div class="slds-p-horizontal--medium">
-                                            @if (functionResult == 'parsePrompt') {
-
-                                                <div class="slds-form-element slds-m-top--small">
-                                                    <label class="slds-form-element__label">
-                                                        <abbr class="slds-required" title="required">* </abbr>
-                                                        <system-label label="LBL_NAME"/></label>
-                                                    <div class="slds-form-element__control">
-                                                        <input [(ngModel)]="aiParam" (ngModelChange)="appendAIParam($event)" type="text" class="slds-input"/>
-                                                    </div>
-                                                </div>
-                                            }
-                                            @if (functionResult == 'generateContent') {
-                                                <div class="slds-form-element slds-m-top--small">
-                                                    <label class="slds-form-element__label">
-                                                        <abbr class="slds-required" title="required">* </abbr>
-                                                        <system-label label="LBL_TEXT"/>
-                                                    </label>
-                                                    <div class="slds-form-element__control">
-                                                        <textarea class="slds-textarea" [(ngModel)]="aiParam" (ngModelChange)="appendAIParam($event)"></textarea>
-                                                    </div>
-                                                </div>
-                                            }
-                                        </div>
-                                    } @else  if ( sourceType !== 'label' ) {
-                                        <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table--header-fixed" style="border-top:none">
-                                            <thead>
-                                                <tr>
-                                                    <th scope="col" style="min-width:7rem">
-                                                        <div class="slds-truncate"><system-label label="LBL_FIELD"></system-label></div>
-                                                    </th>
-                                                    <th scope="col" class="slds-p-horizontal--x-small" style="width:100%">
-                                                        <div class="slds-truncate slds-p-left--x-small"><system-label label="LBL_NAME"></system-label></div>
-                                                    </th>
-                                                </tr>
-                                            </thead>
-                                            <tbody *ngFor="let module of offeredModules; trackBy: trackByFn" [class.slds-hide]="isLoadingModuleFields || source != module.templateObjectName">
-                                                <tr  *ngFor="let field of getFilteredFields( moduleFields[module.name] ); trackBy: trackByFn">
-                                                    <td>
-                                                        <div class="slds-truncate"><a href="javascript:void(0)" (click)="fieldSelected(field.name)">{{field.name}}</a></div>
-                                                    </td>
-                                                    <td>
-                                                        <div class="slds-truncate"><system-label [label]="field.label"></system-label></div>
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                            <tbody system-table-stencils *ngIf="isLoadingModuleFields" [columns]="2" [rows]="5"></tbody>
-                                        </table>
-                                    } @else {
-                                        <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table--header-fixed" style="border-top:none"
-                                               [ngClass]="{'slds-no-row-hover': !filteredLabels.length }"
-                                               [ngStyle]="{'border-bottom-width': filteredLabels.length ? '1px':0 }">
-                                            <thead>
-                                                <tr>
-                                                    <th scope="col" style="min-width:7rem">
-                                                        <div class="slds-truncate"><system-label label="LBL_LABEL"></system-label></div>
-                                                    </th>
-                                                    <th scope="col" class="slds-p-horizontal--x-small" style="width:100%">
-                                                        <div class="slds-truncate slds-p-left--x-small"><system-label label="LBL_TRANSLATION"></system-label></div>
-                                                    </th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @for ( label of filteredLabels; track label )
-                                                {
-                                                    <tr>
-                                                        <td>
-                                                            <div class="slds-truncate"><a href="javascript:void(0)" class="slds-truncate slds-text-font_monospace" (click)="labelSelected(label.key)">{{label.key}}</a></div>
-                                                        </td>
-                                                        <td>
-                                                            <span class="slds-truncate">{{label.value}}</span>
-                                                        </td>
-                                                    </tr>
-                                                }
-                                                @empty {
-                                                    <tr><td colspan="2" class="x-slds-p-top--medium" style="padding-top:1rem">
-                                                        <system-illustration-no-records>
-                                                            <system-label [label]="fieldFilter ? 'LBL_NO_RECORDS_FOUND':'LBL_ENTER_SEARCHTERM'"></system-label>
-                                                        </system-illustration-no-records>
-                                                    </td></tr>
-                                                }
-                                            </tbody>
-                                        </table>
-                                    }
-                                </div>
-
-                        </div>
-                        }
-                    </div>
-
-                    @if ( sourceType && sourceType !== 'function' ) {
-                        <div class="slds-p-horizontal--medium slds-p-bottom--medium slds-p-top--xx-small slds-border--top slds-grid slds-grid--vertical-align-end">
-                            <div class="slds-form-element slds-col--bump-right slds-grow slds-m-right--small">
-                                <label class="slds-form-element__label" ><system-label label="LBL_VARIABLE"></system-label></label>
-                                <div class="slds-form-element__control">
-                                    <input type="text" class="slds-input" [(ngModel)]="fieldResult" disabled/>
-                                </div>
-                            </div>
-                            <button class="slds-button slds-button--icon slds-button_icon-border" (click)="clearFieldResult()" [disabled]="!fieldResult.length">
-                                <system-button-icon icon="clear" size="medium"></system-button-icon>
-                                <span class="slds-assistive-text"><system-label label="LBL_UNDO"></system-label></span>
-                            </button>
-                        </div>
-                    }
-
+  <system-modal-content margin="none" system-modal-content-grow>
+    <div class="slds-grid slds-grid_vertical" style="height: 100%">
+      <div class="slds-grid slds-grow" style="height: 0">
+        <div class="slds-size_3-of-5 slds-border_right slds-grid slds-grid_vertical" style="height: 100%">
+          <div class="slds-grid slds-grid_vertical slds-grow" style="height: 0">
+            <div class="slds-border_bottom slds-grid slds-grid_vertical" [ngStyle]="{height: ( sourceType === 'bean' ) ? '50%':'auto' }">
+              <div class="slds-form-element slds-m-around_small" style="margin-top: 0">
+                <label class="slds-form-element__label" for="templateVarHelperSource">Variable Source</label>
+                <div class="slds-form-element__control">
+                  <div class="slds-select_container">
+                    <select class="slds-select" id="templateVarHelperSource" [(ngModel)]="source" (ngModelChange)="sourceSelected()" [ngStyle]="{'font-style':source?'normal':'italic'}">
+                      <option disabled hidden selected value="">
+                        <system-label label="LBL_SELECT"></system-label>
+                        &hellip;
+                      </option>
+                      @for (module of offeredModules; track trackByFn($index, module)) { @if (module.templateObjectName !== 'current_user' && module.templateObjectName !== 'template') {
+                      <option [value]="module.templateObjectName" style="font-style: normal">{{module.displayName}}</option>
+                      } } @if (offeredModules.length) {
+                      <hr />
+                      }
+                      <option value="current_user" style="font-style: normal">
+                        <system-label label="LBL_CURRENT_USER"></system-label>
+                      </option>
+                      @if (hasTemplate) {
+                      <hr />
+                      <option value="template" style="font-style: normal">
+                        <system-label label="LBL_TEMPLATE"></system-label>
+                      </option>
+                      }
+                      <hr />
+                      <option value="label" style="font-style: normal">
+                        <system-label label="LBL_LABEL"></system-label>
+                      </option>
+                      <hr />
+                      <option value="function" style="font-style: normal">
+                        <system-label label="LBL_STANDALONE_FUNCTION"></system-label>
+                      </option>
+                      <hr />
+                      <option value="ai" style="font-style: normal">
+                        <system-label label="LBL_GENERATIVE_AI"></system-label>
+                      </option>
+                    </select>
+                  </div>
                 </div>
+              </div>
 
-                <div class="slds-size--2-of-5 slds-grid slds-grid--vertical slds-p-top--x-small" style="height: 100%">
-
-                    <div class="slds-grow slds-scrollable--y slds-m-bottom--x-small">
-                        <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table--header-fixed" style="border-top:none">
-                            <thead>
-                                <tr class="slds-line-height_reset">
-                                    <th scope="col">
-                                        <div class="slds-truncate"><system-label label="LBL_APPLICABLE_FUNCTIONS"></system-label></div>
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @if (sourceType !== 'ai') {
-                                    <tr *ngFor="let function of offeredFunctions">
-                                        <td>
-                                            <div class="slds-truncate"><a href="javascript:void(0)" (click)="functionSelected(function)">{{function.name}}</a></div>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="slds-border--top slds-grid slds-grid--vertical-align-end slds-p-horizontal--medium slds-p-bottom--medium slds-p-top--xx-small">
-                        <div class="slds-grow slds-p-right--small">
-                            <div *ngIf="actualFuncParams.length" class="slds-grid slds-p-top--xx-small">
-                                <ng-container *ngFor="let funcParam of actualFuncParams; let isFirst = first; let i = index">
-                                    <div class="slds-form-element slds-grow" [ngClass]="{'slds-p-left--x-small':!isFirst}">
-                                        <label class="slds-form-element__label slds-grid slds-grid--vertical-align-center">
-                                            <abbr *ngIf="funcParam.required" class="slds-required" title="required">* </abbr>
-                                            <system-label [label]="funcParam.label"></system-label>
-                                            <system-tooltip class="slds-m-left--x-small" *ngIf="funcParam.help" [tooltiptext]="funcParam.help"></system-tooltip>
-                                        </label>
-                                        <div class="slds-form-element__control slds-grow" [ngClass]="{'slds-input-has-fixed-addon':!!funcParam.unit}">
-                                            <ng-container [ngSwitch]="funcParam.type">
-                                                <input *ngSwitchCase="'color'" type="color" class="slds-input" [(ngModel)]="funcParam.value" style="width:3.5rem;padding-left:2px;padding-right:2px"/>
-                                                <ng-container  *ngSwitchDefault>
-                                                    <input *ngIf="!funcParam.options" type="text" class="slds-input" [(ngModel)]="funcParam.value"/>
-                                                    <select *ngIf="funcParam.options" class="slds-select" [(ngModel)]="funcParam.value">
-                                                        <option selected value="">Select…</option>
-                                                        <option *ngFor="let option of funcParam.options | keyvalue" [value]="option.key">{{option.value}}</option>
-                                                    </select>
-                                                </ng-container>
-                                                <span *ngIf="funcParam.unit" class="slds-form-element__addon" >{{funcParam.unit}}</span>
-                                            </ng-container>
-                                        </div>
-                                        <div *ngIf="showFuncParamsError && !funcParamValid( funcParam )" class="slds-form-element__help slds-text-color_error"><system-label [label]="'MSG_INPUT_REQUIRED'"></system-label>!</div>
-                                    </div>
-                                </ng-container>
-                            </div>
-                            <div class="slds-form-element">
-                                <label class="slds-form-element__label"><system-label label="LBL_FUNCTION"></system-label> / <system-label label="LBL_FUNCTION_CHAIN"></system-label></label>
-                                <div class="slds-form-element__control slds-grow">
-                                    <input type="text" class="slds-input" [ngModel]="functionResultWithParams" disabled/>
-                                </div>
-                            </div>
-                        </div>
-                        <button class="slds-button slds-button--icon slds-button_icon-border" (click)="functionUndo()" [disabled]="!functionHistory.length">
-                            <system-button-icon icon="undo" [size]="'xx-small'"></system-button-icon>
-                            <span class="slds-assistive-text"><system-label label="LBL_UNDO"></system-label></span>
-                        </button>
-                    </div>
-
+              @if (!!sourceType && sourceType !== 'label') {
+              <div class="slds-grid slds-grid_vertical slds-grow">
+                <div class="slds-grow" style="height: 0">
+                  @for (module of offeredModules; track trackByFn($index, module)) {
+                  <div [class.slds-hide]="source != module.templateObjectName" class="slds-scrollable_y" style="height: 100%">
+                    <system-module-tree [module]="module.name" (itemSelected)="treeItemSelected( $event, module.name )"></system-module-tree>
+                  </div>
+                  }
                 </div>
-
+              </div>
+              }
             </div>
 
+            @if ( sourceType && sourceType !== 'function' ) {
+            <div class="slds-grid slds-grid_vertical" style="overflow: hidden" [ngStyle]="{height: sourceType === 'label' ? 'auto' : '50%'}">
+              @if (sourceType !== 'ai') {
+              <div class="slds-input-has-icon slds-input-has-icon_left slds-m-vertical_x-small slds-m-horizontal_small" role="none">
+                <system-utility-icon icon="search" addclasses="slds-input__icon slds-input__icon_left"></system-utility-icon>
+                <input class="slds-input" type="search" [placeholder]="language.getLabel('LBL_SEARCH')" [(ngModel)]="fieldFilter" (ngModelChange)="searchInput()" />
+              </div>
+              }
+              <div class="slds-grow slds-scrollable_y slds-m-bottom_x-small">
+                @if (sourceType === 'ai') {
+                <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_header-fixed" style="border-top: none">
+                  <thead>
+                    <tr>
+                      <th scope="col" style="min-width: 7rem">
+                        <div class="slds-truncate">
+                          <system-label label="LBL_FUNCTION"></system-label>
+                        </div>
+                      </th>
+                      <th scope="col" class="slds-p-horizontal_x-small" style="width: 100%">
+                        <div class="slds-truncate slds-p-left_x-small">
+                          <system-label label="LBL_DESCRIPTION"></system-label>
+                        </div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr (click)="selectAIFunction('generateContent')" [class.slds-theme_info]="functionResult == 'generateContent'">
+                      <td>
+                        <div class="slds-truncate">
+                          <a href="javascript:void(0)" class="slds-truncate slds-text-font_monospace">generateContent</a>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="slds-truncate">
+                          <system-label label="MSG_AI_FN_GENERATE_CONTENT" />
+                        </span>
+                      </td>
+                    </tr>
+                    <tr (click)="selectAIFunction('parsePrompt')" [class.slds-theme_info]="functionResult == 'parsePrompt'">
+                      <td>
+                        <div class="slds-truncate">
+                          <a href="javascript:void(0)" class="slds-truncate slds-text-font_monospace">parsePrompt</a>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="slds-truncate">
+                          <system-label label="MSG_AI_FN_PARSE_PROMPT" />
+                        </span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="slds-p-horizontal_medium">
+                  @if (functionResult == 'parsePrompt') {
+
+                  <div class="slds-form-element slds-m-top_small">
+                    <label class="slds-form-element__label">
+                      <abbr class="slds-required" title="required">*</abbr>
+                      <system-label label="LBL_NAME" />
+                    </label>
+                    <div class="slds-form-element__control">
+                      <input [(ngModel)]="aiParam" (ngModelChange)="appendAIParam($event)" type="text" class="slds-input" />
+                    </div>
+                  </div>
+                  } @if (functionResult == 'generateContent') {
+                  <div class="slds-form-element slds-m-top_small">
+                    <label class="slds-form-element__label">
+                      <abbr class="slds-required" title="required">*</abbr>
+                      <system-label label="LBL_TEXT" />
+                    </label>
+                    <div class="slds-form-element__control">
+                      <textarea class="slds-textarea" [(ngModel)]="aiParam" (ngModelChange)="appendAIParam($event)"></textarea>
+                    </div>
+                  </div>
+                  }
+                </div>
+                } @else if ( sourceType !== 'label' ) {
+                <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_header-fixed" style="border-top: none">
+                  <thead>
+                    <tr>
+                      <th scope="col" style="min-width: 7rem">
+                        <div class="slds-truncate">
+                          <system-label label="LBL_FIELD"></system-label>
+                        </div>
+                      </th>
+                      <th scope="col" class="slds-p-horizontal_x-small" style="width: 100%">
+                        <div class="slds-truncate slds-p-left_x-small">
+                          <system-label label="LBL_NAME"></system-label>
+                        </div>
+                      </th>
+                    </tr>
+                  </thead>
+                  @for (module of offeredModules; track trackByFn($index, module)) {
+                  <tbody [class.slds-hide]="isLoadingModuleFields || source != module.templateObjectName">
+                    @for (field of getFilteredFields( moduleFields[module.name] ); track trackByFn($index, field)) {
+                    <tr>
+                      <td>
+                        <div class="slds-truncate">
+                          <a href="javascript:void(0)" (click)="fieldSelected(field.name)">{{field.name}}</a>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="slds-truncate">
+                          <system-label [label]="field.label"></system-label>
+                        </div>
+                      </td>
+                    </tr>
+                    }
+                  </tbody>
+                  } @if (isLoadingModuleFields) {
+                  <tbody system-table-stencils [columns]="2" [rows]="5"></tbody>
+                  }
+                </table>
+                } @else {
+                <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_header-fixed" style="border-top: none" [ngClass]="{'slds-no-row-hover': !filteredLabels.length }" [ngStyle]="{'border-bottom-width': filteredLabels.length ? '1px':0 }">
+                  <thead>
+                    <tr>
+                      <th scope="col" style="min-width: 7rem">
+                        <div class="slds-truncate">
+                          <system-label label="LBL_LABEL"></system-label>
+                        </div>
+                      </th>
+                      <th scope="col" class="slds-p-horizontal_x-small" style="width: 100%">
+                        <div class="slds-truncate slds-p-left_x-small">
+                          <system-label label="LBL_TRANSLATION"></system-label>
+                        </div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for ( label of filteredLabels; track label ) {
+                    <tr>
+                      <td>
+                        <div class="slds-truncate">
+                          <a href="javascript:void(0)" class="slds-truncate slds-text-font_monospace" (click)="labelSelected(label.key)">{{label.key}}</a>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="slds-truncate">{{label.value}}</span>
+                      </td>
+                    </tr>
+                    } @empty {
+                    <tr>
+                      <td colspan="2" class="x-slds-p-top--medium" style="padding-top: 1rem">
+                        <system-illustration-no-records>
+                          <system-label [label]="fieldFilter ? 'LBL_NO_RECORDS_FOUND':'LBL_ENTER_SEARCHTERM'"></system-label>
+                        </system-illustration-no-records>
+                      </td>
+                    </tr>
+                    }
+                  </tbody>
+                </table>
+                }
+              </div>
+            </div>
+            }
+          </div>
+
+          @if ( sourceType && sourceType !== 'function' ) {
+          <div class="slds-p-horizontal_medium slds-p-bottom_medium slds-p-top_xx-small slds-border_top slds-grid slds-grid_vertical-align-end">
+            <div class="slds-form-element slds-col_bump-right slds-grow slds-m-right_small">
+              <label class="slds-form-element__label"><system-label label="LBL_VARIABLE"></system-label></label>
+              <div class="slds-form-element__control">
+                <input type="text" class="slds-input" [(ngModel)]="fieldResult" disabled />
+              </div>
+            </div>
+            <button class="slds-button slds-button_icon slds-button_icon-border" (click)="clearFieldResult()" [disabled]="!fieldResult.length">
+              <system-button-icon icon="clear" size="medium"></system-button-icon>
+              <span class="slds-assistive-text"><system-label label="LBL_UNDO"></system-label></span>
+            </button>
+          </div>
+          }
         </div>
 
-    </system-modal-content>
+        <div class="slds-size_2-of-5 slds-grid slds-grid_vertical slds-p-top_x-small" style="height: 100%">
+          <div class="slds-grow slds-scrollable_y slds-m-bottom_x-small">
+            <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_header-fixed" style="border-top: none">
+              <thead>
+                <tr class="slds-line-height_reset">
+                  <th scope="col">
+                    <div class="slds-truncate">
+                      <system-label label="LBL_APPLICABLE_FUNCTIONS"></system-label>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (sourceType !== 'ai') { @for (function of offeredFunctions; track function) {
+                <tr>
+                  <td>
+                    <div class="slds-truncate">
+                      <a href="javascript:void(0)" (click)="functionSelected(function)">{{function.name}}</a>
+                    </div>
+                  </td>
+                </tr>
+                } }
+              </tbody>
+            </table>
+          </div>
 
-    <system-modal-footer>
-        <button class="slds-button slds-button--neutral" (click)="cancel()">
-            <system-label label="LBL_CANCEL"></system-label>
-        </button>
-        <button class="slds-button slds-button--brand" (click)="submit()" [disabled]="!canSubmit()"><system-label label="LBL_OK"></system-label></button>
-    </system-modal-footer>
+          <div class="slds-border_top slds-grid slds-grid_vertical-align-end slds-p-horizontal_medium slds-p-bottom_medium slds-p-top_xx-small">
+            <div class="slds-grow slds-p-right_small">
+              @if (actualFuncParams.length) {
+              <div class="slds-grid slds-p-top_xx-small">
+                @for (funcParam of actualFuncParams; track funcParam; let isFirst = $first; let i = $index) {
+                <div class="slds-form-element slds-grow" [ngClass]="{'slds-p-left_x-small':!isFirst}">
+                  <label class="slds-form-element__label slds-grid slds-grid_vertical-align-center">
+                    @if (funcParam.required) {
+                    <abbr class="slds-required" title="required">*</abbr>
+                    }
+                    <system-label [label]="funcParam.label"></system-label>
+                    @if (funcParam.help) {
+                    <system-tooltip class="slds-m-left_x-small" [tooltiptext]="funcParam.help"></system-tooltip>
+                    }
+                  </label>
+                  <div class="slds-form-element__control slds-grow" [ngClass]="{'slds-input-has-fixed-addon':!!funcParam.unit}">
+                    @switch (funcParam.type) { @case ('color') {
+                    <input type="color" class="slds-input" [(ngModel)]="funcParam.value" style="width: 3.5rem; padding-left: 2px; padding-right: 2px" />
+                    } @default { @if (!funcParam.options) {
+                    <input type="text" class="slds-input" [(ngModel)]="funcParam.value" />
+                    } @if (funcParam.options) {
+                    <select class="slds-select" [(ngModel)]="funcParam.value">
+                      <option selected value="">Select…</option>
+                      @for (option of funcParam.options | keyvalue; track option) {
+                      <option [value]="option.key">{{option.value}}</option>
+                      }
+                    </select>
+                    } } } @if (funcParam.unit) {
+                    <span class="slds-form-element__addon">{{funcParam.unit}}</span>
+                    }
+                  </div>
+                  @if (showFuncParamsError && !funcParamValid( funcParam )) {
+                  <div class="slds-form-element__help slds-text-color_error">
+                    <system-label [label]="'MSG_INPUT_REQUIRED'"></system-label>
+                    !
+                  </div>
+                  }
+                </div>
+                }
+              </div>
+              }
+              <div class="slds-form-element">
+                <label class="slds-form-element__label">
+                  <system-label label="LBL_FUNCTION"></system-label>
+                  /
+                  <system-label label="LBL_FUNCTION_CHAIN"></system-label>
+                </label>
+                <div class="slds-form-element__control slds-grow">
+                  <input type="text" class="slds-input" [ngModel]="functionResultWithParams" disabled />
+                </div>
+              </div>
+            </div>
+            <button class="slds-button slds-button_icon slds-button_icon-border" (click)="functionUndo()" [disabled]="!functionHistory.length">
+              <system-button-icon icon="undo" [size]="'xx-small'"></system-button-icon>
+              <span class="slds-assistive-text"><system-label label="LBL_UNDO"></system-label></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </system-modal-content>
 
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="cancel()">
+      <system-label label="LBL_CANCEL"></system-label>
+    </button>
+    <button class="slds-button slds-button_brand" (click)="submit()" [disabled]="!canSubmit()">
+      <system-label label="LBL_OK"></system-label>
+    </button>
+  </system-modal-footer>
 </system-modal>

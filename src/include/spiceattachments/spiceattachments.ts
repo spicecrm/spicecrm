@@ -17,6 +17,7 @@ import {SpiceAttachmentsList} from "./components/spiceattachmentslist";
 import {SpiceAttachmentsPopupList} from "./components/spiceattachmentspopuplist";
 import {SpiceAttachmentFile} from "./components/spiceattachmentfile";
 import {SpiceAttachmentAddImageModal} from "./components/spiceattachmentaddimagemodal";
+import {SpiceAttachmentAddFromPhoneModal} from "./components/spiceattachmentaddfromphonemodal";
 import {SpiceAttachmentsCount} from "./components/spiceattachmentscount";
 import {fieldSpiceAttachmentsCount} from "./fields/fieldspiceattachmentscount";
 import {SpiceAttachmentsEditModal} from "./components/spiceattachmentseditmodal";
@@ -26,6 +27,14 @@ import {fieldModelAttachmentPreview} from "./fields/fieldmodelattachmentpreview"
 import {SpiceAttachmentsContainer} from "./components/spiceattachmentscontainer";
 import {SpiceAttachmentAddFromRecordModal} from "./components/spiceattachmentaddfromrecordmodal";
 import {SpiceAttachmentsSetFolderModal} from "./components/spiceattachmentssetfoldermodal";
+import {SpiceAttachmentsModelFieldPreview} from "./components/spiceattachmentsmodelfieldpreview";
+import {SpiceAttachmentsModelFieldFilesPreview} from "./components/spiceattachmentsmodelfieldfilespreview";
+import {fieldModelAttachments} from "./fields/fieldmodelattachments";
+import {SpiceAttachmentsFieldTile} from "./components/spiceattachmentsfieldtile";
+import {SpiceAttachmentsFieldSlot} from "./components/spiceattachmentsfieldslot";
+import {SpiceAttachmentsFieldStage} from "./components/spiceattachmentsfieldstage";
+import {SpiceAttachmentsFieldViewerModal} from "./components/spiceattachmentsfieldviewermodal";
+import {DragDropModule} from "@angular/cdk/drag-drop";
 
 @NgModule({
     imports: [
@@ -36,16 +45,17 @@ import {SpiceAttachmentsSetFolderModal} from "./components/spiceattachmentssetfo
         ObjectComponents,
         SystemComponents,
         DirectivesModule,
+        DragDropModule
     ],
     exports: [
         SpiceAttachmentsList,
-        SpiceAttachmentFile
     ],
     declarations: [
         SpiceAttachmentsPanel,
         SpiceAttachmentsPanelHeader,
         SpiceAttachmentFile,
         SpiceAttachmentAddImageModal,
+        SpiceAttachmentAddFromPhoneModal,
         SpiceAttachmentsList,
         SpiceAttachmentsPopupList,
         SpiceAttachmentsCount,
@@ -56,7 +66,14 @@ import {SpiceAttachmentsSetFolderModal} from "./components/spiceattachmentssetfo
         fieldModelAttachmentPreview,
         SpiceAttachmentsContainer,
         SpiceAttachmentAddFromRecordModal,
-        SpiceAttachmentsSetFolderModal
+        SpiceAttachmentsSetFolderModal,
+        SpiceAttachmentsModelFieldPreview,
+        fieldModelAttachments,
+        SpiceAttachmentsModelFieldFilesPreview,
+        SpiceAttachmentsFieldTile,
+        SpiceAttachmentsFieldSlot,
+        SpiceAttachmentsFieldStage,
+        SpiceAttachmentsFieldViewerModal
     ]
 })
 export class ModuleSpiceAttachments {

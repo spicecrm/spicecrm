@@ -1,7 +1,7 @@
 /**
  * @module ModuleHolidayCalendars
  */
-import {Component, Injector} from '@angular/core';
+import {Component, Injector, ChangeDetectionStrategy} from '@angular/core';
 
 import {model} from '../../../services/model.service';
 import {modal} from "../../../services/modal.service";
@@ -14,6 +14,7 @@ import {configurationService} from "../../../services/configuration.service";
 @Component({
     selector: 'system-calendar-list-get-holidays-button',
     templateUrl: '../templates/systemcalendarlistgetholidaysbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemCalendarListGetHolidaysButton {

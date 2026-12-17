@@ -2,9 +2,10 @@
  * @module ModuleActivities
  */
 import {
-    Component, Input, OnInit,
-    ViewChild,
-    ViewContainerRef,
+  Component, Input, OnInit,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {Subject, Observable} from 'rxjs';
@@ -25,6 +26,7 @@ import {ActionActivityCloseButton} from "./actionactivityclosebutton";
 @Component({
     templateUrl: '../templates/activityclosemodal.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityCloseModal implements OnInit {

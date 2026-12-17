@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    ElementRef, Renderer2
+  Component,
+  ElementRef, Renderer2,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -19,6 +20,7 @@ declare var _: any;
 @Component({
     selector: 'object-listview-filter-button',
     templateUrl: '../templates/objectlistviewfilterbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewFilterButton {

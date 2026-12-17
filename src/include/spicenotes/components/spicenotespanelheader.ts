@@ -2,7 +2,8 @@
  * @module ModuleSpiceNotes
  */
 import {
-    Component, OnDestroy
+  Component, OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {broadcast} from '../../../services/broadcast.service';
@@ -10,6 +11,7 @@ import {language} from '../../../services/language.service';
 
 @Component({
     templateUrl: '../templates/spicenotespanelheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceNotesPanelHeader implements OnDestroy {

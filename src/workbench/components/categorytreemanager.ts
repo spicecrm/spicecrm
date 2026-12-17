@@ -1,91 +1,142 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, Injector} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, Injector, signal, Signal, WritableSignal} from '@angular/core';
+import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
+import {HttpErrorResponse} from '@angular/common/http';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
-import {metadata} from '../../services/metadata.service';
-import {language} from '../../services/language.service';
 import {toast} from "../../services/toast.service";
 import {configurationService} from "../../services/configuration.service";
 
 import {modal} from '../../services/modal.service';
 import {CategoryTreeAddModal} from "./categorytreeaddmodal";
+import {CategoryTreeI, CategoryTreeNodeI} from "../interfaces/workbench.interfaces";
 
-declare var _: any;
 declare var moment: any;
 
+/**
+ * the number of hierarchy levels the manager renders side by side
+ */
+const TREE_LEVELS = 4;
+
+/**
+ * the date a new node is valid to, far enough out that a node does not expire unless an end date is set on it
+ */
+const NODE_VALID_TO_DEFAULT = '2099-12-31';
+
+/**
+ * workbench screen to maintain the nodes of the category trees on up to four levels
+ */
 @Component({
-    selector: 'categgory-tree-manager',
+    selector: 'category-tree-manager',
     templateUrl: '../templates/categorytreemanager.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false
 })
 export class CategoryTreeManager {
 
     /**
      * indicator that we are loading
-     *
-     * @private
      */
-    public loading: boolean = false;
+    public loading: WritableSignal<boolean> = signal(false);
 
     /**
      * the active tree
-     * @private
      */
-    public _activeTree: string;
+    private _activeTree: WritableSignal<string> = signal(null);
 
     /**
      * the current tree nodes
-     *
-     * @private
      */
-    public activeTreeNodes: any[] = [];
-
-    /**
-     * a backup of thetree nodes to determine if the data is dirty or not
-     *
-     * @private
-     */
-    public activeTreeNodesBackup: string;
+    public activeTreeNodes: WritableSignal<CategoryTreeNodeI[]> = signal([]);
 
     /**
      * the list of category trees
-     * @private
      */
-    public categoryTrees = [];
+    public categoryTrees: WritableSignal<CategoryTreeI[]> = signal([]);
 
     /**
      * holds the selected tree nodes on any of the levels
-     *
-     * @private
      */
-    public selectedTreeNodes = [null, null, null, null];
+    public selectedTreeNodes: WritableSignal<string[]> = signal(new Array(TREE_LEVELS).fill(null));
 
-    constructor(
-        public backend: backend,
-        public metadata: metadata,
-        public language: language,
-        public config: configurationService,
-        public utils: modelutilities,
-        public toast: toast,
-        public modal: modal,
-        public injector: Injector
-    ) {
+    /**
+     * the nodes to be rendered on each of the levels, in their sequence
+     */
+    public levelNodes: Signal<CategoryTreeNodeI[][]> = computed(() => Array.from({length: TREE_LEVELS}, (unused, level) => this.getLevelNodes(level)));
+
+    /**
+     * the ids of all nodes that hold at least one child node
+     */
+    public parentNodeIds: Signal<Set<string>> = computed(() => new Set(this.activeTreeNodes().filter(node => node.deleted == 0 && !!node.parent_id).map(node => node.parent_id)));
+
+    /**
+     * the color class to render each node with, keyed by the node id
+     */
+    public nodeStyles: Signal<Record<string, string>> = computed(() => {
+        const styles: Record<string, string> = {};
+        for (let node of this.activeTreeNodes()) {
+            styles[node.id] = this.getNodeStyle(node);
+        }
+        return styles;
+    });
+
+    /**
+     * the backend service handling the requests
+     */
+    private backend = inject(backend);
+
+    /**
+     * the configuration service holding the cached trees
+     */
+    private config = inject(configurationService);
+
+    /**
+     * the model utilities used to generate the node ids
+     */
+    private utils = inject(modelutilities);
+
+    /**
+     * the toast service reporting load and save errors
+     */
+    private toast = inject(toast);
+
+    /**
+     * the modal service opening the node and tree dialogs
+     */
+    private modal = inject(modal);
+
+    /**
+     * the injector passed on to the modals
+     */
+    private injector = inject(Injector);
+
+    constructor() {
         this.loadTrees();
     }
 
     /**
-     * adds a tree
+     * opens the modal to create a tree and activates the new tree once it was saved
      */
-    public addTree() {
-        this.modal.openModal('CategoryTreeAddModal', true, this.injector).subscribe(selectModal => {
-            selectModal.instance.categoryTrees = this.categoryTrees;
+    public addTree(): void {
+        this.modal.openStaticModal(CategoryTreeAddModal, true, this.injector).subscribe(modalRef => {
+            modalRef.instance.action.subscribe(tree => {
+                this.categoryTrees.update(trees => [...trees, tree]);
+                this.activeTree = tree.id;
+            });
+        });
+    }
 
-            selectModal.instance.action.subscribe(action => {
-                if (action == 'save') {
-                    this.activeTree = selectModal.instance.newActiveTreeId;
-                }
+    /**
+     * opens the modal to change the name, the add params component and the add params json schema of the active tree
+     */
+    public editTree(): void {
+        this.modal.openStaticModal(CategoryTreeAddModal, true, this.injector).subscribe(modalRef => {
+            modalRef.instance.tree = this.categoryTrees().find(tree => tree.id == this.activeTree);
+
+            modalRef.instance.action.subscribe(tree => {
+                this.categoryTrees.update(trees => trees.map(existing => existing.id == tree.id ? tree : existing));
             });
         });
     }
@@ -96,6 +147,7 @@ export class CategoryTreeManager {
     public linkTree() {
         this.modal.openModal('CategoryTreeManagerLinkModal',true, this.injector).subscribe(selectModal => {
             selectModal.instance.activeTreeId = this.activeTree;
+            selectModal.instance.addParamsSchema = this.config.getObjectJsonSchemaDefinition(this.activeTreeData?.sysjsonschema_id);
         });
 
     }
@@ -103,8 +155,8 @@ export class CategoryTreeManager {
     /**
      * a getter for the active tree
      */
-    get activeTree() {
-        return this._activeTree;
+    get activeTree(): string {
+        return this._activeTree();
     }
 
     /**
@@ -112,43 +164,31 @@ export class CategoryTreeManager {
      *
      * @param treeid
      */
-    set activeTree(treeid) {
-        this._activeTree = treeid;
+    set activeTree(treeid: string) {
+        this._activeTree.set(treeid);
 
         this.loadActiveTree();
     }
 
     /**
-     * simple function to check if the current node has children
-     *
-     * @param id
-     * @private
-     */
-    public hasChildren(id) {
-        return this.activeTreeNodes.filter(n => n.parent_id == id).length > 0
-    }
-
-    /**
      * retrieves the list of trees available
-     *
-     * @private
      */
     public loadTrees() {
-        this.loading = true;
+        this.loading.set(true);
         if (!this.config.getData('select_trees')) {
             this.backend.getRequest('configuration/spiceui/core/categorytrees').subscribe(
-                (res: any) => {
-                    this.loading = false;
+                (res: CategoryTreeI[]) => {
+                    this.loading.set(false);
 
                     // this.config.setData('select_trees', res);
-                    this.categoryTrees = res;
+                    this.categoryTrees.set(res);
 
-                    if (this.categoryTrees.length > 0) {
-                        this.activeTree = this.categoryTrees[0].id;
+                    if (res.length > 0) {
+                        this.activeTree = res[0].id;
                     }
                 },
                 err => {
-                    this.loading = false;
+                    this.loading.set(false);
                     this.toast.sendToast('Error Loading Data', 'error');
                 }
             );
@@ -157,22 +197,19 @@ export class CategoryTreeManager {
 
     /**
      * loads the active tree
-     *
-     * @private
      */
     public loadActiveTree() {
-        this.loading = true;
-        this.activeTreeNodes = [];
-        this.selectedTreeNodes = [null, null, null, null];
+        this.loading.set(true);
+        this.activeTreeNodes.set([]);
+        this.selectedTreeNodes.set(new Array(TREE_LEVELS).fill(null));
         this.backend.getRequest(`configuration/spiceui/core/categorytrees/${this.activeTree}/categorytreenodes`, {all: true}).subscribe(
-            (treenodes: any) => {
+            (treenodes: CategoryTreeNodeI[]) => {
                 //  this.config.setData('select_tree', treenodes);
-                this.activeTreeNodes = treenodes;
-                this.activeTreeNodesBackup = JSON.stringify(treenodes);
-                this.loading = false;
+                this.activeTreeNodes.set(treenodes);
+                this.loading.set(false);
             },
             err => {
-                this.loading = false;
+                this.loading.set(false);
                 this.toast.sendToast('Error Loading Data', 'error');
             }
         );
@@ -183,7 +220,7 @@ export class CategoryTreeManager {
      *
      * @param node
      */
-    public getNodeStyle(node) {
+    private getNodeStyle(node: CategoryTreeNodeI): string {
         // created to be displayed green
         if (node.node_status == 'c') {
             return 'slds-text-color_success';
@@ -199,66 +236,105 @@ export class CategoryTreeManager {
     }
 
     /**
+     * returns the nodes of one level, filtered by the node selected on the level above and sorted by their sequence
+     *
+     * @param level
+     */
+    private getLevelNodes(level: number): CategoryTreeNodeI[] {
+        let parentId = level == 0 ? null : this.selectedTreeNodes()[level - 1];
+        if (level > 0 && !parentId) return [];
+
+        return this.activeTreeNodes()
+            .filter(node => node.deleted == 0 && (level == 0 ? !node.parent_id : node.parent_id == parentId))
+            .sort((a, b) => a.node_sequence - b.node_sequence);
+    }
+
+    /**
+     * pushes a new array into the node signal so all derived values recompute after nodes were changed in place
+     */
+    private refreshNodes(): void {
+        this.activeTreeNodes.update(nodes => [...nodes]);
+    }
+
+    /**
+     * writes the given nodes to the backend right away, reporting what the backend answered and reloading the tree
+     * when the request fails, so the screen never keeps a change the backend did not accept
+     *
+     * @param nodes
+     */
+    private saveNodes(nodes: CategoryTreeNodeI[]): void {
+        this.refreshNodes();
+
+        this.backend.postRequest(`configuration/spiceui/core/categorytrees/${this.activeTree}/categorytreenodes`, null, nodes).subscribe({
+            error: (error) => {
+                this.toast.sendError('MSG_ERROR_SAVING_RECORD', this.saveErrorMessage(error), false);
+                console.error(error);
+                this.loadActiveTree();
+            }
+        });
+    }
+
+    /**
+     * the message the backend reported for a failed save, empty when it sent none, the toast then renders its
+     * heading alone
+     *
+     * @param error
+     */
+    private saveErrorMessage(error: HttpErrorResponse): string {
+        return error?.error?.error?.message ?? '';
+    }
+
+    /**
      * set the selected node
      *
      * @param level
      * @param id
-     * @private
      */
-    public setSelectedNodeID(level, id) {
-        if (this.selectedTreeNodes[level] != id) {
-            this.selectedTreeNodes[level] = id;
+    public setSelectedNodeID(level: number, id: string): void {
+        if (this.selectedTreeNodes()[level] == id) return;
+
+        this.selectedTreeNodes.update(selected => {
+            let updated = [...selected];
+            updated[level] = id;
 
             // reset all higher level
-            level++;
-            while (level <= 3) {
-                this.selectedTreeNodes[level] = null;
-                level++;
+            for (let higherLevel = level + 1; higherLevel < TREE_LEVELS; higherLevel++) {
+                updated[higherLevel] = null;
             }
 
-        }
+            return updated;
+        });
+    }
+
+    /**
+     * renumbers the nodes of the level the dragged node was dropped on, marking all of them as changed
+     *
+     * @param event
+     */
+    public onDrop(event: CdkDragDrop<CategoryTreeNodeI[]>): void {
+        let nodes = [...event.container.data];
+        moveItemInArray(nodes, event.previousIndex, event.currentIndex);
+
+        nodes.forEach((node, index) => node.node_sequence = index + 1);
+
+        this.saveNodes(nodes);
     }
 
     /**
      * returns if the add for the level can be enabled
      *
      * @param level
-     * @private
      */
-    public addEnabled(level) {
-        switch (level) {
-            case 0:
-                return !!this.activeTree
-                break;
-            default:
-                return !!this.selectedTreeNodes[level - 1]
-                break;
-        }
-    }
-
-    /**
-     * returns the nodes for a given level
-     *
-     * @param level
-     * @private
-     */
-    public getNodes(level: number) {
-        switch (level) {
-            case 0:
-                return this.activeTreeNodes.filter(l => l.deleted == 0 && !l.parent_id).sort((a, b) => parseFloat(a.node_key) > parseFloat(b.node_key) ? 1 : -1);
-                break;
-            default:
-                return this.selectedTreeNodes[level - 1] ? this.activeTreeNodes.filter(l => l.deleted == 0 && l.parent_id == this.selectedTreeNodes[level - 1]).sort((a, b) => parseFloat(a.node_key) > parseFloat(b.node_key) ? 1 : -1) : [];
-                break;
-        }
+    public addEnabled(level: number): boolean {
+        return level == 0 ? !!this.activeTree : !!this.selectedTreeNodes()[level - 1];
     }
 
     /**
      * edits the node
+     *
      * @param node
-     * @private
      */
-    public editNode(node) {
+    public editNode(node: CategoryTreeNodeI): void {
         let upd = {...node};
         this.modal.openModal('CategoryTreeManagerNode').subscribe(modalref => {
 
@@ -266,10 +342,13 @@ export class CategoryTreeManager {
             modalref.instance.node = upd;
 
             // pass all other nodes
-            modalref.instance.nodes = this.activeTreeNodes.filter(n => (!node.parent_id && !n.parent_id) || (node.parent_id && n.parent_id == node.parent_id));
+            modalref.instance.nodes = this.getSiblings(node.parent_id);
 
             // pass a component if set
-            modalref.instance.addParamsComponent = this.categoryTrees.find(t => t.id == this.activeTree).add_params_component;
+            modalref.instance.addParamsComponent = this.activeTreeParamsComponent;
+
+            // pass the json schema of the add params if set
+            modalref.instance.addParamsSchema = this.config.getObjectJsonSchemaDefinition(this.activeTreeData?.sysjsonschema_id);
 
             modalref.instance.action.subscribe(add => {
                 if (add) {
@@ -278,53 +357,117 @@ export class CategoryTreeManager {
                     node.node_key = upd.node_key;
                     node.selectable = upd.selectable;
                     node.favorite = upd.favorite;
+                    node.color = upd.color;
                     node.add_params = upd.add_params;
                     node.valid_from = upd.valid_from;
                     node.valid_to = upd.valid_to;
                     node.node_status = upd.node_status;
                     node.deleted = 0;
+
+                    this.saveNodes([node]);
                 }
             })
         })
     }
 
     /**
-     * deletes a node
+     * toggles the favorite flag of the node
      *
      * @param node
      */
-    public deleteNode(node) {
+    public toggleFavorite(node: CategoryTreeNodeI): void {
+        node.favorite = !node.favorite;
+        this.saveNodes([node]);
+    }
+
+    /**
+     * toggles the selectable flag of the node
+     *
+     * @param node
+     */
+    public toggleSelectable(node: CategoryTreeNodeI): void {
+        node.selectable = !node.selectable;
+        this.saveNodes([node]);
+    }
+
+    /**
+     * deletes a node and all of its children after a confirmation
+     *
+     * @param node
+     */
+    public deleteNode(node: CategoryTreeNodeI): void {
         this.modal.confirm('MSG_DELETE_NODE', 'MSG_DELETE_NODE').subscribe(
             answer => {
                 if (answer) {
                     node.deleted = 1;
-                    this.deleteChildren(node);
+                    this.saveNodes([node, ...this.deleteChildren(node)]);
                 }
             }
         )
     }
 
     /**
-     * deletes children recursively
+     * marks all children of the node as deleted, recursively, and returns every node it touched
      *
      * @param node
-     * @private
      */
-    private deleteChildren(node) {
-        let children = this.activeTreeNodes.filter(n => n.parent_id == node.id && n.deleted == 0);
-        for (let child of children) {
+    private deleteChildren(node: CategoryTreeNodeI): CategoryTreeNodeI[] {
+        let deleted: CategoryTreeNodeI[] = [];
+
+        for (let child of this.activeTreeNodes().filter(n => n.parent_id == node.id && n.deleted == 0)) {
             child.deleted = 1;
-            this.deleteChildren(child);
+            deleted.push(child, ...this.deleteChildren(child));
         }
+
+        return deleted;
     }
 
-    // retrieves the next number for the tree
-    private getNextNumber(parent_id) {
+    /**
+     * the active tree, undefined while none is selected
+     */
+    private get activeTreeData(): CategoryTreeI | undefined {
+        return this.categoryTrees().find(tree => tree.id == this.activeTree);
+    }
+
+    /**
+     * returns the name of the component rendering the additional parameters of a node of the active tree
+     */
+    private get activeTreeParamsComponent(): string {
+        return this.activeTreeData?.add_params_component;
+    }
+
+    /**
+     * returns all nodes sharing the given parent, deleted ones included
+     *
+     * @param parentId
+     */
+    private getSiblings(parentId: string): CategoryTreeNodeI[] {
+        return this.activeTreeNodes().filter(n => (!parentId && !n.parent_id) || (parentId && n.parent_id == parentId));
+    }
+
+    /**
+     * retrieves the next free node key for the siblings of the given parent
+     *
+     * @param parentId
+     */
+    private getNextNumber(parentId: string): number {
         let highest = 0;
-        let nodes = this.activeTreeNodes.filter(n => (!parent_id && !n.parent_id) || (parent_id && n.parent_id == parent_id));
-        for (let node of nodes) {
+        for (let node of this.getSiblings(parentId)) {
             let keyInt = parseInt(node.node_key, 10);
             if (keyInt > highest) highest = keyInt;
+        }
+        return highest + 1;
+    }
+
+    /**
+     * retrieves the sequence placing a new node at the end of the siblings of the given parent
+     *
+     * @param parentId
+     */
+    private getNextSequence(parentId: string): number {
+        let highest = 0;
+        for (let node of this.getSiblings(parentId)) {
+            if (node.node_sequence > highest) highest = node.node_sequence;
         }
         return highest + 1;
     }
@@ -333,21 +476,24 @@ export class CategoryTreeManager {
      * adds a new node on a given level
      *
      * @param level
-     * @private
      */
-    public addNode(level) {
+    public addNode(level: number): void {
+
+        let parentId = level == 0 ? null : this.selectedTreeNodes()[level - 1];
 
         // get the next number
-        let node = {
+        let node: CategoryTreeNodeI = {
             id: this.utils.generateGuid(),
             node_name: null,
             node_description: null,
-            node_key: this.getNextNumber(this.selectedTreeNodes[level - 1]),
-            parent_id: level == 0 ? null : this.selectedTreeNodes[level - 1],
+            node_key: `${this.getNextNumber(parentId)}`,
+            node_sequence: this.getNextSequence(parentId),
+            parent_id: parentId,
             syscategorytree_id: this.activeTree,
             selectable: true,
             node_status: 'c',
             favorite: false,
+            valid_to: NODE_VALID_TO_DEFAULT,
             deleted: 0
         }
 
@@ -356,75 +502,22 @@ export class CategoryTreeManager {
             modalref.instance.node = node;
 
             // pass through the other nodes
-            modalref.instance.nodes = this.activeTreeNodes.filter(n => (!node.parent_id && !n.parent_id) || (node.parent_id && n.parent_id == node.parent_id))
+            modalref.instance.nodes = this.getSiblings(parentId);
 
             // pass a component if set
-            modalref.instance.addParamsComponent = this.categoryTrees.find(t => t.id == this.activeTree).add_params_component;
+            modalref.instance.addParamsComponent = this.activeTreeParamsComponent;
+
+            // pass the json schema of the add params if set
+            modalref.instance.addParamsSchema = this.config.getObjectJsonSchemaDefinition(this.activeTreeData?.sysjsonschema_id);
 
             // wait for the response
             modalref.instance.action.subscribe(add => {
                 if (add) {
-                    this.activeTreeNodes.push(node);
+                    this.activeTreeNodes.update(nodes => [...nodes, node]);
+                    this.saveNodes([node]);
                 }
             })
         })
     }
 
-    /**
-     * returns if we have dirty records
-     */
-    get isDirty() {
-        return this.changedNodes.length > 0;
-    }
-
-    /**
-     * returns an array of changed nodes
-     */
-    get changedNodes()
-        :
-        any[] {
-        // get the delta
-        let delta = [];
-        if (this.activeTreeNodesBackup) {
-            let back = JSON.parse(this.activeTreeNodesBackup);
-            for (let node of this.activeTreeNodes) {
-                let backNode = back.find(b => b.id == node.id);
-                if (!backNode || (backNode && !_.isEqual(backNode, node))) {
-                    delta.push(node);
-                }
-            }
-        }
-
-        return delta;
-    }
-
-    /**
-     * reverts the changes and reloads the tree
-     *
-     * @private
-     */
-    public revertChanges() {
-        this.loadActiveTree();
-    }
-
-    /**
-     * saves all the data
-     *
-     * @private
-     */
-    public  save() {
-        let delta = this.changedNodes;
-        if (delta.length > 0) {
-            this.backend.postRequest(`configuration/spiceui/core/categorytrees/${this.activeTree}/categorytreenodes`, null, delta).subscribe(
-                (success) => {
-                    this.toast.sendToast('changes saved');
-                    this.activeTreeNodesBackup = JSON.stringify(this.activeTreeNodes);
-                },
-                (error) => {
-                    this.toast.sendAlert('saving failed!', 'error');
-                    console.error(error);
-                }
-            );
-        }
-    }
 }

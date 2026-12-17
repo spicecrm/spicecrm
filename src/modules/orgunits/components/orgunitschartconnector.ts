@@ -1,7 +1,7 @@
 /**
  * @module ModuleOrgunits
  */
-import {Component, ElementRef, Input, OnDestroy, QueryList, ViewChildren} from '@angular/core';
+import {Component, ElementRef, Input, OnDestroy, QueryList, ViewChildren, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modellist} from '../../../services/modellist.service';
 import {broadcast} from '../../../services/broadcast.service';
@@ -16,6 +16,7 @@ import {orgunitsViewService} from "../services/orgunitsview.service";
 @Component({
     selector: 'orgunits-chart-connector',
     templateUrl: '../templates/orgunitschartconnector.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OrgunitsChartConnector  {

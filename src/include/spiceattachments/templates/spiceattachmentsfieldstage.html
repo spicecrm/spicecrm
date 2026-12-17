@@ -1,0 +1,49 @@
+@if (current(); as file) {
+<div class="slds-grid slds-grid_vertical" style="height: 100%">
+  <div class="slds-grow slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-theme_inverse slds-is-relative"
+       style="min-height: 260px; overflow: hidden; border-radius: 0.25rem" [system-overlay-loading-spinner]="isLoading()">
+    @if (content()?.image) {
+    <img [src]="content().image" [alt]="file.filename" [style.transform]="rotation()" style="max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 0.2s; image-orientation: none"/>
+    } @else if (content()?.pdf) {
+    <system-object-preview class="slds-size_1-of-1" objectContainerHeight="100%" [data]="content().pdf" type="application/pdf"/>
+    } @else if (!isLoading()) {
+    <div class="slds-grid slds-grid_vertical slds-grid_vertical-align-center slds-theme_default slds-p-around_medium" style="border-radius: 0.25rem">
+      <system-file-icon [filemimetype]="file.file_mime_type" [filename]="file.filename" size="large" divClass=""/>
+      <div class="slds-p-top_x-small">{{file.filename}}</div>
+    </div>
+    }
+  </div>
+
+  <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_x-small">
+    <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_PREVIOUS" [disabled]="files().length < 2" (click)="page(-1)">
+      <system-button-icon icon="chevronleft"/>
+    </button>
+    <div class="slds-grow slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-p-horizontal_x-small" style="min-width: 0">
+      @if (currentSlot()) {
+      <span class="slds-badge slds-badge_lightest slds-m-right_x-small"><system-label [label]="currentSlot().label"/></span>
+      }
+      <span class="slds-truncate" [title]="file.filename">{{file.filename}}</span>
+      <span class="slds-text-color_weak slds-p-left_xx-small" style="white-space: nowrap">· {{currentIndex() + 1}} / {{files().length}}</span>
+    </div>
+    <div class="slds-button-group" role="group">
+      @if (content()?.image) {
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_ROTATE" (click)="rotate()">
+        <system-button-icon icon="rotate"/>
+      </button>
+      }
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_DOWNLOAD" (click)="download()">
+        <system-button-icon icon="download"/>
+      </button>
+    </div>
+    <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-m-left_x-small" system-title="LBL_NEXT" [disabled]="files().length < 2" (click)="page(1)">
+      <system-button-icon icon="chevronright"/>
+    </button>
+  </div>
+</div>
+} @else {
+<div class="slds-p-around_large">
+  <system-illustration-no-data>
+    <system-label label="LBL_NO_FILE"/>
+  </system-illustration-no-data>
+</div>
+}

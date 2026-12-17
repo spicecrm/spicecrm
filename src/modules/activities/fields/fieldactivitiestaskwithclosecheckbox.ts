@@ -2,8 +2,9 @@
  * @module ModuleActivities
  */
 import {
-    Component, Input,
-    OnInit
+  Component, Input,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -17,6 +18,7 @@ import {Router} from "@angular/router";
  */
 @Component({
     templateUrl: '../templates/fieldactivitiestaskwithclosecheckbox.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldActivitiesTaskWithCloseCheckbox extends fieldGeneric {

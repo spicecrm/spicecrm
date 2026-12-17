@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, input, Input} from "@angular/core";
+import {Component, input, Input, ChangeDetectionStrategy} from "@angular/core";
 import { language } from "../../services/language.service";
 import { userpreferences } from '../../services/userpreferences.service';
 
@@ -14,6 +14,7 @@ import { userpreferences } from '../../services/userpreferences.service';
     host: {
         style: 'display:block'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemProgressBar {

@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, AfterViewInit, OnInit, OnDestroy, Input, ChangeDetectorRef} from "@angular/core";
+import {Component, AfterViewInit, OnInit, OnDestroy, Input, ChangeDetectorRef, ChangeDetectionStrategy} from "@angular/core";
 import {relatedmodels} from "../../services/relatedmodels.service";
 import {model} from "../../services/model.service";
 import {metadata} from "../../services/metadata.service";
@@ -19,6 +19,7 @@ declare var _: any;
     selector: "object-related-list",
     templateUrl: "../templates/objectrelatedlist.html",
     providers: [relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedList implements OnInit {
@@ -51,6 +52,14 @@ export class ObjectRelatedList implements OnInit {
     public loadsubscription: Subscription = new Subscription();
 
     public loaded: boolean = false;
+
+    /**
+     * the componentset item the panel is rendered from, handed to the related models so view all can show the panel's own view
+     * @param itemId
+     */
+    set componentsetitemid(itemId: string) {
+        this.relatedmodels.componentsetitemid = itemId;
+    }
 
     constructor(
         public language: language,

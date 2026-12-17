@@ -7,7 +7,7 @@
  */
 declare var moment: any;
 
-import {Component, Injector} from '@angular/core';
+import {Component, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -17,6 +17,7 @@ import {modal} from '../../services/modal.service';
 @Component({
     selector: 'object-list-header-actions-export-csv-button',
     templateUrl: '../templates/objectlistheaderactionsexportcsvbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionsExportCSVButton {

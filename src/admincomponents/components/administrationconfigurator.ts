@@ -2,12 +2,14 @@
  * @module AdminComponentsModule
  */
 import {
-    Component, ElementRef, EventEmitter, Input,
-    OnInit, Output
+  Component, ElementRef, EventEmitter, Input,
+  OnInit, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {administrationconfigurator} from '../services/administrationconfigurator.service';
+import {ChangeTrackerService} from '../../workbench/services/changetracker.service';
 import { BehaviorSubject } from 'rxjs';
 
 /**
@@ -16,7 +18,8 @@ import { BehaviorSubject } from 'rxjs';
 @Component({
     selector: 'administration-configurator',
     templateUrl: '../templates/administrationconfigurator.html',
-    providers: [administrationconfigurator],
+    providers: [administrationconfigurator, ChangeTrackerService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationConfigurator implements OnInit {
@@ -108,6 +111,9 @@ export class AdministrationConfigurator implements OnInit {
 
         for (let field of this.componentconfig.fields) {
             if (field.hidden !== true) {
+                if (!!field.options && typeof field.options === 'string') {
+                    field.options = JSON.parse(field.options);
+                }
                 fields.push(field);
             }
         }

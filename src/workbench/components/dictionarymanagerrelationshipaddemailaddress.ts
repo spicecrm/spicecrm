@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, OnInit
+  Component, Injector, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {modal} from '../../services/modal.service';
@@ -19,6 +20,7 @@ import {backend} from "../../services/backend.service";
 @Component({
     selector: 'dictionary-manager-relationship-add-emailaddress',
     templateUrl: '../templates/dictionarymanagerrelationshipaddemailaddress.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipAddEmailAddress {

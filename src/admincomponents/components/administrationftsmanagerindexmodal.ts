@@ -1,13 +1,14 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {Observable, Subject} from "rxjs";
 
 
 @Component({
     templateUrl: '../templates/administrationftsmanagerindexmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationFtsManagerIndexModal {

@@ -1,0 +1,60 @@
+<system-modal size="large">
+     <system-modal-header (close)="closePopup()"><system-label label="LBL_ASSIGN_TO"/></system-modal-header>
+     <system-modal-content margin="none" [grow]="true">
+          <div class="slds-height_full">
+               <object-modal-module-lookup-header [showSelected]="false"/>
+               <div class="slds-is-relative" [ngStyle]="contentStyle()">
+                    <div class="slds-scrollable_y slds-height_full" #tablecontent (scroll)="onScroll($event)">
+                         <table class="slds-table slds-table_fixed-layout slds-table_bordered slds-max-medium-table--stacked-horizontal singleselect" [class.slds-table_header-fixed]="!smallView" role="listbox">
+                              @if (!smallView) {
+                              <thead>
+                                   <tr object-list-header [showSelectColumn]="false" [showRowActionMenu]="false"></tr>
+                              </thead>
+                              }
+                              <tbody>
+                                   @for (listItem of modellist.listData.list; track listItem.id) {
+                                   <tr object-list-item [listItem]="listItem" [showActionMenu]="false" [rowselect]="false" [displaylinks]="false" class="slds-hint-parent slds-p-horizontal_x-small" (click)="clickRow($event, listItem)"></tr>
+                                   }
+                              </tbody>
+                              @if (modellist.isLoading) {
+                              <tbody system-table-stencils [columns]="modellist.listfields?.length" [select]="false" [tools]="false" [rows]="10"></tbody>
+                              }
+                         </table>
+                    </div>
+                    <object-modal-module-lookup-aggregates/>
+               </div>
+          </div>
+     </system-modal-content>
+     <system-modal-footer>
+          <div class="slds-grid slds-grid_vertical-align-center">
+               @if (parentModules().length > 1) {
+               <div system-dropdown-trigger class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                    <button system-dropdown-trigger-button class="slds-button slds-button_neutral slds-p-horizontal_x-small">
+                         <span class="slds-grid slds-grid_vertical-align-center">
+                              <system-icon [module]="module" size="x-small"/>
+                              <system-label-modulename [module]="module"/>
+                              <system-button-icon icon="down" position="right"/>
+                         </span>
+                    </button>
+                    <div class="slds-dropdown slds-dropdown_left slds-dropdown_bottom slds-dropdown_small">
+                         <ul class="slds-dropdown__list" role="menu">
+                              @for (parentModule of parentModules(); track parentModule) {
+                              <li class="slds-dropdown__item" role="presentation">
+                                   <a href="javascript:void(0);" role="menuitem" (click)="selectModule(parentModule)">
+                                        <span class="slds-grid slds-grid_vertical-align-center">
+                                             <system-icon [module]="parentModule" size="x-small"/>
+                                             <span class="slds-truncate"><system-label-modulename [module]="parentModule"/></span>
+                                        </span>
+                                   </a>
+                              </li>
+                              }
+                         </ul>
+                    </div>
+               </div>
+               }
+               <button class="slds-col_bump-left slds-button slds-button_neutral" (click)="closePopup()">
+                    <system-label label="LBL_CANCEL"/>
+               </button>
+          </div>
+     </system-modal-footer>
+</system-modal>

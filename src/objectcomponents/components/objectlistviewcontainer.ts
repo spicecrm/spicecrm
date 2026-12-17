@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {AfterViewInit, Component, OnDestroy, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {navigation} from '../../services/navigation.service';
 import {navigationtab} from '../../services/navigationtab.service';
@@ -12,6 +12,7 @@ import {Subscription} from "rxjs";
 @Component({
     selector: 'object-listview-container',
     templateUrl: '../templates/objectlistviewcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewContainer implements AfterViewInit, OnDestroy {

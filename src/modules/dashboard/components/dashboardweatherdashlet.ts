@@ -1,7 +1,7 @@
 /**
  * @module ModuleDashboard
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
 import {HttpClient} from "@angular/common/http";
@@ -17,6 +17,7 @@ declare var moment: any;
 @Component({
     selector: 'dashboard-weather-dashlet',
     templateUrl: '../templates/dashboardweatherdashlet.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardWeatherDashlet implements OnInit {

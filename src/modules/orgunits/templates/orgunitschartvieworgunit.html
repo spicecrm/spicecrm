@@ -1,16 +1,40 @@
-<orgunits-chart-view-box #box [nodeid]="orgunitid"></orgunits-chart-view-box>
+<div orgunits-chart-view-box #box [nodeid]="orgunitid"></div>
 @if(staffOrgUnits.length > 0) {
-    <div style="margin-left: 250px;" class="slds-grid slds-grid--vertical slds-grid--align-center">
-        <div *ngFor="let staffUnit of staffUnits; trackBy: trackByFn">
-            <orgunits-chart-view-orgunit *ngIf="staffUnit.module=='OrgUnits'" [orgunitid]="staffUnit.id"/>
-        </div>
+<div style="margin-left: 350px" class="slds-grid slds-grid_vertical slds-grid_align-center" cdkDropList (cdkDropListDropped)="arrange($event, staffUnits)">
+  @for (staffUnit of staffUnits; track trackByFn($index, staffUnit)) {
+  <div cdkDrag [cdkDragDisabled]="!staffUnit.canArrange">
+    <div orgunits-chart-view-orgunit [orgunitid]="staffUnit.id"></div>
+  </div>
+  }
+</div>
+} @if (!isCollapsed) {
+@if (isStacked) {
+<!-- the teams hang below the unit, indented past the spine at the left edge of the unit -->
+<div style="width: 200px; margin: 0 auto; padding: 0 0 1rem 44px" cdkDropList (cdkDropListDropped)="arrange($event, subUnits)">
+  @for (subUnit of subUnits; track trackByFn($index, subUnit)) {
+  <div orgunits-chart-view-box cdkDrag [cdkDragDisabled]="!subUnit.canArrange" [nodeid]="subUnit.id" [compact]="true"></div>
+  }
+</div>
+} @else if((subOrgUnits.length + subOrgCharts.length) > 0) {
+<div class="slds-grid slds-grid_align-center" cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="arrange($event, subUnits)">
+  @for (subUnit of subUnits; track trackByFn($index, subUnit)) {
+  <div cdkDrag [cdkDragDisabled]="!subUnit.canArrange">
+    @if (subUnit.module=='OrgUnits') {
+    <div orgunits-chart-view-orgunit [orgunitid]="subUnit.id"></div>
+    } @if (subUnit.module=='OrgCharts') {
+    <div orgunits-chart-view-box [nodeid]="subUnit.id" nodemodule="OrgCharts"></div>
+    @if (subUnit.rootId) {
+    <!-- the linked org chart shown inline, framed because it is maintained in its own chart -->
+    <div class="slds-box slds-box_x-small slds-m-horizontal_small slds-m-bottom_small">
+      <div class="slds-grid slds-grid_align-end slds-text-body_small slds-text-color_weak slds-p-horizontal_x-small">
+        <a href="javascript:void(0);" class="slds-text-link_reset" system-title="LBL_COLLAPSE" (click)="collapseChart(subUnit.id)">▴</a>
+      </div>
+      <div orgunits-chart-view-orgunit [orgunitid]="subUnit.rootId"></div>
     </div>
+    }
+    }
+  </div>
+  }
+</div>
 }
-@if((subOrgUnits.length + subOrgCharts.length) > 0) {
-    <div class="slds-grid slds-grid--align-center">
-        <div *ngFor="let subUnit of subUnits; trackBy: trackByFn">
-            <orgunits-chart-view-orgunit *ngIf="subUnit.module=='OrgUnits'" [orgunitid]="subUnit.id"/>
-            <orgunits-chart-view-box *ngIf="subUnit.module=='OrgCharts'" [nodeid]="subUnit.id" nodemodule="OrgCharts"/>
-        </div>
-    </div>
 }

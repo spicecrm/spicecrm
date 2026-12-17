@@ -351,7 +351,7 @@ class M2MRelationship extends Relationship
         $row['date_modified'] = TimeDate::getInstance()->nowDb();
         $row['modified_user_id'] = AuthenticationController::getInstance()->getCurrentUser()->id;
 
-        return $row;
+        return SpiceDictionary::getInstance()->encryptSensitiveFields($this->getRelationshipTable(), $row);
     }
 
     public function remove($lhs, $rhs, ?string $relId = null)
@@ -411,6 +411,7 @@ class M2MRelationship extends Relationship
      * after removing the row from the database.
      * reload the rows from the link instance.
      * call the after-remove logic hook.
+     * reindex the beans.
      * @param SpiceBean $lhs
      * @param SpiceBean $rhs
      * @return void
@@ -432,6 +433,9 @@ class M2MRelationship extends Relationship
                 $this->callAfterDelete($rhs, $lhs, $rhsLinkName);
             }
         }
+
+        # the index holds the linked ids for access control, a removed link must not keep granting access in a search
+        $this->reindexBeans($lhs, $rhs);
     }
 
     /**
@@ -459,6 +463,7 @@ class M2MRelationship extends Relationship
         {
             if (empty($row['id']) && empty($row[$idField]))
                 continue;
+            $row = SpiceDictionary::getInstance()->decryptSensitiveFields($this->getRelationshipTable(), $row);
             $id = empty($row['id']) ? $row[$idField] : $row['id'];
             $rows[$id] = $row;
         }
@@ -488,6 +493,35 @@ class M2MRelationship extends Relationship
         return $link->getSide() == REL_LHS;
     }
 
+    /**
+     * checks that the sort field of a related list is a database field of the related bean
+     * @param SpiceBean|false|null $relatedSeed
+     * @param mixed $fieldName
+     * @return bool
+     */
+    protected function isSortableBeanField($relatedSeed, $fieldName): bool
+    {
+        if (!$relatedSeed || !is_string($fieldName) || !preg_match('/^\w+$/', $fieldName)) return false;
+        $fieldDef = $relatedSeed->field_defs[$fieldName] ?? null;
+        return is_array($fieldDef) && (empty($fieldDef['source']) || $fieldDef['source'] == 'db');
+    }
+
+    /**
+     * the sort direction of a related list sort, DESC when asked for and ASC otherwise
+     * @param array $sort
+     * @return string
+     */
+    protected function getSortDirection(array $sort): string
+    {
+        return strtoupper((string) ($sort['sortdirection'] ?? '')) == 'DESC' ? 'DESC' : 'ASC';
+    }
+
+    /**
+     * the query (or with return_as_array its parts) reading the related records of the link; a sort field that is neither a relationship field nor a database field of the related bean is ignored
+     * @param SpiceDictionaryLink $link
+     * @param array $params
+     * @return string|array
+     */
     public function getQuery($link, $params = [])
     {
         $rel_table = $this->getRelationshipTable();
@@ -520,6 +554,11 @@ class M2MRelationship extends Relationship
 
         $where = "$rel_table.$knownKey = '{$link->getFocus()->$seedFocusKey}'" . $this->getRoleWhere();
 
+        # restrict the links to the given values of relationship fields
+        if (!empty($params['relationship_filter'])) {
+            $where .= $this->getRelationshipFilterWhere($rel_table, $params['relationship_filter']);
+        }
+
         //Add any optional where clause
         if (!empty($params['where'])){
             $add_where = is_string($params['where']) ? $params['where'] : "$whereTable." . $this->getOptionalWhereClause($params['where']);
@@ -532,7 +571,9 @@ class M2MRelationship extends Relationship
         // add teh acl relevant query
         //SpiceACL::getInstance()->addACLAccessToListArray($ret_array, $this);
         $retArray = [];
-        SpiceACL::getInstance()->addACLAccessToListArray($retArray, $relatedSeed);
+        if ($link->ignoreACL !== true) {
+            SpiceACL::getInstance()->addACLAccessToListArray($retArray, $relatedSeed);
+        }
         if($retArray['where']) {
             $where = "({$where}) AND {$retArray['where']}";
             $joinRelated = true;
@@ -562,7 +603,10 @@ class M2MRelationship extends Relationship
                 }
             }
 
-            if(is_null($sortField)) $sortField = $params['sort']['sortfield'];
+            # a sort field that is neither a relationship field nor a database field of the related bean is ignored
+            if (is_null($sortField) && $this->isSortableBeanField($relatedSeed, $params['sort']['sortfield'] ?? null)) {
+                $sortField = $params['sort']['sortfield'];
+            }
 
             $from = "$rel_table ";
             $joinRelated = true;
@@ -570,15 +614,12 @@ class M2MRelationship extends Relationship
             if ($this->linkIsLHS($link)) {
                 // if we have an order by and the inner join, we need to reset $from .= ", $whereTable" to $from = $rel_table . " ";
                 if (is_null($sortFieldTable))$sortFieldTable = $this->def['rhs_table'];
-                if($params['sort']['sortfield']) { // CR1000382
-                    $sort = ' ORDER BY ' . $sortFieldTable . '.' . $sortField . ' ' . ($params['sort']['sortdirection'] ?: 'ASC');
-                }
             } else {
                 // if we have an order by and the inner join, we need to reset $from .= ", $whereTable" to $from = $rel_table . " ";
                 if (is_null($sortFieldTable))$sortFieldTable = $this->def['lhs_table'];
-                if($params['sort']['sortfield']) { // CR1000382
-                    $sort = ' ORDER BY ' . $sortFieldTable . '.' . $sortField . ' ' . ($params['sort']['sortdirection'] ?: 'ASC');
-                }
+            }
+            if (!is_null($sortField)) { // CR1000382
+                $sort = ' ORDER BY ' . $sortFieldTable . '.' . $sortField . ' ' . $this->getSortDirection($params['sort']);
             }
 
 
@@ -695,14 +736,14 @@ class M2MRelationship extends Relationship
         // BEGIN CR1000269: fix getRoleFilterForJoin()
         if(!empty($this->def['relationship_role_column']))
             $this->relationship_role_column = $this->def['relationship_role_column'];
-        if(!empty($this->def['relationship_role_column_value']))
+        if (isset($this->def['relationship_role_column_value']) && $this->def['relationship_role_column_value'] !== '')
             $this->relationship_role_column_value = $this->def['relationship_role_column_value'];
         // END
         if (!empty($this->relationship_role_column) && !$this->ignore_role_filter)
         {
             $ret .= " AND ".$this->getRelationshipTable().'.'.$this->relationship_role_column;
             //role column value.
-            if (empty($this->relationship_role_column_value) && $this->relationship_role_column_value !== 0)
+            if (!isset($this->relationship_role_column_value) || $this->relationship_role_column_value === '')
             {
                 $ret.=' IS NULL';
             } else {

@@ -1,0 +1,137 @@
+<div class="slds-grid slds-wrap">
+  @for (property of properties(); track property.name) {
+  <div class="slds-size_1-of-1 slds-p-around_xx-small" [class.slds-medium-size_1-of-2]="property.isHalfWidth">
+    <div class="slds-form-element" [class.slds-has-error]="missingProperties().has(property.name) && property.kind != 'array' && property.kind != 'object' && property.kind != 'address'">
+      <label class="slds-form-element__label">
+        @if (property.isRequired && !disabled()) {
+        <abbr class="slds-required" title="required">*</abbr>
+        }
+        <system-label [label]="property.title || property.name" />
+      </label>
+      <div class="slds-form-element__control">
+        @switch (property.kind) {
+        @case ('boolean') {
+        <system-checkbox #input [disabled]="disabled()" [ngModel]="value()[property.name] ?? property.default" (ngModelChange)="setProperty(property.name, $event)" />
+        }
+        @case ('number') {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small slds-truncate" style="min-height: 2rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <system-input-number #input [asNumber]="true" [ngModel]="value()[property.name] ?? property.default" (ngModelChange)="setProperty(property.name, $event)" />
+        }
+        }
+        @case ('integer') {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small slds-truncate" style="min-height: 2rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <system-input-integer #input [ngModel]="value()[property.name] ?? property.default" (ngModelChange)="setProperty(property.name, $event)" />
+        }
+        }
+        @case ('enum') {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small slds-truncate" style="min-height: 2rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <system-select #input [idOnly]="true" [ngModel]="value()[property.name] ?? property.default" (ngModelChange)="setProperty(property.name, $event || null)">
+          @for (option of property.options; track option.value) {
+          <system-select-option [value]="option.value" [display]="option.display"/>
+          }
+        </system-select>
+        }
+        }
+        @case ('multiselect') {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small" style="min-height: 2rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <system-checkbox-group class="slds-grid slds-wrap" [ngModel]="value()[property.name] ?? property.default ?? []" (ngModelChange)="setProperty(property.name, $event)">
+          @for (option of property.options; track option.value) {
+          <div class="slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-3 slds-truncate">
+            <system-checkbox-group-checkbox [value]="option.value" [disabled]="fullMultiselects().has(property.name) && !(value()[property.name] ?? []).includes(option.value)">{{option.display}}</system-checkbox-group-checkbox>
+          </div>
+          }
+        </system-checkbox-group>
+        }
+        }
+        @case ('address') {
+        <system-input-address #input [disabled]="disabled()" [ngModel]="value()[property.name] ?? null" (ngModelChange)="setProperty(property.name, $event)"/>
+        }
+        @case ('foreignkey') {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small slds-truncate" style="min-height: 2rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <system-select #input [idOnly]="true" [ngModel]="value()[property.name] ?? property.default" (ngModelChange)="setProperty(property.name, $event || null)">
+          @for (option of foreignKeyOptions()[property.name]; track option.value) {
+          <system-select-option [value]="option.value" [display]="option.display"/>
+          }
+        </system-select>
+        }
+        }
+        @case ('date') {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small slds-truncate" style="min-height: 2rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <system-input-date #input system-input-date-formatted [showCalendarButton]="false" [ngModel]="value()[property.name] ?? property.default" (ngModelChange)="setDateProperty(property.name, $event)" />
+        }
+        }
+        @case ('time') {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small slds-truncate" style="min-height: 2rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <system-input-time #input [ngModel]="momentValues()[property.name]" (ngModelChange)="setTimeProperty(property.name, $event)" />
+        }
+        }
+        @case ('datetime') {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small slds-truncate" style="min-height: 2rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <div class="slds-grid">
+          <system-input-date #input class="slds-size_1-of-2 slds-p-right_xxx-small" [ngModel]="momentValues()[property.name]" (ngModelChange)="setDateTimeProperty(property.name, $event)" />
+          <system-input-time class="slds-size_1-of-2 slds-p-left_xxx-small" [ngModel]="momentValues()[property.name]" (ngModelChange)="setDateTimeProperty(property.name, $event)" />
+        </div>
+        }
+        }
+        @case ('textarea') {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small slds-text-longform" style="white-space: pre-wrap; min-height: 4rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <system-input-textarea #input [ngModel]="value()[property.name] ?? property.default" (ngModelChange)="setProperty(property.name, $event)" />
+        }
+        }
+        @case ('html') {
+        <system-richtext-editor [readOnly]="disabled()" innerheight="150" [ngModel]="value()[property.name] ?? property.default" (ngModelChange)="setProperty(property.name, $event)" />
+        }
+        @case ('relate') {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small slds-truncate" style="min-height: 2rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <system-input-relate-record #input [modules]="property.modules" [defaultModule]="property.defaultModule" [ngModel]="value()[property.name] ?? null" (ngModelChange)="setProperty(property.name, $event)" />
+        }
+        }
+        @case ('label') {
+        <system-input-label #input [disabled]="disabled()" [ngModel]="value()[property.name] ?? property.default" (ngModelChange)="setProperty(property.name, $event)" />
+        }
+        @case ('array') {
+        <system-json-array #input [schema]="property.definition" [disabled]="disabled()" [showRequiredErrors]="showRequiredErrors()" [ngModel]="value()[property.name] ?? property.default ?? []" (ngModelChange)="setProperty(property.name, $event)" class="slds-box_border" />
+        }
+        @case ('object') {
+        <system-json-object #input [schema]="property.definition" [disabled]="disabled()" [showRequiredErrors]="showRequiredErrors()" [ngModel]="value()[property.name] ?? property.default ?? {}" (ngModelChange)="setProperty(property.name, $event)" class="slds-box_border slds-p-around_xx-small" />
+        }
+        @default {
+        @if (disabled()) {
+        <div class="slds-box slds-box_x-small slds-truncate" style="min-height: 2rem">{{displayValues()[property.name]}}</div>
+        } @else {
+        <system-input-text #input [ngModel]="value()[property.name] ?? property.default" (ngModelChange)="setProperty(property.name, $event)" />
+        }
+        }
+        }
+      </div>
+      @if (missingProperties().has(property.name)) {
+      <div class="slds-form-element__help"><system-label [label]="missingMessages()[property.name].label" [nestedValues]="missingMessages()[property.name].nestedValues"/></div>
+      }
+    </div>
+  </div>
+  } @empty {
+  <div class="slds-size_1-of-1 slds-p-around_xx-small">
+    <system-label label="MSG_NO_RECORDS_FOUND" />
+  </div>
+  }
+</div>

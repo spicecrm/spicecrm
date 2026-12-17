@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, Input, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, Input, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -16,6 +16,7 @@ declare var _: any;
     selector: 'account-cc-details-tab',
     templateUrl: '../templates/accountccdetailstab.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

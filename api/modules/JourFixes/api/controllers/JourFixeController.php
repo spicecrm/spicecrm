@@ -5,6 +5,7 @@ namespace SpiceCRM\modules\JourFixes\api\controllers;
 use SpiceCRM\includes\ErrorHandlers\NotFoundException;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use SpiceCRM\includes\TimeDate;
 
 class JourFixeController
 {
@@ -24,11 +25,12 @@ class JourFixeController
         $startTime = date('H:i:s', strtotime($bean->time_start));
         $endTime = date('H:i:s', strtotime($bean->time_end));
 
-        // find latest occurrence
+        // find latest occurrence, falling back to the recurrence's own start date
         $lastOccurrenceDate = $this->getLastOccurrenceDate($id);
+        $baseDateDb = $lastOccurrenceDate ?: $bean->date_start;
 
-        // if none exists → use date_start as base
-        $baseDate = $lastOccurrenceDate ?: date('Y-m-d', strtotime($bean->time_start));
+        # date_start is stored in UTC; convert back to the current user's local date before
+        $baseDate = TimeDate::getInstance()->tzUser(TimeDate::getInstance()->fromDb($baseDateDb))->format('Y-m-d');
 
         // calculate next occurrence
         $nextDate = $this->calculateNextDate($repeat, $baseDate);
@@ -62,6 +64,10 @@ class JourFixeController
 
             case 'Weekly':
                 $d->modify('+1 week');
+                break;
+
+            case '2 Weeks':
+                $d->modify('+2 weeks');
                 break;
 
             case 'Monthly':

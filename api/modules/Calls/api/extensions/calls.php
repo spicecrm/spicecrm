@@ -17,7 +17,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Calls/{id}/status/{userid}/{value}',
-        'oldroute'       => '/modules/Calls/{id}/setstatus/{userid}/{status}',
         'class'       => CallsController::class,
         'function'    => 'setStatus',
         'description' => 'set call participation status for a participant',

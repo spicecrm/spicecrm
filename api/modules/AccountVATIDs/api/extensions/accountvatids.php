@@ -18,7 +18,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Account/{vatid}/vatids',
-        'oldroute'    => '/module/AccountVATIDs/{vatid}',
         'class'       => AccountVATIDsController::class,
         'function'    => 'getSoapBody',
         'description' => 'gets the soap body of an curled url',

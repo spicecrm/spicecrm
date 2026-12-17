@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component, Injector, Input, OnInit, SkipSelf} from "@angular/core";
+import {Component, Injector, Input, OnInit, SkipSelf, ChangeDetectionStrategy} from "@angular/core";
 import {modal} from "../../../services/modal.service";
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
@@ -17,6 +17,7 @@ import {layout} from "../../../services/layout.service";
     selector: 'user-management-panel-user',
     templateUrl: "../templates/usermanagementpaneluser.html",
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

@@ -1,9 +1,15 @@
-<div *ngIf="!hidden" class="slds-card slds-card_boundary slds-m-bottom--medium">
-    <object-related-card-header [componentconfig]="componentconfig"></object-related-card-header>
-    <div @displaycard *ngIf="isopen">
-        <div class="slds-card__body slds-size--1-of-1" [system-overlay-loading-spinner]="paginating">
-            <ng-content></ng-content>
-        </div>
-        <object-related-card-footer [componentconfig]="componentconfig"></object-related-card-footer>
-    </div>
+@if (!hidden) {
+<div class="slds-card slds-card_boundary slds-m-bottom_medium">
+     <object-related-card-header [componentconfig]="componentconfig">
+          <ng-content select="[relatedcardheader]"/>
+     </object-related-card-header>
+     @if (isopen) {
+     <div @displaycard>
+          <div class="slds-card__body slds-size_1-of-1" [system-overlay-loading-spinner]="paginating">
+               <ng-content></ng-content>
+          </div>
+          <object-related-card-footer [componentconfig]="componentconfig" [paginate]="paginate()"/>
+     </div>
+     }
 </div>
+}

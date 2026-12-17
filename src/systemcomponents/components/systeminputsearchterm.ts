@@ -1,13 +1,16 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, EventEmitter, forwardRef, Input, Output} from '@angular/core';
+import {Component, computed, ElementRef, EventEmitter, forwardRef, inject, Input, input, model, Output, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {configurationService} from '../../services/configuration.service';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 import {fromEvent} from "rxjs";
 import {take} from "rxjs/operators";
 import {fts} from "../../services/fts.service";
 import {language} from "../../services/language.service";
+import {metadata} from "../../services/metadata.service";
+import {modal} from "../../services/modal.service";
+import {SystemSearchTermAttachmentsModal} from "./systemsearchtermattachmentsmodal";
 
 @Component({
     selector: 'system-input-search-term',
@@ -19,6 +22,7 @@ import {language} from "../../services/language.service";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputSearchTerm implements ControlValueAccessor {
@@ -35,6 +39,26 @@ export class SystemInputSearchTerm implements ControlValueAccessor {
      * show error boolean
      */
     public showError: boolean = false;
+
+    /**
+     * the module the search is running in, needed to offer the attachment search
+     */
+    public module = input<string>();
+
+    /**
+     * whether the attachment search is offered at all, on top of the module having to index its attachments
+     */
+    public showAttachmentsSearch = input<boolean>(true);
+
+    /**
+     * disables the input, for a list that has nothing to search in
+     */
+    public disabled = input<boolean>(false);
+
+    /**
+     * the searchterm the attachments of the records are searched by, empty while they are not searched
+     */
+    public searchTermAttachments = model<string>('');
 
     @Input() public placeholder: string = "LBL_SEARCH";
 
@@ -58,9 +82,44 @@ export class SystemInputSearchTerm implements ControlValueAccessor {
     public onChange: (value: string) => void;
     public onTouched: () => void;
 
+    /**
+     * true if the module in scope indexes its attachments, the attachment search is only offered then
+     */
+    public canSearchAttachments = computed(() => this.showAttachmentsSearch() && !!this.metadata.getModuleDefs(this.module())?.ftsattachments);
+
+    private metadata: metadata = inject(metadata);
+    private modal: modal = inject(modal);
+
+    /**
+     * the search input, focused again after a click on one of the buttons next to it
+     */
+    private input = viewChild<ElementRef>('input');
+
     constructor(public fts: fts,
                 public configuration: configurationService,
                 public language: language,) {
+    }
+
+    /**
+     * focuses the search input
+     */
+    public focus(): void {
+        this.input()?.nativeElement.focus();
+    }
+
+    /**
+     * opens the dialog to enter and edit the searchterm the attachments are searched by, and takes the entered one
+     * over unless the dialog is cancelled
+     */
+    public editSearchTermAttachments() {
+        this.modal.openStaticModal(SystemSearchTermAttachmentsModal).subscribe(modalRef => {
+            modalRef.setInput('searchTerm', this.searchTermAttachments());
+
+            modalRef.instance.response.subscribe(searchTerm => {
+                this.searchTermAttachments.set(searchTerm);
+                this.focus();
+            });
+        });
     }
 
     public _searchTerm: string;

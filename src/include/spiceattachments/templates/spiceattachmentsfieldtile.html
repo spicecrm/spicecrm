@@ -1,0 +1,102 @@
+@if (viewMode() == 'tiles') {
+<div class="slds-box slds-box_x-small slds-is-relative slds-grid slds-grid_vertical spice-hover-display-children slds-theme_default"
+     [style.border]="isFailed() ? '1px solid var(--slds-g-color-error-base-40, #ea001e)' : ''" [style.cursor]="canPreview() ? 'pointer' : 'default'"
+     style="height: 100%; padding: 0; overflow: hidden" (click)="preview$.emit()">
+  <div class="slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-theme_shade" style="height: 110px; overflow: hidden">
+    @if (thumbnailUrl()) {
+    <img [src]="thumbnailUrl()" [alt]="filename()" [style.transform]="rotation()" style="width: 100%; height: 100%; object-fit: cover; image-orientation: none"/>
+    } @else {
+    <system-file-icon [filemimetype]="mimeType()" [filename]="filename()" size="medium" divClass=""/>
+    }
+  </div>
+  @if (progress() !== undefined) {
+  <div class="slds-progress-bar slds-progress-bar_x-small" role="progressbar">
+    <span class="slds-progress-bar__value" [style.width.%]="progress()"></span>
+  </div>
+  }
+  <div class="slds-p-around_x-small">
+    @if (slot()) {
+    <span class="slds-badge slds-badge_lightest slds-m-bottom_xx-small"><system-label [label]="slot().label"/></span>
+    }
+    <div class="slds-truncate" [title]="filename()">{{filename()}}</div>
+    @if (isFailed()) {
+    <div class="slds-text-color_error slds-text-body_small"><system-label label="LBL_UPLOAD_FAILED"/></div>
+    <div class="slds-text-body_small">
+      <a href="javascript:void(0);" (click)="$event.stopPropagation(); retry$.emit()"><system-label label="LBL_RETRY"/></a>
+      ·
+      <a href="javascript:void(0);" (click)="$event.stopPropagation(); discard$.emit()"><system-label label="LBL_DISCARD"/></a>
+    </div>
+    } @else if (progress() !== undefined) {
+    <div class="slds-text-color_weak slds-text-body_small"><system-label label="LBL_UPLOADING"/> · {{progress()}} %</div>
+    } @else {
+    <div class="slds-text-color_weak slds-text-body_small">{{size()}}</div>
+    }
+  </div>
+  @if (file()) {
+  <div class="slds-is-absolute slds-button-group spice-hover-child" style="top: 4px; right: 4px" (click)="$event.stopPropagation()">
+    <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-button_icon-x-small" system-title="LBL_DOWNLOAD" (click)="download$.emit()">
+      <system-button-icon icon="download"/>
+    </button>
+    @if (isEditing()) {
+    <ng-container [ngTemplateOutlet]="menu"/>
+    }
+  </div>
+  }
+</div>
+} @else {
+<div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small slds-p-horizontal_x-small spice-hover-display-children"
+     [style.cursor]="canPreview() ? 'pointer' : 'default'" (click)="preview$.emit()">
+  <system-file-icon [filemimetype]="mimeType()" [filename]="filename()" size="x-small" divClass="slds-p-right_x-small"/>
+  <div class="slds-truncate slds-grow" [title]="filename()">{{filename()}}</div>
+  @if (slot()) {
+  <span class="slds-badge slds-badge_lightest slds-m-horizontal_x-small"><system-label [label]="slot().label"/></span>
+  }
+  <div class="slds-text-color_weak slds-text-body_small slds-p-horizontal_x-small">
+    @if (isFailed()) {
+    <span class="slds-text-color_error"><system-label label="LBL_UPLOAD_FAILED"/></span> ·
+    <a href="javascript:void(0);" (click)="$event.stopPropagation(); retry$.emit()"><system-label label="LBL_RETRY"/></a> ·
+    <a href="javascript:void(0);" (click)="$event.stopPropagation(); discard$.emit()"><system-label label="LBL_DISCARD"/></a>
+    } @else if (progress() !== undefined) {
+    <system-label label="LBL_UPLOADING"/> · {{progress()}} %
+    } @else {
+    {{size()}}
+    }
+  </div>
+  @if (file()) {
+  <div class="slds-button-group spice-hover-child" (click)="$event.stopPropagation()">
+    <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-button_icon-x-small" system-title="LBL_DOWNLOAD" (click)="download$.emit()">
+      <system-button-icon icon="download"/>
+    </button>
+    @if (isEditing()) {
+    <ng-container [ngTemplateOutlet]="menu"/>
+    }
+  </div>
+  }
+</div>
+}
+
+<ng-template #menu>
+  <div system-dropdown-trigger-simple class="slds-dropdown-trigger slds-dropdown-trigger_click">
+    <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-button_icon-x-small" system-title="LBL_MORE">
+      <system-button-icon icon="threedots"/>
+    </button>
+    <div class="slds-dropdown slds-dropdown_right slds-dropdown_actions">
+      <ul class="slds-dropdown__list" role="menu">
+        <li class="slds-dropdown__item" role="presentation" (click)="rename$.emit()">
+          <a href="javascript:void(0);" role="menuitem"><span class="slds-truncate"><system-label label="LBL_RENAME"/></span></a>
+        </li>
+        <li class="slds-dropdown__item" role="presentation" (click)="replace$.emit()">
+          <a href="javascript:void(0);" role="menuitem"><span class="slds-truncate"><system-label label="LBL_REPLACE_FILE"/></span></a>
+        </li>
+        @for (slot of markableSlots(); track slot.key) {
+        <li class="slds-dropdown__item" role="presentation" (click)="markAs$.emit(slot.key)">
+          <a href="javascript:void(0);" role="menuitem"><span class="slds-truncate">{{slot.text}}</span></a>
+        </li>
+        }
+        <li class="slds-dropdown__item" role="presentation" (click)="remove$.emit()">
+          <a href="javascript:void(0);" role="menuitem"><span class="slds-truncate slds-text-color_error"><system-label label="LBL_REMOVE"/></span></a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</ng-template>

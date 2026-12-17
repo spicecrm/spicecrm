@@ -2,22 +2,27 @@
  * @module ObjectComponents
  */
 import {
-    AfterViewInit,
-    ChangeDetectorRef,
-    Component,
-    ComponentRef,
-    ElementRef,
-    Injector,
-    Input,
-    effect,
-    OnChanges,
-    OnDestroy,
-    Renderer2,
-    SimpleChanges,
-    ViewChild,
-    ViewContainerRef
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  ComponentRef,
+  ElementRef,
+  Injector,
+  Input,
+  effect,
+  OnChanges,
+  OnDestroy,
+  Renderer2,
+  SimpleChanges,
+  viewChild,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy,
+  OutputEmitterRef
 } from "@angular/core";
-import {animate, state, style, transition, trigger} from '@angular/animations';
+import {outputToObservable} from '@angular/core/rxjs-interop';
+import {filter, switchMap, tap} from 'rxjs/operators';
+import {MobileUploadFileI} from '../../services/interfaces.service';
 import {model} from "../../services/model.service";
 import {language} from "../../services/language.service";
 import {toast} from "../../services/toast.service";
@@ -31,6 +36,7 @@ import {broadcast} from "../../services/broadcast.service";
 import {firstValueFrom, Subscription} from "rxjs";
 import {AgreementsAddRevisionModal} from "../../modules/agreements/components/agreementsaddrevisionmodal";
 import {userpreferences} from "../../services/userpreferences.service";
+import {SystemInputSearchTerm} from "../../systemcomponents/components/systeminputsearchterm";
 import {navigationtab} from "../../services/navigationtab.service";
 import {Router} from "@angular/router";
 
@@ -40,35 +46,18 @@ import {Router} from "@angular/router";
 declare var moment: any;
 
 /**
+ * milliseconds after the last keystroke the indexed file content is searched
+ */
+const CONTENT_SEARCH_DELAY = 1000;
+
+/**
  * a generic component that renders a panel in teh contect of a model. This allows uploading files and also has a drag and drop functionality to cimply drop files over the component and upload the file
  */
 @Component({
     selector: "object-relatedlist-files",
     templateUrl: "../templates/objectrelatedlistfiles.html",
     providers: [modelattachments],
-    animations: [
-        trigger('animateicon', [
-            state('open', style({ transform: 'scale(1, 1)' })),
-            state('closed', style({ transform: 'scale(1, -1)' })),
-            transition('open => closed', [
-                animate('.5s'),
-            ]),
-            transition('closed => open', [
-                animate('.5s'),
-            ])
-        ]),
-        trigger('displaycard', [
-            transition(':enter', [
-                style({ opacity: 0, height: '0px', overflow: 'hidden' }),
-                animate('.5s', style({ height: '*', opacity: 1 })),
-                style({ overflow: 'unset' })
-            ]),
-            transition(':leave', [
-                style({ overflow: 'hidden' }),
-                animate('.5s', style({ height: '0px', opacity: 0 }))
-            ])
-        ])
-    ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedlistFiles implements AfterViewInit, OnDestroy, OnChanges {
@@ -138,6 +127,31 @@ export class ObjectRelatedlistFiles implements AfterViewInit, OnDestroy, OnChang
     public filterTimeout: number;
 
     /**
+     * the search field of the panel header, focused again when a content search answered
+     */
+    private searchTermInput = viewChild(SystemInputSearchTerm);
+
+    /**
+     * holds the md5 hashes of the files the content search matched, null while no content search has answered
+     */
+    public contentMatches: string[] = null;
+
+    /**
+     * holds the timeout of the content search, which trails the local filtering
+     */
+    public contentSearchTimeout: number;
+
+    /**
+     * indicates that a content search is scheduled but has not been sent yet
+     */
+    public contentSearchScheduled: boolean = false;
+
+    /**
+     * indicates that a content search has been sent and is waiting for its response
+     */
+    public contentSearchRunning: boolean = false;
+
+    /**
      * show or hide folders
      */
     public showFolders: boolean = false;
@@ -175,6 +189,16 @@ export class ObjectRelatedlistFiles implements AfterViewInit, OnDestroy, OnChang
      * uploading state
      */
     public isUploading: boolean = false;
+
+    /**
+     * whether a file can be taken or picked on another device, which needs the mobile upload landing page and the socket
+     */
+    public isMobileUploadEnabled: boolean = false;
+
+    /**
+     * how many files one QR code takes, set on the attachments administration
+     */
+    private mobileUploadMaxFiles: number = 1;
 
     /**
      * holds the components subscriptions     *
@@ -219,6 +243,8 @@ export class ObjectRelatedlistFiles implements AfterViewInit, OnDestroy, OnChang
                 public injector: Injector,
                 public cdRef: ChangeDetectorRef,
     ) {
+        this.isMobileUploadEnabled = !!this.configurationService.getCapabilityConfig('spiceattachments').mobileupload;
+        this.mobileUploadMaxFiles = this.configurationService.getCapabilityConfig('spiceattachments').mobileuploadmaxfiles ?? 1;
         this.broadcastSubscription = this.broadcast.message$.subscribe(message => {
             this.handleMessage(message);
         });
@@ -243,6 +269,19 @@ export class ObjectRelatedlistFiles implements AfterViewInit, OnDestroy, OnChang
     }
 
     /**
+     * Total number of files available in the display
+     */
+    get countFiles(){
+        return this.modelattachments.files.filter(a => a.file_mime_type != 'folder').length;
+    }
+    /**
+     * Total number of filtered files available in the display (search)
+     */
+    get countFilteredFiles(){
+        return this.filteredFiles.filter(a => a.file_mime_type != 'folder').length;
+    }
+
+    /**
      * @ignore
      */
     public ngAfterViewInit() {
@@ -259,6 +298,10 @@ export class ObjectRelatedlistFiles implements AfterViewInit, OnDestroy, OnChang
         this.subscriptions.add(
             this.modelattachments.folderId$.subscribe({
                 next: () => {
+                    // the content search runs within one folder, so its matches do not survive a change of it
+                    this.contentMatches = null;
+                    this.searchFileContent();
+
                     this.filteredFiles = this.filterFiles();
                     if (this.componentconfig.displayAs == 'table') {
                         this.sort(this.fileViewAndSort.field, false, false);
@@ -554,6 +597,27 @@ export class ObjectRelatedlistFiles implements AfterViewInit, OnDestroy, OnChang
     }
 
     /**
+     * opens the QR code modal and uploads every file taken or picked on another device as it arrives
+     */
+    public addFromPhone(): void {
+        this.modal.openModal('SpiceAttachmentAddFromPhoneModal', true, this.injector).pipe(
+            filter((modalRef: ComponentRef<{response: OutputEmitterRef<MobileUploadFileI>}>) => !!modalRef?.instance),
+            tap((modalRef: ComponentRef<{response: OutputEmitterRef<MobileUploadFileI>}>) => modalRef.setInput('maxFiles', this.mobileUploadMaxFiles)),
+            switchMap((modalRef: ComponentRef<{response: OutputEmitterRef<MobileUploadFileI>}>) => outputToObservable(modalRef.instance.response))
+        ).subscribe((file: MobileUploadFileI) =>
+            this.doupload([new File([this.decodeBase64(file.file)], file.filename, {type: file.filemimetype})])
+        );
+    }
+
+    /**
+     * the bytes of a base64 encoded file content
+     * @param content
+     */
+    private decodeBase64(content: string): Uint8Array<ArrayBuffer> {
+        return Uint8Array.from(atob(content), char => char.charCodeAt(0));
+    }
+
+    /**
      * does the upload oif the files
      */
     public uploadFile() {
@@ -655,11 +719,96 @@ export class ObjectRelatedlistFiles implements AfterViewInit, OnDestroy, OnChang
             case 'input':
                 const term = value.toLowerCase();
                 this.filterTerm = value;
+                this.contentMatches = null;
                 window.clearTimeout(this.filterTimeout);
                 this.filterTimeout = window.setTimeout(() => {
-                    this.filteredFiles = this.filterFiles();
+                    // the items on display stay until the content search answers and the filtering is complete
+                    if (!this.contentSearchActive) this.filteredFiles = this.filterFiles();
                 }, 600);
+                this.searchFileContent();
         }
+    }
+
+    /**
+     * true if the record has anything attached at all, folders included and independent of the selected folder
+     */
+    get hasAttachments() {
+        return this.modelattachments._files.length > 0;
+    }
+
+    /**
+     * true if the content of at least one of the files has been indexed, nothing is searchable otherwise
+     */
+    get hasIndexedFiles() {
+        return this.modelattachments.files.some(file => !!file.date_indexed);
+    }
+
+    /**
+     * searches the indexed content of the files a second after the last keystroke, skipped while no file is indexed
+     * @private
+     */
+    private searchFileContent() {
+        window.clearTimeout(this.contentSearchTimeout);
+        this.contentSearchScheduled = false;
+
+        if (!this.filterTerm || !this.hasIndexedFiles) return;
+
+        // scheduled counts as searching, so the empty result of the local filtering is not rendered in between
+        this.contentSearchScheduled = true;
+
+        this.contentSearchTimeout = window.setTimeout(() => {
+            this.contentSearchScheduled = false;
+            this.contentSearchRunning = true;
+
+            this.backend.postRequest('search/attachments', {}, {
+                searchterm: this.filterTerm,
+                bean_module: this.model.module,
+                bean_id: this.model.id,
+                folder_id: this.modelattachments.folderId ?? ''
+            }).subscribe({
+                next: (res) => {
+                    this.contentSearchRunning = false;
+                    this.setContentMatches(res?.files ?? []);
+                    this.filteredFiles = this.filterFiles();
+                    this.focusSearchTerm();
+                },
+                error: () => {
+                    this.contentSearchRunning = false;
+                    this.filteredFiles = this.filterFiles();
+                    this.focusSearchTerm();
+                }
+            });
+        }, CONTENT_SEARCH_DELAY);
+    }
+
+    /**
+     * keeps the matched files and the passages the search highlighted in them, the passages on the file itself so
+     * every rendering of it can offer them
+     * @param matchedFiles
+     * @private
+     */
+    private setContentMatches(matchedFiles: {filemd5: string, highlight: {[field: string]: string[]}}[]) {
+        this.contentMatches = matchedFiles.map(matchedFile => matchedFile.filemd5);
+
+        this.modelattachments._files.forEach(file =>
+            file.highlight = matchedFiles.find(matchedFile => matchedFile.filemd5 == file.filemd5)?.highlight ?? null
+        );
+    }
+
+    /**
+     * focuses the search field of the header again, deferred since the field is only enabled again with the next
+     * change detection run and a disabled input takes no focus
+     * @private
+     */
+    private focusSearchTerm() {
+        window.setTimeout(() => this.searchTermInput()?.focus());
+    }
+
+    /**
+     * true while a content search is scheduled or on its way, so nothing is reported as not found yet
+     */
+    get contentSearchActive() {
+        return this.contentSearchScheduled || this.contentSearchRunning;
     }
 
     /**
@@ -677,7 +826,7 @@ export class ObjectRelatedlistFiles implements AfterViewInit, OnDestroy, OnChang
         if(this.filterTerm){
             const term = this.filterTerm.toLowerCase();
             filteredFiles = term.length == 0 ? filteredFiles : filteredFiles
-                .filter(file => file.filename.toLowerCase().includes(term) || (!!file.display_name && file.display_name.toLowerCase().includes(term)) || (!!file.text && file.text.toLowerCase().includes(term)));
+                .filter(file => file.filename.toLowerCase().includes(term) || (!!file.display_name && file.display_name.toLowerCase().includes(term)) || (!!file.text && file.text.toLowerCase().includes(term)) || (!!this.contentMatches && this.contentMatches.includes(file.filemd5)));
         }
 
         return /*this.showFolders ? filteredFiles.filter(f => f.file_mime_type != 'folder') : */  filteredFiles;
@@ -875,6 +1024,10 @@ export class ObjectRelatedlistFiles implements AfterViewInit, OnDestroy, OnChang
      */
     public ngOnDestroy() {
         this.broadcastSubscription.unsubscribe();
+        window.clearTimeout(this.filterTimeout);
+        window.clearTimeout(this.contentSearchTimeout);
+        this.contentSearchScheduled = false;
+        this.contentSearchRunning = false;
     }
 
     /**

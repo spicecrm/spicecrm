@@ -2,17 +2,18 @@
  * @module ModuleHome
  */
 import {
-    AfterViewInit,
-    ChangeDetectorRef,
-    Component,
-    ComponentRef,
-    ElementRef,
-    OnDestroy,
-    QueryList,
-    Renderer2,
-    ViewChild,
-    ViewChildren,
-    ViewContainerRef
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  ComponentRef,
+  ElementRef,
+  OnDestroy,
+  QueryList,
+  Renderer2,
+  ViewChild,
+  ViewChildren,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {broadcast} from '../../../services/broadcast.service';
@@ -25,11 +26,17 @@ import {Subscription} from "rxjs";
 declare var _;
 
 /**
+ * the number of placeholder tabs rendered while the dashboards of the set are loading
+ */
+const LOADING_TAB_COUNT = 4;
+
+/**
  * displays a set of dashboards related to a dashboardset module.
  */
 @Component({
     selector: 'home-dashboardset-container',
     templateUrl: '../templates/homedashboardsetcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HomeDashboardSetContainer implements AfterViewInit, OnDestroy {
@@ -41,6 +48,10 @@ export class HomeDashboardSetContainer implements AfterViewInit, OnDestroy {
      */
     public dashboardsList: any[] = [];
     public isLoading: boolean = false;
+    /**
+     * the placeholder tabs rendered while the dashboards of the set are loading
+     */
+    public loadingStencils: number[] = Array.from({length: LOADING_TAB_COUNT}, (stencil, index) => index);
     /**
      * view reference of main tabs used for the overflow handling
      */

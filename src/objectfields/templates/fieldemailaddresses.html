@@ -1,77 +1,40 @@
 @if (displayLabel) {
 <field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
 } @if (!isEditMode()) {
-<field-generic-display
-  fielddisplayclass="slds-has-divider--bottom slds-p-vertical--x-small spice-fieldminheight"
-  [fieldconfig]="fieldconfig"
-  [editable]="isEditable()"
->
+<field-generic-display fielddisplayclass="slds-has-divider_bottom slds-p-vertical_x-small spice-fieldminheight" [fieldconfig]="fieldconfig" [editable]="isEditable()">
   @for (emailaddress of emailAddresses; track trackByFn($index, emailaddress)) {
-  <div class="slds-grid slds-grid--vertical-align-center slds-size--1-of-1">
-    <div class="slds-grid slds-grid--vertical-align-center">
+  <div class="slds-grid slds-grid_vertical-align-center slds-size_1-of-1">
+    <div class="slds-grid slds-grid_vertical-align-center">
       @if (!fieldconfig.singleMode) {
-      <system-input-radio
-        value="1"
-        [ngModel]="emailaddress.primary_address"
-        [disabled]="true"
-        system-title="LBL_PRIMARY"
-        class="slds-truncate"
-      />
+      <system-input-radio value="1" [ngModel]="emailaddress.primary_address" [disabled]="true" system-title="LBL_PRIMARY" class="slds-truncate" />
       }
     </div>
     <div class="slds-grow">
-      <div class="slds-grid slds-grid--vertical-align-center">
+      <div class="slds-grid slds-grid_vertical-align-center">
         @if (!!emailaddress.email_address) {
-        <button
-          class="slds-button slds-button_icon slds-m-right--xx-small"
-          [disabled]="emailaddress.invalid_email == '1'"
-          (click)="sendEmail(emailaddress)"
-        >
+        <button class="slds-button slds-button_icon slds-m-right_xx-small" [disabled]="emailaddress.invalid_email == '1'" (click)="sendEmail(emailaddress)">
           <system-button-icon icon="email" sprite="action"></system-button-icon>
         </button>
         }
-        <div
-          class="slds-truncate"
-          [style.text-decoration]="emailaddress.invalid_email == '1' ? 'line-through' : 'initial'"
-        >
-          {{emailaddress.email_address}}
-        </div>
+        <div class="slds-truncate" [style.text-decoration]="emailaddress.invalid_email == '1' ? 'line-through' : 'initial'">{{emailaddress.email_address}}</div>
       </div>
     </div>
     @if (fieldconfig.singleMode && singleModeHiddenAddresses.length > 0) {
-    <button
-      system-title="LBL_SHOW_NON_PRIMARY_EMAIL_ADDRESSES"
-      (click)="openHiddenAddressesModal()"
-      class="slds-button slds-button--icon slds-p-left--xx-small"
-    >
+    <button system-title="LBL_SHOW_NON_PRIMARY_EMAIL_ADDRESSES" (click)="openHiddenAddressesModal()" class="slds-button slds-button_icon slds-p-left_xx-small">
       <system-button-icon icon="list" colorclass="slds-icon-text-warning" />
     </button>
     } @if (emailaddress.bounced_count > 0) {
-    <div system-title="LBL_BOUNCED" class="slds-p-left--xx-small">
-      <div
-        style="width: 16px; height: 16px; border-radius: 50%"
-        class="slds-theme--error slds-text-color_inverse slds-align--absolute-center"
-      >
-        {{emailaddress.bounced_count}}
-      </div>
+    <div system-title="LBL_BOUNCED" class="slds-p-left_xx-small">
+      <div style="width: 16px; height: 16px; border-radius: 50%" class="slds-theme_error slds-text-color_inverse slds-align_absolute-center">{{emailaddress.bounced_count}}</div>
     </div>
     }
-    <div class="slds-p-left--xx-small">
-      <field-email-emailaddress-status
-        [disabled]="true"
-        [status]="emailaddress.opt_in_status"
-        class="slds-p-right--xx-small"
-      ></field-email-emailaddress-status>
+    <div class="slds-p-left_xx-small">
+      <field-email-emailaddress-status [disabled]="true" [status]="emailaddress.opt_in_status" class="slds-p-right_xx-small"></field-email-emailaddress-status>
     </div>
   </div>
-  } @if (emailAddresses.length == 0 && fieldconfig.singleMode &&
-  singleModeHiddenAddresses.length > 0) {
-  <div class="slds-m-left--x-small slds-grow slds-text-align--right">
-    <button
-      (click)="openHiddenAddressesModal()"
-      system-title="LBL_SHOW_NON_PRIMARY_EMAIL_ADDRESSES"
-      class="slds-button slds-button--icon"
-    >
+  } @if (emailAddresses.length == 0 && fieldconfig.singleMode && singleModeHiddenAddresses.length > 0) {
+  <div class="slds-m-left_x-small slds-grow slds-text-align_right">
+    <button (click)="openHiddenAddressesModal()" system-title="LBL_SHOW_NON_PRIMARY_EMAIL_ADDRESSES" class="slds-button slds-button_icon">
       <system-button-icon icon="list" colorclass="slds-icon-text-warning" />
     </button>
   </div>
@@ -80,96 +43,43 @@
 } @if (isEditMode()) {
 <div [ngClass]="css_classes">
   @for (emailAddress of emailAddresses; track trackByFn($index, emailAddress)) {
-  <div
-    [class.slds-m-bottom--x-small]="emailAddresses.length > 0"
-    class="slds-grid"
-  >
-    <div class="slds-grid slds-grid--vertical-align-center">
+  <div [class.slds-m-bottom_x-small]="emailAddresses.length > 0" class="slds-grid">
+    <div class="slds-grid slds-grid_vertical-align-center">
       @if (!fieldconfig.singleMode) {
-      <system-input-radio
-        value="1"
-        [name]="primaryInputRadioName"
-        [ngModel]="emailAddress.primary_address == '1'"
-        (ngModelChange)="setPrimary(emailAddress)"
-        [disabled]="emailAddress.invalid_email == 1 || !emailAddress.email_address"
-        system-title="LBL_PRIMARY"
-        style="max-width: 1.4rem"
-      />
+      <system-input-radio value="1" [name]="primaryInputRadioName" [ngModel]="emailAddress.primary_address == '1'" (ngModelChange)="setPrimary(emailAddress)" [disabled]="emailAddress.invalid_email == 1 || !emailAddress.email_address" system-title="LBL_PRIMARY" style="max-width: 1.4rem" />
       }
     </div>
     @if (!fieldconfig.singleEmailAddressReadOnly) {
-    <field-email-emailaddress
-      (keyup.enter)="startAdding()"
-      [emailAddress]="emailAddress"
-      (onBlur)="setEmailAddressesField()"
-      [hasFocus]="focusedEmailAddress == emailAddress.id"
-      class="slds-grow"
-    ></field-email-emailaddress>
+    <field-email-emailaddress (keyup.enter)="startAdding()" [emailAddress]="emailAddress" (onBlur)="setEmailAddressesField()" [hasFocus]="focusedEmailAddress == emailAddress.id" class="slds-grow"></field-email-emailaddress>
     }
-    <div
-      class="slds-grid slds-grid--vertical-align-center"
-      style="max-height: 32px"
-    >
+    <div class="slds-grid slds-grid_vertical-align-center" style="max-height: 32px">
       @if (fieldconfig.singleEmailAddressReadOnly) {
-      <div
-        class="slds-grow slds-grid--vertical-align-center"
-        [style.text-decoration]="emailAddress.invalid_email == '1' ? 'line-through' : 'initial'"
-      >
-        {{emailAddress.email_address}}
-      </div>
+      <div class="slds-grow slds-grid_vertical-align-center" [style.text-decoration]="emailAddress.invalid_email == '1' ? 'line-through' : 'initial'">{{emailAddress.email_address}}</div>
       }
       <div>
         @if (fieldconfig.singleMode && singleModeHiddenAddresses.length > 0) {
-        <button
-          (click)="openHiddenAddressesModal()"
-          system-title="LBL_SHOW_NON_PRIMARY_EMAIL_ADDRESSES"
-          class="slds-button slds-m-left--x-small slds-button--icon"
-        >
+        <button (click)="openHiddenAddressesModal()" system-title="LBL_SHOW_NON_PRIMARY_EMAIL_ADDRESSES" class="slds-button slds-m-left_x-small slds-button_icon">
           <system-button-icon icon="list" colorclass="slds-icon-text-warning" />
         </button>
         }
       </div>
-      <field-email-emailaddress-status
-        [disabled]="!metadata.checkModuleAcl('EmailAddresses', 'set_opt_in_status')"
-        [status]="emailAddress.opt_in_status"
-        (status$)="updateOptInStatus($event, emailAddress)"
-        class="slds-p-right--xx-small slds-p-left--x-small"
-      ></field-email-emailaddress-status>
+      <field-email-emailaddress-status [disabled]="!metadata.checkModuleAcl('EmailAddresses', 'set_opt_in_status')" [status]="emailAddress.opt_in_status" (status$)="updateOptInStatus($event, emailAddress)" class="slds-p-right_xx-small slds-p-left_x-small"></field-email-emailaddress-status>
       @if (emailAddress.bounced_count > 0) {
-      <div system-title="LBL_BOUNCED" class="slds-p-right--xx-small">
-        <a
-          (click)="confirmResetBounceCounter(emailAddress)"
-          style="width: 16px; height: 16px; border-radius: 50%"
-          class="slds-theme--error slds-text-color_inverse slds-align--absolute-center"
-        >
-          {{emailAddress.bounced_count}}
-        </a>
+      <div system-title="LBL_BOUNCED" class="slds-p-right_xx-small">
+        <a (click)="confirmResetBounceCounter(emailAddress)" style="width: 16px; height: 16px; border-radius: 50%" class="slds-theme_error slds-text-color_inverse slds-align_absolute-center">{{emailAddress.bounced_count}}</a>
       </div>
-      } @if (emailAddress.invalid_email == 1 && (!emailAddress.bounced_count ||
-      emailAddress.bounced_count == 0)) {
-      <button
-        system-title="LBL_ACTIVATE"
-        (click)="setValid(emailAddress)"
-        class="slds-button slds-button--icon"
-        style="max-height: 1.6rem"
-      >
+      } @if (emailAddress.invalid_email == 1 && (!emailAddress.bounced_count || emailAddress.bounced_count == 0)) {
+      <button system-title="LBL_ACTIVATE" (click)="setValid(emailAddress)" class="slds-button slds-button_icon" style="max-height: 1.6rem">
         <system-button-icon icon="toggle_on"></system-button-icon>
       </button>
       }
-      <button
-        (click)="handleOnDelete(emailAddress)"
-        [disabled]="emailAddress.primary_address == '1' && emailAddresses.length > 1"
-        class="slds-button slds-button--icon"
-        style="max-height: 1.6rem"
-      >
-        <system-button-icon
-          [icon]="isloading ? 'spinner' : 'clear'"
-        ></system-button-icon>
+      <button (click)="handleOnDelete(emailAddress)" [disabled]="emailAddress.primary_address == '1' && emailAddresses.length > 1" class="slds-button slds-button_icon" style="max-height: 1.6rem">
+        <system-button-icon [icon]="isloading ? 'spinner' : 'clear'"></system-button-icon>
       </button>
     </div>
   </div>
   } @if (isAdding) {
-  <div class="slds-grid slds-grid--vertical-align-center">
+  <div class="slds-grid slds-grid_vertical-align-center">
     @if (!fieldconfig.singleMode) {
     <system-input-radio
       value="1"
@@ -180,50 +90,24 @@
       style="max-width: 1.4rem"
     ></system-input-radio>
     }
-    <field-email-emailaddress
-      (keyup.enter)="startAdding()"
-      [hasFocus]="hasFocus"
-      [emailAddress]="inputNewEmailAddress"
-      (onBlur)="setEmailAddressesField()"
-      class="slds-grow"
-    ></field-email-emailaddress>
-    <div
-      class="slds-grid slds-grid--vertical-align-center"
-      style="max-height: 32px"
-    >
+    <field-email-emailaddress (keyup.enter)="startAdding()" [hasFocus]="hasFocus" [emailAddress]="inputNewEmailAddress" (onBlur)="setEmailAddressesField()" class="slds-grow"></field-email-emailaddress>
+    <div class="slds-grid slds-grid_vertical-align-center" style="max-height: 32px">
       <div>
         @if (fieldconfig.singleMode && singleModeHiddenAddresses.length > 0) {
-        <button
-          (click)="openHiddenAddressesModal()"
-          system-title="LBL_SHOW_NON_PRIMARY_EMAIL_ADDRESSES"
-          class="slds-button slds-m-left--x-small slds-button--icon"
-        >
+        <button (click)="openHiddenAddressesModal()" system-title="LBL_SHOW_NON_PRIMARY_EMAIL_ADDRESSES" class="slds-button slds-m-left_x-small slds-button_icon">
           <system-button-icon icon="list" colorclass="slds-icon-text-warning" />
         </button>
         }
       </div>
-      <field-email-emailaddress-status
-        [disabled]="!metadata.checkModuleAcl('EmailAddresses', 'set_opt_in_status')"
-        [status]="inputNewEmailAddress.opt_in_status"
-        class="slds-p-right--xx-small slds-p-left--x-small"
-      ></field-email-emailaddress-status>
-      <button
-        (click)="cancelAdding()"
-        [disabled]="inputNewEmailAddress.primary_address == '1' && emailAddresses.length > 1"
-        class="slds-button slds-button--icon"
-        style="max-height: 1.6rem"
-      >
+      <field-email-emailaddress-status [disabled]="!metadata.checkModuleAcl('EmailAddresses', 'set_opt_in_status')" [status]="inputNewEmailAddress.opt_in_status" class="slds-p-right_xx-small slds-p-left_x-small"></field-email-emailaddress-status>
+      <button (click)="cancelAdding()" [disabled]="inputNewEmailAddress.primary_address == '1' && emailAddresses.length > 1" class="slds-button slds-button_icon" style="max-height: 1.6rem">
         <system-button-icon icon="clear"></system-button-icon>
       </button>
     </div>
   </div>
   } @if (canAdd) {
-  <div class="slds-grid slds-align-content-center slds-p-vertical--x-small">
-    <button
-      class="slds-button slds-button--icon-small slds-button--icon-border"
-      system-title="LBL_NEW"
-      (click)="startAdding()"
-    >
+  <div class="slds-grid slds-align-content-center slds-p-vertical_x-small">
+    <button class="slds-button slds-button_icon-small slds-button_icon-border" system-title="LBL_NEW" (click)="startAdding()">
       <system-button-icon icon="add"></system-button-icon>
     </button>
   </div>

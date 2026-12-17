@@ -87,11 +87,11 @@ class UserPreference extends SpiceBean
         $user = $this->_userFocus;
 
         # if the unique key in session doesn't match the app or preferences are empty
-        if (!isset($_SESSION[$user->user_name . '_PREFERENCES'][$category]) || (!empty($_SESSION['unique_key']) && $_SESSION['unique_key'] != SpiceConfig::getInstance()->config['unique_key'])) {
+        if (!isset($_SESSION['preferences'][$user->id][$category]) || (!empty($_SESSION['unique_key']) && $_SESSION['unique_key'] != SpiceConfig::getInstance()->config['unique_key'])) {
             $this->loadPreferences($category);
         }
 
-        $value = $_SESSION[$user->user_name . '_PREFERENCES'][$category][$name];
+        $value = $_SESSION['preferences'][$user->id][$category][$name];
         $defaultPrefValue = SpiceConfig::getInstance()->config['default_preferences'][$name];
 
         if (isset($value) && $value !== '') {
@@ -195,20 +195,20 @@ class UserPreference extends SpiceBean
         if ( empty($user->user_name) )
             return;
 
-        if(!isset($_SESSION[$user->user_name.'_PREFERENCES'][$category])) {
+        if(!isset($_SESSION['preferences'][$user->id][$category])) {
             if(!$user->loadPreferences($category))
-                $_SESSION[$user->user_name.'_PREFERENCES'][$category] = [];
+                $_SESSION['preferences'][$user->id][$category] = [];
         }
 
         // preferences changed or a new preference, save it to DB
-        if(!isset($_SESSION[$user->user_name.'_PREFERENCES'][$category][$name])
-            || (isset($_SESSION[$user->user_name.'_PREFERENCES'][$category][$name]) && $_SESSION[$user->user_name.'_PREFERENCES'][$category][$name] != $value)) {
+        if(!isset($_SESSION['preferences'][$user->id][$category][$name])
+            || (isset($_SESSION['preferences'][$user->id][$category][$name]) && $_SESSION['preferences'][$user->id][$category][$name] != $value)) {
             $GLOBALS['savePreferencesToDB'] = true;
             if(!isset($GLOBALS['savePreferencesToDBCats'])) $GLOBALS['savePreferencesToDBCats'] = [];
             $GLOBALS['savePreferencesToDBCats'][$category] = true;
         }
 
-        $_SESSION[$user->user_name.'_PREFERENCES'][$category][$name] = $value;
+        $_SESSION['preferences'][$user->id][$category][$name] = $value;
     }
 
     /**
@@ -257,20 +257,53 @@ class UserPreference extends SpiceBean
         if ( empty($user->user_name) )
             return;
 
-        if(!isset($_SESSION[$user->user_name.'_PREFERENCES'][$category])) {
+        if(!isset($_SESSION['preferences'][$user->id][$category])) {
             if(!$user->loadPreferences($category))
-                $_SESSION[$user->user_name.'_PREFERENCES'][$category] = [];
+                $_SESSION['preferences'][$user->id][$category] = [];
         }
 
         // when preference is set, mark to save to DB
-        if( isset( $_SESSION[$user->user_name.'_PREFERENCES'][$category][$name] )) {
+        if( isset( $_SESSION['preferences'][$user->id][$category][$name] )) {
             $GLOBALS['savePreferencesToDB'] = true;
             if(!isset($GLOBALS['savePreferencesToDBCats'])) $GLOBALS['savePreferencesToDBCats'] = [];
             $GLOBALS['savePreferencesToDBCats'][$category] = true;
         }
 
-        unset( $_SESSION[$user->user_name.'_PREFERENCES'][$category][$name] );
+        unset( $_SESSION['preferences'][$user->id][$category][$name] );
 
+    }
+
+    /**
+     * Loads all preference categories of the user from the database into the session
+     *
+     * @return array the preferences of the user indexed by category
+     */
+    public function loadAllPreferences(): array
+    {
+        $user = $this->_userFocus;
+
+        if ($user->_objectname != 'User' || empty($user->id)) {
+            return [];
+        }
+
+        if (!isset($_SESSION['preferences'][$user->id])) $_SESSION['preferences'][$user->id] = [];
+        if (!isset($user->user_preferences) || !is_array($user->user_preferences)) $user->user_preferences = [];
+
+        $db = DBManagerFactory::getInstance();
+        $result = $db->query("SELECT category, contents FROM user_preferences WHERE assigned_user_id = '{$db->quote($user->id)}' AND deleted = 0", false, 'Failed to load user preferences');
+
+        while ($row = $db->fetchByAssoc($result)) {
+            # keep what is already in the session, it can hold changes that have not been written to the database yet
+            if (isset($_SESSION['preferences'][$user->id][$row['category']])) continue;
+
+            $preferences = unserialize(base64_decode($row['contents']));
+            if (!is_array($preferences)) continue;
+
+            $_SESSION['preferences'][$user->id][$row['category']] = $preferences;
+            $user->user_preferences[$row['category']] = $preferences;
+        }
+
+        return $_SESSION['preferences'][$user->id];
     }
 
     /**
@@ -289,14 +322,14 @@ class UserPreference extends SpiceBean
 
         if($user->_objectname != 'User')
             return;
-        if(!empty($user->id) && (!isset($_SESSION[$user->user_name . '_PREFERENCES'][$category]) || (!empty($_SESSION['unique_key']) && $_SESSION['unique_key'] != SpiceConfig::getInstance()->config['unique_key']))) {
+        if(!empty($user->id) && (!isset($_SESSION['preferences'][$user->id][$category]) || (!empty($_SESSION['unique_key']) && $_SESSION['unique_key'] != SpiceConfig::getInstance()->config['unique_key']))) {
             // cn: moving this to only log when valid - throwing errors on install
             return $this->reloadPreferences($category);
         }
 
         //CR1000454 return the data stored in session if tehre is any
-        if(!empty($user->id) && (isset($_SESSION[$user->user_name . '_PREFERENCES'][$category]))) {
-            return $_SESSION[$user->user_name . '_PREFERENCES'][$category];
+        if(!empty($user->id) && (isset($_SESSION['preferences'][$user->id][$category]))) {
+            return $_SESSION['preferences'][$user->id][$category];
         }
 
         return false;
@@ -331,6 +364,7 @@ class UserPreference extends SpiceBean
      * Unconditionally reloads user preferences from the DB and updates the session
      * @param string $category name of the category to retreive, defaults to global scope
      * @return bool successful?
+     * @throws \Exception
      */
     public function reloadPreferences($category = 'global')
     {
@@ -340,16 +374,17 @@ class UserPreference extends SpiceBean
             return false;
         }
         LoggerManager::getLogger()->debug('Loading Preferences DB ' . $user->user_name);
-        if(!isset($_SESSION[$user->user_name . '_PREFERENCES'])) $_SESSION[$user->user_name . '_PREFERENCES'] = [];
+        if(!isset($_SESSION['preferences'][$user->id])) $_SESSION['preferences'][$user->id] = [];
         if(!isset($user->user_preferences) || !is_array($user->user_preferences)) $user->user_preferences = [];
-        $result = DBManagerFactory::getInstance()->query("SELECT contents FROM user_preferences WHERE assigned_user_id='$user->id' AND category = '" . $category . "' AND deleted = 0", false, 'Failed to load user preferences');
+        $db = DBManagerFactory::getInstance();
+        $result = $db->query("SELECT contents FROM user_preferences WHERE assigned_user_id={$db->quoted($user->id)} AND category = {$db->quoted($category)} AND deleted = 0", false, 'Failed to load user preferences');
         $row = DBManagerFactory::getInstance()->fetchByAssoc($result);
         if ($row) {
-            $_SESSION[$user->user_name . '_PREFERENCES'][$category] = unserialize(base64_decode($row['contents']));
+            $_SESSION['preferences'][$user->id][$category] = unserialize(base64_decode($row['contents']));
             $user->user_preferences[$category] = unserialize(base64_decode($row['contents']));
             return true;
         } else {
-            $_SESSION[$user->user_name . '_PREFERENCES'][$category] = [];
+            $_SESSION['preferences'][$user->id][$category] = [];
             $user->user_preferences[$category] = [];
         }
         return false;
@@ -433,18 +468,18 @@ class UserPreference extends SpiceBean
         if(SpiceConfig::getInstance()->installing && !empty($_SESSION['unique_key']) && $_SESSION['unique_key'] != SpiceConfig::getInstance()->config['unique_key']) return;
 
         LoggerManager::getLogger()->debug('Saving Preferences to DB ' . $user->user_name);
-        if(isset($_SESSION[$user->user_name. '_PREFERENCES']) && is_array($_SESSION[$user->user_name. '_PREFERENCES'])) {
+        if(isset($_SESSION['preferences'][$user->id]) && is_array($_SESSION['preferences'][$user->id])) {
             LoggerManager::getLogger()->debug("Saving Preferences to DB: {$user->user_name}");
             // only save the categories that have been modified or all?
             if(!$all && isset($GLOBALS['savePreferencesToDBCats']) && is_array($GLOBALS['savePreferencesToDBCats'])) {
                 $catsToSave = [];
                 foreach($GLOBALS['savePreferencesToDBCats'] as $category => $value) {
-                    if ( isset($_SESSION[$user->user_name. '_PREFERENCES'][$category]) )
-                        $catsToSave[$category] = $_SESSION[$user->user_name. '_PREFERENCES'][$category];
+                    if ( isset($_SESSION['preferences'][$user->id][$category]) )
+                        $catsToSave[$category] = $_SESSION['preferences'][$user->id][$category];
                 }
             }
             else {
-                $catsToSave = $_SESSION[$user->user_name. '_PREFERENCES'];
+                $catsToSave = $_SESSION['preferences'][$user->id];
             }
 
             foreach ($catsToSave as $category => $contents) { #print_r($contents);

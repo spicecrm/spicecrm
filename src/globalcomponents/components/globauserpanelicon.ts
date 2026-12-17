@@ -1,10 +1,11 @@
 /**
  * @module GlobalComponents
  */
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {session} from "../../services/session.service";
 import {backend} from "../../services/backend.service";
 import {modal} from "../../services/modal.service";
+import {navigation} from "../../services/navigation.service";
 
 /**
  * displays the gluoab user panel icon that also allows editing of the image by the user
@@ -12,6 +13,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: "global-user-panel-icon",
     templateUrl: "../templates/globaluserpanelicon.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobaUserPanelIcon {
@@ -24,7 +26,8 @@ export class GlobaUserPanelIcon {
     constructor(
        public session: session,
        public modalservice: modal,
-       public backend: backend
+       public backend: backend,
+       public navgiation: navigation
     ) {
 
     }
@@ -34,8 +37,9 @@ export class GlobaUserPanelIcon {
      */
    public changeImage() {
         this.modalservice.openModal("SystemUploadImage").subscribe(componentref => {
-            componentref.instance.cropheight = 150;
-            componentref.instance.cropwidth = 150;
+            componentref.instance.cropheight = 300;
+            componentref.instance.cropwidth = 300;
+            componentref.instance.croptype = 'square';
             componentref.instance.imagedata.subscribe(image => {
                 if (image !== false) {
                     // make a backup of the image, set it to emtpy and if case call fails set back the saved image
@@ -44,6 +48,19 @@ export class GlobaUserPanelIcon {
                     this.backend.postRequest('module/Users/' + this.session.authData.userId + '/image', {}, {imagedata: image}).subscribe(
                         response => {
                             this.session.authData.user.user_image = image;
+
+                            // check if we have a parent
+                            if(this.session.authData.parent){
+                                this.session.authData.parent.image = image;
+
+                                // check if we have the model regitsered
+                                let models = this.navgiation.modelregister.filter(m => m.model.module == this.session.authData.parent_type && m.model.id == this.session.authData.parent_id && !m.model.isEditing);
+                                for (let model of models) {
+                                    model.model.setField('image', image);
+                                    model.model.data$.next(model.model.data);
+                                }
+                            }
+
                         },
                         error => {
                             this.session.authData.user.user_image = imagebackup;
@@ -66,7 +83,7 @@ export class GlobaUserPanelIcon {
      * returns the userimage from the session if the user has one maintained
      */
     get userimage() {
-        return this.session.authData.user.user_image;
+        return this.session.authData.parent?.image ?? this.session.authData.user.user_image;
     }
 
     /**

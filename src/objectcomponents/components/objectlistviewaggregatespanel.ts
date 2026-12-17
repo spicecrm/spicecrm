@@ -1,34 +1,33 @@
 /**
  * @module ObjectComponents
  */
-import {
-    Component, ElementRef, OnInit
-} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
-import {language} from '../../services/language.service';
 import {modellist} from '../../services/modellist.service';
 
 /**
- * renders a panel with the actual aggregtaes retrieved for the current search
+ * renders a panel with the actual aggregates retrieved for the current search, as overlay or pinned beside the list
  */
 @Component({
     selector: 'object-listview-aggregates-panel',
     templateUrl: '../templates/objectlistviewaggregatespanel.html',
     host: {
-        class: 'slds-is-fixed'
+        '[class.slds-is-fixed]': '!modellist.aggregatesPinned'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewAggregatesPanel {
 
-    constructor(
-        public elementRef: ElementRef,
-        public language: language,
-        public metadata: metadata,
-        public modellist: modellist
-    ) {
+    /**
+     * the metadata service, to check the tagging of the module
+     */
+    public metadata = inject(metadata);
 
-    }
+    /**
+     * the list the aggregates belong to
+     */
+    public modellist = inject(modellist);
 
     /**
      * a getter for the aggregates
@@ -52,4 +51,10 @@ export class ObjectListViewAggregatesPanel {
         this.modellist.reLoadList();
     }
 
+    /**
+     * pins the aggregates beside the list or releases them, remembered for the module in the user preferences
+     */
+    public togglePinned(): void {
+        this.modellist.setAggregatesPinned(!this.modellist.aggregatesPinned);
+    }
 }

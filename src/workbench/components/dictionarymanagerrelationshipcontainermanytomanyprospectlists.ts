@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, Injector, OnInit, Input, OnChanges} from '@angular/core';
+import {Component, Injector, OnInit, Input, OnChanges, ChangeDetectionStrategy} from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {modal} from '../../services/modal.service';
 import {metadata} from '../../services/metadata.service';
@@ -20,6 +20,7 @@ import {
 @Component({
     selector: 'dictionary-manager-relationship-container-manytomany-prospectlists',
     templateUrl: '../templates/dictionarymanagerrelationshipcontainermanytomanyprospectlists.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipContainerManyToManyProspectlists implements OnInit, OnChanges {

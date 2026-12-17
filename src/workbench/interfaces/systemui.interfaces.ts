@@ -44,13 +44,22 @@ export interface AdminComponentI {
     id: string;
     admingroup?: string;
     adminaction: string;
+    aclaction?: string;
     admin_label: string;
     component: string;
     componentconfig: string;
+    /**
+     * the markdown documentation of the admin component
+     */
+    readme?: string;
     sequence?: number;
     icon: string;
     version: string;
     package: string;
+    /**
+     * 1 when the admin component exists only in the root tenant and is hidden in a customer tenant, the row holds it as "0" / "1"
+     */
+    disable_in_tenant?: number | string;
     scope: string;
     scope_icon: string;
 }
@@ -82,4 +91,41 @@ export interface WebHookI {
     ssl_verifypeer: boolean;
     ssl_verifyhost:boolean;
     custom_headers: string
+}
+
+export interface FieldsetI {
+    id: string;
+    name: string;
+    scope: 'global' | 'custom';
+    module: string;
+    version: string;
+    package: string;
+}
+
+export interface FieldsetItemI {
+    id: string;
+    fieldset_id: string; // the parent fieldset
+    fieldset?: string; // a nested child fieldset id
+    sequence: number;
+    field?: string;
+    fieldconfig: any;
+    version: string;
+    package: string;
+    scope: 'global' | 'custom'
+}
+
+export interface FieldsetDisplayItemI {
+    level: number;
+    type: 'fieldset' | 'field';
+    fieldset?: string // a nested child fieldset id
+    id: string;
+    name: string;
+    data: FieldsetItemI;
+    fieldsetData: FieldsetI;
+    // true when this is a 'fieldset' type item whose data.fieldset no longer resolves to a fieldset record (the
+    // sub-fieldset it pointed to was deleted elsewhere) - fieldsetData is undefined in this case
+    isMissingFieldset?: boolean;
+    parentScope?: 'custom' | 'global';
+    customModeGlobalField: boolean;
+    items?: FieldsetDisplayItemI[];
 }

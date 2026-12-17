@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, EventEmitter, Input, OnInit} from "@angular/core";
+import {Component, EventEmitter, Input, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 import {metadata} from "../../services/metadata.service";
 import {broadcast} from "../../services/broadcast.service";
@@ -12,6 +12,7 @@ declare var _: any;
 @Component({
     selector: "system-role-selector",
     templateUrl: "../templates/systemroleselector.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemRoleSelector implements OnInit {

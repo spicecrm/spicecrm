@@ -12,6 +12,7 @@ import {EditorAttributeI} from "../interfaces/spicepagebuilder.interfaces";
 @Component({
     selector: 'spice-page-builder-input-borders',
     templateUrl: '../templates/spicepagebuilderinputborders.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpicePageBuilderInputBorders implements OnInit{

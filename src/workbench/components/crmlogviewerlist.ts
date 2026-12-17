@@ -2,11 +2,12 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    Input,
-    Output,
-    EventEmitter,
-    OnInit
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { backend } from '../../services/backend.service';
 import { metadata } from '../../services/metadata.service';
@@ -24,6 +25,7 @@ declare var moment: any;
 @Component({
     selector: 'crm-log-viewer-list',
     templateUrl: '../templates/crmlogviewerlist.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CRMLogViewerList implements OnInit {
@@ -42,7 +44,9 @@ export class CRMLogViewerList implements OnInit {
      * The log data from the backend
      * @private
      */
-    public entries: any[] = [];
+    public entries = {};
+    public entrygroups: { isOpen: boolean, count: number, hash_of_description: string }[] = [];
+    public entrygroupsCreated = {};
 
     /**
      * toast id
@@ -97,8 +101,20 @@ export class CRMLogViewerList implements OnInit {
         this.toast.clearToast( this.toastId );
         this.backend.getRequest( 'admin/crmlog/entries', queryParams ).subscribe(
             response => {
-                this.entries = response.entries;
-                this.entries.forEach( entry => entry.pinned = ( entry.pinned === '1' ? true : false ));
+                this.entries = {};
+                this.entrygroups = [];
+                this.entrygroupsCreated = {};
+                response.entries.forEach( entry => {
+                    if ( !this.entries[entry.hash_of_description] ) this.entries[entry.hash_of_description] = [];
+                    entry.pinned = ( entry.pinned === '1' ? true : false );
+                    this.entries[entry.hash_of_description].push( entry );
+                    if ( !this.entrygroupsCreated[entry.hash_of_description] ) {
+                        let dummy = { count: 0, isOpen: false, hash_of_description: entry.hash_of_description };
+                        this.entrygroups.push( dummy );
+                        this.entrygroupsCreated[entry.hash_of_description] = dummy;
+                    }
+                    this.entrygroupsCreated[entry.hash_of_description].count++;
+                });
                 this.countEntries$.next( response.count );
                 this.countEntriesTotal$.next( response.totalCount );
                 this.isLoading = false;
@@ -117,10 +133,10 @@ export class CRMLogViewerList implements OnInit {
      * @param i index of entries
      * @private
      */
-    public showEntryInModal(i) {
+    public showEntryInModal( key, i) {
         this.modalservice.openModal('CRMLogViewerModal' ).subscribe( modal => {
-            modal.instance.entry = this.entries[i];
-            modal.instance.user_name = this.entries[i].user_name;
+            modal.instance.entry = this.entries[key][i];
+            modal.instance.user_name = this.entries[key][i].user_name;
         });
     }
 
@@ -142,4 +158,17 @@ export class CRMLogViewerList implements OnInit {
         });
     }
 
+    /**
+     * Collapse all entry groups.
+     */
+    public collapseAll() {
+        this.entrygroups.forEach( entry => entry.isOpen = false );
+    }
+
+    /**
+     * Is at least one entry group open?
+     */
+    public get notAllCollapsed() {
+        return this.entrygroups.some( group => group.isOpen === true );
+    }
 }

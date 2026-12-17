@@ -2,12 +2,13 @@
  * @module ModuleReports
  */
 import {
-    Component,
-    Input,
-    AfterViewInit,
-    OnInit,
-    Output,
-    EventEmitter
+  Component,
+  Input,
+  AfterViewInit,
+  OnInit,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {reporterconfig} from '../services/reporterconfig';
@@ -16,6 +17,7 @@ import {reporterconfig} from '../services/reporterconfig';
     selector: 'reporter-visualization-dashlet',
     templateUrl: '../templates/reportervisualizationdashlet.html',
     providers: [model, reporterconfig],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterVisualizationDashlet implements OnInit, AfterViewInit {
@@ -51,6 +53,11 @@ export class ReporterVisualizationDashlet implements OnInit, AfterViewInit {
     public hasVisualization: boolean = false;
 
     /**
+     * set if the header shoud be hidden
+     */
+    public headerHidden: boolean = false;
+
+    /**
      * emit if a no access or not found error has been raised by the backend
      * allows to hide the container for the report dashlet
      */
@@ -70,17 +77,22 @@ export class ReporterVisualizationDashlet implements OnInit, AfterViewInit {
             this.model.module = 'KReports';
             this.model.id = this.componentconfig.reportid;
 
-            this.model.getData().subscribe(
-                data => {
+            this.model.getData().subscribe({
+                next: (data) => {
                     if (data.visualization_params != '') {
                         this.hasVisualization = true;
+
+                        if(data.integration_params.kpublishing.dashletHeaderHidden == 'on'){
+                            this.headerHidden = true;
+                        }
                     }
                 },
-                err => {
+                error: (err) => {
                     if (err.status == '403' || err.status == '404') {
                         this.noAccess.emit(true);
                     }
-                });
+                }
+            });
         }
     }
 }

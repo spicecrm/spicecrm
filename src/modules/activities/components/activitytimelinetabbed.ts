@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, Injector, OnDestroy, OnInit} from '@angular/core';
+import {Component, Injector, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from "@angular/router";
 
 import {activitiytimeline} from '../../../services/activitiytimeline.service';
@@ -12,6 +12,7 @@ import {ActivityTimeline} from "./activitytimeline";
 @Component({
     templateUrl: '../templates/activitytimelinetabbed.html',
     providers: [activitiytimeline, modelattachments],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineTabbed extends ActivityTimeline implements OnInit, OnDestroy {

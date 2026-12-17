@@ -1,0 +1,43 @@
+# PDF Diff Service (Python + Flask, pdfplumber, pypdf, reportlab)
+#
+# Compares the text of two PDF files word by word - the approach of the
+# Compare tool of Stirling-PDF, run on the server - and returns a PDF with
+# both versions side by side, removed words red and added words green, e.g.
+# for two revisions of a document:
+#
+# POST /diff  the original + the changed PDF -> the comparison as PDF
+#             (headers X-Pages-Total, X-Pages-Differ, X-Words-Removed, X-Words-Added)
+#
+# See docker/pdfdiff/app.py for the exact request/response shape.
+
+FROM python:3.12-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends dumb-init \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY docker/pdfdiff/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY docker/pdfdiff/app.py ./
+
+RUN useradd --create-home --shell /usr/sbin/nologin pdfdiff \
+    && chown -R pdfdiff:pdfdiff /app
+
+USER pdfdiff
+
+ENV PORT=8000 \
+    MAX_CONTENT_LENGTH_MB=100 \
+    WEB_CONCURRENCY=2 \
+    DIFF_TIMEOUT=180 \
+    HOME=/home/pdfdiff
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/health', timeout=2)"
+
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT} --workers ${WEB_CONCURRENCY} --timeout ${DIFF_TIMEOUT} app:app"]

@@ -1,7 +1,7 @@
 /**
  * @module ModuleLeads
  */
-import {Component, Input, Output, EventEmitter, OnInit, Injector, signal, inject} from '@angular/core';
+import {Component, Input, Output, EventEmitter, OnInit, Injector, signal, inject, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {modal} from '../../../services/modal.service';
@@ -19,6 +19,7 @@ import {backend} from "../../../services/backend.service";
     selector: 'lead-select-type-modal',
     templateUrl: '../templates/leadselecttypemodal.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadSelectTypeModal {

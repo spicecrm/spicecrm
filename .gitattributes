@@ -1,0 +1,4 @@
+# Files that are copied into Linux images or run there must keep LF line endings, whatever core.autocrlf
+# says on a Windows checkout: a CRLF crontab in /etc/cron.d silently disabled every cron job in the images.
+*.sh       text eol=lf
+docker/**  text eol=lf

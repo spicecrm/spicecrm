@@ -1,7 +1,7 @@
 /**
  * @module SpiceImporterModule
  */
-import {Component, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {model} from '../../../services/model.service';
 
@@ -13,6 +13,7 @@ import {SpiceImporterService} from '../services/spiceimporter.service';
     styles: [
         ':host {height: 100%;}'
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceImporterResult {

@@ -1,0 +1,20 @@
+<div class="slds-grid">
+  <div class="slds-form-element slds-size_1-of-3 slds-p-right_xx-small">
+    <div class="slds-form-element__control">
+      <system-select system-select-id-only [(ngModel)]="moduleId" (ngModelChange)="onModuleChange($event)" placeholder="LBL_MODULE">
+        @for (module of modules(); track module) {
+        <system-select-option [value]="module.id" [display]="module.module" />
+        }
+      </system-select>
+    </div>
+  </div>
+  <div class="slds-form-element slds-size_2-of-3 slds-p-left_xx-small">
+    <div class="slds-form-element__control">
+      <system-select system-select-id-only [ngModel]="value()" (ngModelChange)="onChange($event)" placeholder="LBL_COMPONENT">
+        @for (component of filteredComponents(); track component) {
+        <system-select-option [value]="component" [display]="component" />
+        }
+      </system-select>
+    </div>
+  </div>
+</div>

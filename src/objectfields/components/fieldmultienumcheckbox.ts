@@ -1,59 +1,106 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input} from '@angular/core';
+import {Component, inject, input, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
 import {metadata} from '../../services/metadata.service';
 
+/**
+ * renders one checkbox for a single option of a multienum field and toggles that option in the field value
+ */
 @Component({
     selector: 'field-multienum-checkbox',
     templateUrl: '../templates/fieldmultienumcheckbox.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldMultienumCheckBox {
 
-    @Input() fieldname = '';
-    @Input() option: any = '';
-    @Input() disabled: boolean = false;
-    fieldid: string = '';
+    /**
+     * the name of the multienum field this checkbox writes to
+     */
+    public fieldname = input<string>('');
 
-    constructor(public model: model, public view: view, public language: language, public metadata: metadata) {
-        this.fieldid = this.model.generateGuid();
+    /**
+     * the option this checkbox represents
+     */
+    public option = input<{value: string, display: string}>({value: '', display: ''});
+
+    /**
+     * renders the checkbox read only
+     */
+    public disabled = input<boolean>(false);
+
+    /**
+     * the model holding the record with the multienum field
+     */
+    public model = inject(model);
+
+    /**
+     * the view the field is rendered in
+     */
+    public view = inject(view);
+
+    /**
+     * resolves the domain validation options of the field
+     */
+    public language = inject(language);
+
+    /**
+     * the metadata service
+     */
+    public metadata = inject(metadata);
+
+    /**
+     * the values currently set in the field, decoded from the multienum ^value^,^value^ format
+     */
+    public getValueArray(): string[] {
+        let value: string = this.model.getField(this.fieldname()) ?? '';
+
+        // strip the leading and trailing ^ if there is any
+        if (value.substring(0, 1) == '^') value = value.substring(1, value.length - 1);
+
+        return value === '' ? [] : value.split('^,^'); // ''.split('^,^') would return [''], not []
     }
 
-    getValueArray(): any[] {
-        if (this.model.getField(this.fieldname)) {
-            return this.model.getField(this.fieldname).substring(1, this.model.getField(this.fieldname).length - 1).split('^,^');
-        }
-
-        return [];
+    /**
+     * all values defined in the domain validation of the field, inactive ones included
+     */
+    public getValidValues(): string[] {
+        return this.language.getFieldDisplayOptions(this.model.module, this.fieldname(), true, true).map(option => option.value);
     }
 
-    get checked() {
-        if (this.model.getField(this.fieldname)) {
-            let checked = false;
-            if (this.model.getField(this.fieldname) == this.option.value) checked = true;
-            if (this.model.getField(this.fieldname).indexOf('^' + this.option.value + '^') > -1) checked = true;
-            return checked;
-        }
+    /**
+     * true if the option of this checkbox is contained in the field value
+     */
+    get checked(): boolean {
+        let fieldValue: string = this.model.getField(this.fieldname());
 
-        return false;
+        if (!fieldValue) return false;
+
+        return fieldValue == this.option().value || fieldValue.indexOf('^' + this.option().value + '^') > -1;
     }
 
-
-    set checked(value) {
+    /**
+     * toggles the option of this checkbox in the field value and drops any value that is not defined in the domain validation of the field, so no undefined value gets saved
+     */
+    set checked(value: boolean) {
 
         let valArray = this.getValueArray();
+        let validValues = this.getValidValues();
 
-        let valIndex = valArray.indexOf(this.option.value);
+        // an empty list means the domain validation could not be resolved - do not wipe the value in that case
+        if (validValues.length > 0) valArray = valArray.filter(val => validValues.indexOf(val) > -1);
+
+        let valIndex = valArray.indexOf(this.option().value);
         if (valIndex === -1) {
-            valArray.push(this.option.value);
+            valArray.push(this.option().value);
         } else {
             valArray.splice(valIndex, 1);
         }
 
-        this.model.setField(this.fieldname, valArray.map(v => `^${v}^`).join(','));
+        this.model.setField(this.fieldname(), valArray.map(val => `^${val}^`).join(','));
     }
 }

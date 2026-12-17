@@ -1,4 +1,4 @@
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../../services/backend.service";
 import {model} from "../../../services/model.service";
 import {toast} from "../../../services/toast.service";
@@ -9,6 +9,7 @@ import {modellist} from "../../../services/modellist.service";
 @Component({
     selector: "mailbox-set-default-button",
     templateUrl: "../templates/mailboxsetdefaultbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

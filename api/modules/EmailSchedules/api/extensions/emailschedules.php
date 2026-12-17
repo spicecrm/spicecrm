@@ -19,7 +19,6 @@ $routes = [
     [
         'method' => 'post',
         'route' => '/module/EmailSchedules/{id}',
-        'oldroute' => '/modules/EmailSchedules/saveSchedule',
         'class' => EmailSchedulesController::class,
         'function' => 'saveSchedule',
         'description' => 'saves a scheduled email',
@@ -103,7 +102,6 @@ $routes = [
     [
         'method' => 'post',
         'route' => '/module/EmailSchedules/{id}/{parentmodule}/{parentid}',
-        'oldroute' => '/modules/EmailSchedules/saveScheduleFromRelated',
         'class' => EmailSchedulesController::class,
         'function' => 'saveScheduleFromRelated',
         'description' => 'saves a scheduled email for each related link of the parent',
@@ -168,11 +166,10 @@ $routes = [
     [
         'method' => 'get',
         'route' => '/module/EmailSchedules/myopen/{userid}',
-        'oldroute' => '/module/Users/{id}/myOpenSchedules',
         'class' => EmailSchedulesController::class,
         'function' => 'getOwnOpenSchedules',
         'description' => 'shows all user created email schedules that are open',
-        'options' => ['noAuth' => false, 'adminOnly' => false],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'validate' => true],
         'parameters' => [
             'userid' => [
                 'in' => 'path',
@@ -185,7 +182,6 @@ $routes = [
     [
         'method' => 'get',
         'route' => '/module/EmailSchedules/{parentmodule}/{parentid}',
-        'oldroute' => '/module/EmailSchedules/checkRelated/{module}/{id}',
         'class' => EmailSchedulesController::class,
         'function' => 'checkRelated',
         'description' => '',
@@ -194,7 +190,7 @@ $routes = [
             'parentmodule' => [
                 'in' => 'path',
                 'description' => 'the name of the parent module',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'example' => 'ProspectLists',
             ],
             'parentid' => [

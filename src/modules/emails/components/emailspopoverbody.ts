@@ -2,15 +2,15 @@
  * @module ModuleActivities
  */
 import {
-    AfterViewInit,
-    ComponentFactoryResolver,
-    Component,
-    ElementRef,
-    NgModule,
-    ViewChild,
-    ViewContainerRef,
-    OnInit,
-    OnDestroy
+  AfterViewInit,
+  Component,
+  ElementRef,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {model} from '../../../services/model.service';
@@ -19,6 +19,7 @@ import {language} from '../../../services/language.service';
 
 @Component({
     templateUrl: '../templates/emailspopoverbody.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailsPopoverBody {

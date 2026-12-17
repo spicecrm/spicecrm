@@ -1,1 +1,3 @@
-<system-dynamic-component *ngFor="let component of components" [component]="component.component" [componentconfig]="component.componentconfig"></system-dynamic-component>
+@for (component of components; track component) {
+<system-dynamic-component [component]="component.component" [componentconfig]="component.componentconfig" [componentattributes]="componentAttributes[component.id]"/>
+}

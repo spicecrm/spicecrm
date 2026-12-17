@@ -1,10 +1,14 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
-    {{getSelectedCountry()}}
-</field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control" [ngClass]="getFieldClass()">
-    <system-select system-select-id-only [(ngModel)]="value">
-        <system-select-option *ngFor="let country of countries" [value]="country.cc" [display]="country.name"></system-select-option>
-    </system-select>
-    <field-messages [fieldname]="fieldname"></field-messages>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">{{getSelectedCountry()}}</field-generic-display>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control" [ngClass]="getFieldClass()">
+  <system-select system-select-id-only [(ngModel)]="value">
+    @for (country of countries; track country) {
+    <system-select-option [value]="country.cc" [display]="country.display"></system-select-option>
+    }
+  </system-select>
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

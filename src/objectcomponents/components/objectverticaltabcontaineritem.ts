@@ -2,14 +2,15 @@
  * @module ObjectComponents
  */
 import {
-    AfterViewInit,
-    Component,
-    EventEmitter,
-    Input,
-    OnInit,
-    Output,
-    ViewChild,
-    ViewContainerRef
+  AfterViewInit,
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {fielderrorgrouping} from '../../services/fielderrorgrouping.service';
@@ -21,6 +22,7 @@ import {fielderrorgrouping} from '../../services/fielderrorgrouping.service';
     selector: 'object-vertical-tab-container-item',
     templateUrl: '../templates/objectverticaltabcontaineritem.html',
     providers: [fielderrorgrouping],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectVerticalTabContainerItem implements OnInit, AfterViewInit {

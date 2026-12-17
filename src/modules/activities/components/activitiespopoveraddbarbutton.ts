@@ -2,10 +2,11 @@
  * @module ModuleActivities
  */
 import {
-    Component,
-    OnInit,
-    Input,
-    Optional
+  Component,
+  OnInit,
+  Input,
+  Optional,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -21,6 +22,7 @@ import {relatedmodels} from '../../../services/relatedmodels.service';
     selector: 'activities-popover-addbar-button',
     templateUrl: '../templates/activitiespopoveraddbarbutton.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivitiesPopoverAddBarButton {

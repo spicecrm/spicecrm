@@ -6,6 +6,7 @@ use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\modules\SpiceACL\SpiceACL;
 use SpiceCRM\modules\UserPreferences\UserPreference;
+use SpiceCRM\modules\Users\User;
 use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\ErrorHandlers\NotFoundException;
 use SpiceCRM\includes\authentication\AuthenticationController;
@@ -17,16 +18,27 @@ class UsersPreferencesController
     /**
      * called from the settings in the taskloaderitems. So no paramaters are expected and the reonse is an array.
      * The rest is handled by the REST extension there.
+     * Delivers all categories the user has preferences for, so that module scoped preferences
+     * (e.g. the preferred list type of a module) are available in the UI right after login.
      *
-     * @return mixed
+     * @return array the preferences of the current user indexed by category
      */
-    public function getGlobalPreferences()
+    public function getGlobalPreferences(): array
     {
-        $current_user = AuthenticationController::getInstance()->getCurrentUser();
-        return [
-            'Calendar' => $this->get_all_user_preferences('Calendar', $current_user->id ),
-            'global' => $this->get_all_user_preferences('global', $current_user->id )
-        ];
+        /** @var User $currentUser */
+        $currentUser = AuthenticationController::getInstance()->getCurrentUser();
+
+        /** @var UserPreference $userPreference */
+        $userPreference = BeanFactory::getBean('UserPreferences')->setUser($currentUser);
+
+        $preferences = $userPreference->loadAllPreferences();
+
+        # the UI expects these two to be present even when the user has nothing stored for them
+        foreach (['global', 'Calendar'] as $category) {
+            if (!isset($preferences[$category])) $preferences[$category] = [];
+        }
+
+        return $preferences;
     }
 
     public function getPreferences(Request $req, Response $res, array $args): Response
@@ -65,7 +77,7 @@ class UsersPreferencesController
 
         $userPreference->loadPreferences($category);
 
-        return $_SESSION[$user->user_name . '_PREFERENCES'][$category];
+        return $_SESSION['preferences'][$user->id][$category];
     }
 
     public function get_user_preferences( $category, $names, $userId ) {
@@ -92,8 +104,8 @@ class UsersPreferencesController
             $namesArray = [$names];
 
         # reset the session preferences to reload from the database when calling getPreference
-        if ($_SESSION[$user->user_name . '_PREFERENCES']) {
-            unset($_SESSION[$user->user_name . '_PREFERENCES'][$category]);
+        if ($_SESSION['preferences'][$user->id]) {
+            unset($_SESSION['preferences'][$user->id][$category]);
         }
 
         foreach ($namesArray as $name)
@@ -167,7 +179,7 @@ class UsersPreferencesController
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $editEnabled = false;
         if(SpiceConfig::getInstance()->config['acl']['controller'] && !preg_match('/SpiceACL/', SpiceConfig::getInstance()->config['acl']['controller'])){
-            if ( $current_user->is_admin and SpiceConfig::getInstance()->config['enableSettingUserPrefsByAdmin'] ){
+            if ( $current_user->is_admin ){
                 $editEnabled = true;
             }
         } else{

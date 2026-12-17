@@ -1,7 +1,7 @@
 /**
  * @module services
  */
-import {Injectable, EventEmitter} from "@angular/core";
+import {Injectable, EventEmitter, signal, WritableSignal} from "@angular/core";
 import {Md5} from "ts-md5";
 import {Title} from "@angular/platform-browser";
 import {Observable, Subject, of, BehaviorSubject, Subscription} from "rxjs";
@@ -118,10 +118,25 @@ export class navigation {
     public enforcednavigationparadigm: boolean = false;
 
     /**
+     * holds the current active module so OnPush views reading activeModule refresh on change
+     */
+    private activeModuleSignal: WritableSignal<string> = signal<string>('Home');
+
+    /**
      * the current active module ...
      * ToDo: remove
      */
-    public activeModule: string = "Home";
+    get activeModule(): string {
+        return this.activeModuleSignal();
+    }
+
+    /**
+     * sets the current active module
+     * @param module
+     */
+    set activeModule(module: string) {
+        this.activeModuleSignal.set(module);
+    }
 
     /**
      * an event emitter when the active module changes
@@ -188,12 +203,22 @@ export class navigation {
      */
     public objectTabsChange$: EventEmitter<boolean> = new EventEmitter<boolean>();
 
+    /**
+     * counts every change on the object tabs so signal based consumers can recompute their derived tab lists
+     */
+    public objectTabsRevision: WritableSignal<number> = signal(0);
+
 
     /**
      * holds the various subscriptions
      * @private
      */
     public subscriptions: Subscription = new Subscription();
+
+    /**
+     * true once the module socket events are subscribed, the namespace can only be set up when the socket configuration is loaded
+     */
+    private isModuleSocketSubscribed: boolean = false;
 
     constructor(
         public title: Title,
@@ -468,6 +493,7 @@ export class navigation {
                 if (!this.enforcednavigationparadigm && nvp && this.navigationparadigm != nvp) {
                     if (nvp == 'simple' && this.navigationparadigm != nvp) {
                         this.objectTabs = [];
+                        this.emitObjectTabsChange();
                         this.router.navigate(['module/Home']);
                     } else if (nvp != 'simple' && this.navigationparadigm != nvp) {
                         this.router.navigate(['module/Home']);
@@ -478,6 +504,7 @@ export class navigation {
                 break;
             case 'logout':
                 this.objectTabs = [];
+                this.emitObjectTabsChange();
                 this.maintab = {
                     path: undefined,
                     params: undefined,
@@ -488,8 +515,10 @@ export class navigation {
                     url: 'module/Home'
                 };
 
-                // unsubscribe from all subscriptions
+                // unsubscribe from all subscriptions, a closed subscription would end everything added after the next login at once
                 this.subscriptions.unsubscribe();
+                this.subscriptions = new Subscription();
+                this.isModuleSocketSubscribed = false;
 
                 break;
             case 'login':
@@ -503,6 +532,9 @@ export class navigation {
                     this.maintab = sessiondata.main;
                     this.objectTabs = sessiondata.tabs;
 
+                    // emit the change so the tab lists are rebuilt with the restored tabs
+                    this.emitObjectTabsChange();
+
                     // check if we have a module set in the maintab
                     if (this.maintab.params?.module) this.activeModule = this.maintab.params.module;
 
@@ -514,11 +546,7 @@ export class navigation {
                 }
 
                 // Subscribe to the Socket
-                this.subscriptions.add(
-                    this.socket.initializeNamespace('module').subscribe(e =>
-                        this.handleSocketEvents(e)
-                    )
-                );
+                this.initializeModuleSocket();
 
                 break;
             case 'model.delete':
@@ -623,12 +651,32 @@ export class navigation {
      * @return Model id.
      */
     public registerModel(model): number {
+        // before the model is registered, so catching up the rooms of the earlier models does not join its room twice
+        this.initializeModuleSocket();
+
         let id = ++this.modelregisterCounter;
         this.modelregister.push({id: id, model: model, tabid: this.activeTab});
 
         this.socket.joinRoom('module', Md5.hashStr(`${model.module}:${model.id}`).toString());
 
         return id;
+    }
+
+    /**
+     * subscribes to the module socket events once the socket configuration is loaded and joins the rooms of the models registered before
+     */
+    private initializeModuleSocket(): void {
+        if (this.isModuleSocketSubscribed) return;
+
+        const moduleEvents$ = this.socket.initializeNamespace('module');
+        // without the socket configuration no namespace is created, the next login or registered model tries again
+        if (!this.socket.sockets['module']) return;
+
+        this.subscriptions.add(moduleEvents$.subscribe(e => this.handleSocketEvents(e)));
+        this.isModuleSocketSubscribed = true;
+
+        const rooms = new Set(this.modelregister.map(m => Md5.hashStr(`${m.model.module}:${m.model.id}`).toString()));
+        rooms.forEach(room => this.socket.joinRoom('module', room));
     }
 
     /**
@@ -662,7 +710,7 @@ export class navigation {
      */
     public anyDirtyModel(tabid?: string): boolean {
         return this.modelsEditing.some(model => {
-            if (model.model.isDirty() && (!tabid || (tabid && (model.tabid == tabid || this.parentTabId(tabid) == tabid)))) {
+            if ((!tabid || (tabid && (model.tabid == tabid || this.parentTabId(tabid) == tabid))) && model.model.isDirty()) {
                 return true;
             }
         });
@@ -697,11 +745,11 @@ export class navigation {
         // check if the current path has a reference and replace back
         let objectroute = this.metadata.getRouteDetails(objectTab.path.replace('tab/:tabid/', ''));
 
-        // check three if the matched main path is a match
-        if (objectroute.referencepath && objectroute.referencepath == routeData.path) return true;
+        // check three if the matched main path is a match; a tab whose route no longer exists matches nothing
+        if (objectroute?.referencepath && objectroute.referencepath == routeData.path) return true;
 
         // check foure if the matched main path is a match
-        if (objectroute.referencepath && objectroute.referencepath == routeData.referencepath) return true;
+        if (objectroute?.referencepath && objectroute.referencepath == routeData.referencepath) return true;
 
         return false;
     }
@@ -731,17 +779,51 @@ export class navigation {
      */
     public matchRouteParams(objecttab: objectTab, routeparams: any): boolean {
         // check if we have params and if then if the params match
-        if (objecttab.path.split(':').length == 1 || _.isEqual(objecttab.params, routeparams)) return true;
+        if (objecttab.path.split(':').length == 1 || _.isEqual(this.declaredParams(objecttab), routeparams)) return true;
 
         // if not check if the object has a tabid and that matches the objecttab
         if (routeparams.tabid && routeparams.tabid == objecttab.id) {
             let clonedRouteparams = {...routeparams};
             delete (clonedRouteparams.tabid);
-            return _.isEqual(objecttab.params, clonedRouteparams);
+            return _.isEqual(this.declaredParams(objecttab), clonedRouteparams);
         }
 
         // if not return false
         return false;
+    }
+
+    /**
+     * the params of a tab reduced to the ones its own path declares, so they can be compared against
+     * what the router reports for that path
+     *
+     * A route may name a value the generic one takes as a param, e.g. module/Travels/:id next to
+     * module/:module/:id. The router then reports the id alone, while the tab still carries the
+     * module it was created with - and the two could never compare equal, so the tab was never found
+     * again and every navigation to it opened another copy of it.
+     *
+     * @param objecttab
+     */
+    private declaredParams(objecttab: objectTab): {[key: string]: string} {
+        const segments = objecttab.path.split('/');
+
+        return Object.keys(objecttab.params).reduce((params, key) => {
+            if (segments.includes(':' + key)) params[key] = objecttab.params[key];
+            return params;
+        }, {});
+    }
+
+    /**
+     * the open tabs a navigation is matched against, the active one first
+     *
+     * Several tabs can stand on the same route, e.g. after a tab was cloned. Those tabs cannot be told apart by
+     * the route alone, so the one the user is on has to win: activating a tab navigates to its url, and that
+     * navigation has to find that tab again and not one of its twins. Every other tab is still matched, so that
+     * a link to a route that is already open reaches the open tab instead of opening another copy of it.
+     */
+    private matchCandidates(): objectTab[] {
+        const activeTab = this.objectTabs.find(tab => tab.active);
+
+        return activeTab ? [activeTab, ...this.objectTabs.filter(tab => tab != activeTab)] : [...this.objectTabs];
     }
 
     /**
@@ -784,17 +866,24 @@ export class navigation {
         } else {
 
             // reset the open tabs in mobile view to force reload the tab component 
-            if (this.layout.screenwidth == 'small') this.objectTabs = [];
+            if (this.layout.screenwidth == 'small') {
+                this.objectTabs = [];
+                this.emitObjectTabsChange();
+            }
 
-            for (let objectTab of this.objectTabs) {
-                if (_.isEmpty(routeParams) && !objectTab.active) continue;
-
+            for (let objectTab of this.matchCandidates()) {
                 if (this.matchPath(objectTab, routeData) && (routeData.pathmatch == 'anyid' || this.matchRouteParams(objectTab, routeParams))) {
                     // set the path since the path might be changed dues to the reference path of routes for the tabbed navigation
                     // but do not change it when the only difference is the tabid
                     // that happens if the same object is clicked in a link on a subtab
                     if (objectTab.path != routeConfig.path.replace('tab/:tabid/', '')) {
                         objectTab.path = routeConfig.path;
+                        objectTab.url = this.buildUrl(routeSnapshot.url);
+                    }
+                    // an anyid route keeps one tab for every id, so the tab has to follow the id it was navigated to.
+                    // Otherwise activating the tab navigates back to its old url, e.g. on the browser back button or a link to another record
+                    if (routeData.pathmatch == 'anyid' && !this.matchRouteParams(objectTab, routeParams)) {
+                        objectTab.params = {...routeParams};
                         objectTab.url = this.buildUrl(routeSnapshot.url);
                     }
                     this.activeTab = objectTab.id;
@@ -824,7 +913,7 @@ export class navigation {
             this.activeTab = tabid;
 
             // emit the change
-            this.objectTabsChange$.emit(true);
+            this.emitObjectTabsChange();
         }
 
     }
@@ -838,6 +927,32 @@ export class navigation {
         this.objectTabs.unshift(tabDetails);
         // set the current tab as active tab
         this.activeTab = tabDetails.id;
+
+        // emit the change
+        this.emitObjectTabsChange();
+    }
+
+    /**
+     * notifies all consumers that the object tabs changed
+     */
+    public emitObjectTabsChange(): void {
+        this.objectTabsRevision.update(revision => revision + 1);
+        this.objectTabsChange$.emit(true);
+    }
+
+    /**
+     * toggles the pinned state of the passed tab and persists it in the session data
+     *
+     * @param tab
+     */
+    public togglePinnedTab(tab: objectTab): void {
+        tab.pinned = !tab.pinned;
+
+        // keep the pinned tabs on top of the tab list
+        this.objectTabs.sort((a, b) => !a.pinned ? 1 : -1);
+
+        this.setSessionData();
+        this.emitObjectTabsChange();
     }
 
     /**
@@ -888,6 +1003,9 @@ export class navigation {
             enablesubtabs: activeTab.enablesubtabs
         });
         this.activeTab = newtabid;
+
+        // emit the change
+        this.emitObjectTabsChange();
     }
 
     /**
@@ -907,7 +1025,7 @@ export class navigation {
                 tab.displayname = tabinfo.displayname;
                 tab.displaymodule = tabinfo.displaymodule;
                 tab.displayicon = tabinfo.displayicon;
-                this.objectTabsChange$.emit(true);
+                this.emitObjectTabsChange();
             }
         }
     }
@@ -1028,7 +1146,7 @@ export class navigation {
             }
 
             // emit the change
-            this.objectTabsChange$.emit(true);
+            this.emitObjectTabsChange();
 
             // set to the session
             this.setSessionData();

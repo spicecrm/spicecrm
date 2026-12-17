@@ -1,7 +1,7 @@
 /**
  * @module ModuleLeads
  */
-import {Component, Injector, Input, Optional} from '@angular/core';
+import {Component, Injector, Input, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {modal} from '../../../services/modal.service';
 import {view} from "../../../services/view.service";
 import {model} from "../../../services/model.service";
@@ -12,6 +12,7 @@ import {LeadScanBusinessCardModal} from "./leadscanbusinesscardmodal";
 @Component({
     selector: 'lead-scan-business-card-button',
     templateUrl: '../templates/leadscanbusinesscardbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadScanBusinessCardButton {

@@ -3,7 +3,7 @@
 /*
  * This File is part of KREST is a Restful service extension for SugarCRM
  * 
- * Copyright (C) 2015 AAC SERVICES K.S., DOSTOJEVSKÉHO RAD 5, 811 09 BRATISLAVA, SLOVAKIA
+ * Copyright (C) 2015 SpiceCRM Flexco
  * 
  * you can contat us at info@spicecrm.io
  *

@@ -1,7 +1,7 @@
 /**
  * @module ModuleMediaFiles
  */
-import { Component, OnChanges, Input, ElementRef } from '@angular/core';
+import { Component, OnChanges, Input, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import {mediafiles} from '../../../services/mediafiles.service';
 import { modal } from '../../../services/modal.service';
 
@@ -12,6 +12,7 @@ import { modal } from '../../../services/modal.service';
     styles: [
         'img:hover { cursor: pointer; }'
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MediaFileImage implements OnChanges {

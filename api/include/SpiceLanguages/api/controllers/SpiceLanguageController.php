@@ -28,7 +28,7 @@ class SpiceLanguageController
     {
         $handler = new SpiceLanguagesRESTHandler();
         $labels = $req->getParsedBody();
-        $result = $handler->saveLabels($labels);
+        $result = $handler->saveLabels($labels, $req);
         return $res->withJson($result);
 
     }
@@ -138,12 +138,11 @@ class SpiceLanguageController
 
     /**
      * sets a default language
-     * @param $req
-     * @param $res
-     * @param $args
-     * @return mixed
-     * @throws BadRequestException
-     * @throws ForbiddenException
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws \Exception when a query fails
      */
 
     public function LanguageSetDefault(Request $req, Response $res, array $args): Response
@@ -156,7 +155,7 @@ class SpiceLanguageController
         }
 
         $db->query("UPDATE syslangs SET is_default = 0 WHERE is_default = 1");
-        $db->query("UPDATE syslangs SET is_default = 1 WHERE language_code = '{$args['language']}'");
+        $db->query("UPDATE syslangs SET is_default = 1 WHERE language_code = {$db->quoted($args['language'])}");
 
         return $res->withJson(['success' => true]);
 

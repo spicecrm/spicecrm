@@ -1,0 +1,6 @@
+<div class="slds-chat-message">
+  <div class="slds-chat-message__body">
+    <div class="slds-chat-message__text slds-chat-message__text_outbound" style="white-space: pre-wrap;">@if (message().labelKey && !message().text) {<system-label [label]="message().labelKey"/>} @else {<span>{{message().text}}</span>}</div>
+    <div class="slds-chat-message__meta">{{message().time | date:'shortTime'}}</div>
+  </div>
+</div>

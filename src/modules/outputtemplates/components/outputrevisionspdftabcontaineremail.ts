@@ -1,26 +1,17 @@
 /**
  * @module ModuleSalesDocs
  */
-import {
-    Component, EventEmitter, Input, OnDestroy, OnInit, Output, SkipSelf
-} from '@angular/core';
-import {model} from "../../../services/model.service";
-import {backend} from "../../../services/backend.service";
-import {Subject, Subscription} from "rxjs";
-import {helper} from "../../../services/helper.service";
-import {modal} from "../../../services/modal.service";
-import {language} from "../../../services/language.service";
-import {toast} from "../../../services/toast.service";
-import {animate, state, style, transition, trigger} from "@angular/animations";
-import {view} from "../../../services/view.service";
-import {metadata} from "../../../services/metadata.service";
-import {session} from "../../../services/session.service";
-import {OutputRevisionsPDFTabContainer} from "./outputrevisionspdftabcontainer";
-
-declare var moment: any
+import {Component, ComponentRef, DestroyRef, inject, input, OnInit, output, signal, WritableSignal} from '@angular/core';
+import {outputToObservable, takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {defer, EMPTY, merge, Observable, of} from 'rxjs';
+import {filter, ignoreElements, map, take, tap} from 'rxjs/operators';
+import {model} from '../../../services/model.service';
+import {view} from '../../../services/view.service';
+import {session} from '../../../services/session.service';
+import {OutputEmailComposerI, OutputEmailUploadFileI} from '../interfaces/outputtemplates.interfaces';
 
 /**
- * a component for the tab container to preivew the PDF of a salesdoc
+ * the email composer next to the pdf preview of the output tab, a new email related to the record with the pdf attached
  */
 @Component({
     selector: 'outputrevisions-pdf-tab-container-email',
@@ -28,143 +19,116 @@ declare var moment: any
     providers: [view, model],
     standalone: false
 })
-export class OutputRevisionsPDFTabContainerEmail {
+export class OutputRevisionsPDFTabContainerEmail implements OnInit {
 
     /**
-     * the fieldset
+     * the pdf attached to the email
      */
-    public fieldset: any = null;
+    public filelist = input<OutputEmailUploadFileI[]>([]);
 
     /**
-     * the filelist
+     * emits when the composer closes without sending, e.g. when the draft is discarded
      */
-    @Input() public filelist: any = {};
+    public closed$ = output<void>();
 
     /**
-     * the content for the attachment
+     * the composer once it is rendered
      */
-    @Input() public attachmentContent: string;
+    public composer: WritableSignal<OutputEmailComposerI> = signal<OutputEmailComposerI>(undefined);
 
     /**
-     * email sent
+     * the record the output belongs to
      */
-    @Output() public email_sent: EventEmitter<string> = new EventEmitter<string>();
+    private parent = inject(model, {skipSelf: true});
 
     /**
-     * reference to the dynamic aded compontent
-     *
-     * @private
+     * the email being composed
      */
-    public attachmentsPanelRef: any;
+    private model = inject(model, {self: true});
 
     /**
-     * inidcates that we are sending
+     * the edit mode of the email fields
      */
-    public sending: boolean = false;
+    private view = inject(view, {self: true});
 
-    constructor(
-        @SkipSelf() public parent: model,
-        public model: model,
-        public view: view,
-        public backend: backend,
-        public helper: helper,
-        public modal: modal,
-        public toast: toast,
-        public language: language,
-        public metadata: metadata,
-        public session: session
-    ) {
-        // get the fieldset of the email area
-        let componentconfig = this.metadata.getComponentConfig('ObjectActionOutputBeanModal');
-        this.fieldset = componentconfig.fieldset_email;
-    }
+    /**
+     * the current user, assigned to the email
+     */
+    private session = inject(session);
 
+    /**
+     * ends the subscriptions with the component
+     */
+    private destroyRef = inject(DestroyRef);
 
-    public ngOnInit() {
+    /**
+     * sets up the new email related to the record in edit mode
+     */
+    public ngOnInit(): void {
         this.setModelData();
-        this.setViewData();
-    }
-
-
-    /**
-     * set all email-model data
-     * set copy rules from parent
-     */
-    private setModelData() {
-        this.model.module = "Emails";
-
-        this.model.initialize(this.parent);
-
-        // set the new model data
-        let modelData: any = {};
-        modelData.parent_type = this.parent.module;
-        modelData.parent_id = this.parent.data.id;
-        modelData.parent_name = this.parent.data.name;
-        modelData.isNew = true;
-        modelData.assigned_user_id = this.session.authData.userId;
-        modelData.assigned_user_name = this.session.authData.userName;
-        modelData.modified_by_id = this.session.authData.userId;
-        modelData.modified_by_name = this.session.authData.userName;
-        modelData.date_entered = new Date();
-        modelData.date_modified = new Date();
-        this.model.setFields(modelData);
-
-        this.model.startEdit();
-    }
-
-    /**
-     * if it is allowed: go to edit mode
-     */
-    private setViewData() {
-        this.view.setEditMode();
         this.view.isEditable = true;
+        this.view.setEditMode();
     }
 
-    get isDirty(){
+    /**
+     * true when the email was changed
+     */
+    get isDirty(): boolean {
         return this.model.isDirty();
     }
 
     /**
-     * return if we can send an email
+     * true while the email cannot be sent: it misses something it needs or is being sent
      */
-    get disabled() {
-        let recipientAddresses = this.model.getFieldValue('recipient_addresses');
-        let mailbox = this.model.getFieldValue('mailbox_id');
-        let name = this.model.getFieldValue('name');
-        let recipientTo = recipientAddresses ? recipientAddresses.find(re => re.address_type == 'to') : undefined;
-
-        return (!name || !mailbox || !recipientAddresses || !recipientTo) ? true : this.sending;
+    get disabled(): boolean {
+        return !this.composer()?.isSendable() || this.composer()?.isBusy();
     }
 
+    /**
+     * passes the pdf and the external footer to the composer and follows its actions
+     * @param composerRef
+     */
+    public onComposerCreated(composerRef: ComponentRef<OutputEmailComposerI>): void {
+        composerRef.setInput('hasExternalFooter', true);
+        composerRef.setInput('uploadFiles', this.filelist());
+        outputToObservable(composerRef.instance.action$).pipe(
+            filter(action => action == 'emaildraftdiscarded' || action == 'emaildraftsaved'),
+            takeUntilDestroyed(this.destroyRef)
+        ).subscribe(() => this.closed$.emit());
+        this.composer.set(composerRef.instance);
+    }
 
-    public sendEmail() {
-        let retSubject = new Subject();
-        this.modal.openModal('SystemLoadingModal', false).subscribe(modalRef => {
-            modalRef.instance.messagelabel = 'LBL_SENDING';
+    /**
+     * sends the email, the observable emits once it is sent
+     */
+    public sendEmail(): Observable<void> {
+        const composer: OutputEmailComposerI = this.composer();
+        if (!composer) return EMPTY;
 
-            this.sending = true;
-            this.model.setFields({
-                type: 'out',
-                to_be_sent: '1',
-                from_addr: this.model.getField('from_addr_name'),
-                to_addrs: this.model.getField('to_addrs_names')
-            });
+        return defer(() => merge(
+            outputToObservable(composer.action$).pipe(filter(action => action == 'emailsent'), take(1), map((): void => undefined)),
+            of(undefined).pipe(tap(() => composer.send()), ignoreElements())
+        ));
+    }
 
-            this.model.save().subscribe({
-                    next: (success) => {
-                        modalRef.instance.self.destroy();
-                        // emit that the email has been sent
-                        retSubject.next(true);
-                    },
-                    error: () => {
-                        modalRef.instance.self.destroy();
-                        this.sending = false;
-                        retSubject.error('Error sending email');
-                    }
-                }
-            );
+    /**
+     * a new email related to the record, assigned to the current user
+     */
+    private setModelData(): void {
+        this.model.module = 'Emails';
+        this.model.initialize(this.parent);
+        this.model.setFields({
+            parent_type: this.parent.module,
+            parent_id: this.parent.data.id,
+            parent_name: this.parent.data.name,
+            isNew: true,
+            assigned_user_id: this.session.authData.userId,
+            assigned_user_name: this.session.authData.userName,
+            modified_by_id: this.session.authData.userId,
+            modified_by_name: this.session.authData.userName,
+            date_entered: new Date(),
+            date_modified: new Date()
         });
-        return retSubject.asObservable();
+        this.model.startEdit();
     }
-
 }

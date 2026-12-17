@@ -1,4 +1,4 @@
-import {Component, Injector} from '@angular/core';
+import {Component, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {view} from "../../services/view.service";
 import {model} from "../../services/model.service";
 import {modal} from "../../services/modal.service";
@@ -6,6 +6,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: 'mailboxes-spice-gateway-manager',
     templateUrl: '../templates/mailboxesspicegatewaymanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesSpiceGatewayManager {

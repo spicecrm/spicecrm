@@ -2,8 +2,9 @@
  * @module ModuleHome
  */
 import {
-    ChangeDetectorRef,
-    Component
+  ChangeDetectorRef,
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {broadcast} from '../../../services/broadcast.service';
 import {navigation} from '../../../services/navigation.service';
@@ -13,6 +14,7 @@ import {userpreferences} from "../../../services/userpreferences.service";
 @Component({
     selector: 'home',
     templateUrl: '../templates/home.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class Home {

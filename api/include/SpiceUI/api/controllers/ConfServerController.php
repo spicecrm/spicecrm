@@ -24,7 +24,7 @@ class ConfServerController
             'languages' => [],
         ];
 
-        $records = $db->query("SELECT * FROM systemdeploymentpackages");
+        $records = $db->query("SELECT * FROM systemdeploymentpackages WHERE deleted = 0");
         while ($record = $db->fetchByAssoc($records)) {
             $refData['packages'][] = [
                 'package' => $record['package'],
@@ -105,6 +105,8 @@ class ConfServerController
         $tables = [
             'spiceaclstandardactions',
             'spiceaclmodulefields',
+            'spiceaclmodulelinks',
+            'spiceaclmodulereferences',
             'spiceaclmoduleactions',
             'sysdictionarydefinitions',
             'sysdictionaryindexes',
@@ -160,12 +162,17 @@ class ConfServerController
             'spicebeanguides',
             'spicebeanguidestages',
             'sysaiprompts',
-            'sysaipromptinputmethods'
+            'sysaiprompts_links',
+            'sysaipromptinputmethods',
+            'sysaipromptmetatools',
+            'sysjsonschemas'
         ];
 
         $tableArray = [];
 
-        $packageWhere = " package IN ('".implode("','", explode(',', $args['packages']))."')";
+        $packages = explode(',', $args['packages']);
+        $packageWhere = " package IN ('" . implode("','", $db->arrayQuote($packages)) . "')";
+        $version = $args['version'];
 
 
         // handle version is sent as *
@@ -177,7 +184,7 @@ class ConfServerController
 
         foreach ($tables as $table) {
             //$records = $db->query("SELECT * FROM $table WHERE version='$version'");
-            $records = $db->query("SELECT * FROM $table WHERE $packageWhere AND version <= '$version'");
+            $records = $db->query("SELECT * FROM $table WHERE $packageWhere AND version <= " . $db->quoted($version));
 
             if (!$records)
                 continue;
@@ -192,11 +199,11 @@ class ConfServerController
         }
 
         // load the additonal entries
-        $refRecords = $db->query("SELECT tablename, tablekey FROM systemdeploymentrpdbentrys, systemdeploymentpackages WHERE systemdeploymentrpdbentrys.systemdeploymentrp_id = systemdeploymentpackages.id AND version<='$version' AND $packageWhere");
+        $refRecords = $db->query("SELECT tablename, tablekey FROM systemdeploymentrpdbentrys, systemdeploymentpackages WHERE systemdeploymentrpdbentrys.systemdeploymentrp_id = systemdeploymentpackages.id AND version <= " . $db->quoted($version) . " AND $packageWhere");
         while ($refRecord = $db->fetchByAssoc($refRecords)) {
 
             $refRecordEntry = $db->query("SELECT * FROM {$refRecord['tablename']} WHERE id='{$refRecord['tablekey']}'");
-            $refRecordEntry = $refRecordEntry->fetch_assoc();
+            $refRecordEntry = $db->fetchByAssoc($refRecordEntry);
             if($refRecordEntry) {
                 $tmpRec = [];
                 foreach ($refRecordEntry as $field => $value) {
@@ -228,7 +235,7 @@ class ConfServerController
         $langs = explode(',', $args['language']);
 
         //$records = $db->query("SELECT * FROM $table WHERE version='$version'");
-        $records = $db->query("SELECT ll.id, ll.name, lt.syslanguage, lt.translation_default, lt.translation_short, lt.translation_long, lt.id translation_id FROM syslanguagelabels ll, syslanguagetranslations lt WHERE ll.id = lt.syslanguagelabel_id AND lt.syslanguage in ('".implode("','", $langs)."')");
+        $records = $db->query("SELECT ll.id, ll.name, lt.syslanguage, lt.translation_default, lt.translation_short, lt.translation_long, lt.id translation_id FROM syslanguagelabels ll, syslanguagetranslations lt WHERE ll.id = lt.syslanguagelabel_id AND lt.syslanguage in ('" . implode("','", $db->arrayQuote($langs)) . "')");
         if (!$records) {
             return $langArray;
         }

@@ -5,6 +5,7 @@ import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
+    DestroyRef,
     EventEmitter,
     inject,
     Injector,
@@ -12,10 +13,12 @@ import {
     OnInit,
     Output
 } from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {filter} from "rxjs/operators";
 import {DomSanitizer} from "@angular/platform-browser";
 import {SpicePageBuilderService} from "../services/spicepagebuilder.service";
 import {modal} from "../../../services/modal.service";
-import {AttributeObjectI, ContentElementI} from "../interfaces/spicepagebuilder.interfaces";
+import {AttributeObjectI, ContentElementI, PAGE_BUILDER_EDITING_COPY} from "../interfaces/spicepagebuilder.interfaces";
 import {SpicePageBuilderMediaArticleService} from "../services/spicepagebuildermediaarticle.service";
 import {SpicePageBuilderElementColumn} from "./spicepagebuilderelementcolumn";
 
@@ -67,6 +70,14 @@ export class SpicePageBuilderElement implements OnInit {
      * reference to the parent column component
      */
     public columnComponent = inject(SpicePageBuilderElementColumn);
+    /**
+     * reference used to clean up the subscription on the inspector changes
+     */
+    private destroyRef = inject(DestroyRef);
+    /**
+     * set while this editor works on a copy, as the edit modal does
+     */
+    private editingCopy = inject(PAGE_BUILDER_EDITING_COPY, {optional: true});
 
     constructor(public domSanitizer: DomSanitizer,
                 public modal: modal,
@@ -79,7 +90,39 @@ export class SpicePageBuilderElement implements OnInit {
      * call to generate body style from attributes
      */
     public ngOnInit() {
+
         this.generateStyle();
+
+        this.spicePageBuilderService.elementChange$.pipe(
+            filter(element => element === this.element && !this.isEditMode),
+            takeUntilDestroyed(this.destroyRef)
+        ).subscribe(() => this.applyExternalChange());
+    }
+
+    /**
+     * re-render this element after the inspector changed it
+     */
+    public applyExternalChange(): void {
+        this.spicePageBuilderService.handleMediaArticleAttribute(this.element, 'media-article-part');
+        this.generateStyle();
+        this.cdRef.detectChanges();
+    }
+
+    /**
+     * apply a content change to the canvas, unless this editor works on a copy
+     */
+    public onContentChange(): void {
+
+        if (this.editingCopy) return;
+
+        this.spicePageBuilderService.notifyElementChange(this.element);
+    }
+
+    /**
+     * insert a copy of this element right below it in its column
+     */
+    public duplicate(): void {
+        this.columnComponent.duplicateElement(this.element);
     }
 
     /**

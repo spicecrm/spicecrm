@@ -1,7 +1,7 @@
 /**
  * @module ModuleScrum
  */
-import {Component, Input, OnChanges} from '@angular/core';
+import {Component, Input, OnChanges, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 import {metadata} from '../../../services/metadata.service';
@@ -13,6 +13,7 @@ import {language} from "../../../services/language.service";
     selector: 'scrum-tree-detail',
     templateUrl: '../templates/scrumtreedetail.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ScrumTreeDetail implements OnChanges {

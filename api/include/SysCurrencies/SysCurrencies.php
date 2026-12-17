@@ -3,6 +3,8 @@
 namespace SpiceCRM\includes\SysCurrencies;
 
 use DateTime;
+use Exception;
+use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\ErrorHandlers\NotFoundException;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
@@ -30,17 +32,15 @@ class SysCurrencies
      */
     public function __construct(?User $user = null)
     {
-        $exchangeRateLimitQuery = DBManagerFactory::getInstance()->limitQuerySql("SELECT exchange_rate FROM syscurrenciesexchangerates WHERE syscurrency_id =  syscurrencies.id ORDER BY exchangerate_date DESC", 0, 1);
-
-        $currencies = DBManagerFactory::getInstance()->fetchAll("SELECT *, ($exchangeRateLimitQuery) exchange_rate FROM syscurrencies");
+        $currencies = $this->loadCurrenciesWithLatestRate();
 
         // if we have no currencies Migrate them and load
-        if($currencies == false || count($currencies) == 0){
+        if(count($currencies) == 0){
             // migrate
             $this->MigrateAndInitialize();
 
             // reload
-            $currencies = DBManagerFactory::getInstance()->fetchAll("SELECT *, ($exchangeRateLimitQuery) exchange_rate FROM syscurrencies");
+            $currencies = $this->loadCurrenciesWithLatestRate();
         }
 
         if($currencies) {
@@ -55,6 +55,34 @@ class SysCurrencies
                 if ($currency['is_systemcurrency']) $this->systemCurrency = $currency;
             }
         }
+    }
+
+    /**
+     * the currencies, each with the exchange rate of its latest rate date in exchange_rate, null for a currency without any rate
+     * @return array[]
+     * @throws Exception when a query fails
+     */
+    private function loadCurrenciesWithLatestRate(): array
+    {
+        $db = DBManagerFactory::getInstance();
+
+        # one grouped query instead of a sorted lookup per currency, which sorts all rates of every currency on some databases
+        $rates = $db->query("SELECT rates.syscurrency_id, rates.exchange_rate FROM syscurrenciesexchangerates rates INNER JOIN (SELECT syscurrency_id, MAX(exchangerate_date) maxdate FROM syscurrenciesexchangerates GROUP BY syscurrency_id) latest ON latest.syscurrency_id = rates.syscurrency_id AND latest.maxdate = rates.exchangerate_date");
+
+        $latestRates = [];
+        while ($rate = $db->fetchByAssoc($rates)) {
+            # with two rates on the latest date the first one is kept
+            $latestRates[$rate['syscurrency_id']] ??= $rate['exchange_rate'];
+        }
+
+        $currencies = $db->fetchAll("SELECT * FROM syscurrencies") ?: [];
+
+        foreach ($currencies as &$currency) {
+            $currency['exchange_rate'] = $latestRates[$currency['id']] ?? null;
+        }
+        unset($currency);
+
+        return $currencies;
     }
 
     /**
@@ -155,7 +183,7 @@ class SysCurrencies
      * @param $setActive if set to true all currencies will be set active, otherwise they will be loaded as inactive
      *
      * @return true
-     * @throws \Exception
+     * @throws Exception
      */
     public function initializeCurrencies($setActive = true){
         $db = DBManagerFactory::getInstance();
@@ -202,12 +230,12 @@ class SysCurrencies
      * @param string $currencyID
      * @return true
      * @throws NotFoundException
-     * @throws \SpiceCRM\includes\ErrorHandlers\DatabaseException
+     * @throws DatabaseException
      */
     public function setSystemCurrency(string $currencyID){
         $db = DBManagerFactory::getInstance();
 
-        $seed = $db->fetchOne("SELECT * FROM syscurrencies WHERE id='$currencyID'");
+        $seed = $db->fetchOne("SELECT * FROM syscurrencies WHERE id={$db->quoted($currencyID)}");
         if(!$seed){
             throw new NotFoundException('Currency with the given ID not found');
         }
@@ -216,7 +244,7 @@ class SysCurrencies
         // $db->query("UPDATE syscurrencies SET is_systemcurrency=0 WHERE is_systemcurrency=1");
 
         // set the system currency on the new flag
-        $db->query("UPDATE syscurrencies SET is_systemcurrency=1, id='-99' WHERE id='{$currencyID}'");
+        $db->query("UPDATE syscurrencies SET is_systemcurrency=1, id='-99' WHERE id={$db->quoted($currencyID)}");
 
         // set the new systemcurrency
         $this->systemCurrency = $seed;
@@ -232,11 +260,12 @@ class SysCurrencies
      * @param bool $active
      * @return true
      * @throws NotFoundException
+     * @throws Exception
      */
     public function toggleActive(string $currencyID, bool $active){
         $db = DBManagerFactory::getInstance();
 
-        $seed = $db->fetchOne("SELECT * FROM syscurrencies WHERE id='$currencyID'");
+        $seed = $db->fetchOne("SELECT * FROM syscurrencies WHERE id={$db->quoted($currencyID)}");
         if(!$seed){
             throw new NotFoundException('Currency with the given ID not found');
         }
@@ -251,10 +280,11 @@ class SysCurrencies
      *
      * @param string $currencyID
      * @return array|false
-     * @throws \Exception
+     * @throws Exception
      */
     public function getExchangeRates(string $currencyID){
-        return DBManagerFactory::getInstance()->fetchAll("SELECT exchangerate_date, exchange_rate FROM syscurrenciesexchangerates WHERE syscurrency_id='{$currencyID}' ORDER BY exchangerate_date DESC");
+        $db = DBManagerFactory::getInstance();
+        return $db->fetchAll("SELECT exchangerate_date, exchange_rate FROM syscurrenciesexchangerates WHERE syscurrency_id={$db->quoted($currencyID)} ORDER BY exchangerate_date DESC");
     }
 
     /**
@@ -279,7 +309,7 @@ class SysCurrencies
      * @param $date
      * @param $precision
      * @return float|int
-     * @throws \Exception
+     * @throws Exception
      */
     public function convertFromBase($currencyId, $amount, $date = null, $precision = 6): float{
         // do nothing if this is already the system currency
@@ -307,7 +337,7 @@ class SysCurrencies
      * @param $date
      * @param $precision
      * @return float|int
-     * @throws \Exception
+     * @throws Exception
      */
     public function convertToBase($currencyId, $amount, $date = null, $precision = 6):float{
         // do nothing if this is already the system currency
@@ -355,7 +385,7 @@ class SysCurrencies
      * @param $currencyId
      * @param $date
      * @return int|mixed
-     * @throws \Exception
+     * @throws Exception
      */
     public function getExchangeRate($currencyId, $date){
         $rate = DBManagerFactory::getInstance()->fetchOne("SELECT exchange_rate FROM syscurrenciesexchangerates WHERE syscurrency_id = '{$currencyId}' ORDER BY ABS(DATEDIFF(exchangerate_date, '{$date} 12:00:00'))");

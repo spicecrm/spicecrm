@@ -4,105 +4,38 @@ namespace SpiceCRM\includes\SpiceUI\api\controllers;
 
 use Exception;
 use Psr\Http\Message\ServerRequestInterface as Request;
-use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR;
+use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR ;
 use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
-use SpiceCRM\includes\SpiceUI\SpiceUIRESTHelper;
+use SpiceCRM\modules\Administration\AdministrationAccess;
 use stdClass;
 
 class SpiceUIFieldsetsController
 {
-
-    static function getFieldSets()
+    /**
+     * get fieldsets with items
+     * @param Request $req
+     * @param Response $res
+     * @param $args
+     * @return Response
+     * @throws Exception
+     */
+    public function getFieldsetsWithItems(Request $req, Response $res, $args): Response
     {
-        // check if cached
-        $cached = SpiceCache::get('spiceFieldSets');
-        if($cached) return $cached;
-
         $db = DBManagerFactory::getInstance();
 
-        $retArray = [];
-        $fieldsets = $db->query("SELECT sysuifieldsetsitems.*, sysuifieldsets.id fid, sysuifieldsets.module, sysuifieldsets.name,
-                                sysuifieldsets.package fieldsetpackage, sysuifieldsets.version fieldsetversion FROM sysuifieldsets LEFT JOIN sysuifieldsetsitems ON sysuifieldsetsitems.fieldset_id = sysuifieldsets.id ORDER BY fieldset_id, sequence");
-        while ($fieldset = $db->fetchByAssoc($fieldsets)) {
+        $fieldsetsGlobal = $db->fetchAll("SELECT sysuifieldsets.*, 'global' scope FROM sysuifieldsets ORDER BY module, name", false, '', false, true);
+        $fieldsetsCustom = $db->fetchAll("SELECT sysuicustomfieldsets.*, 'custom' scope FROM sysuicustomfieldsets ORDER BY module, name",false, '', false, true);
+        $fieldsetItemsGlobal = $db->fetchAll("SELECT sysuifieldsetsitems.*, 'global' scope FROM sysuifieldsetsitems ORDER BY fieldset_id, sequence", false, '', false, true);
+        $fieldsetItemsCustom = $db->fetchAll("SELECT sysuicustomfieldsetsitems.*, 'custom' scope FROM sysuicustomfieldsetsitems ORDER BY fieldset_id, sequence",false, '', false, true);
 
-            if (!isset($retArray[$fieldset['fid']])) {
-                $retArray[$fieldset['fid']] = [
-                    'id' => $fieldset['fid'],
-                    'name' => $fieldset['name'],
-                    'package' => $fieldset['fieldsetpackage'],
-                    'version' => $fieldset['fieldsetversion'],
-                    'module' => $fieldset['module'] ?: '*',
-                    'type' => 'global',
-                    'items' => []
-                ];
-            }
-
-            if (!empty($fieldset['field']))
-                $retArray[$fieldset['fid']]['items'][] = [
-                    'id' => $fieldset['id'],
-                    'package' => $fieldset['package'],
-                    'version' => $fieldset['version'],
-                    'field' => $fieldset['field'],
-                    'fieldconfig' => json_decode(str_replace(["\r", "\n", "\t", "&#039;", "'"], ['', '', '', '"', '"'], html_entity_decode($fieldset['fieldconfig'])), true) ?: new stdClass(),
-                    'sequence' => $fieldset['sequence']
-                ];
-            elseif (!empty($fieldset['fieldset']))
-                $retArray[$fieldset['fid']]['items'][] = [
-                    'id' => $fieldset['id'],
-                    'package' => $fieldset['package'],
-                    'version' => $fieldset['version'],
-                    'fieldset' => $fieldset['fieldset'],
-                    'fieldconfig' => json_decode(str_replace(["\r", "\n", "\t", "&#039;", "'"], ['', '', '', '"', '"'], html_entity_decode($fieldset['fieldconfig'])), true) ?: new stdClass(),
-                    'sequence' => $fieldset['sequence']
-                ];
-        }
-
-
-        $fieldsets = $db->query("SELECT sysuicustomfieldsetsitems.*, sysuicustomfieldsets.id fid, sysuicustomfieldsets.module, sysuicustomfieldsets.name, sysuicustomfieldsets.package fieldsetpackage, sysuicustomfieldsets.version fieldsetversion
-FROM sysuicustomfieldsets LEFT JOIN sysuicustomfieldsetsitems ON sysuicustomfieldsetsitems.fieldset_id = sysuicustomfieldsets.id ORDER BY fieldset_id, sequence");
-        while ($fieldset = $db->fetchByAssoc($fieldsets)) {
-
-            if (!isset($retArray[$fieldset['fid']])) {
-                $retArray[$fieldset['fid']] = [
-                    'id' => $fieldset['fid'],
-                    'name' => $fieldset['name'],
-                    'package' => $fieldset['fieldsetpackage'],
-                    'version' => $fieldset['fieldsetversion'],
-                    'module' => $fieldset['module'] ?: '*',
-                    'type' => 'custom',
-                    'items' => []
-                ];
-            }
-
-            if (!empty($fieldset['field']))
-                $retArray[$fieldset['fid']]['items'][] = [
-                    'id' => $fieldset['id'],
-                    'package' => $fieldset['package'],
-                    'version' => $fieldset['version'],
-                    'field' => $fieldset['field'],
-                    'fieldconfig' => json_decode(str_replace(["\r", "\n", "\t", "&#039;", "'"], ['', '', '', '"', '"'], html_entity_decode($fieldset['fieldconfig'])), true) ?: new stdClass(),
-                    'sequence' => $fieldset['sequence']
-                ];
-            elseif (!empty($fieldset['fieldset']))
-                $retArray[$fieldset['fid']]['items'][] = [
-                    'id' => $fieldset['id'],
-                    'package' => $fieldset['package'],
-                    'version' => $fieldset['version'],
-                    'fieldset' => $fieldset['fieldset'],
-                    'fieldconfig' => json_decode(str_replace(["\r", "\n", "\t", "&#039;", "'"], ['', '', '', '"', '"'], html_entity_decode($fieldset['fieldconfig'])), true) ?: new stdClass(),
-                    'sequence' => $fieldset['sequence']
-                ];
-        }
-
-        // set the Cache
-        SpiceCache::set('spiceFieldSets', $retArray);
-
-        return $retArray;
+        return $res->withJson([
+            'fieldsets' => $fieldsetsGlobal + $fieldsetsCustom,
+            'fieldsetItems' => $fieldsetItemsGlobal + $fieldsetItemsCustom,
+        ]);
     }
-
     /**
      * @throws ForbiddenException
      * @throws Exception
@@ -114,7 +47,7 @@ FROM sysuicustomfieldsets LEFT JOIN sysuicustomfieldsetsitems ON sysuicustomfiel
         $data = $req->getParsedBody();
 
         // check if we are an admin user
-        SpiceUIRESTHelper::checkAdmin();
+        AdministrationAccess::checkAdministrator($req);
 
         // add items
         foreach ($data['add'] as $fieldsetId => $fieldsetData) {
@@ -204,7 +137,8 @@ FROM sysuicustomfieldsets LEFT JOIN sysuicustomfieldsetsitems ON sysuicustomfiel
                     'field' => $fieldsetItem['field'],
                     'fieldset' => $fieldsetItem['fieldset'],
                     'sequence' => $fieldsetItem['sequence'],
-                    'fieldconfig' => json_encode($fieldsetItem['fieldconfig']),
+                    # an empty config is stored as an object, an empty PHP array would become []
+                    'fieldconfig' => json_encode($fieldsetItem['fieldconfig'] ?: new stdClass()),
                     'package' => $fieldsetItem['package'] ?: $fieldsetData['package'],
                     'version' => $fieldsetItem['version'] ?: $fieldsetData['version']
                 ];
@@ -246,9 +180,9 @@ FROM sysuicustomfieldsets LEFT JOIN sysuicustomfieldsetsitems ON sysuicustomfiel
             'field' => $fieldsetItem['field'],
             'fieldset' => $fieldsetItem['fieldset'],
             'sequence' => $fieldsetItem['sequence'],
-            'fieldconfig' => json_encode($fieldsetItem['fieldconfig']),
+            'fieldconfig' => json_encode($fieldsetItem['fieldconfig'] ?: new stdClass()),
             'package' => $fieldsetItem['package'] ?: $fieldsetData['package'],
-            'version' => $fieldsetData['version'] ?: $fieldsetData['version']
+            'version' => $fieldsetItem['version'] ?: $fieldsetData['version']
         ];
 
         $itemName = $fieldsetItem['field'];
@@ -298,7 +232,7 @@ FROM sysuicustomfieldsets LEFT JOIN sysuicustomfieldsetsitems ON sysuicustomfiel
     static function deleteFieldset(Request $req, Response $res, $args): Response
     {
         $db = DBManagerFactory::getInstance();
-        SpiceUIRESTHelper::checkAdmin();
+        AdministrationAccess::checkAdministrator($req);
 
         $fieldsetItemsTable = strpos($args['tableName'], 'custom') ? 'sysuicustomfieldsetsitems' : 'sysuifieldsetsitems';
         $fieldsetItemsQuery = "SELECT id FROM {$fieldsetItemsTable} WHERE fieldset_id = '{$args['id']}' OR fieldset = '{$args['id']}'";

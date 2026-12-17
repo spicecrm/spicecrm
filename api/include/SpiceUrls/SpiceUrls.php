@@ -36,6 +36,7 @@ class SpiceUrls
                 'description' => nl2br($thisUrl['description']),
                 'url' => $thisUrl['url'],
                 'url_name' => $thisUrl['url_name'],
+                'icon' => $thisUrl['icon'],
             ];
         }
 
@@ -68,6 +69,7 @@ class SpiceUrls
             'description' => nl2br($thisUrl['description']),
             'url' => $thisUrl['url'],
             'url_name' => $thisUrl['url_name'],
+            'icon' => $thisUrl['icon'],
             'deleted' => $thisUrl['deleted'],
         ];
 
@@ -120,6 +122,7 @@ class SpiceUrls
                 'url_name' => $urlDetails['title'],
                 'thumbnail' => $urlDetails['thumbnail'],
                 'description' => $urlDetails['description'],
+                'icon' => $urlData['data']['icon'] ?? '',
             ]);
         }
 
@@ -131,6 +134,7 @@ class SpiceUrls
             'url_name' => $urlDetails['title'],
             'thumbnail' => $urlDetails['thumbnail'],
             'description' => $urlDetails['description'],
+            'icon' => $urlData['data']['icon'] ?? '',
         ];
 
         return $url;
@@ -171,20 +175,22 @@ class SpiceUrls
 
 
     /**
-     * update url display name, text and category
+     * update url display name, text and icon
+     *
      * @param string $urlId
-     * @param $data
+     * @param array{description: string, url_name: string, icon: string} $data
      * @return array
      * @throws \Exception
      */
-    public static function updateUrlData(string $urlId, $data): array
+    public static function updateUrlData(string $urlId, array $data): array
     {
         $db = DBManagerFactory::getInstance();
 
         $description = $db->quote($data['description']);
         $urlName = $db->quote($data['url_name']);
+        $icon = $db->quote($data['icon'] ?? '');
 
-        $res = $db->query("UPDATE spiceurls SET description= '$description', url_name = '$urlName' WHERE id = '$urlId'");
+        $res = $db->query("UPDATE spiceurls SET description= '$description', url_name = '$urlName', icon = '$icon' WHERE id = '$urlId'");
         return ['success' => $res];
     }
 

@@ -1,7 +1,7 @@
 /**
  * @module SpiceTextsModule
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
@@ -15,6 +15,7 @@ declare var _;
     selector: 'spice-texts-add-button',
     templateUrl: '../templates/spicetextsaddbutton.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

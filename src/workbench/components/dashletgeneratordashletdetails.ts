@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, Input, OnChanges} from '@angular/core';
+import {Component, Input, OnChanges, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {language} from '../../services/language.service';
 import {toast} from "../../services/toast.service";
@@ -17,6 +17,7 @@ declare var _;
     selector: 'dashlet_generator_dashlet-details',
     templateUrl: '../templates/dashletgeneratordashletdetails.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashletGeneratorDashletDetails implements OnChanges {

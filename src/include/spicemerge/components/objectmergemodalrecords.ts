@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {modellist} from '../../../services/modellist.service';
@@ -13,6 +13,7 @@ import {modellist} from '../../../services/modellist.service';
 @Component({
     selector: 'object-merge-modal-records',
     templateUrl: '../templates/objectmergemodalrecords.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectMergeModalRecords {

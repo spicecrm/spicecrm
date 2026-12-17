@@ -2,18 +2,23 @@
  * @module AdminComponentsModule
  */
 import {
-    Component, Injector,
-    Input
+  Component, Injector,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {helper} from '../../services/helper.service';
 import {administrationconfigurator} from '../services/administrationconfigurator.service';
 import {modal} from "../../services/modal.service";
 import {SystemRichTextSourceModal} from "../../systemcomponents/components/systemrichtextsourcemodal";
+import {SystemJsonSchemaEditorModal} from "../../systemcomponents/components/systemjsonschemaeditormodal";
+import {switchMap} from "rxjs/operators";
+import {outputToObservable} from "@angular/core/rxjs-interop";
 
 @Component({
     selector: '[administration-configurator-item]',
     templateUrl: '../../admincomponents/templates/administrationconfiguratoritem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationConfiguratorItem {
@@ -129,6 +134,20 @@ export class AdministrationConfiguratorItem {
                 modalRef.instance.entry = this.entry;
             }
         })
+    }
+
+    /**
+     * opens the visual json schema editor on the json schema of the field, taking the schema over when the editor is confirmed
+     * @param entry
+     * @param fieldName
+     */
+    public openJsonSchemaEditorModal(entry: {data: {[field: string]: string}}, fieldName: string): void {
+        this.modal.openStaticModal(SystemJsonSchemaEditorModal, true, this.injector).pipe(
+            switchMap(componentRef => {
+                componentRef.instance.schemaDefinition.set(entry.data[fieldName] ?? '');
+                return outputToObservable(componentRef.instance.response);
+            })
+        ).subscribe(schemaDefinition => entry.data[fieldName] = schemaDefinition);
     }
 
     /**

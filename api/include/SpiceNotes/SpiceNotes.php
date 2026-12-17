@@ -1,7 +1,7 @@
 <?php
 /*********************************************************************************
 * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
-* and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+* and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
 * You can contact us at info@spicecrm.io
 * 
 * SpiceCRM is free software: you can redistribute it and/or modify
@@ -29,53 +29,133 @@
 namespace SpiceCRM\includes\SpiceNotes;
 
 use SpiceCRM\includes\authentication\AuthenticationController;
+use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
+use SpiceCRM\includes\ErrorHandlers\NotFoundException;
+use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use SpiceCRM\includes\TimeDate;
 use SpiceCRM\includes\utils\SpiceUtils;
 
 /**
  * Class SpiceNotes
  *
- * manages user notes attached to beans
+ * manages user notes attached to beans, a note can be answered by replies one level deep
  *
  * @package SpiceCRM\includes\SpiceNotes
  */
 class SpiceNotes {
 
     /**
-     * returns the notes for a bean
+     * returns the latest top level notes of a bean the current user may see, each with its replies
      *
-     * @param $beanName
-     * @param $beanId
+     * @param string $beanName
+     * @param string $beanId
      * @param int $lastN
-     * @return false|string
+     * @return array[]
      */
-    public static function getQuickNotesForBean($beanName, $beanId,$lastN = 10) {
+    public static function getQuickNotesForBean(string $beanName, string $beanId, int $lastN = 10): array {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
-        $quicknotes = [];
+        $beanName = $db->quote($beanName);
+        $beanId = $db->quote($beanId);
 
-        if (DBManagerFactory::getInstance()->dbType == 'mssql'){
-            $quicknotesRes = $db->query("SELECT TOP $lastN qn.*,u.user_name, u.user_image FROM spicenotes AS qn LEFT JOIN users AS u ON u.id=qn.user_id WHERE qn.bean_id='{$beanId}' AND qn.bean_type='{$beanName}' AND (qn.user_id = '".$current_user->id."' OR qn.trglobal = '1') AND qn.deleted = 0 ORDER BY qn.trdate DESC");
-        }else{
-            $quicknotesRes = $db->limitQuery("SELECT qn.*,u.user_name, u.user_image FROM spicenotes AS qn LEFT JOIN users AS u ON u.id=qn.user_id WHERE qn.bean_id='{$beanId}' AND qn.bean_type='{$beanName}' AND (qn.user_id = '".$current_user->id."' OR qn.trglobal = '1') AND qn.deleted = 0 ORDER BY qn.trdate DESC", 0, $lastN);
+        $sql = "SELECT qn.*, u.user_name, u.first_name user_first_name, u.last_name user_last_name, u.user_image, u.parent_type user_parent_type, u.parent_id user_parent_id FROM spicenotes qn LEFT JOIN users u ON u.id = qn.user_id
+                WHERE qn.bean_id = '$beanId' AND qn.bean_type = '$beanName' AND qn.deleted = 0
+                  AND (qn.parent_id IS NULL OR qn.parent_id = '')
+                  AND (qn.user_id = '{$current_user->id}' OR qn.trglobal = 1)
+                ORDER BY qn.trdate DESC";
+
+        $notes = [];
+        $result = $db->limitQuery($sql, 0, $lastN);
+        while ($row = $db->fetchByAssoc($result)) {
+            $notes[$row['id']] = self::mapNote($row);
         }
 
-        if (DBManagerFactory::getInstance()->dbType == 'mssql' || $db->getRowCount($quicknotesRes) > 0) {
-			while ( $thisQuickNote = $db->fetchByAssoc($quicknotesRes)) {
-				$quicknotes[]= [
-							'id' => $thisQuickNote['id'],
-							'user_id' => $thisQuickNote['user_id'],
-							'user_name' => $thisQuickNote['user_name'],
-							'user_image' => $thisQuickNote['user_image'],
-							'own' => ($thisQuickNote['user_id']==$current_user->id || $current_user->is_admin) ? '1' : '0',
-							'date' => $thisQuickNote['trdate'],
-							'text' => nl2br($thisQuickNote['text']),
-							'global' => $thisQuickNote['trglobal'] ? true : false
-                ];
-			}
-		}
-		return $quicknotes;
-	}
+        if (empty($notes)) return [];
+
+        foreach (self::getReplies(array_keys($notes)) as $reply) {
+            $notes[$reply['parent_id']]['replies'][] = $reply;
+        }
+
+        return array_values($notes);
+    }
+
+    /**
+     * returns the replies of the given top level notes, oldest first
+     *
+     * @param string[] $parentIds
+     * @return array[]
+     */
+    private static function getReplies(array $parentIds): array {
+        $db = DBManagerFactory::getInstance();
+        $idList = implode("','", array_map([$db, 'quote'], $parentIds));
+
+        $result = $db->query("SELECT qn.*, u.user_name, u.first_name user_first_name, u.last_name user_last_name, u.user_image, u.parent_type user_parent_type, u.parent_id user_parent_id FROM spicenotes qn LEFT JOIN users u ON u.id = qn.user_id
+                WHERE qn.parent_id IN ('$idList') AND qn.deleted = 0 ORDER BY qn.trdate ASC");
+
+        $replies = [];
+        while ($row = $db->fetchByAssoc($result)) {
+            $replies[] = self::mapNote($row);
+        }
+
+        return $replies;
+    }
+
+    /**
+     * maps a spicenotes row joined with its user to what the client receives
+     *
+     * @param array $row
+     * @return array
+     */
+    private static function mapNote(array $row): array {
+        $current_user = AuthenticationController::getInstance()->getCurrentUser();
+
+        return [
+            'id' => $row['id'],
+            'parent_id' => !empty($row['parent_id']) ? $row['parent_id'] : null,
+            'user_id' => $row['user_id'],
+            'user_name' => self::getUserDisplayName($row),
+            'user_image' => self::getUserImage($row),
+            'own' => ($row['user_id'] == $current_user->id || $current_user->is_admin) ? '1' : '0',
+            'date' => $row['trdate'],
+            'text' => html_entity_decode($row['text'] ?? '', ENT_QUOTES),
+            'global' => (bool) $row['trglobal'],
+            'replies' => []
+        ];
+    }
+
+    /**
+     * the name shown for the author of a note: first and last name, the user name for a user without them
+     *
+     * @param array{user_name: ?string, user_first_name: ?string, user_last_name: ?string} $row
+     * @return string
+     */
+    private static function getUserDisplayName(array $row): string {
+        $fullName = trim(($row['user_first_name'] ?? '') . ' ' . ($row['user_last_name'] ?? ''));
+
+        return $fullName ?: ($row['user_name'] ?? '');
+    }
+
+    /**
+     * the image shown for the author of a note: the one of the record behind the user, e.g. their employee, else the user image
+     *
+     * @param array{user_id: string, user_image: ?string, user_parent_type: ?string, user_parent_id: ?string} $row
+     * @return string|null
+     */
+    private static function getUserImage(array $row): ?string {
+        static $images = [];
+
+        if (array_key_exists($row['user_id'], $images)) return $images[$row['user_id']];
+
+        $image = null;
+        if (!empty($row['user_parent_type']) && !empty($row['user_parent_id'])) {
+            # a cached bean comes without its image, the login loads the parent the same way
+            $parent = BeanFactory::getBean($row['user_parent_type'], $row['user_parent_id'], ['forceRetrieve' => true, 'relationships' => false, 'encode' => false]);
+            $image = $parent && !empty($parent->image) ? $parent->image : null;
+        }
+
+        return $images[$row['user_id']] = $image ?: ($row['user_image'] ?: null);
+    }
 
     /**
      * returns the count
@@ -94,58 +174,151 @@ class SpiceNotes {
 	}
 
     /**
-     * adds a new note
+     * adds a new note, or a reply when a parent is given: a reply always hangs on the top level note of the thread and
+     * takes over its visibility
      *
-     * @param $beanName
-     * @param $beanId
-     * @param $data
-     * @return false|string
+     * @param string $beanName
+     * @param string $beanId
+     * @param array{text: string, global: bool, parent_id?: string} $data
+     * @return array[] the saved note, as a one element list
+     * @throws NotFoundException
      */
-	public static function saveQuickNote($beanName, $beanId, $data) {
-		$current_user = AuthenticationController::getInstance()->getCurrentUser();
+    public static function saveQuickNote(string $beanName, string $beanId, array $data): array {
+        $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
-		$guid = SpiceUtils::createGuid();
-		$db->query( sprintf('INSERT INTO spicenotes ( id, bean_type, bean_id, user_id, trdate, trglobal, text, deleted ) VALUES ( "%s", "%s", "%s", "%s", "%s", "%s", "%s", 0 )', $guid, $db->quote( $beanName ), $db->quote( $beanId ), $current_user->id, gmdate('Y-m-d H:i:s'), $data['global'] ? 1:0, $db->quote( $data['text'] )));
-		$quicknotes[]= [
-				'id' => $guid,
-				'user_id' => $current_user->id,
-				'user_name' => $current_user->user_name,
-				'user_image' => $current_user->user_image,
-				'date' => gmdate('Y-m-d H:i:s'),
-				'text' => nl2br($data['text']),
-				'global' => $data['global'] ? true : false
+
+        $parent = !empty($data['parent_id']) ? self::getThreadParent($beanName, $beanId, $data['parent_id']) : null;
+        $now = TimeDate::getInstance()->nowDb();
+
+        $row = [
+            'id' => SpiceUtils::createGuid(),
+            'bean_type' => $beanName,
+            'bean_id' => $beanId,
+            'user_id' => $current_user->id,
+            'parent_id' => $parent ? $parent['id'] : null,
+            'trdate' => $now,
+            'trglobal' => $parent ? (int) $parent['trglobal'] : ($data['global'] ? 1 : 0),
+            'text' => $data['text'],
+            'deleted' => 0
         ];
-		return $quicknotes;
-	}
+        $db->insertQuery('spicenotes', $row);
+
+        return [self::mapNote(array_merge($row, [
+            'user_name' => $current_user->user_name,
+            'user_first_name' => $current_user->first_name,
+            'user_last_name' => $current_user->last_name,
+            'user_image' => $current_user->user_image,
+            'user_parent_type' => $current_user->parent_type,
+            'user_parent_id' => $current_user->parent_id
+        ]))];
+    }
 
     /**
-     * updates a quick note
+     * returns the top level note of the thread the given note belongs to, which has to be a visible note of the bean
      *
-     * @param $beanName
-     * @param $beanId
-     * @param $noteId
-     * @param $data
+     * @param string $beanName
+     * @param string $beanId
+     * @param string $noteId
+     * @return array the spicenotes row of the top level note
+     * @throws NotFoundException
+     */
+    private static function getThreadParent(string $beanName, string $beanId, string $noteId): array {
+        $note = self::getVisibleNote($beanName, $beanId, $noteId);
+        if (empty($note['parent_id'])) return $note;
+
+        return self::getVisibleNote($beanName, $beanId, $note['parent_id']);
+    }
+
+    /**
+     * returns a note of the bean the current user may see
+     *
+     * @param string $beanName
+     * @param string $beanId
+     * @param string $noteId
+     * @return array the spicenotes row
+     * @throws NotFoundException
+     */
+    private static function getVisibleNote(string $beanName, string $beanId, string $noteId): array {
+        $current_user = AuthenticationController::getInstance()->getCurrentUser();
+        $db = DBManagerFactory::getInstance();
+
+        $note = $db->fetchOne("SELECT * FROM spicenotes WHERE id = '{$db->quote($noteId)}' AND bean_type = '{$db->quote($beanName)}'
+                AND bean_id = '{$db->quote($beanId)}' AND deleted = 0");
+
+        if (!$note || ($note['user_id'] != $current_user->id && !$note['trglobal'] && !$current_user->is_admin)) {
+            throw new NotFoundException('note not found');
+        }
+
+        return $note;
+    }
+
+    /**
+     * returns a note of the bean the current user may change, which is one they wrote unless they are an admin
+     *
+     * @param string $beanName
+     * @param string $beanId
+     * @param string $noteId
+     * @return array the spicenotes row
+     * @throws NotFoundException
+     * @throws ForbiddenException
+     */
+    private static function getOwnNote(string $beanName, string $beanId, string $noteId): array {
+        $current_user = AuthenticationController::getInstance()->getCurrentUser();
+        $note = self::getVisibleNote($beanName, $beanId, $noteId);
+
+        if ($note['user_id'] != $current_user->id && !$current_user->is_admin) {
+            throw new ForbiddenException('not allowed to change this note');
+        }
+
+        return $note;
+    }
+
+    /**
+     * updates the text of a note; the visibility is only taken from a top level note and passed on to its replies
+     *
+     * @param string $beanName
+     * @param string $beanId
+     * @param string $noteId
+     * @param array{text: string, global: bool} $data
      * @return bool
+     * @throws NotFoundException
+     * @throws ForbiddenException
      */
-	public static function editQuickNote($beanName, $beanId, $noteId, $data) {
-		$current_user = AuthenticationController::getInstance()->getCurrentUser();
+    public static function editQuickNote(string $beanName, string $beanId, string $noteId, array $data): bool {
         $db = DBManagerFactory::getInstance();
-		$db->query("UPDATE spicenotes SET text = '{$data['text']}', trglobal = '{$data['global']}' WHERE id = '{$noteId}'" . (!$current_user->is_admin ? " AND user_id='".$current_user->id."'":""));
-		return true;
-	}
+        $note = self::getOwnNote($beanName, $beanId, $noteId);
+        $text = $db->quote($data['text']);
+
+        if (!empty($note['parent_id'])) {
+            $db->query("UPDATE spicenotes SET text = '$text' WHERE id = '{$note['id']}'");
+            return true;
+        }
+
+        $global = $data['global'] ? 1 : 0;
+        $db->query("UPDATE spicenotes SET text = '$text', trglobal = $global WHERE id = '{$note['id']}'");
+        $db->query("UPDATE spicenotes SET trglobal = $global WHERE parent_id = '{$note['id']}'");
+
+        return true;
+    }
 
     /**
-     * deletes a note with a given id
+     * deletes a note, a top level note together with its replies
      *
-     * @param $noteId
-     * @return false|string
+     * @param string $beanName
+     * @param string $beanId
+     * @param string $noteId
+     * @return array{status: string}
+     * @throws NotFoundException
+     * @throws ForbiddenException
      */
-	public static function deleteQuickNote($noteId) {
-		$current_user = AuthenticationController::getInstance()->getCurrentUser();
+    public static function deleteQuickNote(string $beanName, string $beanId, string $noteId): array {
         $db = DBManagerFactory::getInstance();
-		$db->query("UPDATE spicenotes SET deleted = 1 WHERE id='{$noteId}'" . (!$current_user->is_admin ? " AND user_id='".$current_user->id."'":""));
-		return ['status' => 'success'];
-	}
+        $note = self::getOwnNote($beanName, $beanId, $noteId);
+
+        $db->query("UPDATE spicenotes SET deleted = 1 WHERE id = '{$note['id']}' OR parent_id = '{$note['id']}'");
+
+        return ['status' => 'success'];
+    }
 
     /**
      * merges SpiceNotes with the Master Bean merged

@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, OnInit, ViewContainerRef} from '@angular/core';
+import {Component, OnInit, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
 import {model} from '../../../services/model.service';
@@ -18,6 +18,7 @@ import {ActivityTimelineAddItem} from "./activitytimelineadditem";
     selector: 'activitytimeline-add-email',
     templateUrl: '../templates/activitytimelineaddemail.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineAddEmail extends ActivityTimelineAddItem implements OnInit {

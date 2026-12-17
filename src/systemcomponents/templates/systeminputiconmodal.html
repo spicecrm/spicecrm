@@ -1,0 +1,38 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_ICON" />
+  </system-modal-header>
+  <system-modal-content [grow]="true" [scrollable]="false" margin="none">
+    <div class="slds-grid slds-grid_vertical slds-height_full">
+      <div class="slds-shrink-none slds-p-around_small slds-border_bottom slds-grid slds-grid_vertical-align-center">
+        <div class="slds-col slds-no-flex slds-m-right_x-small slds-select_container">
+          <select class="slds-select" [value]="category()" (change)="setCategory($any($event.target).value)">
+            @for (option of categories; track option) {
+            <option [value]="option">{{option}}</option>
+            }
+          </select>
+        </div>
+        <div class="slds-col slds-grow slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
+          <system-utility-icon addclasses="slds-input__icon slds-input__icon_left slds-icon-text-default" icon="search" size="x-small" />
+          <input #input type="search" autocomplete="off" class="slds-input" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" system-placeholder="LBL_SEARCH" />
+        </div>
+      </div>
+      <div class="slds-grow slds-scrollable_y slds-p-around_small" style="min-height: 0">
+        <div class="slds-grid slds-wrap">
+          @for (icon of foundIcons(); track icon) {
+          <div class="slds-size_1-of-3 slds-medium-size_1-of-6 slds-large-size_1-of-8 slds-p-around_xx-small">
+            <button type="button" class="slds-button slds-button_neutral slds-size_1-of-1 slds-grid slds-grid_vertical slds-grid_align-center slds-p-vertical_x-small slds-p-horizontal_xx-small" style="height: auto" [ngClass]="{'slds-button_brand': icon == selectedIcon()}" [system-title]="icon" (click)="selectIcon(icon)">
+              <system-icon class="slds-no-flex" [icon]="icon" [sprite]="category()" divClass="" />
+              <span class="slds-truncate slds-size_1-of-1 slds-text-align_center slds-text-body_small slds-m-top_xx-small">{{icon}}</span>
+            </button>
+          </div>
+          } @empty {
+          <div class="slds-align_absolute-center slds-p-around_large slds-text-color_weak slds-size_1-of-1">
+            <system-label label="LBL_NO_DATA" />
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </system-modal-content>
+</system-modal>

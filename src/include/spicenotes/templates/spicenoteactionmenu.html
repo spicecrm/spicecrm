@@ -1,0 +1,19 @@
+<div class="slds-dropdown-trigger slds-dropdown-trigger_click" system-dropdown-trigger>
+  <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-button_icon-x-small" aria-haspopup="true" system-title="LBL_ACTIONS">
+    <system-button-icon icon="down"/>
+  </button>
+  <div class="slds-dropdown slds-dropdown_right slds-dropdown_actions">
+    <ul class="slds-dropdown__list" role="menu">
+      <li class="slds-dropdown__item" role="presentation" (click)="edit$.emit()">
+        <a href="javascript:void(0);" role="menuitem" tabindex="0">
+          <span class="slds-truncate"><system-label label="LBL_EDIT"/></span>
+        </a>
+      </li>
+      <li class="slds-dropdown__item" role="presentation" (click)="delete$.emit()">
+        <a href="javascript:void(0);" role="menuitem" tabindex="-1">
+          <span class="slds-truncate"><system-label label="LBL_DELETE"/></span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</div>

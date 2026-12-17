@@ -42,8 +42,17 @@ class ProductGroupsController
     }
 
 
+    /**
+     * the child product groups of the given node, or the root groups when no node is given
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws \Exception
+     */
     public function getTreeNodes(Request $req, Response $res, array $args): Response {
         $list = [];
+        $db = DBManagerFactory::getInstance();
 
         // get an instance of the module handler
         $moduleHandler = new SpiceBeanHandler();
@@ -54,7 +63,7 @@ class ProductGroupsController
         // build the where clause
         $whereClause = '';
         if($args['nodeid']){
-            $whereClause = "productgroups.parent_productgroup_id = '{$args['nodeid']}'";
+            $whereClause = "productgroups.parent_productgroup_id = {$db->quoted($args['nodeid'])}";
         } else {
             $whereClause = "(productgroups.parent_productgroup_id = '' OR productgroups.parent_productgroup_id IS NULL)";
         }
@@ -192,6 +201,7 @@ class ProductGroupsController
      * @return Response
      * @throws ForbiddenException
      * @throws NotFoundException
+     * @throws \Exception when a query fails
      */
     public function productWriteTextProductBody(Request $req, Response $res, array $args): Response {
         $db = DBManagerFactory::getInstance();
@@ -211,9 +221,9 @@ class ProductGroupsController
         $postBody = $req->getParsedBody();
 
         if ($postBody) {
-            $db->query("DELETE FROM trptgcontentcodeassignments WHERE productgroup_id='{$args['id']}'");
+            $db->query("DELETE FROM trptgcontentcodeassignments WHERE productgroup_id={$db->quoted($seed->id)}");
             foreach ($postBody as $record) {
-                $db->query("INSERT INTO trptgcontentcodeassignments (id, productgroup_id, productattribute_id, contentcode, contentcode2, contentprefix ) VALUES('".SpiceUtils::createGuid()."', '{$args['id']}', '{$record['id']}', '{$record['contentcode']}', '{$record['contentcode2']}', '{$record['contentprefix']}')");
+                $db->query("INSERT INTO trptgcontentcodeassignments (id, productgroup_id, productattribute_id, contentcode, contentcode2, contentprefix ) VALUES('".SpiceUtils::createGuid()."', {$db->quoted($seed->id)}, {$db->quoted($record['id'])}, {$db->quoted($record['contentcode'])}, {$db->quoted($record['contentcode2'])}, {$db->quoted($record['contentprefix'])})");
             }
         }
 
@@ -274,6 +284,7 @@ class ProductGroupsController
      * @return Response
      * @throws ForbiddenException
      * @throws NotFoundException
+     * @throws \Exception when a query fails
      */
     public function productWriteLongTextProductBody(Request $req, Response $res, array $args): Response {
         $db = DBManagerFactory::getInstance();
@@ -291,9 +302,9 @@ class ProductGroupsController
         $postBody = $req->getParsedBody();
 
         if ($postBody) {
-            $db->query("DELETE FROM trptglongtextcodeassignments WHERE productgroup_id='{$args['id']}'");
+            $db->query("DELETE FROM trptglongtextcodeassignments WHERE productgroup_id={$db->quoted($seed->id)}");
             foreach ($postBody as $record) {
-                $db->query("INSERT INTO trptglongtextcodeassignments (id, productgroup_id, productattribute_id, contentcode, contentcode2, textpattern, sequence ) VALUES('".SpiceUtils::createGuid()."', '{$args['id']}', '{$record['id']}', '{$record['contentcode']}', '{$record['contentcode2']}', '{$record['textpattern']}', '{$record['sequence']}')");
+                $db->query("INSERT INTO trptglongtextcodeassignments (id, productgroup_id, productattribute_id, contentcode, contentcode2, textpattern, sequence ) VALUES('".SpiceUtils::createGuid()."', {$db->quoted($seed->id)}, {$db->quoted($record['id'])}, {$db->quoted($record['contentcode'])}, {$db->quoted($record['contentcode2'])}, {$db->quoted($record['textpattern'])}, {$db->quoted($record['sequence'])})");
             }
         }
 

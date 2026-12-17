@@ -2,7 +2,8 @@
  * @module ModuleOutputTenmplates
  */
 import {
-    Component, Input, OnDestroy
+  Component, Input, OnDestroy,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
@@ -18,6 +19,7 @@ declare var moment: any;
 @Component({
     selector: 'output-templates-preview-selector',
     templateUrl: "../templates/outputtemplatespreviewselector.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OutputTemplatesPreviewSelector implements OnDestroy {

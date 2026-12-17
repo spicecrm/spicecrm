@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, forwardRef, Input, OnInit} from '@angular/core';
+import {Component, forwardRef, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {EnumDisplayOptionArray, language} from '../../services/language.service';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -16,6 +16,7 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputMultiEnum implements OnInit, ControlValueAccessor {

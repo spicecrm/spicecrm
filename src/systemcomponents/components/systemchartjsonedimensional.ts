@@ -1,14 +1,15 @@
 import {
-    AfterContentChecked,
-    Component,
-    ContentChildren,
-    EventEmitter,
-    Input, OnChanges,
-    OnDestroy,
-    Output,
-    QueryList, SimpleChanges,
-    ViewChild,
-    ViewContainerRef
+  AfterContentChecked,
+  Component,
+  ContentChildren,
+  EventEmitter,
+  Input, OnChanges,
+  OnDestroy,
+  Output,
+  QueryList, SimpleChanges,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from "../../services/language.service";
 import {
@@ -24,6 +25,7 @@ import {SystemChartJSService} from "../services/systemchartjs.service";
     selector: 'system-chart-js-one-dimensional',
     templateUrl: '../templates/systemchartjsonedimensional.html',
     providers: [SystemChartJSService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemChartJSOneDimensional implements OnChanges, OnDestroy {
@@ -127,8 +129,8 @@ export class SystemChartJSOneDimensional implements OnChanges, OnDestroy {
         };
 
         this.rowChildren.forEach(i => {
-            this.data.labels.push(this.language.getLabel(i.label));
-            this.data.datasets[0].data.push(Number(i.value));
+            this.data.labels.push(this.language.getLabel(i.label()));
+            this.data.datasets[0].data.push(Number(i.value()));
         });
     }
 

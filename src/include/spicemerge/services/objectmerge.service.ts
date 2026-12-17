@@ -66,7 +66,7 @@ export class objectmerge {
             let fieldSetFields = this.metadata.getFieldSetFields(componenConfig.fieldset);
             for(let fieldSetField of fieldSetFields){
                 if(modelFields[fieldSetField.field] && modelFields[fieldSetField.field].type != 'id'
-                    && (modelFields[fieldSetField.field].source != 'non-db' || modelFields[fieldSetField.field].type == 'relate' || modelFields[fieldSetField.field].type == 'linked' || modelFields[fieldSetField.field].type == 'linkedparent' || modelFields[fieldSetField.field].name.endsWith('_address'))) {
+                    && (modelFields[fieldSetField.field].source != 'non-db' || modelFields[fieldSetField.field].type == 'relate' || modelFields[fieldSetField.field].type == 'linked' || modelFields[fieldSetField.field].type == 'linkeduser' || modelFields[fieldSetField.field].type == 'linkedparent' || modelFields[fieldSetField.field].name.endsWith('_address'))) {
                     this.mergeFields.push(modelFields[fieldSetField.field]);
                 }
             }
@@ -77,7 +77,7 @@ export class objectmerge {
                 const duplicateMergeEnabled = (modelFields[mergeField].duplicate_merge == '1' || modelFields[mergeField].duplicate_merge === true || modelFields[mergeField].duplicate_merge === undefined || modelFields[mergeField].duplicate_merge == 'enabled');
 
                 if (duplicateMergeEnabled && modelFields[mergeField].type != 'id'
-                    && (modelFields[mergeField].source != 'non-db' || modelFields[mergeField].type == 'linked' || modelFields[mergeField].type == 'linkedparent' || modelFields[mergeField].name.endsWith('_address'))) {
+                    && (modelFields[mergeField].source != 'non-db' || modelFields[mergeField].type == 'linked' || modelFields[mergeField].type == 'linkeduser' || modelFields[mergeField].type == 'linkedparent' || modelFields[mergeField].name.endsWith('_address'))) {
                     this.mergeFields.push(modelFields[mergeField]);
                 }
             }

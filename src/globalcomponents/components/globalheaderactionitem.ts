@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, EventEmitter, OnInit} from '@angular/core';
+import {Component, EventEmitter, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {session} from '../../services/session.service';
 import {metadata} from '../../services/metadata.service';
@@ -13,6 +13,7 @@ import {dockedComposer} from '../../services/dockedcomposer.service';
     selector: 'global-header-action-item',
     templateUrl: '../templates/globalheaderactionitem.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderActionItem implements OnInit {

@@ -1,7 +1,7 @@
 /**
  * @module ModuleCalendar
  */
-import {Component, ElementRef, InjectionToken, OnInit, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, ElementRef, InjectionToken, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {calendar} from '../services/calendar.service';
 
@@ -16,6 +16,7 @@ import {calendar} from '../services/calendar.service';
                 sheetType: 'Three_Days',
                 sheetHourHeight: 50
             }) }],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

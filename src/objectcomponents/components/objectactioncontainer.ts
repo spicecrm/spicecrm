@@ -2,14 +2,15 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input,
-    Output,
-    EventEmitter,
-    ViewChildren,
-    QueryList,
-    OnInit,
-    OnChanges, AfterViewInit, NgZone, ChangeDetectorRef, KeyValueDiffer, ElementRef, SimpleChanges
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  ViewChildren,
+  QueryList,
+  OnInit,
+  OnChanges, AfterViewInit, NgZone, ChangeDetectorRef, KeyValueDiffer, ElementRef, SimpleChanges,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {language} from "../../services/language.service";
@@ -22,6 +23,7 @@ import {ObjectActionContainerItem} from "./objectactioncontaineritem";
 @Component({
     selector: "object-action-container",
     templateUrl: "../templates/objectactioncontainer.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionContainer implements OnChanges, AfterViewInit {
@@ -214,7 +216,7 @@ export class ObjectActionContainer implements OnChanges, AfterViewInit {
 
         // set buttonsize
         if(buttonsize) {
-            addclasses +=  ' slds-button--icon-' + buttonsize;
+            addclasses +=  ' slds-button_icon-' + buttonsize;
         }
 
         return addclasses;

@@ -132,11 +132,18 @@ class One2MPolymorphicRelationship extends One2MBeanRelationship
             foreach ($polymorphs as $polymorph) {
                 if(empty($polymorph['rhs_link_name'])) continue;
 
+                try {
+                    $parentDefinition = new SpiceDictionaryDefinition($polymorph['lhs_sysdictionarydefinition_id']);
+                } catch (Exception $e) {
+                    continue;
+                }
+
                 $rightLink = [
                     'name' => $polymorph['rhs_link_name'],
                     'vname' => $polymorph['rhs_link_label'],
                     'type' => 'link',
                     'relationship' => $polymorph['relationship_name'],
+                    'module' => $parentDefinition->getModuleName(),
                     'source' => 'non-db',
                     'duplicate_merge' =>$polymorph['rhs_duplicatemerge'],
                     'duplicate_linked' =>$polymorph['rhs_duplicatelinked']
@@ -147,17 +154,14 @@ class One2MPolymorphicRelationship extends One2MBeanRelationship
 
         } else {
 
-            try {
-                $leftDefinition = new SpiceDictionaryDefinition($polymorphRelationship->lhs_sysdictionarydefinition_id);
-            } catch (Exception $e){
-                return [];
-            }
+            # only a parent dictionary with a polymorph entry gets the link
+            if (!$polymorphRelationship) return [];
 
             $leftLink = [
                 'name' => $mainRelationship->relationship->lhs_linkname,
                 'type' => 'link',
                 'relationship' => $relationshipName,
-                'module' => $leftDefinition->getModuleName(),
+                'module' => $rightDefinition->getModuleName(),
                 'source' => 'non-db',
                 'vname' => $mainRelationship->relationship->lhs_linklabel,
                 'duplicate_merge' => $mainRelationship->relationship->lhs_duplicatemerge,

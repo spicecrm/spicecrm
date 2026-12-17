@@ -1,24 +1,29 @@
-<div class="slds-grid slds-grid--vertical-align-start">
-    <div>
-        <ul *ngIf="!collapsed" class="slds-grid">
-            <ng-container *ngFor="let field of getFields()">
-                <li object-page-header-detail-row-field *ngIf="displayField(field)" [field]="field"
-                    class="slds-m-right--medium"></li>
-            </ng-container>
-        </ul>
-        <ul *ngIf="collapsed" class="slds-list--horizontal slds-has-dividers--left">
-            <ng-container *ngFor="let field of fields">
-                <li *ngIf="model.data[field.field] && displayField(field)" class="slds-item slds-grid slds-grid--vertical-align-center">
-                    <field-label *ngIf="showLabel(field.fieldconfig)" [fieldname]="field.field" [fieldconfig]="field.fieldconfig" [addclasses]="'slds-truncate'"></field-label>
-                    <span *ngIf="!field.fieldconfig.hidelabel" class="slds-p-right--xx-small">:</span>
+<div class="slds-grid slds-grid_vertical-align-start">
+     <div>
+          @if (!collapsed) {
+          <ul class="slds-grid">
+               @for (field of getFields(); track field) { @if (displayField(field)) {
+               <li object-page-header-detail-row-field [field]="field" class="slds-m-right_medium"></li>
+               } }
+          </ul>
+          } @if (collapsed) {
+          <ul class="slds-list_horizontal slds-has-dividers_left">
+               @for (field of fields; track field) { @if (model.data[field.field] && displayField(field)) {
+               <li class="slds-item slds-grid slds-grid_vertical-align-center">
+                    @if (showLabel(field.fieldconfig)) {
+                    <field-label [fieldname]="field.field" [fieldconfig]="field.fieldconfig" [addclasses]="'slds-truncate'"></field-label>
+                    } @if (!field.fieldconfig.hidelabel) {
+                    <span class="slds-p-right_xx-small">:</span>
+                    }
                     <field-container [field]="field.field" [fieldconfig]="field.fieldconfig" [fielddisplayclass]="'slds-truncate'"></field-container>
-                </li>
-            </ng-container>
-        </ul>
-    </div>
-    <div class="slds-col--bump-left">
-        <button class="slds-button slds-button--icon" (click)="toggleCollapsed()">
-            <system-button-icon [icon]="toggleIcon"></system-button-icon>
-        </button>
-    </div>
+               </li>
+               } }
+          </ul>
+          }
+     </div>
+     <div class="slds-col_bump-left">
+          <button class="slds-button slds-button_icon" (click)="toggleCollapsed()">
+               <system-button-icon [icon]="toggleIcon"></system-button-icon>
+          </button>
+     </div>
 </div>

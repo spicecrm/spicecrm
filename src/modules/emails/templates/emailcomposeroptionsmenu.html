@@ -1,0 +1,24 @@
+@if (hasOptions()) {
+<div class="spice-email-composer-options slds-button-group" role="group">
+  @if (isZipAllowed()) {
+  <button class="slds-button slds-button_icon slds-button_icon-border-filled" [class.slds-is-selected]="isZipCompress()" [attr.aria-pressed]="isZipCompress()" [disabled]="!canZipCompress()" system-title="LBL_ZIP_COMPRESS" (click)="toggleZipCompress()">
+    <system-button-icon icon="archive"/>
+  </button>
+  }
+  @if (canDownloadLink()) {
+  <button class="slds-button slds-button_icon slds-button_icon-border-filled" [class.slds-is-selected]="isDownloadLink()" [attr.aria-pressed]="isDownloadLink()" system-title="LBL_SEND_ATTACHMENTS_AS_LINK" (click)="toggleDownloadLink()">
+    <system-button-icon icon="link"/>
+  </button>
+  }
+  @if (canReadReceipt()) {
+  <button class="slds-button slds-button_icon slds-button_icon-border-filled" [class.slds-is-selected]="isReadReceipt()" [attr.aria-pressed]="isReadReceipt()" system-title="LBL_SEND_READ_RECEIPT" (click)="toggleReadReceipt()">
+    <system-button-icon icon="email_open"/>
+  </button>
+  }
+  @if (isSavedDraft()) {
+  <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_EMAIL_DISCARD_DRAFT" (click)="discardDraft()">
+    <system-button-icon icon="delete"/>
+  </button>
+  }
+</div>
+}

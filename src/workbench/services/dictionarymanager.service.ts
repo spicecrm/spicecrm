@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Injectable} from "@angular/core";
+import {Injectable, signal} from "@angular/core";
 import {backend} from '../../services/backend.service';
 import {modal} from '../../services/modal.service';
 import {language} from '../../services/language.service';
@@ -64,6 +64,11 @@ export class dictionarymanager {
      * the loaded list of dictionaryDefinitions
      */
     public dictionarydefinitions: DictionaryDefinition[] = [];
+
+    /**
+     * the list of table names that must not be queried directly via the dictionary manager query modal
+     */
+    public dictionarydefinitionsprotected: string[] = [];
 
     /**
      * the dictionary items
@@ -133,6 +138,11 @@ export class dictionarymanager {
      * the JSON with the loaded definitons to determine the changes
      */
     public loaded: string;
+
+    /**
+     * true once the dictionary definitions have been loaded from the backend
+     */
+    public isLoaded = signal<boolean>(false);
 
     /**
      * settings loaded from teh backedn
@@ -293,6 +303,7 @@ export class dictionarymanager {
                 this.domaindefinitions = res.domaindefinitions;
                 this.domainfields = res.domainfields;
                 this.dictionarydefinitions = res.dictionarydefinitions;
+                this.dictionarydefinitionsprotected = res.dictionarydefinitionsprotected;
                 this.dictionaryitems = res.dictionaryitems;
                 this.dictionaryrelationshiptypes = res.dictionaryrelationshiptypes;
                 this.dictionaryrelationships = res.dictionaryrelationships;
@@ -306,6 +317,7 @@ export class dictionarymanager {
                 this.settings = res.settings;
 
                 this.loaded = JSON.stringify(res);
+                this.isLoaded.set(true);
                 awaitModal.emit(true);
             },
             error: () =>{

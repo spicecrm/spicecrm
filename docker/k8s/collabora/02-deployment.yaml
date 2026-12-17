@@ -1,0 +1,89 @@
+# One pod: the token gate (Dockerfile.collaboragate) receives all traffic, Collabora (Dockerfile.collabora) runs
+# next to it and is reachable only from the gate on 127.0.0.1:9980 - its port is not part of the Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spicecrm-collabora
+  namespace: spicecrm-office
+  labels:
+    app: spicecrm-collabora
+spec:
+  # one replica: every user of a document has to reach the same Collabora (see README.md, "More than one pod")
+  replicas: 1
+  # never two pods side by side during a rollout, they would edit separate copies of the same document
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: spicecrm-collabora
+  template:
+    metadata:
+      labels:
+        app: spicecrm-collabora
+    spec:
+      # Collabora saves the open documents when it is stopped
+      terminationGracePeriodSeconds: 90
+      containers:
+        - name: gate
+          image: europe-west3-docker.pkg.dev/PROJECT_ID/spicecrm/spicecrm-collabora-gate:1.0.0   # REPLACE
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: COLLABORA_UPSTREAM
+              value: 127.0.0.1:9980
+            - name: GATE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: collabora-gate-secret
+                  key: GATE_SECRET
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            # numeric, because runAsNonRoot cannot check the image's user name "nginx"
+            runAsUser: 101
+            runAsNonRoot: true
+        - name: collabora
+          image: europe-west3-docker.pkg.dev/PROJECT_ID/spicecrm/spicecrm-collabora:26.04.6.1.1   # REPLACE
+          env:
+            # the SpiceCRM instances Collabora loads files from, one group per domain; the host part is a regex
+            # matched against the whole host name. Each instance only accepts the tokens it issued itself.
+            - name: aliasgroup1
+              value: https://.*\.example\.com
+            - name: aliasgroup2
+              value: https://.*\.example\.org
+            - name: server_name
+              value: collabora.example.com   # the host the browser reaches the editor under
+            - name: extra_params
+              value: '--o:ssl.enable=false --o:ssl.termination=true --o:admin_console.enable=false --o:net.content_security_policy=frame-ancestors https://*.example.com https://*.example.org;'   # the frontends allowed to embed the editor
+          startupProbe:
+            tcpSocket:
+              port: 9980
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            tcpSocket:
+              port: 9980
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              memory: 6Gi
+          securityContext:
+            # the sandbox helper coolforkit-caps gets CHOWN, FOWNER and SYS_CHROOT from its file capabilities,
+            # which no_new_privs (allowPrivilegeEscalation: false) would switch off
+            allowPrivilegeEscalation: true
+            runAsUser: 1001
+            runAsGroup: 1001

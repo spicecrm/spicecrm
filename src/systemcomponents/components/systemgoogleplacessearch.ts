@@ -2,14 +2,15 @@
  * @module SystemComponents
  */
 import {
-    Component,
-    Output,
-    EventEmitter,
-    ElementRef,
-    Renderer2,
-    forwardRef,
-    ViewChild,
-    ViewContainerRef
+  Component,
+  Output,
+  EventEmitter,
+  ElementRef,
+  Renderer2,
+  forwardRef,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
@@ -29,6 +30,7 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
     host: {
         focus: 'focus()'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemGooglePlacesSearch implements ControlValueAccessor {
@@ -210,7 +212,7 @@ export class SystemGooglePlacesSearch implements ControlValueAccessor {
             const searchTerm = encodeURIComponent(this.autocompletesearchterm);
             const locationBias = encodeURIComponent(this.locationbias);
 
-            this.backend.getRequest(`channels/groupware/gsuite/places/search/${searchTerm}/${locationBias}`).subscribe(
+            this.backend.getRequest(`channels/google/places/search/${searchTerm}/${locationBias}`).subscribe(
                 (res: any) => {
                     if (res.candidates && res.candidates.length > 0) {
                         this.autocompleteResults = res.candidates;
@@ -244,7 +246,7 @@ export class SystemGooglePlacesSearch implements ControlValueAccessor {
 
         this.isSearching = true;
 
-        this.backend.getRequest('channels/groupware/gsuite/places/' + placedetails.place_id).subscribe((res: any) => {
+        this.backend.getRequest('channels/google/places/' + placedetails.place_id).subscribe((res: any) => {
                 this.details.emit({
                     address: {
                         street: res.address.street,

@@ -2,7 +2,8 @@
  * @module ObjectComponents
  */
 import {
-    Component, OnInit
+  Component, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {metadata} from '../../services/metadata.service';
@@ -15,6 +16,7 @@ import {view} from '../../services/view.service';
 @Component({
     templateUrl: '../templates/objectgdprmodal.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectGDPRModal implements OnInit {

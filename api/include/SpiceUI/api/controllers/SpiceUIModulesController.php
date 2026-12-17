@@ -3,11 +3,14 @@
 namespace SpiceCRM\includes\SpiceUI\api\controllers;
 
 use SpiceCRM\includes\authentication\AuthenticationController;
+use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\relationships\RelationshipFactory;
+use SpiceCRM\includes\SpiceDictionary\SpiceDictionary;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDefinition;
+use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDefinitions;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryRelationships;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSActivityHandler;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSBeanHandler;
@@ -19,20 +22,31 @@ use SpiceCRM\modules\SpiceACL\SpiceACL;
 
 class SpiceUIModulesController
 {
+    /**
+     * the fts entries of a module that has no record in the fts configuration, the values every fts handler returns for one
+     */
+    const FTS_DEFAULTS = [
+        'ftsactivities' => ['Activities' => false, 'History' => false, 'Assistant' => false],
+        'ftsgeo' => false,
+        'ftsaggregates' => [],
+        'ftsmetrics' => [],
+        'ftssortable' => [],
+        'ftsglobalsearch' => false,
+        'ftsphonesearch' => false,
+        'ftsmentionsearch' => false,
+        'ftsattachments' => false,
+        'ftsindexed' => false,
+    ];
+
     function geUnfilteredModules()
     {
-        global $modInvisList;
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
-        $db = DBManagerFactory::getInstance();
-
-        $modules = [];
-        if (!is_array($modInvisList)) $modInvisList = [];
 
         // select from sysmodules
         $modules = SpiceModules::getInstance()->modules;
         foreach (SpiceModules::getInstance()->modules as $module => $moduleDetails) {
             // check if we have the module or if it has been filtered out
-            if (!$moduleDetails['acl'] || (isset($current_user) and $current_user->is_admin) || $module == 'Home' || array_search($module, $modInvisList) !== false)
+            if (!$moduleDetails['acl'] || (isset($current_user) and $current_user->is_admin) || $module == 'Home')
                 $modules[$module] = $moduleDetails;
         }
 
@@ -48,101 +62,66 @@ class SpiceUIModulesController
      */
     static function getModules()
     {
-        global $modInvisList;
+
         $globalModuleList = SpiceModules::getInstance()->getModuleList();
-        $current_user = AuthenticationController::getInstance()->getCurrentUser();
-        $db = DBManagerFactory::getInstance();
 
-        if (isset($_SESSION['SpiceUI']['modules'])) {
-            $retArray = $_SESSION['SpiceUI']['modules'];
-        } else {
+        // if we have no ACL Controller yet .. return an empty array
+        if (!SpiceACL::getInstance()) return [];
 
-            // if we have no ACL Controller yet .. return an empty array
-            if (!SpiceACL::getInstance()) return [];
+        // filter the module list
+        SpiceACL::getInstance()->filterModuleList($globalModuleList);
 
-            // filter the module list
-            SpiceACL::getInstance()->filterModuleList($globalModuleList);
+        $retArray = [];
+        foreach (SpiceModules::getInstance()->modules as $module) {
 
-            // in case $modInvisList is no longer an array, define as such
-            // might happen when a new user has no ACL allocated
-            if (!is_array($modInvisList)) {
-                $modInvisList = [];
-            }
+            $aclArray = SpiceACL::getInstance()->getModuleAccess($module['module']);
 
-            $retArray = [];
+            // check if we have any ACL right
+            //if ($module['module'] == 'Home' || $aclArray['list'] || $aclArray['listrelated'] || $aclArray['view'] || $aclArray['edit']) {
+            if(SpiceACL::getInstance()->hasAnyModuleAccess($module['module'])){
+                $retArray[$module['module']] = [
+                    'id' => $module['id'],
+                    'scope' => $module['scope'],
+                    'icon' => $module['icon'],
+                    'actionset' => $module['actionset'],
+                    'module' => $module['module'],
+                    'bean' => $module['bean'],
+                    'module_label' => $module['module_label'],
+                    'singular' => $module['singular'],
+                    'singular_label' => $module['singular_label'],
+                    'track' => $module['track'],
+                    'visible' => $module['visible'] ? true : false,
+                    'visibleaclaction' => $module['visibleaclaction'],
+                    'audited' => (bool) $module['audited'],
+                    'tagging' => SpiceModules::getInstance()->taggingActive($module['module']),
+                    'workflow' => $module['workflow'] ? true : false,
+                    'duplicatecheck' => $module['duplicatecheck'],
+                    'favorites' => $module['favorites'],
+                    'listtypes' => SysModuleListManager::getInstance()->getListsForModule($module['module']),
+                    'acl' => $aclArray,
+                    'acl_fieldcontrol' => SpiceACL::getInstance()->getFieldAccess($module['module'], 'create'),
+                    'acl_multipleusers' => $module['acl_multipleusers'],
+                    'categorytrees' => SysCategoryTree::getInstance()->getTreeLinksByModule($module['module'])
+                ];
 
-            // select from sysmodules
-            $dbresult = $db->query("SELECT *, 'global' as scope FROM sysmodules");
-            while ($m = $db->fetchByAssoc($dbresult)) {
-                // check if we have the module or if it has been filtered out
-                if (!$m['acl'] || $current_user->is_admin || $m['module'] == 'Home' || array_search($m['module'], $globalModuleList) !== false || array_search($m['module'], $modInvisList) !== false)
-                    $modules[$m['module']] = $m;
-            }
-
-            // select from custom modules and also allow override
-            $dbresult = $db->query("SELECT *, 'custom' as scope FROM syscustommodules");
-            while ($m = $db->fetchByAssoc($dbresult)) {
-                // check if we have the module or if it has been filtered out
-                if (!$m['acl'] || $current_user->is_admin || $m['module'] == 'Home' || array_search($m['module'], $globalModuleList) !== false || array_search($m['module'], $modInvisList) !== false)
-                    $modules[$m['module']] = $m;
-            }
-
-
-            foreach ($modules as $module) {
-
-                // get acls for the module
-                $aclArray = [];
-                if ($module['module'] == 'LandingPages') {
-                    $i = 1;
-                }
-
-                $seed = BeanFactory::getBean($module['module']);
-                $aclArray = SpiceACL::getInstance()->getModuleAccess($module['module']);
-
-                // check if we have any ACL right
-                //if ($module['module'] == 'Home' || $aclArray['list'] || $aclArray['listrelated'] || $aclArray['view'] || $aclArray['edit']) {
-                if($module['module'] == 'Home' || count(array_filter($aclArray, function($access){return $access;})) > 0){
-                    $retArray[$module['module']] = [
-                        'id' => $module['id'],
-                        'scope' => $module['scope'],
-                        'icon' => $module['icon'],
-                        'actionset' => $module['actionset'],
-                        'module' => $module['module'],
-                        'bean' => $module['bean'],
-                        'module_label' => $module['module_label'],
-                        'singular' => $module['singular'],
-                        'singular_label' => $module['singular_label'],
-                        'track' => $module['track'],
-                        'visible' => $module['visible'] ? true : false,
-                        'visibleaclaction' => $module['visibleaclaction'],
-                        'audited' => $seed ? $seed->is_AuditEnabled() : false,
-                        'tagging' => $module['tagging'] ? true : false,
-                        'workflow' => $module['workflow'] ? true : false,
-                        'duplicatecheck' => $module['duplicatecheck'],
-                        'favorites' => $module['favorites'],
-                        'listtypes' => $seed ? SysModuleListManager::getInstance()->getListsForModule($module['module']) : [],
-                        'acl' => $aclArray,
-                        'acl_fieldcontrol' => SpiceACL::getInstance()->getFieldAccess($module['module'], 'create'),
-                        'acl_multipleusers' => $module['acl_multipleusers'],
-                        'categorytrees' => SysCategoryTree::getInstance()->getTreeLinksByModule($module['module'])
-                    ];
-
-                    if($seed){
-                        $ftsBeanHandler = new SpiceFTSBeanHandler($seed);
-                        $retArray[$module['module']]['ftsactivities'] = SpiceFTSActivityHandler::checkActivities($module['module']);
-                        $retArray[$module['module']]['ftsgeo'] = SpiceFTSHandler::checkGeo($module['module']);
-                        $retArray[$module['module']]['ftsaggregates'] = $ftsBeanHandler->getAggregates();
-                        $retArray[$module['module']]['ftsmetrics'] = $ftsBeanHandler->getMetrics();
-                        $retArray[$module['module']]['ftssortable'] = $ftsBeanHandler->getSortable();
-                        $retArray[$module['module']]['ftsglobalsearch'] = SpiceFTSHandler::checkGlobal($module['module']);
-                        $retArray[$module['module']]['ftsphonesearch'] = SpiceFTSHandler::checkPhone($module['module']);
-                        $retArray[$module['module']]['ftsmentionsearch'] = SpiceFTSHandler::mentionEnabled($module['module']);
-                    }
+                # every one of the calls below resolves to the module's fts record, so without one they all return their empty default
+                if (empty(SpiceFTSHandler::getInstance()->modules[$module['module']])) {
+                    $retArray[$module['module']] += self::FTS_DEFAULTS;
+                } else {
+                    $ftsBeanHandler = new SpiceFTSBeanHandler($module['module']);
+                    $retArray[$module['module']]['ftsactivities'] = SpiceFTSActivityHandler::checkActivities($module['module']);
+                    $retArray[$module['module']]['ftsgeo'] = SpiceFTSHandler::checkGeo($module['module']);
+                    $retArray[$module['module']]['ftsaggregates'] = $ftsBeanHandler->getAggregates();
+                    $retArray[$module['module']]['ftsmetrics'] = $ftsBeanHandler->getMetrics();
+                    $retArray[$module['module']]['ftssortable'] = $ftsBeanHandler->getSortable();
+                    $retArray[$module['module']]['ftsglobalsearch'] = SpiceFTSHandler::checkGlobal($module['module']);
+                    $retArray[$module['module']]['ftsphonesearch'] = SpiceFTSHandler::checkPhone($module['module']);
+                    $retArray[$module['module']]['ftsmentionsearch'] = SpiceFTSHandler::mentionEnabled($module['module']);
+                    $retArray[$module['module']]['ftsattachments'] = SpiceFTSHandler::getInstance()->indexesAttachments($module['module']);
+                    # the related lists search through the index, so they offer a search only once it is initialized
+                    $retArray[$module['module']]['ftsindexed'] = (bool) SpiceFTSHandler::getInstance()->checkModule($module['module'], true);
                 }
             }
-
-            // cache in the session to gain performance
-            $_SESSION['SpiceUI']['modules'] = $retArray;
         }
 
         return $retArray;
@@ -176,15 +155,15 @@ class SpiceUIModulesController
     function getFieldDefs()
     {
         $retArray = [];
-        $modules = self::getModules();
 
-        foreach ($modules as $module => $moduleDetails) {
+        # the ui has to end up with the field defs of exactly the modules getModules() reports, and that is the list the singleton holds
+        foreach (SpiceModules::getInstance()->getUserModuleList() as $module) {
 
-            $seed = BeanFactory::getBean($module);
+            $fieldDefs = self::getDictionaryFieldDefs($module);
 
-            if (!$seed) continue;
+            if (!$fieldDefs) continue;
 
-            foreach ($seed->field_defs as $fieldName => $fieldDef) {
+            foreach ($fieldDefs as $fieldName => $fieldDef) {
                 $retArray[$module][$fieldName] = $fieldDef;
             }
 
@@ -205,6 +184,27 @@ class SpiceUIModulesController
         }
 
         return $retArray;
+    }
+
+    /**
+     * returns the field definitions of a module the way a bean of it would carry them, null when the module has no bean or no dictionary
+     *
+     * @param string $module
+     * @return array|null
+     * @throws \Exception
+     */
+    private static function getDictionaryFieldDefs(string $module): ?array
+    {
+        # a bean reads its field defs from the dictionary and nothing changes them afterwards, so building one per module only to read them is pure overhead
+        $beanName = BeanFactory::resolveBeanName($module);
+
+        if (empty($beanName)) return null;
+
+        $definitionId = SpiceModules::getInstance()->getModuleDetails($module)['sysdictionarydefinition_id'];
+        $definitionName = empty($definitionId) ? '' : SpiceDictionaryDefinitions::getInstance()->getDefinitionById($definitionId)['name'];
+
+        # the bean falls back to its object name when the module carries no dictionary definition of its own
+        return SpiceDictionary::getInstance()->getDefs($definitionName ?: $beanName)['fields'];
     }
 
     /**
@@ -371,6 +371,13 @@ class SpiceUIModulesController
             while ($sysuirolemodule = $db->fetchByAssoc($sysuirolemodules)) {
                 $retArray[$sysuirole['id']][] = $sysuirolemodule;
             }
+        }
+
+        // sort so we have the proper sequence
+        foreach ($retArray as $sysuiroleid => &$sysuirolemodules) {
+            usort($retArray[$sysuiroleid], function($a, $b) {
+                return (int) $a['sequence'] > (int) $b['sequence'] ? 1 : -1;
+            });
         }
 
         return $retArray;

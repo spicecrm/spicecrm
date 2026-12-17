@@ -2,12 +2,13 @@
  * @module ObjectFields
  */
 import {
-    Component,
-    ElementRef,
-    OnInit,
-    ViewChild,
-    AfterViewInit,
-    Renderer2
+  Component,
+  ElementRef,
+  OnInit,
+  ViewChild,
+  AfterViewInit,
+  Renderer2,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { model } from '../../../services/model.service';
 import { view } from '../../../services/view.service';
@@ -23,6 +24,7 @@ import { modal } from '../../../services/modal.service';
     selector: 'field-media-file',
     templateUrl: '../templates/fieldmediafile.html',
     providers: [mediafiles],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldMediaFile extends fieldGeneric implements OnInit, AfterViewInit {

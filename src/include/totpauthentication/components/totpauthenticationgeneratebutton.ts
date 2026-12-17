@@ -1,7 +1,7 @@
 /**
  * @module ModuleTOTPAuthentication
  */
-import {Component, Injector} from "@angular/core";
+import {Component, Injector, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
@@ -12,6 +12,7 @@ import { session } from '../../../services/session.service';
 @Component({
     selector: "totp-authenticatio-generate-button",
     templateUrl: "../templates/totpauthenticationgeneratebutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TOTPAuthenticationGenerateButton {
@@ -20,6 +21,13 @@ export class TOTPAuthenticationGenerateButton {
 
     constructor(public language: language, public model: model, public modal: modal, public backend: backend, public injector: Injector, public session: session ) {
 
+    }
+
+    /**
+     * disabled while impersonated
+     */
+    get disabled(): boolean {
+        return this.session.isImpersonated;
     }
 
     public execute()

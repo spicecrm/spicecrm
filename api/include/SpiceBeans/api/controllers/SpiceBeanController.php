@@ -23,7 +23,7 @@ class SpiceBeanController
     {
         $moduleHandler = new SpiceBeanHandler(RESTManager::getInstance()->app);
         $searchParams = $req->getQueryParams();
-        RESTManager::getInstance()->excludeImageFields = true;
+        RESTManager::getInstance()->excludeImageFields = $searchParams['loadimages'] ? false : true;
         return $res->withJson($moduleHandler->get_bean_list($args['beanName'], $searchParams));
     }
 
@@ -142,8 +142,15 @@ class SpiceBeanController
     public function findBeanByStringFields(Request $req, Response $res, array $args): Response
     {
         $moduleHandler = new SpiceBeanHandler(RESTManager::getInstance()->app);
-        $retrieveFields = json_decode($req->getQueryParams()['retrieveFields'], true);
-        return $res->withJson($moduleHandler->find_bean_by_string_fields($args['beanName'], $retrieveFields));
+        $queryParams = $req->getQueryParams();
+        $retrieveFields = json_decode($queryParams['retrieveFields'], true);
+        $beanData = $moduleHandler->find_bean_by_string_fields($args['beanName'], $retrieveFields);
+
+        if (!empty($queryParams['fields'])) {
+            $beanData = array_intersect_key($beanData, array_flip(array_merge(explode(',', $queryParams['fields']), ['id'])));
+        }
+
+        return $res->withJson($beanData);
     }
 
     public function getBeanByExternalId(Request $req, Response $res, array $args): Response

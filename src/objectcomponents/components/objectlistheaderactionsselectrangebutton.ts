@@ -2,7 +2,7 @@
  * @module ObjectComponents
  */
 
-import {Component, Injector} from '@angular/core';
+import {Component, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {modellist} from '../../services/modellist.service';
 import {modal} from '../../services/modal.service';
@@ -10,6 +10,7 @@ import {modal} from '../../services/modal.service';
 @Component({
     selector: 'object-list-header-actions-select-range-button',
     templateUrl: '../templates/objectlistheaderactionsselectrangebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionsSelectRangeButton {

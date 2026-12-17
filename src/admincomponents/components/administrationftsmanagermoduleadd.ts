@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, EventEmitter, OnInit} from '@angular/core';
+import {Component, EventEmitter, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -11,6 +11,7 @@ import {fts} from "../../services/fts.service";
 
 @Component({
     templateUrl: '../templates/administrationftsmanagermoduleadd.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationFTSManagerModuleAdd implements OnInit {

@@ -1,13 +1,14 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {helper} from "../../services/helper.service";
 
 @Component({
     selector: 'system-image-preview-modal',
     templateUrl: '../templates/systemimagepreviewmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemImagePreviewModal {

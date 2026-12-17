@@ -1,4 +1,4 @@
-import {Component, ComponentRef, OnDestroy} from '@angular/core';
+import {Component, ComponentRef, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {ModalComponentI} from "../../objectcomponents/interfaces/objectcomponents.interfaces";
 import {backend} from "../../services/backend.service";
 import {toast} from "../../services/toast.service";
@@ -8,6 +8,7 @@ import {Subject} from "rxjs";
 @Component({
     selector: 'dictionary-manager-fix-db-fields-mismatch-modal',
     templateUrl: '../templates/dictionarymanagerfixdbfieldsmismatchmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

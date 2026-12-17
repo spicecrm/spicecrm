@@ -1,7 +1,7 @@
 /**
  * @module ModuleDashboard
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modellist} from '../../../services/modellist.service';
 import {language} from '../../../services/language.service';
@@ -17,6 +17,7 @@ import {toast} from "../../../services/toast.service";
     selector: 'dashboard-view',
     templateUrl: '../templates/dashboardview.html',
     providers: [model, modellist, dashboardlayout, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardView implements OnInit {

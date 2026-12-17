@@ -1,7 +1,7 @@
 /**
  * @module
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../services/language.service";
 import {model} from "../../services/model.service";
 import {view} from "../../services/view.service";
@@ -15,6 +15,7 @@ import {session} from "../../services/session.service";
     selector: "object-template-send-test-email-modal",
     templateUrl: "../templates/objecttemplatesendtestemailmodal.html",
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTemplateSendTestEmailModal {
@@ -63,7 +64,7 @@ export class ObjectTemplateSendTestEmailModal {
     }
 
     /**
-     * load outbound mailboxes
+     * loads the outbound mailboxes and preselects the first one
      */
     public loadAvailableMailboxes() {
 
@@ -77,10 +78,19 @@ export class ObjectTemplateSendTestEmailModal {
 
                     // cache the options
                     this.configuration.setData(`mailboxesoutbound`, this.mailboxes);
+                    this.selectFirstMailbox();
                 });
         } else {
             this.mailboxes = options;
+            this.selectFirstMailbox();
         }
+    }
+
+    /**
+     * preselects the first mailbox when none is chosen yet
+     */
+    private selectFirstMailbox(): void {
+        this.mailbox_id ??= this.mailboxes[0]?.value;
     }
 
     /**

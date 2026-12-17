@@ -1,0 +1,71 @@
+@if (disabled()) {
+<div class="slds-box slds-box_x-small slds-grid slds-grid_vertical-align-center" style="min-height: 2rem">
+  <span class="slds-grow">{{formattedAddress()}}</span>
+  @if (isGeocoded()) {
+  <system-utility-icon icon="location" size="x-small" [system-title]="coordinatesText()"/>
+  }
+</div>
+} @else {
+<div class="slds-form-element__group">
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <system-googleplaces-autocomplete class="slds-grow" (address)="placeSelected($event)"/>
+  </div>
+  @if (isGeocoded()) {
+  <div class="slds-text-color_weak slds-text-body_small slds-p-top_xxx-small">
+    <system-label label="LBL_LATITUDE"/> {{value().latitude}}, <system-label label="LBL_LONGITUDE"/> {{value().longitude}}
+  </div>
+  }
+  <div class="slds-grid slds-wrap">
+    <div class="slds-form-element slds-col slds-p-right_xx-small">
+      <label class="slds-form-element__label"><system-label label="LBL_STREET"/></label>
+      <input #input type="text" class="slds-input" [ngModel]="value()?.street" (ngModelChange)="setPart('street', $event)"/>
+    </div>
+    @if (!hidden().street_number) {
+    <div class="slds-form-element slds-col slds-size_1-of-6 slds-p-right_xx-small">
+      <label class="slds-form-element__label"><system-label label="LBL_STREET_NUMBER"/></label>
+      <input type="text" class="slds-input" [ngModel]="value()?.street_number" (ngModelChange)="setPart('street_number', $event)"/>
+    </div>
+    }
+    @if (!hidden().street_number_suffix) {
+    <div class="slds-form-element slds-col slds-size_1-of-6">
+      <label class="slds-form-element__label"><system-label label="LBL_STREET_NUMBER_SUFFIX"/></label>
+      <input type="text" class="slds-input" [ngModel]="value()?.street_number_suffix" (ngModelChange)="setPart('street_number_suffix', $event)"/>
+    </div>
+    }
+  </div>
+  @if (!hidden().attn) {
+  <div class="slds-form-element">
+    <label class="slds-form-element__label"><system-label label="LBL_ATTN"/></label>
+    <input type="text" class="slds-input" [ngModel]="value()?.attn" (ngModelChange)="setPart('attn', $event)"/>
+  </div>
+  }
+  <div class="slds-grid slds-wrap">
+    <div class="slds-form-element slds-size_1-of-1 slds-medium-size_1-of-5 slds-p-right_xx-small">
+      <label class="slds-form-element__label"><system-label label="LBL_POSTALCODE"/></label>
+      <input type="text" class="slds-input" [ngModel]="value()?.postalcode" (ngModelChange)="setPart('postalcode', $event)"/>
+    </div>
+    <div class="slds-form-element slds-col slds-p-right_xx-small">
+      <label class="slds-form-element__label"><system-label label="LBL_CITY"/></label>
+      <input type="text" class="slds-input" [ngModel]="value()?.city" (ngModelChange)="setPart('city', $event)"/>
+    </div>
+    @if (!hidden().district) {
+    <div class="slds-form-element slds-size_1-of-1 slds-medium-size_2-of-5">
+      <label class="slds-form-element__label"><system-label label="LBL_DISTRICT"/></label>
+      <input type="text" class="slds-input" [ngModel]="value()?.district" (ngModelChange)="setPart('district', $event)"/>
+    </div>
+    }
+  </div>
+  <div class="slds-grid slds-wrap">
+    @if (!hidden().state) {
+    <div class="slds-form-element slds-size_1-of-1 slds-medium-size_1-of-2 slds-p-right_xx-small">
+      <label class="slds-form-element__label"><system-label label="LBL_STATE"/></label>
+      <system-input-state [country]="value()?.country" [ngModel]="value()?.state" (ngModelChange)="setPart('state', $event)"/>
+    </div>
+    }
+    <div class="slds-form-element slds-col">
+      <label class="slds-form-element__label"><system-label label="LBL_COUNTRY"/></label>
+      <system-input-country [ngModel]="value()?.country" (ngModelChange)="setPart('country', $event)"/>
+    </div>
+  </div>
+</div>
+}

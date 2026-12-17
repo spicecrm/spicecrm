@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -12,6 +12,7 @@ import {fieldEnum} from "./fieldenum";
 @Component({
     selector: 'field-enum-roles',
     templateUrl: '../templates/fieldenumroles.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

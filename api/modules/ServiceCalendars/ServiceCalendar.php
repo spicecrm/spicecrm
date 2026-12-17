@@ -8,11 +8,23 @@ use DateTime;
 use DateTimeZone;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
+use SpiceCRM\includes\SpiceBeans\traits\NoRecordNavigationTrait;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\TimeDate;
 
 class ServiceCalendar extends SpiceBean
 {
+    use NoRecordNavigationTrait;
+
+    /**
+     * the minutes of a day, the minute of the day that stands for its end
+     */
+    private const MINUTES_PER_DAY = 1440;
+
+    /**
+     * how many days a backward search goes back at most before it gives up
+     */
+    private const MAX_DAYS_SEARCHED = 3660;
 
     public $workingdays;
     public $workingtimes;
@@ -174,6 +186,216 @@ class ServiceCalendar extends SpiceBean
     }
 
     /**
+     * goes back a number of calendar days from a date, moving to the previous working time when it lands outside one
+     *
+     * @param DateTime $startdate
+     * @param int $days
+     * @return DateTime in UTC
+     * @throws \Exception when the calendar timezone is invalid
+     */
+    public function subNCalendarDays(DateTime $startdate, int $days): DateTime
+    {
+        $endDate = $this->toCalendarTime($startdate);
+        $endDate->sub(new DateInterval("P{$days}D"));
+
+        if (!$this->isWorkingTime($endDate)) $endDate = $this->getPreviousWorkingEndTime($endDate);
+
+        return $endDate->setTimezone(new DateTimeZone('UTC'));
+    }
+
+    /**
+     * goes back a number of working days from a date, skipping non working days and holidays
+     *
+     * @param DateTime $startdate
+     * @param int $days
+     * @return DateTime in UTC
+     * @throws \Exception when the calendar timezone is invalid
+     */
+    public function subNWorkingDays(DateTime $startdate, int $days): DateTime
+    {
+        $endDate = $this->toCalendarTime($startdate);
+
+        for ($i = 0; $i < $days; $i++) {
+            $endDate->sub(new DateInterval('P1D'));
+            while (!$this->isWorkingDay($endDate) || $this->isHoliday($endDate)) {
+                $endDate->sub(new DateInterval('P1D'));
+            }
+        }
+
+        if (!$this->isWorkingTime($endDate)) $endDate = $this->getPreviousWorkingEndTime($endDate);
+
+        return $endDate->setTimezone(new DateTimeZone('UTC'));
+    }
+
+    /**
+     * goes back a number of calendar hours from a date, moving to the previous working time when it lands outside one
+     *
+     * @param DateTime $startdate
+     * @param int $hours
+     * @return DateTime in UTC
+     * @throws \Exception when the calendar timezone is invalid
+     */
+    public function subNCalendarHours(DateTime $startdate, int $hours): DateTime
+    {
+        $endDate = $this->toCalendarTime($startdate);
+        $endDate->sub(new DateInterval("PT{$hours}H"));
+
+        if (!$this->isWorkingTime($endDate)) $endDate = $this->getPreviousWorkingEndTime($endDate);
+
+        return $endDate->setTimezone(new DateTimeZone('UTC'));
+    }
+
+    /**
+     * goes back a number of working hours from a date, counting only the working time slots outside holidays
+     *
+     * @param DateTime $startdate
+     * @param int $hours
+     * @return DateTime in UTC
+     * @throws \Exception when the calendar timezone is invalid
+     */
+    public function subNWorkingHours(DateTime $startdate, int $hours): DateTime
+    {
+        $endDate = $this->toCalendarTime($startdate);
+
+        if (count($this->workingtimes) == 0) {
+            $endDate->sub(new DateInterval("PT{$hours}H"));
+        } else {
+            $endDate = $this->subtractWorkingMinutes($endDate, $hours * 60);
+        }
+
+        return $endDate->setTimezone(new DateTimeZone('UTC'));
+    }
+
+    /**
+     * returns the latest working time at or before the given date, the date itself when it lies in a working time
+     *
+     * @param DateTime $date
+     * @return DateTime in the timezone of the calendar
+     * @throws \Exception when the calendar timezone is invalid
+     */
+    public function getPreviousWorkingEndTime(DateTime $date): DateTime
+    {
+        $previous = $this->toCalendarTime($date);
+        $minuteOfDay = $this->getMinuteOfDay($previous);
+
+        for ($day = 0; $day < self::MAX_DAYS_SEARCHED; $day++) {
+            if ($this->isWorkingDay($previous) && !$this->isHoliday($previous)) {
+                if (count($this->workingtimes) == 0) return $previous;
+
+                foreach (array_reverse($this->getDaySlotMinutes($previous)) as [$slotStart, $slotEnd]) {
+                    if ($slotStart > $minuteOfDay) continue;
+                    return $this->setMinuteOfDay($previous, min($minuteOfDay, $slotEnd));
+                }
+            }
+
+            $previous->sub(new DateInterval('P1D'));
+            $minuteOfDay = self::MINUTES_PER_DAY;
+        }
+
+        return $previous;
+    }
+
+    /**
+     * goes back the given number of working minutes from a date through the working time slots of the calendar
+     *
+     * @param DateTime $date in the timezone of the calendar
+     * @param int $minutes
+     * @return DateTime
+     */
+    private function subtractWorkingMinutes(DateTime $date, int $minutes): DateTime
+    {
+        $minuteOfDay = $this->getMinuteOfDay($date);
+
+        for ($day = 0; $day < self::MAX_DAYS_SEARCHED; $day++) {
+            if ($this->isWorkingDay($date) && !$this->isHoliday($date)) {
+                foreach (array_reverse($this->getDaySlotMinutes($date)) as [$slotStart, $slotEnd]) {
+                    if ($slotStart >= $minuteOfDay) continue;
+
+                    $available = min($minuteOfDay, $slotEnd) - $slotStart;
+                    if ($available >= $minutes) return $this->setMinuteOfDay($date, min($minuteOfDay, $slotEnd) - $minutes);
+
+                    $minutes -= $available;
+                    $minuteOfDay = $slotStart;
+                }
+            }
+
+            $date->sub(new DateInterval('P1D'));
+            $minuteOfDay = self::MINUTES_PER_DAY;
+        }
+
+        return $date;
+    }
+
+    /**
+     * returns the working time slots of the weekday of the date as start and end minute of the day, ordered by start, a slot ending at midnight ending at 1440
+     *
+     * @param DateTime $date
+     * @return int[][]
+     */
+    private function getDaySlotMinutes(DateTime $date): array
+    {
+        $slots = [];
+        foreach ($this->workingtimes as $workingtimeslot) {
+            if ($workingtimeslot->dayofweek != $date->format('N')) continue;
+            $slotStart = $this->slotTimeToMinutes($workingtimeslot->timestart);
+            $slotEnd = $this->slotTimeToMinutes($workingtimeslot->timeend);
+            # a slot running to midnight is stored with the end 0000
+            $slots[] = [$slotStart, $slotEnd <= $slotStart ? self::MINUTES_PER_DAY : $slotEnd];
+        }
+        usort($slots, fn(array $a, array $b): int => $a[0] <=> $b[0]);
+
+        return $slots;
+    }
+
+    /**
+     * converts a slot time held as Hi into the minute of the day
+     *
+     * @param string|int $slotTime
+     * @return int
+     */
+    private function slotTimeToMinutes($slotTime): int
+    {
+        $padded = str_pad((string) $slotTime, 4, '0', STR_PAD_LEFT);
+        return (int) substr($padded, 0, 2) * 60 + (int) substr($padded, 2, 2);
+    }
+
+    /**
+     * returns the minute of the day of a date
+     *
+     * @param DateTime $date
+     * @return int
+     */
+    private function getMinuteOfDay(DateTime $date): int
+    {
+        return (int) $date->format('H') * 60 + (int) $date->format('i');
+    }
+
+    /**
+     * sets a date to the given minute of its day, a minute of 1440 being the end of that day
+     *
+     * @param DateTime $date
+     * @param int $minuteOfDay
+     * @return DateTime
+     */
+    private function setMinuteOfDay(DateTime $date, int $minuteOfDay): DateTime
+    {
+        return $date->setTime(intdiv($minuteOfDay, 60), $minuteOfDay % 60, 0);
+    }
+
+    /**
+     * returns a copy of the date in the timezone of the calendar
+     *
+     * @param DateTime $date
+     * @return DateTime
+     * @throws \Exception when the calendar timezone is invalid
+     */
+    private function toCalendarTime(DateTime $date): DateTime
+    {
+        $calendarTime = new DateTime($date->format('c'), new DateTimeZone('UTC'));
+        return $calendarTime->setTimezone(new DateTimeZone($this->timezone));
+    }
+
+    /**
      * chek if the given date is a working day. If there are no working days defined in the calendar assume all days are working days and return true
      *
      * @param $date
@@ -210,6 +432,42 @@ class ServiceCalendar extends SpiceBean
             }
         }
         return $totaltime;
+    }
+
+    /**
+     * returns the working time slots defined for the weekday of the given date, each as start and end in H:i
+     *
+     * @param DateTime $date
+     * @return array[]
+     * @throws Exception
+     */
+    public function getWorkingTimes(DateTime $date): array
+    {
+        $slots = [];
+
+        foreach ($this->workingtimes as $workingtimeslot) {
+            if ($workingtimeslot->dayofweek != $date->format('N')) continue;
+
+            $slots[] = [
+                'start' => $this->formatSlotTime($workingtimeslot->timestart),
+                'end'   => $this->formatSlotTime($workingtimeslot->timeend),
+            ];
+        }
+
+        return $slots;
+    }
+
+    /**
+     * formats a working time of a slot, held as Hi, into H:i
+     *
+     * @param string|int $slotTime
+     * @return string
+     */
+    private function formatSlotTime($slotTime): string
+    {
+        $padded = str_pad((string) $slotTime, 4, '0', STR_PAD_LEFT);
+
+        return substr($padded, 0, 2) . ':' . substr($padded, 2, 2);
     }
 
     /**

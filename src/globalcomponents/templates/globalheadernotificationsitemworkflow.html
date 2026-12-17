@@ -1,0 +1,50 @@
+@if (!asBox()) {
+<div class="slds-media slds-has-flexi-truncate slds-p-around_x-small">
+  <div class="slds-media__figure">
+    <span class="slds-icon_container" style="width: 40px; height: 40px">
+      <system-icon [module]="notification().bean_module"/>
+    </span>
+  </div>
+  <div class="slds-media__body">
+    <div class="slds-grid slds-grid_align-spread" [class.slds-text-title_bold]="notification().notification_read != 1">
+      <a href="javascript:void(0);" class="slds-text-link_reset slds-has-flexi-truncate" (click)="openRecord()">
+        <h3 class="slds-truncate">
+          <span class="slds-m-right_xx-small"><system-label label="LBL_WORKFLOW_TASK_ASSIGNED"/>:</span>
+          @if (workflowTask()?.workflowTaskId) {
+          <span system-model-popover [id]="workflowTask().workflowTaskId" module="WorkflowTasks" [system-title]="workflowTask().workflowTaskName" class="slds-m-right_xxx-small">{{workflowTask().workflowTaskName}}</span>
+          }
+          <span class="slds-m-right_xxx-small">&middot;</span>
+          <span system-model-popover [id]="notification().bean_id" [module]="notification().bean_module" [system-title]="notification().bean_name">{{notification().bean_name}}</span>
+        </h3>
+        <p class="slds-text-color_weak">
+          {{notification().notification_date}} @if (notification().notification_read != 1) {
+          <abbr system-title="LBL_UNREAD" class="slds-text-link slds-m-horizontal_xxx-small slds-text-color_success">&#9679;</abbr>
+          }
+        </p>
+      </a>
+    </div>
+  </div>
+</div>
+} @else {
+<section class="slds-notification slds-m-vertical_xxx-small" role="dialog">
+  <div class="slds-notification__body">
+    <a href="javascript:void(0);" class="slds-notification__target slds-media" (click)="openRecord()">
+      <system-icon [module]="notification().bean_module"/>
+      <div class="slds-media__body">
+        <h2 class="slds-text-heading_small slds-m-bottom_xx-small">
+          <span class="slds-m-right_xx-small"><system-label label="LBL_WORKFLOW_TASK_ASSIGNED"/>:</span>
+          @if (workflowTask()?.workflowTaskId) {
+          <span system-model-popover [id]="workflowTask().workflowTaskId" module="WorkflowTasks" [system-title]="workflowTask().workflowTaskName" class="slds-m-right_xxx-small" style="text-decoration: underline">{{workflowTask().workflowTaskName}}</span>
+          }
+          <span class="slds-m-right_xxx-small">&middot;</span>
+          <span system-model-popover [id]="notification().bean_id" [module]="notification().bean_module" [system-title]="notification().bean_name" style="text-decoration: underline">{{notification().bean_name}}</span>
+        </h2>
+        <p>{{notification().notification_date}}</p>
+      </div>
+    </a>
+    <button (click)="notificationService.clearTempNotification(notification())" class="slds-button slds-button_icon slds-button_icon-container slds-notification__close" system-title="LBL_CLOSE">
+      <system-button-icon icon="close"/>
+    </button>
+  </div>
+</section>
+}

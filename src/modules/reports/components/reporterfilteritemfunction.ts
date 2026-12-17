@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from "../../../services/model.service";
 import {language} from "../../../services/language.service";
 import {reporterconfig} from "../services/reporterconfig";
@@ -9,6 +9,7 @@ import {reporterconfig} from "../services/reporterconfig";
 @Component({
     selector: 'reporter-filter-item-function',
     templateUrl: '../templates/reporterfilteritemfunction.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFilterItemFunction {

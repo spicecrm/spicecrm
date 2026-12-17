@@ -1,7 +1,7 @@
 <!--
 SpiceUI 2021.01.001
 
-Copyright (c) 2016-present, aac services.k.s - All rights reserved.
+Copyright (c) 2016-present, SpiceCRM Flexco - All rights reserved.
 Redistribution and use in source and binary forms, without modification, are permitted provided that the following conditions are met:
 - Redistributions of source code must retain this copyright and license notice, this list of conditions and the following disclaimer.
 - Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
@@ -9,41 +9,49 @@ Redistribution and use in source and binary forms, without modification, are per
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 -->
-<div #timelineheader class="slds-grid slds-grid--vertical-align-center slds-grid--align-end">
-    <system-input-date [disabled]="timeline.loading" [(ngModel)]="date"></system-input-date>
-    <system-input-delayed [placeholder]="language.getLabel('LBL_SEARCH')" delay="1000" [(ngModel)]="ftsSearchTerm" class="slds-p-horizontal--xx-small"></system-input-delayed>
-    <button class="slds-button slds-button--icon" [title]="language.getLabel('LBL_RELOAD')" (click)="reload()">
-        <system-button-icon class="slds-p-horizontal--xxx-small slds-icon-text-default" icon="refresh"></system-button-icon>
-    </button>
-    <object-timeline-filter></object-timeline-filter>
+<div #timelineheader class="slds-grid slds-grid_vertical-align-center slds-grid_align-end">
+     <system-input-date [disabled]="timeline.loading" [(ngModel)]="date"></system-input-date>
+     <system-input-delayed [placeholder]="language.getLabel('LBL_SEARCH')" delay="1000" [(ngModel)]="ftsSearchTerm" class="slds-p-horizontal_xx-small"></system-input-delayed>
+     <button class="slds-button slds-button_icon" [title]="language.getLabel('LBL_RELOAD')" (click)="reload()">
+          <system-button-icon class="slds-p-horizontal_xxx-small slds-icon-text-default" icon="refresh"></system-button-icon>
+     </button>
+     <object-timeline-filter></object-timeline-filter>
 </div>
 <div class="slds-is-relative spiceActivitiyTimelineHeader">
-    <div class="slds-p-vertical--xx-small slds-text-heading--x-small">
-        <span>{{timeline.totalRecords}}</span>
-        <span class="slds-p-horizontal--xx-small">records found
-        </span>
-    </div>
+     <div class="slds-p-vertical_xx-small">
+          <span>{{timeline.totalRecords}}</span>
+          <span class="slds-p-horizontal_xx-small">records found</span>
+     </div>
 </div>
-<div class="slds-size--1-of-1 slds-border--right" [ngClass]="{'slds-p-horizontal--small': !timeline.smartView, 'slds-p-left--small': timeline.smartView}">
-    <div *ngIf="!timeline.loading else loading" class="slds-height_full">
-        <ul *ngIf="timeline.records.length !== 0 else norecords">
-            <li *ngFor="let record of timeline.records; let i = index;  trackBy: trackByFunction">
-                <object-timeline-item-line [Record]="record" [index]="i"></object-timeline-item-line>
-            </li>
-            <li *ngIf="timeline.loadingMore" class="slds-m-top--xx-large slds-p-top--medium">
-                <system-spinner></system-spinner>
-            </li>
-        </ul>
-    </div>
+<div class="slds-size_1-of-1 slds-border_right" [ngClass]="{'slds-p-horizontal_small': !timeline.smartView, 'slds-p-left_small': timeline.smartView}">
+     @if (!timeline.loading) {
+     <div class="slds-height_full">
+          @if (timeline.records.length !== 0) {
+          <ul>
+               @for (record of timeline.records; track trackByFunction(i, record); let i = $index) {
+               <li>
+                    <object-timeline-item-line [Record]="record" [index]="i"></object-timeline-item-line>
+               </li>
+               } @if (timeline.loadingMore) {
+               <li class="slds-m-top_xx-large slds-p-top_medium">
+                    <system-spinner></system-spinner>
+               </li>
+               }
+          </ul>
+          } @else {
+          <div class="slds-p-top_large">
+               <system-illustration-no-records></system-illustration-no-records>
+          </div>
+          }
+     </div>
+     } @else {
+     <object-timeline-stencil></object-timeline-stencil>
+     }
 </div>
-<div class="slds-align--absolute-center slds-m-top--x-large slds-m-right--small">
-    <button *ngIf="timeline.canLoadMore() && !timeline.loadingMore" class="slds-button slds-button--neutral" type="button" (click)="timeline.loadMore()"><span><system-label label="LBL_MORE"></system-label></span></button>
+<div class="slds-align_absolute-center slds-m-top_x-large slds-m-right_small">
+     @if (timeline.canLoadMore() && !timeline.loadingMore) {
+     <button class="slds-button slds-button_neutral" type="button" (click)="timeline.loadMore()">
+          <span><system-label label="LBL_MORE"></system-label></span>
+     </button>
+     }
 </div>
-<ng-template #norecords>
-    <div class="slds-p-top--large">
-        <system-illustration-no-records></system-illustration-no-records>
-    </div>
-</ng-template>
-<ng-template #loading>
-    <object-timeline-stencil></object-timeline-stencil>
-</ng-template>

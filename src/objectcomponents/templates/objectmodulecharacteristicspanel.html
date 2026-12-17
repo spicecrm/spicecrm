@@ -1,0 +1,59 @@
+<div class="slds-p-around_xx-small">
+     <div class="slds-card slds-card_boundary slds-m-bottom_medium">
+          <div class="slds-card__header slds-grid slds-grid_vertical-align-center">
+               <header class="slds-media slds-media_center slds-has-flexi-truncate">
+                    <system-icon module="ModuleCharacteristics" size="small" />
+                    <div class="slds-media__body slds-truncate slds-grid slds-grid_vertical-align-center">
+                         <h2>
+                              <span class="slds-text-heading_small">
+                                   <system-label label="LBL_MODULECHARACTERISTICS" />
+                                   @if (characteristics().length > 0) {
+                                   <span class="slds-p-left_xx-small">({{characteristics().length}})</span>
+                                   }
+                              </span>
+                         </h2>
+                         @if (characteristics().length > 0) {
+                         <system-utility-icon class="slds-m-horizontal_xx-small" [icon]="isOpen() ? 'up' : 'down'" size="x-small" (click)="toggleOpen()"></system-utility-icon>
+                         }
+                    </div>
+               </header>
+               @if (viewMode() === 'edit') {
+               <div class="slds-m-left_x-small">
+                    <button type="button" class="slds-button slds-button_neutral" (click)="addCharacteristic()">
+                         <system-label label="LBL_NEW" />
+                    </button>
+               </div>
+               } @else {
+               <button (click)="startEditing()" class="slds-button slds-button_icon spice-button-icon-light">
+                    <system-button-icon icon="edit" />
+               </button>
+               }
+          </div>
+          @if (isOpen()) {
+          <div (dblclick)="startEditing()" class="slds-card__body slds-size_1-of-1 spice-animate-expand-container" animate.enter="spice-animate-expand-enter" animate.leave="spice-animate-expand-leave">
+               <div class="spice-animate-expand-content objectmodulecharacteristicsdragboundary">
+                    <table class="slds-table slds-table_bordered slds-table_fixed-layout slds-max-medium-table_stacked">
+                         <thead>
+                              <tr>
+                                   <th class="slds-is-fixed" style="width: 2rem"></th>
+                                   <th class="slds-is-fixed"><system-label label="LBL_NAME" /></th>
+                                   <th class="slds-is-fixed"><system-label label="LBL_VALUE" /></th>
+                                   <th class="slds-is-fixed" style="width: 2.5rem"></th>
+                              </tr>
+                         </thead>
+                         <tbody cdkDropList [cdkDropListData]="characteristics()" [cdkDropListDisabled]="viewMode() !== 'edit'" cdkDropListLockAxis="y" (cdkDropListDropped)="onDrop($event)">
+                              @for (characteristic of characteristics(); track characteristic.id) {
+                              <tr object-module-characteristics-panel-item cdkDrag [cdkDragData]="characteristic" [cdkDragDisabled]="viewMode() !== 'edit'" cdkDragBoundary=".objectmodulecharacteristicsdragboundary" class="slds-drag--preview" [characteristic]="characteristic" [schemas]="schemas()" (change$)="persist()" (remove$)="removeCharacteristic($event)"></tr>
+                              }
+                         </tbody>
+                    </table>
+                    @if (characteristics().length == 0) {
+                    <div class="slds-p-around_medium slds-text-align_center">
+                         <system-label label="LBL_NO_ENTRIES" />
+                    </div>
+                    }
+               </div>
+          </div>
+          }
+     </div>
+</div>

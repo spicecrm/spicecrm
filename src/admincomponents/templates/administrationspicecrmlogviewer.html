@@ -1,0 +1,34 @@
+<workbench-header titlelabel="LBL_SPICECRM_LOGVIEWER">
+  <workbench-header-controls>
+    <div class="slds-grid slds-grid_vertical-align-center">
+        <div class="slds-select_container">
+          <select class="slds-select slds-m-right_x-small" [(ngModel)]="selectedLog" [disabled]="running" (ngModelChange)="onLogChange()">
+            @for (log of logs; track log.key) {
+            <option [value]="log.key" [disabled]="!log.available">{{language.getLabel(log.label)}}</option>
+            }
+          </select>
+        </div>
+      <system-input-text class="slds-m-horizontal_x-small" style="min-width: 200px;" [(ngModel)]="grep" [disabled]="running" [placeholder]="language.getLabel('LBL_GREP')" (keyup.enter)="applyGrep()" (blur)="applyGrep()"></system-input-text>
+      <div class="slds-button-group" role="group">
+        <button class="slds-button slds-button_icon slds-button_icon-border slds-button_dual-stateful" [class.slds-is-pressed]="running" [system-title]="running ? 'LBL_PAUSE' : 'LBL_RESUME'" (click)="toggleRunning()">
+          <system-button-icon [icon]="running ? 'stop' : 'play'" size="medium"></system-button-icon>
+        </button>
+        <button class="slds-button slds-button_icon slds-button_icon-border" system-title="LBL_CLEAR" (click)="clear()">
+          <system-button-icon icon="refresh" size="medium"></system-button-icon>
+        </button>
+        <button class="slds-button slds-button_icon slds-button_icon-border" system-title="LBL_DOWNLOAD" (click)="downloadLog()">
+          <system-button-icon icon="download" size="medium"></system-button-icon>
+        </button>
+      </div>
+    </div>
+  </workbench-header-controls>
+</workbench-header>
+<div system-to-bottom-noscroll class="slds-p-around_x-small">
+    <div class="slds-box_border slds-height_full">
+      <div #logContainer system-to-bottom tabindex="-1" style="outline: none;" class="slds-p-around_x-small">
+        @for (line of lines; track $index) {
+            <div class="slds-p-vertical_xxx-small" style="white-space: pre-wrap; font-family: monospace; font-size: 12px;">{{line}}</div>
+        }
+      </div>
+    </div>
+</div>

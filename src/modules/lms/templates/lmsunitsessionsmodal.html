@@ -1,0 +1,30 @@
+<system-modal size="small">
+  <system-modal-header (close)="close()"><system-label label="LBL_LMS_BOOK_SESSION"/></system-modal-header>
+  <system-modal-content>
+    @if (isLoading()) {
+    <system-spinner/>
+    } @else {
+    <ul>
+      @for (unitSession of sessions(); track unitSession.id) {
+      <li class="slds-grid slds-wrap slds-grid_vertical-align-center slds-p-vertical_x-small" [class.slds-border_top]="!$first">
+        <span class="slds-p-right_x-small"><system-utility-icon icon="event" size="x-small"/></span>
+        <span class="slds-col slds-p-right_small">{{unitSession.label}}</span>
+        @if (unitSession.isBooked) {
+        <span class="slds-badge slds-badge_inverse"><system-label label="LBL_LMS_BOOKED"/></span>
+        } @else {
+        <span class="slds-badge slds-badge_lightest slds-m-right_x-small">{{unitSession.seatsLabel}}</span>
+        <button class="slds-button slds-button_brand" [disabled]="!unitSession.canBook || isBooking()" (click)="book(unitSession)"><system-label label="LBL_LMS_BOOK"/></button>
+        }
+      </li>
+      } @empty {
+      <p class="slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND"/></p>
+      }
+    </ul>
+    }
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_align-end">
+      <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CANCEL"/></button>
+    </div>
+  </system-modal-footer>
+</system-modal>

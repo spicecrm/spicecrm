@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, OnDestroy, OnInit, SkipSelf} from '@angular/core';
+import {Component, ElementRef, OnDestroy, OnInit, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {modal} from '../../services/modal.service';
@@ -16,6 +16,7 @@ import {relateFilter} from "../../services/interfaces.service";
 @Component({
     selector: 'field-linked',
     templateUrl: '../templates/fieldlinked.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldLinked extends fieldGeneric implements OnInit, OnDestroy {
@@ -87,12 +88,20 @@ export class fieldLinked extends fieldGeneric implements OnInit, OnDestroy {
         return this.model.getField(this.fieldname) ?? {};
     }
 
+    /**
+     * true if the field may be edited: picking another related record also requires list on the related module
+     * @param field
+     */
+    public isEditable(field: string = this.fieldname): boolean {
+        return super.isEditable(field) && (!this.relateType || !!this.metadata.checkModuleAcl(this.relateType, 'list'));
+    }
+
     public ngOnInit() {
         super.ngOnInit();
         this.relateIdField = this.fielddefs.id_name;
         this.relateNameField = this.fieldname;
         this.relateType = this.fielddefs.module;
-        this.isAuthorized = this.metadata.checkModuleAcl(this.fielddefs.module, 'list') || this.metadata.checkModuleAcl(this.fielddefs.module, 'listrelated');
+        this.isAuthorized = this.metadata.canDisplayRelatedRecords(this.fielddefs.module);
 
         // if we do not have a fieldset defined here take the default one
         if(!this.fieldconfig.fieldset){

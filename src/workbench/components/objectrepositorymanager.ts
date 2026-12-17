@@ -1,7 +1,8 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, Pipe} from '@angular/core';
+ import {Component, Injector, Pipe, ChangeDetectionStrategy} from '@angular/core';
+import {SystemRichTextSourceModal} from "../../systemcomponents/components/systemrichtextsourcemodal";
 import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
 import {metadata} from '../../services/metadata.service';
@@ -13,6 +14,8 @@ import {modelutilities} from "../../services/modelutilities.service";
 import {configurationService} from "../../services/configuration.service";
 import {view} from "../../services/view.service";
 import {moveItemInArray} from "@angular/cdk/drag-drop";
+import {filter, switchMap} from "rxjs/operators";
+import {ObjectRepositoryItemI} from "../interfaces/workbench.interfaces";
 
 /*
 * add a pipe to filter by the object
@@ -42,6 +45,7 @@ export class ObjectRepositoryManagerFilter {
     selector: 'objectrepository-manager',
     templateUrl: '../templates/objectrepositorymanager.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRepositoryManager {
@@ -57,7 +61,7 @@ export class ObjectRepositoryManager {
     public configList: any = {};
     public currentConfigArray: any[] = [];
     public objectFilter: string = '';
-    public fieldTypeList: any[] = ["string", "label", "boolean", "fieldset", "actionset", "componentset", "module", "modulefilter", "kanban", "aiprompt"];
+    public fieldTypeList: any[] = ["string", "label", "boolean", "fieldset", "actionset", "componentset", "module", "modulefilter", "kanban", "aiprompt", "dictionaryid", "dictionaryname", "json", "jsonarray", "enum", "icon"];
     public newRepo: any = {};
     public emptyRepo: any = {
         component: "",
@@ -79,16 +83,7 @@ export class ObjectRepositoryManager {
         version: "",
         scope: "custom"
     };
-    public currentObjRepo: {
-        object: string;
-        component: string;
-        componentconfig: string;
-        id: string;
-        deprecated: '0' | '1';
-        description: string;
-        package: string;
-        version: string;
-    };
+    public currentObjRepo: ObjectRepositoryItemI;
 
     constructor(
         public backend: backend,
@@ -99,7 +94,8 @@ export class ObjectRepositoryManager {
         public modal: modal,
         public toast: toast,
         public configurationService: configurationService,
-        public view: view
+        public view: view,
+        private injector: Injector
     ) {
         // get module repos
         this.backend.getRequest('configuration/configurator/entries/sysuimodulerepository').subscribe(modules => {
@@ -250,7 +246,7 @@ export class ObjectRepositoryManager {
                         desc = "";
                     }
 
-                    let fieldConfig = {id: counterId, name: name, type: this.configList[name].type, description: desc};
+                    let fieldConfig = {id: counterId, name: name, type: this.configList[name].type, description: desc, schema: this.configList[name].schema ?? ''};
                     this.currentConfigArray.push(fieldConfig);
                     counterId++;
                 }
@@ -279,15 +275,11 @@ export class ObjectRepositoryManager {
             let checkInput = true;
             for (let currentConfigItem of currentConfigArrayCopy) {
                 if (currentConfigItem.type != "" && currentConfigItem.name != "") {
-                    let typeObject = {};
-                    let type_ind = 'type';
-                    typeObject[type_ind] = currentConfigItem.type;
-
-                    let desc_ind = 'description';
-                    if (currentConfigItem.description) {
-                        typeObject[desc_ind] = currentConfigItem.description;
-                    } else {
-                        typeObject[desc_ind] = "";
+                    let typeObject: any = {};
+                    typeObject['type'] = currentConfigItem.type;
+                    typeObject['description'] = currentConfigItem.description ?? '';
+                    if (currentConfigItem.schema) {
+                        typeObject['schema'] = currentConfigItem.schema;
                     }
 
                     configObject[currentConfigItem.name] = typeObject;
@@ -322,6 +314,18 @@ export class ObjectRepositoryManager {
                 this.toast.sendToast('Empty configuration!');
             }
         });
+    }
+
+    public openSchemaEditor(config: any) {
+        this.modal.openStaticModal(SystemRichTextSourceModal, true, this.injector)
+            .subscribe(componentRef => {
+                componentRef.instance.sourceCode = JSON.stringify(config.schema) ?? '{}';
+                componentRef.instance.codeLanguage = 'json';
+                componentRef.instance.showPreview = false;
+                componentRef.instance.sourceCode$.subscribe(schema => {
+                    config.schema = JSON.parse(schema);
+                });
+            });
     }
 
     public addObjRepo() {
@@ -421,6 +425,29 @@ export class ObjectRepositoryManager {
                     });
                 }
             });
+        });
+    }
+
+    /**
+     * prompts the user and deletes the object repository entry, deselecting it if it is the current one
+     * @param event
+     * @param objRepo
+     */
+    public deleteObjRepo(event: MouseEvent, objRepo: ObjectRepositoryItemI): void {
+        event.stopPropagation();
+        const table = this.currentModule.scope == 'global' ? 'sysuiobjectrepository' : 'sysuicustomobjectrepository';
+
+        this.modal.confirmDeleteRecord().pipe(
+            filter(answer => !!answer),
+            switchMap(() => this.backend.deleteRequest(`configuration/configurator/${table}/${objRepo.id}`))
+        ).subscribe({
+            next: () => {
+                this.objrepoList = this.objrepoList.filter(o => o.id != objRepo.id);
+                if (this.currentObjRepo?.id == objRepo.id) this.currentObjRepo = undefined;
+                this.configurationService.reloadTaskData('components');
+                this.toast.sendToast('MSG_SUCCESSFULLY_DELETED', 'success');
+            },
+            error: () => this.toast.sendError('ERR_FAILED_TO_EXECUTE')
         });
     }
 

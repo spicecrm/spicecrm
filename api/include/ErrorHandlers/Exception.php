@@ -17,12 +17,13 @@ class Exception extends \Exception {
         parent::__construct( $message );
     }
 
-    function getResponseData() {
+    public function getResponseData(): array
+    {
         $this->responseData['message'] = $this->getMessage();
         #if ( isset( $this->httpCode )) $this->responseData['httpCode'] = $this->httpCode;
         if ( isset( $this->lbl )) $this->responseData['lbl'] = $this->lbl;
         if ( isset( $this->errorCode )) $this->responseData['errorCode'] = $this->errorCode;
-        if ( isset( $this->details )) $this->responseData['details'] = $this->details;
+        if ( !empty($this->getDetails())) $this->responseData['details'] = $this->getDetails();
         $this->extendResponseData();
         return $this->responseData;
     }

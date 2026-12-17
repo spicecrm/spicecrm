@@ -1,57 +1,18 @@
-<workbench-header titlelabel="LBL_DOMAIN_VALIDATIONS" icon="secondary_index">
-    {{domainmanager.domainfieldvalidations().length}} <system-label label="LBL_ITEMS"/>
+<workbench-header titlelabel="LBL_DOMAIN_VALIDATION_MANAGER" icon="secondary_index">
+  {{domainmanager.domainfieldvalidations().length}}
+  <system-label label="LBL_ITEMS" />
 </workbench-header>
-<div>
-    <div class="slds-p-around--xx-small slds-grid slds-grid--vertical-align-center slds-theme--default">
-        <system-input-text placeholder="LBL_SEARCH" class="slds-grow" [(ngModel)]="searchterm" autocomplete="off" [showClear]="true"/>
-        <system-select-icon class="slds-p-horizontal--xx-small" [(ngModel)]="filterScope">
-            <system-select-icon-item/>
-            <system-select-icon-item value="g" icon="world"/>
-            <system-select-icon-item value="c" icon="people"/>
-        </system-select-icon>
-        <button (click)="addValidation()" class="slds-button slds-button--icon slds-button--icon-border">
-            <system-button-icon icon="add" size="small"/>
-        </button>
+<div class="slds-grid slds-wrap">
+  <div class="slds-size_1-of-1 slds-medium-size_1-of-3">
+    <domain-validations-list />
+  </div>
+  <div class="slds-size_1-of-1 slds-medium-size_2-of-3 slds-theme_default slds-border_left" system-to-bottom-noscroll>
+    <div system-to-bottom>
+      @if (currentValidation()) {
+      <ng-container *ngComponentOutlet="detailComponent(); inputs: detailInputs()" />
+      } @else {
+      <div class="slds-align_absolute-center slds-height_full"><system-label label="LBL_MAKE_SELECTION" /></div>
+      }
     </div>
-    <div class="slds-border--top slds-scrollable">
-        <table class="slds-table slds-table--bordered slds-table--fixed-layout slds-table--header-fixed slds-max-medium-table_stacked-horizontal">
-            <thead>
-            <tr class="slds-text-title--caps">
-                <th scope="col" style="width: 1.5rem;"></th>
-                <th scope="col">
-                    <span class="slds-th__action slds-truncate"><system-label label="LBL_NAME"></system-label></span>
-                </th>
-                <th scope="col">
-                    <span class="slds-th__action slds-truncate"><system-label label="LBL_TYPE"></system-label></span>
-                </th>
-                <th scope="col" style="width: 6rem;"></th>
-            </tr>
-            </thead>
-            <tbody >
-                @for (validation of filteredValidations(); track validation.id) {
-                    <tr>
-                        <td>
-                            <system-utility-icon class="slds-p-right--xx-small" size="xx-small" [icon]="validation.scope == 'g' ? 'world' : 'people'"></system-utility-icon>
-                        </td>
-                        <td>{{validation.name}}</td>
-                        <td>{{validation.validation_type}}</td>
-                        <td style="width: 6rem">
-                            <button (click)="showUsedIn(validation.id)" [disabled]="!validationsInUse()[validation.id]" class="slds-button slds-button--icon">
-                                <system-button-icon size="xx-small" icon="data_graph"/>
-                            </button>
-                            <button (click)="openValidationOptions(validation.id)" class="slds-button slds-button--icon">
-                                <system-button-icon size="xx-small" icon="list"/>
-                            </button>
-                            <button (click)="openEditModal(validation)" class="slds-button slds-button--icon">
-                                <system-button-icon size="xx-small" icon="edit"/>
-                            </button>
-                            <button (click)="deleteValidation(validation.id)" [disabled]="validationsInUse()[validation.id]" class="slds-button slds-button--icon">
-                                <system-button-icon size="xx-small" icon="delete"/>
-                            </button>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+  </div>
 </div>

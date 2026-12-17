@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {ChangeDetectorRef, Component, OnInit, SkipSelf, ViewChild, ViewContainerRef} from "@angular/core";
+import {ChangeDetectorRef, Component, OnInit, SkipSelf, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {modelutilities} from "../../../services/modelutilities.service";
 import {view} from "../../../services/view.service";
@@ -22,6 +22,7 @@ declare var moment: any;
     selector: "usercreatefrombeanmodal",
     templateUrl: "../templates/usercreatefrombeanmodal.html",
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserCreateFromBeanModal implements OnInit {
@@ -85,9 +86,12 @@ export class UserCreateFromBeanModal implements OnInit {
     }
 
 
-    get modelOptions() {
-        return {updateOn: 'blur'};
-    }
+    /**
+     * the options the ngModel of the inputs is bound with, held as one object rather than
+     * built on every check, which would hand NgModel a new input each cycle and make it set
+     * the control up again
+     */
+    public readonly modelOptions: {updateOn: string} = {updateOn: 'change'};
 
 
     get hasError() {

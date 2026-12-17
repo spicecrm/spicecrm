@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, EventEmitter, Input, Output} from "@angular/core";
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {metadata} from "../../services/metadata.service";
 import {language} from "../../services/language.service";
@@ -12,6 +12,7 @@ import {model} from "../../services/model.service";
     selector: 'mailboxmanager-add-dialog',
     templateUrl: '../templates/mailboxmanageradddialog.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxManagerAddDialog {

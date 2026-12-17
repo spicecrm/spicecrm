@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {fieldGeneric} from './fieldgeneric';
 
 declare var _;
@@ -9,6 +9,7 @@ declare var _;
 @Component({
     selector: 'field-grouped-enum',
     templateUrl: '../templates/fieldgroupedenum.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldGroupedEnum extends fieldGeneric implements OnInit {
@@ -35,7 +36,7 @@ export class fieldGroupedEnum extends fieldGeneric implements OnInit {
     /**
      * holds the columns class
      */
-    public columnsClass: string = 'slds-size--1-of-4';
+    public columnsClass: string = 'slds-size_1-of-4';
 
     /**
      * call to build the option groups and set the local values
@@ -54,7 +55,7 @@ export class fieldGroupedEnum extends fieldGeneric implements OnInit {
      */
     public setColumnsClass() {
         const columns = +this.fieldconfig.columns < 13 && +this.fieldconfig.columns > 0 ? this.fieldconfig.columns : '4';
-        this.columnsClass = `slds-size--1-of-${columns}`;
+        this.columnsClass = `slds-size_1-of-${columns}`;
 
     }
 

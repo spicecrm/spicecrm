@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -15,6 +15,7 @@ declare var moment;
 @Component({
     selector: 'object-timeline-stencil',
     templateUrl: '../templates/objecttimelinestencil.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTimelineStencil {

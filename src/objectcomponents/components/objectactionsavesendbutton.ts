@@ -2,7 +2,7 @@
  * @module ObjectComponents
  *
  */
-import {Component, EventEmitter, Output} from '@angular/core';
+import {Component, EventEmitter, Output, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -11,6 +11,7 @@ import {view} from "../../services/view.service";
 @Component({
     selector: 'object-action-save-send-button',
     templateUrl: '../templates/objectactionsavesendbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 /**

@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 /**
  * @deprecated
@@ -9,6 +9,7 @@ import {Component, Input} from '@angular/core';
 @Component({
     selector: 'global-nevigation-menu-item-icon',
     templateUrl: '../templates/globalnavigationmenuitemicon.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationMenuItemIcon {

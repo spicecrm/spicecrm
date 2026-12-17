@@ -40,10 +40,16 @@ import {UserAliasManagerModal} from "./components/useraliasmanagermodal";
 import {UserAliasManagerButton} from "./components/useraliasmanagerbutton";
 import {UserManagementPanel} from "./components/usermanagementpanel";
 import {UserAPIKeysModal} from "./components/userapikeysmodal";
+import {UserSecurityPasskeysModal} from "./components/usersecuritypasskeysmodal";
+import {UserPersonalTokensModal} from "./components/userpersonaltokensmodal";
 import {SystemTranslatePipe} from "../../systemcomponents/pipes/systemtranslate.pipe";
 import {UserManagementPanelUser} from "./components/usermanagementpaneluser";
 import {fieldUserRoles} from "./fields/fielduserroles";
 import {UserAPIKeysButton} from "./components/userapikeysbutton";
+import {UserScopesModal} from "./components/userscopesmodal";
+import {UserScopeRoutesModal} from "./components/userscoperoutesmodal";
+import {UserScopesButton} from "./components/userscopesbutton";
+import {UserCanImpersonateButton} from "./components/usercanimpersonatebutton";
 
 @NgModule({
     imports: [
@@ -84,13 +90,19 @@ import {UserAPIKeysButton} from "./components/userapikeysbutton";
         UserSet2FAModal,
         UserSecuritySettingsModal,
         UserSecurityPasskeyButton,
+        UserSecurityPasskeysModal,
+        UserPersonalTokensModal,
         UserAliasManagerModal,
         UserAliasManagerButton,
         UserManagementPanel,
         UserManagementPanelUser,
         fieldUserRoles,
         UserAPIKeysModal,
-        UserAPIKeysButton
+        UserAPIKeysButton,
+        UserScopesModal,
+        UserScopeRoutesModal,
+        UserScopesButton,
+        UserCanImpersonateButton
     ]
 })
 export class ModuleUsers {

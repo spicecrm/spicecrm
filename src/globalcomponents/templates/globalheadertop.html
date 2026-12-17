@@ -1,23 +1,31 @@
-<div [ngClass]="{'slds-theme--error': configurationService.data.startupMode == 'recovery', 'slds-theme--warning': configurationService.data.startupMode == 'maintenance', 'slds-theme--default': configurationService.data.startupMode != 'maintenance' && configurationService.data.startupMode != 'recovery'}" class="slds-global-header slds-grid slds-grid--align-spread slds-p-left--medium">
-    <div class="slds-show--large">
-        <div class="slds-global-header__item slds-p-left--none">
-            <global-header-image></global-header-image>
-        </div>
+<div
+  [ngClass]="{'slds-theme_error': configurationService.data.startupMode == 'recovery', 'slds-theme_warning': configurationService.data.startupMode == 'maintenance', 'slds-theme_default': configurationService.data.startupMode != 'maintenance' && configurationService.data.startupMode != 'recovery'}"
+  class="slds-global-header slds-grid slds-grid_align-spread slds-p-left_medium"
+>
+  <div class="slds-show_large">
+    <div class="slds-global-header__item slds-p-left_none">
+      <global-header-image></global-header-image>
     </div>
-    <div *ngIf="isSmall">
-        <div class="slds-global-header__item slds-p-horizontal--none">
-            <global-navigation-compact></global-navigation-compact>
-        </div>
+  </div>
+  @if (isSmall) {
+  <div>
+    <div class="slds-global-header__item slds-p-horizontal_none">
+      <global-navigation-compact></global-navigation-compact>
     </div>
-    <div *ngIf="showSearch" class="slds-grow">
-        <div class="slds-global-header__item">
-            <global-header-search></global-header-search>
-        </div>
+  </div>
+  } @if (showSearch) {
+  <div class="slds-grow">
+    <div class="slds-global-header__item">
+      <global-header-search></global-header-search>
     </div>
-    <div>
-        <div class="slds-global-header__item slds-grid slds-grid--align-end slds-grid--vertical-align-center">
-            <global-header-tools *ngIf="!isSmall"></global-header-tools>
-            <global-user></global-user>
-        </div>
+  </div>
+  }
+  <div>
+    <div class="slds-global-header__item slds-grid slds-grid_align-end slds-grid_vertical-align-center">
+      @if (!isSmall) {
+      <global-header-tools></global-header-tools>
+      }
+      <global-user></global-user>
     </div>
+  </div>
 </div>

@@ -40,6 +40,21 @@ class KReportQueryArray
     public $queryArray;
     public $dynamicoptions = false; //fix 2018-02-22 for KReportQuery referencefields looping
 
+    /**
+     * keeps the report definition, the request overrides and the additional parameters for building the query
+     * @param string $rootModule
+     * @param array $whereOverride
+     * @param string $unionModules
+     * @param bool $evalSQLFunctions
+     * @param array $listFields
+     * @param array $unionListFields
+     * @param array $whereFields
+     * @param string|array $additonalFilter
+     * @param array $whereGroupFields
+     * @param array $additionalGroupBy
+     * @param array $addParams
+     * @param bool $dynamicoptions
+     */
     function __construct($rootModule = '', $whereOverride = [], $unionModules = '', $evalSQLFunctions = true, $listFields = [], $unionListFields = [], $whereFields = [], $additonalFilter = '', $whereGroupFields = [], $additionalGroupBy = [], $addParams = [], $dynamicoptions = false)
     {
         // set the various Fields
@@ -56,6 +71,10 @@ class KReportQueryArray
         $this->dynamicoptions = $dynamicoptions; //fix 2018-02-22 for KReportQuery referencefields looping
 
         $this->addParams = $addParams;
+        # start and limit come from the request and end up in LIMIT/TOP/ROWNUM clauses
+        foreach (['start', 'limit'] as $pagingParam) {
+            if (isset($this->addParams[$pagingParam])) $this->addParams[$pagingParam] = (int)$this->addParams[$pagingParam];
+        }
 
         // handle the context if the value is set
         if (isset($this->addParams['context']) && $this->addParams['context'] != '') {
@@ -85,6 +104,10 @@ class KReportQueryArray
         return $contextArray;
     }
 
+    /**
+     * resolves parent assignments, request overrides, contexts, registered report functions and references on the where conditions
+     * @return void
+     */
     function handle_where_conditions()
     {
 
@@ -204,7 +227,9 @@ class KReportQueryArray
                 if (file_exists($customFunctionInclude)) {
                     include($customFunctionInclude);
                 }
-                if (function_exists($whereArrayEntry['valuekey'])) {
+                # the function name can come from the request (whereOverride), so only registered report functions are called
+                $registeredFunctions = array_merge((array)($GLOBALS['kreportCustomFunctions'] ?? []), (array)($kreportCustomFunctions ?? []));
+                if (is_string($whereArrayEntry['valuekey']) && array_key_exists($whereArrayEntry['valuekey'], $registeredFunctions) && function_exists($whereArrayEntry['valuekey'])) {
                     $this->whereArray[$whereId]['operator'] = '';
                     $this->whereArray[$whereId]['value'] = '';
                     $this->whereArray[$whereId]['valuekey'] = '';
@@ -455,7 +480,7 @@ class KReportQueryArray
                 // build a limited query
                 switch (DBManagerFactory::getInstance()->dbType) {
                     case 'mssql':
-                        $this->countSelectString = 'SELECT COUNT(sugarRecordId) as totalCount from (' . $queryString . ') as origCountSQL';
+                        $this->countSelectString = 'SELECT COUNT(sugarrecordid) as totalCount from (' . $queryString . ') as origCountSQL';
                         $limitSelect = preg_replace('/SELECT/', 'SELECT row_number() OVER(' . $this->queryArray['root']['kQuery']->orderbyString . ') AS row_number, ', $this->queryArray['root']['kQuery']->unionSelectString);
                         $queryString = 'SELECT TOP(' . $this->addParams['limit'] . ') * FROM (' . $limitSelect . ' FROM (' . $queryString . ') unionResult ' . $this->queryArray['root']['kQuery']->groupbyString . ') AS topSelect WHERE row_number > ' . $this->addParams['start'];
                         break;
@@ -467,8 +492,13 @@ class KReportQueryArray
 				WHERE rnum >= " . $this->addParams['start'];
                         // $queryString = 'SELECT * FROM (' . $this->queryArray['root']['kQuery']->unionSelectString . ' FROM (' . $queryString . ') unionResult ' . $this->queryArray['root']['kQuery']->groupbyString . ' ' . $this->queryArray['root']['kQuery']->havingString . ' ' . $this->queryArray['root']['kQuery']->orderbyString . ') WHERE rownum >=  ' . $this->addParams['start'] . ' AND rownum < ' . ($this->addParams['start'] + $this->addParams['limit']);
                         break;
+                    case 'pgsql':
+                        # postgres keeps the alias case only when it is quoted, and spells the limit the other way round
+                        $this->countSelectString = 'SELECT COUNT(sugarrecordid) as "totalCount" from (' . $queryString . ') as origCountSQL';
+                        $queryString = $this->queryArray['root']['kQuery']->unionSelectString . ' FROM (' . $queryString . ') unionResult ' . $this->queryArray['root']['kQuery']->groupbyString . ' ' . $this->queryArray['root']['kQuery']->havingString . ' ' . $this->queryArray['root']['kQuery']->orderbyString . ' LIMIT ' . $this->addParams['limit'] . ' OFFSET ' . $this->addParams['start'];
+                        break;
                     case 'mysql':
-                        $this->countSelectString = 'SELECT COUNT(sugarRecordId) as totalCount from (' . $queryString . ') as origCountSQL';
+                        $this->countSelectString = 'SELECT COUNT(sugarrecordid) as totalCount from (' . $queryString . ') as origCountSQL';
                         $queryString = $this->queryArray['root']['kQuery']->unionSelectString . ' FROM (' . $queryString . ') unionResult ' . $this->queryArray['root']['kQuery']->groupbyString . ' ' . $this->queryArray['root']['kQuery']->havingString . ' ' . $this->queryArray['root']['kQuery']->orderbyString . ' LIMIT ' . $this->addParams['start'] . ',' . $this->addParams['limit'];
                         break;
                 }
@@ -480,8 +510,11 @@ class KReportQueryArray
                     case 'oci8':
                         $this->countSelectString = 'SELECT COUNT(*) as totalCount from (' . $queryString . ')';
                         break;
+                    case 'pgsql':
+                        $this->countSelectString = 'SELECT COUNT(sugarrecordid) as "totalCount" from (' . $queryString . ') as origCountSQL';
+                        break;
                     default:
-                        $this->countSelectString = 'SELECT COUNT(sugarRecordId) as totalCount from (' . $queryString . ') as origCountSQL';
+                        $this->countSelectString = 'SELECT COUNT(sugarrecordid) as totalCount from (' . $queryString . ') as origCountSQL';
                 }
                 $queryString = $this->queryArray['root']['kQuery']->unionSelectString . ' FROM (' . $queryString . ') unionResult ' . $this->queryArray['root']['kQuery']->groupbyString . ' ' . $this->queryArray['root']['kQuery']->havingString . ' ' . $this->queryArray['root']['kQuery']->orderbyString;
             }
@@ -535,7 +568,7 @@ class KReportQueryArray
                         $this->countSelectString = 'SELECT COUNT(*) as "totalCount" from (' . $this->queryArray['root']['kQuery']->countSelectString . ' ' . $this->fromString . ' ' . $this->whereString . ' ' . $this->groupbyString . ') as origCountSQL';
                         break;
                     default:
-                        $this->countSelectString = 'SELECT COUNT(sugarRecordId) as totalCount from (' . $this->queryArray['root']['kQuery']->countSelectString . ' ' . $this->fromString . ' ' . $this->whereString . ' ' . $this->groupbyString . ') as origCountSQL';
+                        $this->countSelectString = 'SELECT COUNT(sugarrecordid) as totalCount from (' . $this->queryArray['root']['kQuery']->countSelectString . ' ' . $this->fromString . ' ' . $this->whereString . ' ' . $this->groupbyString . ') as origCountSQL';
                         // quickfix Stueber
                         $this->countSelectString = '';
                         break;
@@ -556,6 +589,8 @@ class KReportQueryArray
 
                         // return 'SELECT * FROM (' . $this->selectString . ' ' . $this->fromString . ' ' . $this->whereString . ' ' . $this->groupbyString . ' ' . $this->havingString . ' ' . $this->orderbyString . ') WHERE rownum >= ' . $this->addParams['start'] . ' AND rownum <' . ($this->addParams['start']  + $this->addParams['limit']);
                         break;
+                    case 'pgsql':
+                        return $this->selectString . ' ' . $this->fromString . ' ' . $this->whereString . ' ' . $this->groupbyString . ' ' . $this->havingString . ' ' . $this->orderbyString . ' LIMIT ' . $this->addParams['limit'] . ' OFFSET ' . $this->addParams['start'];
                     case 'mysql':
                         return $this->selectString . ' ' . $this->fromString . ' ' . $this->whereString . ' ' . $this->groupbyString . ' ' . $this->havingString . ' ' . $this->orderbyString . ' LIMIT ' . $this->addParams['start'] . ',' . $this->addParams['limit'];
                         break;

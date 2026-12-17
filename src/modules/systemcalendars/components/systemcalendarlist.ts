@@ -1,7 +1,7 @@
 /**
  * @module ModuleHolidayCalendars
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {model} from '../../../services/model.service';
 import {metadata} from '../../../services/metadata.service';
@@ -11,6 +11,7 @@ import {modellist} from "../../../services/modellist.service";
     selector: 'system-calendar-list',
     templateUrl: '../templates/systemcalendarlist.html',
     providers: [modellist, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemCalendarList implements OnInit {

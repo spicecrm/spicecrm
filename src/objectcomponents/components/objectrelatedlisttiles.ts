@@ -2,14 +2,15 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    AfterViewInit,
-    OnInit,
-    ViewChildren,
-    QueryList,
-    ElementRef,
-    ChangeDetectorRef,
-    ViewChild, ViewContainerRef
+  Component,
+  AfterViewInit,
+  OnInit,
+  ViewChildren,
+  QueryList,
+  ElementRef,
+  ChangeDetectorRef,
+  ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {relatedmodels} from '../../services/relatedmodels.service';
 import {model} from '../../services/model.service';
@@ -22,6 +23,7 @@ import {ObjectRelatedList} from "./objectrelatedlist";
     selector: 'object-relatedlist-tiles',
     templateUrl: '../templates/objectrelatedlisttiles.html',
     providers: [relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedlistTiles extends ObjectRelatedList {
@@ -42,12 +44,12 @@ export class ObjectRelatedlistTiles extends ObjectRelatedList {
 
     get getTileWidthClass() {
         if(this.mainContainer?.element.nativeElement.clientWidth <= 550) {
-            return 'slds-size--1-of-1';
+            return 'slds-size_1-of-1';
         } else {
             if(this.mainContainer?.element.nativeElement.clientWidth <= 730) {
-                return 'slds-size--1-of-2';
+                return 'slds-size_1-of-2';
             } else {
-                return 'slds-size--1-of-3';
+                return 'slds-size_1-of-3';
             }
         }
     }

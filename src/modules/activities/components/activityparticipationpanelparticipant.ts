@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, EventEmitter, Input, OnInit, Output, SkipSelf} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 import {metadata} from '../../../services/metadata.service';
@@ -13,6 +13,7 @@ import {metadata} from '../../../services/metadata.service';
     selector: '[activity-participation-panel-participant]',
     templateUrl: '../templates/activityparticipationpanelparticipant.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityParticipationPanelParticipant implements OnInit {

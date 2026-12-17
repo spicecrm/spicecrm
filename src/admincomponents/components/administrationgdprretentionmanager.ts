@@ -1,7 +1,7 @@
 /**
  * @module Admin Inspector Module
  */
-import {Component, OnInit, Injector} from '@angular/core';
+import {Component, OnInit, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
 import {modal} from '../../services/modal.service';
@@ -14,6 +14,7 @@ import {Router} from "@angular/router";
 @Component({
     selector: '[administration-gdpr-retention-manager]',
     templateUrl: '../templates/administrationgdprretentionmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

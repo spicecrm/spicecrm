@@ -1,7 +1,7 @@
 /**
  * @module ModuleHolidayCalendars
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {view} from '../../../services/view.service';
 import {backend} from '../../../services/backend.service';
@@ -14,6 +14,7 @@ import {toast} from "../../../services/toast.service";
 @Component({
     selector: 'holiday-calendar-list-get-holidays-modal',
     templateUrl: '../templates/holidaycalendarlistgetholidaysmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HolidayCalendarListGetHolidaysModal {

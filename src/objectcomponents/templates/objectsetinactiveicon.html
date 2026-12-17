@@ -1,4 +1,5 @@
-<system-utility-icon *ngIf="!inProcess" [icon]="manageIcon" size="xx-small"
-                     [colorclass]="filterColorClass"
-                     (click)="manageActiveState()" [title]="language.getLabel('LBL_DEACTIVATE')" [addclasses]="addClasses"/>
-<system-spinner *ngIf="inProcess" size="14"></system-spinner>
+@if (!inProcess) {
+<system-utility-icon [icon]="manageIcon" size="xx-small" [colorclass]="filterColorClass" (click)="manageActiveState()" [title]="language.getLabel('LBL_DEACTIVATE')" [addclasses]="addClasses" />
+} @if (inProcess) {
+<system-spinner size="14"></system-spinner>
+}

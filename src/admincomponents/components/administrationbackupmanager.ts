@@ -1,4 +1,4 @@
-import {Component, ComponentRef, OnInit} from '@angular/core';
+import {Component, ComponentRef, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from "../../services/backend.service";
 import {modal} from "../../services/modal.service";
 import {toast} from "../../services/toast.service";
@@ -7,6 +7,7 @@ import {AdministrationBackupManagerPreviewModal} from "./administrationbackupman
 @Component({
     selector: 'administration-backup-manager',
     templateUrl: '../templates/administrationbackupmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

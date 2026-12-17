@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {AfterViewInit, Component, OnInit, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {session} from '../../services/session.service';
 import {footer} from '../../services/footer.service';
 import {modal} from '../../services/modal.service';
@@ -14,6 +14,7 @@ declare var _;
 @Component({
     selector: 'global-footer',
     templateUrl: '../templates/globalfooter.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalFooter implements OnInit, AfterViewInit {

@@ -2,11 +2,12 @@
  * @module ObjectComponents
  */
 import {
-    AfterViewInit,
-    Component,
-    Input,
-    ViewChild,
-    ViewContainerRef, OnDestroy, OnInit, EventEmitter, Output
+  AfterViewInit,
+  Component,
+  Input,
+  ViewChild,
+  ViewContainerRef, OnDestroy, OnInit, EventEmitter, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -20,6 +21,7 @@ import {fielderrorgrouping} from '../../services/fielderrorgrouping.service';
     selector: 'object-tab-container-item',
     templateUrl: '../templates/objecttabcontaineritem.html',
     providers: [fielderrorgrouping],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTabContainerItem implements AfterViewInit, OnDestroy {

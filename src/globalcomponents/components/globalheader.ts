@@ -2,10 +2,11 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit,
-    ChangeDetectorRef,
-    Component, OnDestroy,
-    ViewChild, ViewContainerRef
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component, OnDestroy,
+  ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {toast} from '../../services/toast.service';
 import {session} from '../../services/session.service';
@@ -26,6 +27,7 @@ declare var _: any;
 @Component({
     selector: 'global-header',
     templateUrl: '../templates/globalheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeader implements OnDestroy, AfterViewInit {

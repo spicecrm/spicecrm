@@ -2,7 +2,8 @@
  * @module SystemComponents
  */
 import {
-    Component, Input
+  Component, Input,
+  ChangeDetectionStrategy
 } from "@angular/core";
 
 /**
@@ -13,6 +14,7 @@ import {
 @Component({
     selector: "system-select-icon-item",
     template: "",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemSelectIconItem  {

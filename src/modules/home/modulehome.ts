@@ -18,6 +18,7 @@ import {HomeAssistantTile} from './components/homeassistanttile';
 import {HomeAssistantFilter} from './components/homeassistantfilter';
 import {HomeDashboard} from './components/homedashboard';
 import {HomeDashboardSetContainer} from './components/homedashboardsetcontainer';
+import {HomeAssistantDashlet} from "./components/homeassistantdashlet";
 
 
 @NgModule({
@@ -34,6 +35,7 @@ import {HomeDashboardSetContainer} from './components/homedashboardsetcontainer'
     declarations: [
         Home,
         HomeAssistant,
+        HomeAssistantDashlet,
         HomeAssistantTile,
         HomeAssistantFilter,
         HomeDashboard,

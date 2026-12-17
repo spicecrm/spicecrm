@@ -1,4 +1,4 @@
-<div class="slds-size--1-of-1 slds-height_full">
+<div class="slds-size_1-of-1 slds-height_full">
     @switch (spiceImport.importstatus){
         @case ('i') {
             <spice-imports-view-log [importid]="spiceImport.importid" [module]="model.module"></spice-imports-view-log>
@@ -7,7 +7,7 @@
             <spice-imports-view-log [importid]="spiceImport.importid" [module]="model.module"></spice-imports-view-log>
         }
         @case ('q') {
-            <div class="slds-size--1-of-1 slds-height_full slds-align--absolute-center">
+            <div class="slds-size_1-of-1 slds-height_full slds-align_absolute-center">
                 <system-illustration illustration="gonefishing"><system-label label="MSG_IMPORT_SCHEDULED"/></system-illustration>
             </div>
         }

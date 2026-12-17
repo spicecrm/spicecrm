@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, OnInit, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy, ComponentRef} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {relatedmodels} from '../../services/relatedmodels.service';
 import {model} from '../../services/model.service';
@@ -21,6 +21,7 @@ declare var _;
     selector: 'object-relatedlist-all',
     templateUrl: '../templates/objectrelatedlistall.html',
     providers: [model, relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedlistAll implements OnInit {
@@ -65,6 +66,26 @@ export class ObjectRelatedlistAll implements OnInit {
      */
     public listfields: any[] = [];
 
+    /**
+     * the flow component of the panel view all was opened from, rendered in full height instead of the table
+     */
+    public viewComponent: string;
+
+    /**
+     * the config the panel component is rendered with in full height
+     */
+    public viewComponentConfig: Record<string, unknown>;
+
+    /**
+     * the related models of the panel component, the totals and the search of the header work on them
+     */
+    private viewRelatedModels: relatedmodels;
+
+    /**
+     * true when the related module is in the full text index, the search runs through it
+     */
+    public isSearchable: boolean = false;
+
     constructor(public navigationtab: navigationtab, public language: language, public metadata: metadata, public model: model, public relatedmodels: relatedmodels) {
 
     }
@@ -76,7 +97,8 @@ export class ObjectRelatedlistAll implements OnInit {
         this.module = this.navigationtab.activeRoute.params.module;
         this.link = this.navigationtab.activeRoute.params.link;
         this.related = this.navigationtab.activeRoute.params.related;
-        this.fieldset = this.navigationtab.activeRoute.params.fieldset;
+        this.resolveViewReference(this.navigationtab.activeRoute.params.fieldset);
+        this.isSearchable = this.metadata.isModuleFtsIndexed(this.related);
 
 
         // get the bean details
@@ -86,6 +108,9 @@ export class ObjectRelatedlistAll implements OnInit {
         this.model.getData(true, 'detailview').subscribe(data => {
             this.navigationtab.setTabInfo({displaymodule: this.module, displayname: data.summary_text + ' • ' + this.language.getModuleName(this.related)});
         });
+
+        // the panel component loads its related models itself
+        if (this.viewComponent) return;
 
         // load the config and fieldset
         this.componentconfig = this.metadata.getComponentConfig('ObjectRelatedlistAll', this.related);
@@ -119,6 +144,24 @@ export class ObjectRelatedlistAll implements OnInit {
     }
 
     /**
+     * reads the last route segment, the id of the panel's componentset item: a flow panel is shown itself in full height, any other related list gives its fieldset to the table; a value that is no item is a fieldset
+     * @param reference
+     */
+    private resolveViewReference(reference: string): void {
+        const item = reference ? this.metadata.getComponentSetItem(reference) : undefined;
+        if (!item) {
+            this.fieldset = reference;
+            return;
+        }
+        if (item.component == 'ObjectRelatedlistFlow') {
+            this.viewComponent = item.component;
+            this.viewComponentConfig = {...item.componentconfig, height: 'full', fullview: true};
+            return;
+        }
+        this.fieldset = item.componentconfig?.fieldset as string;
+    }
+
+    /**
      * navigates to the listview of the parent module
      *
      * used in the breadcrumbs
@@ -146,6 +189,21 @@ export class ObjectRelatedlistAll implements OnInit {
      * triggered on scroll to handle infinite scrolling when the user scrolls and more items can be loaded
      * @param e
      */
+    /**
+     * the related models the header shows the totals of and searches in, those of the panel component when one is rendered
+     */
+    get listmodels(): relatedmodels {
+        return this.viewRelatedModels ?? this.relatedmodels;
+    }
+
+    /**
+     * takes the related models of the rendered panel component for the header
+     * @param componentRef
+     */
+    public onViewComponent(componentRef: ComponentRef<{relatedmodels: relatedmodels}>): void {
+        this.viewRelatedModels = componentRef.instance.relatedmodels;
+    }
+
     public onScroll(e) {
         if(this.relatedmodels.canloadmore) {
             let element = this.tablecontent.element.nativeElement;
@@ -156,14 +214,14 @@ export class ObjectRelatedlistAll implements OnInit {
     }
     set searchTerm(value: string) {
 
-        if (value == this.relatedmodels.searchTerm) return;
+        if (value == this.listmodels.searchTerm) return;
 
-        this.relatedmodels.searchTerm = value;
+        this.listmodels.searchTerm = value;
         this.reloadList();
     }
 
     get searchTerm(): string {
-        return this.relatedmodels.searchTerm;
+        return this.listmodels.searchTerm;
     }
 
     /**
@@ -179,8 +237,8 @@ export class ObjectRelatedlistAll implements OnInit {
      * @private
      */
     public reloadList() {
-        this.relatedmodels.offset = 0;
-        this.relatedmodels.getData();
+        this.listmodels.offset = 0;
+        this.listmodels.getData();
     }
 
 }

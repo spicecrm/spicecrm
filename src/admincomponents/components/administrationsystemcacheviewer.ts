@@ -1,15 +1,18 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {modal} from '../../services/modal.service';
 import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
+import {helper} from "../../services/helper.service";
 
 @Component({
+    selector: 'administration-system-cache-viewer',
     templateUrl: '../templates/administrationsystemcacheviewer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationSystemCacheViewer {
@@ -24,7 +27,7 @@ export class AdministrationSystemCacheViewer {
     /**
      * holds the stats
      */
-    public stats: any = {};
+    public stats: any = [];
 
     /**
      * the total number of DB records
@@ -41,7 +44,8 @@ export class AdministrationSystemCacheViewer {
         public language: language,
         public backend: backend,
         public modal: modal,
-        public toast: toast
+        public toast: toast,
+        public helper: helper
     ) {
         this.loadStats();
     }
@@ -124,5 +128,20 @@ export class AdministrationSystemCacheViewer {
                 }
             }
         })
+    }
+
+    /**
+     * format a number in huiman readable size
+     *
+     * @param size the size to be formatted
+     */
+    public humanReadableSize(size) {
+        return this.helper.humanFileSize(size);
+    }
+
+    get totalsize(){
+        let totalsize = 0;
+        this.stats.forEach(s => totalsize += s.size);
+        return totalsize
     }
 }

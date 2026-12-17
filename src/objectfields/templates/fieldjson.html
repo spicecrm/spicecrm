@@ -1,4 +1,10 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+}
+@if (schemaDefinition) {
+<system-json-object [schema]="schemaDefinition" [disabled]="!isEditMode()" [ngModel]="objectValue" (ngModelChange)="setObjectValue($event)" [ngClass]="css_classes" />
+} @else {
 <field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="false" [fieldconfig]="fieldconfig" [title]="value" [fieldid]="fieldid">
-    <pre class="slds-text-font_monospace" style="overflow-wrap: break-word; white-space: pre-wrap;">{{value}}</pre>
+  <pre class="slds-text-font_monospace" style="overflow-wrap: break-word; white-space: pre-wrap">{{value}}</pre>
 </field-generic-display>
+}

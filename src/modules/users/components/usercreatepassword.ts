@@ -2,14 +2,15 @@
  * @module ModuleUsers
  */
 import {
-    ChangeDetectorRef,
-    Component, EventEmitter,
-    forwardRef,
-    OnInit,
-    Output,
-    SkipSelf,
-    ViewChild,
-    ViewContainerRef
+  ChangeDetectorRef,
+  Component, EventEmitter,
+  forwardRef,
+  OnInit,
+  Output,
+  SkipSelf,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {model} from "../../../services/model.service";
 import {modelutilities} from "../../../services/modelutilities.service";
@@ -38,6 +39,7 @@ declare var moment: any;
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserCreatePassword implements OnInit, ControlValueAccessor{
@@ -122,9 +124,12 @@ export class UserCreatePassword implements OnInit, ControlValueAccessor{
         this.onChange(value);
     }
 
-    get modelOptions() {
-        return {updateOn: 'blur'};
-    }
+    /**
+     * the options the ngModel of the inputs is bound with, held as one object rather than
+     * built on every check, which would hand NgModel a new input each cycle and make it set
+     * the control up again
+     */
+    public readonly modelOptions: {updateOn: string} = {updateOn: 'change'};
 
 
     get PwdFieldType() {

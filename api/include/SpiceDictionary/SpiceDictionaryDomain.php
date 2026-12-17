@@ -2,7 +2,7 @@
 
 namespace SpiceCRM\includes\SpiceDictionary;
 
-use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR;
+use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR ;
 use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
@@ -112,6 +112,8 @@ class SpiceDictionaryDomain
                 unset($definitions->dbtype);
             }
 
+            $definition->is_sensitive = $dictionaryitem->itemDefinition->is_sensitive;
+
             // if($dictionaryitem->itemDefinition->required == 1) $definition->required = 1;
             // if(!empty($dictionaryitem->itemDefinition->default_value) || $dictionaryitem->itemDefinition->default_value == 0) $definition->default = $dictionaryitem->itemDefinition->default_value;
             // if($dictionaryitem->itemDefinition->descriptions) $definition->descriptions = $dictionaryitem->itemDefinition->descriptions;
@@ -123,14 +125,14 @@ class SpiceDictionaryDomain
             // write labelinputhelper to cache
             if(!empty($dictionaryitem->itemDefinition->labelinputhelper)) $definition->popupHelp = $dictionaryitem->itemDefinition->labelinputhelper;
 
-            // write labelinputhelper to cache
-            if(!empty($dictionaryitem->itemDefinition->labelinputhelper)) $definition->popupHelp = $dictionaryitem->itemDefinition->labelinputhelper;
-
             // backward compatibility to push options as well
             if($definition->sysdomainfieldvalidation_id) {
                 $validation = new SpiceDictionaryDomainValidation($definition->sysdomainfieldvalidation_id);
-                // enum is the deprecated value
-                if($validation->domainvalidation->validation_type == 'options' || $validation->domainvalidation->validation_type == 'enum') $definition->options = $validation->domainvalidation->name;
+                # enum is the deprecated spelling of options. a foreign validation resolves to a list of
+                # values just like either of them does, so it has to be named here too - the frontend
+                # reads the translation of a stored value through this name, and shows the raw value
+                # when it is missing
+                if(in_array($validation->domainvalidation->validation_type, ['options', 'enum', 'foreign'])) $definition->options = $validation->domainvalidation->name;
             }
 
             // collect the definiton entry
@@ -154,15 +156,17 @@ class SpiceDictionaryDomain
     /**
      * deletes the definition
      *
-     * @param $dropTable
      * @return true
      * @throws \Exception
      */
-    public function delete($dropTable = false)
+    public function delete()
     {
         // get the definitions and delete them
         $definitions = $this->getFieldDefinitions();
-        foreach ($definitions as $definition) (new SpiceDictionaryDomainField($definition->sysdictionarydomainfield_id))->activate();
+
+        foreach ($definitions as $definition) {
+            (new SpiceDictionaryDomainField($definition->sysdictionarydomainfield_id))->delete();
+        }
 
         // clean up the database
         $table = $this->domainDefinition->scope == 'c' ? 'syscustomdomaindefinitions' : 'sysdomaindefinitions';
@@ -222,13 +226,22 @@ class SpiceDictionaryDomain
      */
     public function repairRelatedDictionaryItems(): void
     {
-        $db = DBManagerFactory::getInstance();
-        $query = $db->query("SELECT id FROM sysdictionaryitems WHERE sysdomaindefinition_id = '$this->id'");
-
-        while ($relatedItem = $db->fetchByAssoc($query)) {
-            $item = new SpiceDictionaryItem($relatedItem['id']);
+        foreach ($this->getRelatedItems() as $item) {
             $item->deactivate();
             $item->activate();
         }
+    }
+
+    /**
+     * returns the dictionary items that reference this domain
+     *
+     * @param array|null $statusFilter
+     * @return SpiceDictionaryItem[]
+     */
+    public function getRelatedItems(?array $statusFilter = ['a']): array
+    {
+        $items = SpiceDictionaryItems::getInstance()->getItemsForDomain($this->id, $statusFilter);
+
+        return array_map(fn($item) => new SpiceDictionaryItem($item['id']), $items);
     }
 }

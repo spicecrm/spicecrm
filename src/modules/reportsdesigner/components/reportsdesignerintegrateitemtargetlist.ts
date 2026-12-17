@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {AfterViewInit, Component, Input, SkipSelf, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, Input, SkipSelf, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
@@ -10,6 +10,7 @@ import {model} from "../../../services/model.service";
     selector: 'reports-designer-integrate-item-target-list',
     templateUrl: '../templates/reportsdesignerintegrateitemtargetlist.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerIntegrateItemTargetList {

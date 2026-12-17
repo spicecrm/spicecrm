@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, ComponentRef, forwardRef, Input
+  Component, ComponentRef, forwardRef, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -19,6 +20,7 @@ import {ObjectModalModuleLookup} from "../../objectcomponents/components/objectm
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputRelate implements ControlValueAccessor {

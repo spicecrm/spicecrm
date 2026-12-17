@@ -7,6 +7,7 @@ import {navigation} from '../../../services/navigation.service';
 import {calendar} from '../services/calendar.service';
 import {modelutilities} from "../../../services/modelutilities.service";
 import {configurationService} from "../../../services/configuration.service";
+import {SystemDropdownTriggerDirective} from "../../../directives/directives/systemdropdowntrigger";
 
 /**
  * @ignore
@@ -97,8 +98,10 @@ export class CalendarHeader implements OnDestroy {
     /**
      * emit date picked to parent
      * @param event
+     * @param dropdownTrigger
      */
-    public handleDatePicked(event) {
+    public handleDatePicked(event, dropdownTrigger: SystemDropdownTriggerDirective) {
+        dropdownTrigger.close();
         this.datePicked.emit(event);
     }
 
@@ -217,31 +220,6 @@ export class CalendarHeader implements OnDestroy {
     public resetZoom() {
         this.calendar.sheetHourHeight = 80;
         this.calendar.layoutChange$.next();
-    }
-
-    /**
-     * toggle open picker and add click listener to handle close
-     * @param picker
-     * @param button
-     */
-    public toggleOpenPicker(picker, button) {
-        this.openPicker = !this.openPicker;
-        if (this.openPicker) {
-            this.clickListener = this.renderer.listen('document', 'click', (event) => this.onDocumentClick(event, picker, button));
-        }
-    }
-
-    /**
-     * handle document click to close the picker
-     * @param event
-     * @param picker
-     * @param button
-     */
-    public onDocumentClick(event: MouseEvent, picker, button) {
-        if (this.openPicker && !picker.contains(event.target) && !button.contains(event.target)) {
-            this.openPicker = false;
-            this.clickListener();
-        }
     }
 
     /**

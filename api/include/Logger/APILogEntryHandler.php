@@ -4,21 +4,44 @@
 namespace SpiceCRM\includes\Logger;
 
 use CURLFile;
+use Exception;
 use SpiceCRM\includes\authentication\AuthenticationController;
+use SpiceCRM\includes\SpiceCurlWrapper\SpiceCurlRequest;
+use SpiceCRM\includes\SpiceCurlWrapper\SpiceCurlResponse;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\utils\SpiceUtils;
 use SpiceCRM\modules\Mailboxes\Mailbox;
-use Swift_Message;
+use stdClass;
+use Symfony\Component\Mime\Email as MimeEmail;
+use Symfony\Component\Mime\RawMessage;
 
 class APILogEntryHandler
 {
-    private $logEntry;
-    private $startingTime;
+    private ?stdClass $logEntry;
+    private ?float $startingTime;
 
-    private $responseWithHeaders = false;
+    /**
+     * Returns the current log entry.
+     *
+     * @return stdClass|null
+     */
+    public function getLogEntry() {
+        return $this->logEntry;
+    }
 
-    private $logtables = [];
+    /**
+     * Sets the log entry.
+     *
+     * @param stdClass $logEntry
+     */
+    public function setLogEntry(stdClass $logEntry): void {
+        $this->logEntry = $logEntry;
+    }
+
+    private bool $responseWithHeaders = false;
+
+    private array $logtables = [];
 
     const DIRECTION_INBOUND  = 'I';
     const DIRECTION_OUTBOUND = 'O';
@@ -33,17 +56,19 @@ class APILogEntryHandler
     }
 
     /**
-     * Generates the log entry from the curl options.
+ * Generates the log entry from the curl options.
      *
      * @param array $curlOptions
      * @param string $route
      * @param string|null $transactionId - optional pass a transaction ID in if you want to override the global one for the log
+     * @deprecated 2026.03.13
      */
-    public function generateOutgoingLogEntry(array $curlOptions, string $route, ?string $transactionId = null): void {
+    public function generateOutgoingLogEntry(array $curlOptions, string $route, ?string $transactionId = null): void
+    {
         $currentUser = AuthenticationController::getInstance()->getCurrentUser();
         $this->startingTime = microtime(true);
 
-        $this->logEntry = new \stdClass();
+        $this->logEntry = new stdClass();
 
         $url = parse_url($curlOptions[CURLOPT_URL]);
         parse_str($url['query'], $queryParams);
@@ -86,16 +111,18 @@ class APILogEntryHandler
     /**
      * Generates the log entry for an SMTP request.
      *
-     * @param Swift_Message $message
+     * @param MimeEmail $message
      * @param Mailbox $mailbox
      * @param string $route
      * @param string|null $transactionId
+     * @return void
      */
-    public function generateSmtpLogEntry(Swift_Message $message, Mailbox $mailbox, string $route, ?string $transactionId = null): void {
+    public function generateSmtpLogEntry(MimeEmail $message, Mailbox $mailbox, string $route, ?string $transactionId = null ): void
+    {
         $currentUser = AuthenticationController::getInstance()->getCurrentUser();
         $this->startingTime = microtime(true);
 
-        $this->logEntry = new \stdClass();
+        $this->logEntry = new stdClass();
         $this->logEntry->url = $mailbox->smtp_host . ':' . $mailbox->smtp_port;
         $this->logEntry->method = 'smtp';
         $this->logEntry->route = $route; // it is just an arbitrary string for the outgoing requests
@@ -135,7 +162,7 @@ class APILogEntryHandler
      * @param $logtable if force is set a logtable to write to can be specified. If force is not set this is ignored
      *
      * @return void
-     * @throws \Exception
+     * @throws Exception
      */
     public function writeOutogingLogEntry(bool $force = false, $logtable = ''): void {
         $spice_config = SpiceConfig::getInstance()->config;
@@ -181,10 +208,47 @@ class APILogEntryHandler
     }
 
     /**
+     * Generates the log entry from the curl request.
+     *
+     * @param SpiceCurlRequest $request
+     * @param string|null $transactionId optional pass a transaction ID in if you want to override the global one for the log
+     * @return void
+     */
+    public function generateOutgoingLogEntryByRequest(SpiceCurlRequest $request, string $transactionId = null): void
+    {
+        $this->startingTime = microtime(true);
+        $currentUser        = AuthenticationController::getInstance()->getCurrentUser();
+        $options            = $request->getOptions();
+
+        $url = parse_url($options[CURLOPT_URL]);
+        # a request without a query string has no 'query' key, likewise no 'user'/'pass' without credentials
+        parse_str($url['query'] ?? '', $queryParams);
+        $credentialsString = empty($url['user']) && empty($url['pass']) ? '' : ((empty($url['user']) ? '' : '*****:') . (empty($url['pass']) ? '' : '*****') . '@');
+
+        $this->logEntry                  = new stdClass();
+        $this->logEntry->get_params      = json_encode($queryParams);
+        $this->logEntry->url             = "{$url['scheme']}://$credentialsString{$url['host']}{$url['path']}";
+        $this->logEntry->method          = $this->extractRestMethod($options);
+        $this->logEntry->route           = $request->getLoggedRoute(); // it is just an arbitrary string for the outgoing requests
+        $this->logEntry->ip              = $_SERVER['SERVER_ADDR'];
+        $this->logEntry->request_headers = self::headerArrayToJson($options[CURLOPT_HTTPHEADER] ?? []);
+        $this->logEntry->date_entered    = gmdate('Y-m-d H:i:s');
+        $this->logEntry->date_timestamp  = self::getTimestamp();
+        $this->logEntry->user_id         = $currentUser->id;
+        $this->logEntry->session_id      = session_id();
+        $this->logEntry->transaction_id  = $transactionId ?: LoggerManager::getLogger()->getTransactionId();
+        $this->logEntry->direction       = self::DIRECTION_OUTBOUND;
+        # GET and DELETE requests never carry post fields, so the option is not set at all
+        $this->logEntry->request_body    = $this->getRequestBody($options[CURLOPT_POSTFIELDS] ?? null);
+
+        $this->responseWithHeaders = ($options[CURLOPT_HEADER] ?? null) == 1;
+    }
+
+    /**
      * An alias for uniformity reasons.
      *
      * @param bool $force
-     * @throws \Exception
+     * @throws Exception
      */
     public function writeSmtpLogEntry(bool $force = false): void {
         $this->writeOutogingLogEntry($force);
@@ -195,9 +259,13 @@ class APILogEntryHandler
      *
      * @param $curl
      * @param $response
-     * @param $transactionId - optional pass a transaction ID in if you want to override the current one
+     * @param string|null $transactionId optional pass a transaction ID in if you want to override the current one
+     * @return void
+     * @throws Exception
+     * @deprecated 2026.03.13
      */
-    public function updateOutgoingLogEntry($curl, $response, ?string $transactionId = null): void {
+    public function updateOutgoingLogEntry($curl, $response, ?string $transactionId = null): void
+    {
 
         $error = curl_error($curl);
         $info = curl_getinfo($curl);
@@ -229,6 +297,37 @@ class APILogEntryHandler
     }
 
     /**
+     * Updates the log entry after the response has been received.
+     *
+     * @param SpiceCurlResponse $response
+     * @param string|null $transactionId optional pass a transaction ID in if you want to override the current one
+     * @return void
+     * @throws Exception
+     */
+    public function updateOutgoingLogEntryByResponse(SpiceCurlResponse $response, string $transactionId = null): void
+    {
+        $this->logEntry->http_status_code = $response->getHttpCode();
+        $this->logEntry->runtime          = (microtime(true) - $this->startingTime) * 1000;
+        $this->logEntry->response_error   = $response->getErrors();
+
+        if ($this->responseWithHeaders) {
+            $this->logEntry->response_body    = $response->getRawResponseWithoutHeader();
+            $this->logEntry->response_headers = self::responseHeaders2Json($response->getRawHeader());
+        } else {
+            $this->logEntry->response_body = $response->getRawResponse();
+        }
+
+        if ($transactionId) {
+            $this->logEntry->transaction_id = $transactionId;
+        }
+
+        // update the log...
+        foreach ($this->logtables as $lt) {
+            DBManagerFactory::getInstance('spicelogger')->updateQuery($lt, ['id' => $this->logEntry->id], (array)$this->logEntry);
+        }
+    }
+
+    /**
      * Updates the log entry after the SMTP response has been received.
      *
      * @param $response
@@ -237,7 +336,7 @@ class APILogEntryHandler
     public function updateSmtpLogEntry($response, ?string $transactionId = null): void {
         $this->logEntry->runtime = (microtime(true) - $this->startingTime) * 1000;
 
-        if ($response instanceof \Exception) {
+        if ($response instanceof Exception) {
             $this->logEntry->response_error   = $response->getMessage();
             $this->logEntry->http_status_code = $response->getCode();
         } else {
@@ -273,10 +372,38 @@ class APILogEntryHandler
             return $curlOptions[CURLOPT_CUSTOMREQUEST];
         }
 
-        if ($curlOptions[CURLOPT_POST]) {
+        if (!empty($curlOptions[CURLOPT_POST])) {
             return 'POST';
         }
 
         return 'GET';
+    }
+
+    /**
+     * Get the post body and add specific handling for instances fo CURLFile reading the file content.
+     * Returns an empty string for requests that carry no body at all.
+     *
+     * @param $postFields
+     * @return string
+     */
+    private function getRequestBody($postFields): string
+    {
+        if ($postFields === null) {
+            return '';
+        }
+
+        if (is_array($postFields)) {
+            $mappedFields = [];
+            foreach ($postFields as $name => $postField) {
+                if ($postField instanceof CURLFile) {
+                    $mappedFields[$name] = file_get_contents($postField->name);
+                } else {
+                    $mappedFields[$name] = $postField;
+                }
+            }
+            return json_encode($mappedFields);
+        }
+
+        return $postFields;
     }
 }

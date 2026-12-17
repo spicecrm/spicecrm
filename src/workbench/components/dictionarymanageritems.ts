@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, ViewChild
+  Component, Injector, ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -16,6 +17,7 @@ import {DictionaryItem} from "../interfaces/dictionarymanager.interfaces";
 import {DictionaryManagerItemStatus} from "./dictionarymanageritemstatus";
 import {DictionaryManagerFilterItemsPipe} from "../pipes/dictionarymanagerfilteritems.pipe";
 import {DictionaryManagerItemDetails} from "./dictionarymanageritemdetails";
+import {DictionaryManagerErmModal} from "./dictionarymanagerermmodal";
 import {moveItemInArray} from "@angular/cdk/drag-drop";
 
 
@@ -23,6 +25,7 @@ import {moveItemInArray} from "@angular/cdk/drag-drop";
     selector: 'dictionary-manager-items',
     templateUrl: '../templates/dictionarymanageritems.html',
     standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager,
     providers: [DictionaryManagerFilterItemsPipe]
 })
 export class DictionaryManagerItems {
@@ -77,6 +80,13 @@ export class DictionaryManagerItems {
      */
     get definitionStatus(){
         return this.dictionarymanager.dictionarydefinitions.find(d => d.id == this.dictionarymanager.currentDictionaryDefinition).status;
+    }
+
+    /**
+     * opens the ERM viewer in a modal, focused on the current dictionary definition
+     */
+    public openErmViewer(): void {
+        this.modal.openStaticModal(DictionaryManagerErmModal, true, this.injector).subscribe(modalRef => modalRef.setInput('definitionId', this.dictionarymanager.currentDictionaryDefinition));
     }
 
     /**

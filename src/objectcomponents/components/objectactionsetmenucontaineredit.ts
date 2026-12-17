@@ -2,7 +2,8 @@
  * @module ObjectComponents
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {model} from '../../services/model.service';
@@ -11,6 +12,7 @@ import {model} from '../../services/model.service';
 @Component({
     selector: 'object-actionset-menu-container-edit',
     templateUrl: '../templates/objectactionsetmenucontaineredit.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionsetMenuContainerEdit {

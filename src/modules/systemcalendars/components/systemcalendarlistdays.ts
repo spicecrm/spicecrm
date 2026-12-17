@@ -1,7 +1,7 @@
 /**
  * @module ModuleHolidayCalendars
  */
-import {Component, OnChanges, Input, SimpleChanges} from '@angular/core';
+import {Component, OnChanges, Input, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {model} from '../../../services/model.service';
 import {metadata} from "../../../services/metadata.service";
@@ -11,6 +11,7 @@ import {relatedmodels} from "../../../services/relatedmodels.service";
     selector: 'system-calendar-list-days',
     templateUrl: '../templates/systemcalendarlistdays.html',
     providers: [relatedmodels, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemCalendarListDays implements OnChanges {

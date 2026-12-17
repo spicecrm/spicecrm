@@ -60,6 +60,10 @@ import {SystemIllustrationPageNotAvailable} from "./components/systemillustratio
 import {SystemImagePreviewModal} from "./components/systemimagepreviewmodal";
 import {SystemImagePreview} from "./components/systemimagepreview";
 import {SystemInputText} from "./components/systeminputtext";
+import {SystemInputTextArea} from "./components/systeminputtextarea";
+import {SystemInputGeneric} from "./components/systeminputgeneric";
+import {SystemInputSignature} from './components/systeminputsignature';
+import {SystemSignatureModal} from './components/systemsignaturemodal';
 import {SystemInputEnum} from "./components/systeminputenum";
 import {SystemInputMultiEnum} from "./components/systeminputmultienum";
 import {SystemInputInteger} from "./components/systeminputinteger";
@@ -71,7 +75,10 @@ import {SystemInputDatePicker} from "./components/systeminputdatepicker";
 import {SystemInputDate} from "./components/systeminputdate";
 import {SystemInputDelayed} from "./components/systeminputdelayed";
 import {SystemInputFieldset} from "./components/systeminputfieldset";
+import {SystemInputOutputTemplate} from "./components/systeminputoutputtemplate";
 import {SystemInputFlter} from "./components/systeminputfilter";
+import {SystemInputIcon} from "./components/systeminputicon";
+import {SystemInputIconModal} from "./components/systeminputiconmodal";
 import {SystemInputLabel} from "./components/systeminputlabel";
 import {SystemInputModule} from "./components/systeminputmodule";
 import {SystemInputModuleFilter} from "./components/systeminputmodulefilter";
@@ -111,7 +118,10 @@ import {SystemProgressList} from "./components/systemprogresslist";
 import {SystemProgressRing} from "./components/systemprogressring";
 import {SystemProgressBar} from "./components/systemprogressbar";
 import {SystemPrompt} from "./components/systemprompt";
+import {SystemSearchTermAttachmentsModal} from "./components/systemsearchtermattachmentsmodal";
 import {SystemRichTextEditor} from "./components/systemrichtexteditor";
+import {SystemToolbarGroups} from "./components/systemtoolbargroups";
+import {SystemInputRelateRecord} from "./components/systeminputrelaterecord";
 import {SystemRichTextLink} from "./components/systemrichtextlink";
 import {SystemRichTextSourceModal} from "./components/systemrichtextsourcemodal";
 import {SystemRoleSelector} from "./components/systemroleselector";
@@ -136,19 +146,22 @@ import {SystemPopover} from "./components/systempopover";
 import {SystemUtilityIcon} from "./components/systemutilityicon";
 import {SystemViewContainer} from "./components/systemviewcontainer";
 import {SystemIconHelpText} from "./components/systemiconhelptext";
+import {SystemSwagger} from "./components/systemswagger";
 import {SystemMultipleSelect} from "./components/systemmultipleselect";
 import {SystemWrappedText} from './components/systemwrappedtext';
 import {SystemInputRoles} from "./components/systeminputroles";
 
 import {PackageLoader} from "./components/packageloader";
-import {PackageLoaderPipe} from "./components/packageloaderpipe";
 import {PackageLoaderPackages} from "./components/packageloaderpackages";
 import {PackageLoaderPackage} from "./components/packageloaderpackage";
+import {PackageLoaderContent} from "./components/packageloadercontent";
+import {PackageLoaderModal} from "./components/packageloadermodal";
 import {PackageLoaderLanguages} from "./components/packageloaderlanguages";
 import {PackageLoaderLanguage} from "./components/packageloaderlanguage";
 
 import {SystemFilterBuilder} from "./components/systemfilterbuilder";
 import {SystemFilterBuilderFilterExpressionFields} from "./components/systemfilterbuilderfilterexpressionfields";
+import {SystemFilterBuilderFieldPathModal} from "./components/systemfilterbuilderfieldpathmodal";
 import {SystemFilterBuilderFilterExpressionValue} from "./components/systemfilterbuilderfilterexpressionvalue";
 import {SystemFilterBuilderFilterExpressionValues} from "./components/systemfilterbuilderfilterexpressionvalues";
 import {SystemFilterBuilderFilterExpression} from "./components/systemfilterbuilderfilterexpression";
@@ -177,6 +190,7 @@ import {SystemPreferencesPanelItemEdit} from "./components/systempreferencespane
 import {SystemPDFContainer} from "./components/systempdfcontainer";
 import {SystemIframeModal} from "./components/systemiframemodal";
 import {SystemInputColor} from "./components/systeminputcolor";
+import {SystemInputDuration} from "./components/systeminputduration";
 import {SystemRichTextEditorContent} from "./components/systemrichtexteditorcontent";
 import {SystemHtmlEditor} from "./components/systemhtmleditor";
 import {SystemInputDashboardset} from "./components/systeminputdashboardset";
@@ -189,14 +203,22 @@ import {SystemInputSearchTerm} from "./components/systeminputsearchterm";
 
 
 import {SystemObjectPreview} from "./components/systemobjectpreview";
+import {SystemMarkdownViewer} from "./components/systemmarkdownviewer";
+import {SystemMarkdownEditor} from "./components/systemmarkdowneditor";
+import {SystemMarkdownEditorModal} from "./components/systemmarkdowneditormodal";
 import {SystemInputCronExpression} from "./components/systeminputcronexpression";
 import {SystemChartOneDimensional} from "./components/systemchartonedimensional";
 import {SystemChartJSOneDimensional} from "./components/systemchartjsonedimensional";
 import {SystemChartDataRow} from "./components/systemchartdatarow";
 import {SystemSelectOption} from "./components/systemselectoption";
 import {SystemChartMultiDimensional} from "./components/systemchartmultidimensional";
+import {SystemChartFunnel} from "./components/systemchartfunnel";
 import {SystemChartDataColumn} from "./components/systemchartdatacolumn";
 import {SystemChartGauge} from "./components/systemchartgauge";
+import {SystemSpiceGauge} from "./components/systemspicegauge";
+import {SystemSpiceChartOneDimensional} from "./components/systemspicechartonedimensional";
+import {SystemChartMultipleValues} from "./components/systemchartmultiplevalues";
+import {SystemGanttChart} from "./components/systemganttchart";
 import {SystemRichTextEditorMentionDropdown} from "./components/systemrichtexteditormentiondropdown";
 import {SystemProgressIndicator} from "./components/systemprogressindicator";
 import {SystemProgressIndicatorItem} from "./components/systemprogressindicatoritem";
@@ -210,6 +232,24 @@ import {SystemInputVersion} from "./components/systeminputversion";
 import {SystemSourceEditor} from "./components/systemsourceeditor";
 import {SystemGenerativeAIPromptModal} from "./components/systemgenerativeaipromptmodal";
 import {PackageValidationResultModal} from "./components/packagevalidationresultmodal";
+import {SystemCarousel} from "./components/systemcarousel";
+import {SystemHeatmap} from "./components/systemheatmap";
+import {SystemWordCloud} from "./components/systemwordcloud";
+import {SystemVennToggleButton} from "./components/systemvenntogglebutton";
+import {SystemChartTimeStreamHeatmap} from "./components/systemcharttimestreamheatmap";
+import {SystemInputSearch} from "./components/systeminputsearch";
+import {SystemInputComponent} from "./components/systeminputcomponent";
+import {SystemJsonArray} from "./components/systemjsonarray";
+import {SystemJsonObject} from "./components/systemjsonobject";
+import {SystemInputAddress} from "./components/systeminputaddress";
+import {SystemJsonSchemaEditor} from "./components/systemjsonschemaeditor";
+import {SystemJsonSchemaEditorModal} from "./components/systemjsonschemaeditormodal";
+import {SystemJsonSchemaEditorAddModal} from "./components/systemjsonschemaeditoraddmodal";
+import {SystemJsonArrayOptionsEditorModal} from "./components/systemjsonarrayoptionseditormodal";
+import {SystemJsonArrayObjectEditorModal} from "./components/systemjsonarrayobjecteditormodal";
+import {SystemInnerDropListItemDirective} from "./directives/systeminnerdroplistitem";
+import {SystemInnerDropListDirective} from "./directives/systeminnerdroplist";
+import {SystemInnerDropListGroupDirective} from "./directives/systeminnerdroplistgroup";
 
 
 @NgModule({
@@ -222,11 +262,12 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
     ],
     declarations: [
         PackageLoader,
+        PackageLoaderContent,
+        PackageLoaderModal,
         PackageLoaderLanguage,
         PackageLoaderLanguages,
         PackageLoaderPackage,
         PackageLoaderPackages,
-        PackageLoaderPipe,
         PaginationControlsComponent,
         PaginationPipe,
         SpeechRecognition,
@@ -271,11 +312,16 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemImagePreviewModal,
         SystemInputTaxCode,
         SystemInputText,
+        SystemInputTextArea,
+        SystemInputGeneric,
+        SystemInputSignature,
+        SystemSignatureModal,
         SystemInputInteger,
         SystemInputEnum,
         SystemInputMultiEnum,
         SystemInputActionset,
         SystemInputColor,
+        SystemInputDuration,
         SystemInputComponentset,
         SystemInputCountry,
         SystemInputCountryCode,
@@ -283,7 +329,10 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemInputDatePicker,
         SystemInputDelayed,
         SystemInputFieldset,
+        SystemInputOutputTemplate,
         SystemInputFlter,
+        SystemInputIcon,
+        SystemInputIconModal,
         SystemInputLabel,
         SystemInputModule,
         SystemInputModuleFilter,
@@ -322,12 +371,16 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemNumberSpinner,
         SystemObjectPreviewModal,
         SystemObjectPreview,
+        SystemMarkdownViewer,
+        SystemMarkdownEditor,
+        SystemMarkdownEditorModal,
         SystemPDFContainer,
         SystemInputModuleFilter,
         SystemFilterBuilder,
         SystemFilterBuilderFilterExpressionGroup,
         SystemFilterBuilderFilterExpression,
         SystemFilterBuilderFilterExpressionFields,
+        SystemFilterBuilderFieldPathModal,
         SystemFilterBuilderFilterExpressionValues,
         SystemFilterBuilderFilterExpressionValue,
         SystemPopover,
@@ -335,7 +388,10 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemProgressRing,
         SystemProgressBar,
         SystemPrompt,
+        SystemSearchTermAttachmentsModal,
         SystemRichTextEditor,
+        SystemToolbarGroups,
+        SystemInputRelateRecord,
         SystemRichTextSourceModal,
         SystemRichTextLink,
         SystemRoleSelector,
@@ -359,6 +415,7 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemUtilityIcon,
         SystemViewContainer,
         SystemIconHelpText,
+        SystemSwagger,
         SystemMultipleSelect,
         SystemModuleTree,
         SystemModuleTreeItem,
@@ -396,7 +453,12 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemChartDataRow,
         SystemChartDataColumn,
         SystemChartMultiDimensional,
+        SystemChartFunnel,
         SystemChartGauge,
+        SystemSpiceGauge,
+        SystemSpiceChartOneDimensional,
+        SystemChartMultipleValues,
+        SystemGanttChart,
         SystemSelectOption,
         SystemRichTextEditorMentionDropdown,
         SystemProgressIndicator,
@@ -409,7 +471,25 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemSourceEditor,
         SystemGenerativeAIPromptModal,
         SystemSourceEditor,
-        PackageValidationResultModal
+        PackageValidationResultModal,
+        SystemCarousel,
+        SystemHeatmap,
+        SystemWordCloud,
+        SystemVennToggleButton,
+        SystemChartTimeStreamHeatmap,
+        SystemInputSearch,
+        SystemInputComponent,
+        SystemJsonArray,
+        SystemJsonObject,
+        SystemInputAddress,
+        SystemJsonSchemaEditor,
+        SystemJsonSchemaEditorModal,
+        SystemJsonSchemaEditorAddModal,
+        SystemJsonArrayOptionsEditorModal,
+        SystemJsonArrayObjectEditorModal,
+        SystemInnerDropListItemDirective,
+        SystemInnerDropListDirective,
+        SystemInnerDropListGroupDirective
     ],
     exports: [
         PaginationControlsComponent,
@@ -439,6 +519,7 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemDynamicComponent,
         SystemFilterBuilderFilterExpression,
         SystemFilterBuilderFilterExpressionFields,
+        SystemFilterBuilderFieldPathModal,
         SystemFilterBuilderFilterExpressionValues,
         SystemFilterBuilderFilterExpressionGroup,
         SystemGooglePlacesAutocomplete,
@@ -451,6 +532,10 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemIllustrationNoTask,
         SystemIllustrationPageNotAvailable,
         SystemInputText,
+        SystemInputTextArea,
+        SystemInputGeneric,
+        SystemInputSignature,
+        SystemSignatureModal,
         SystemInputInteger,
         SystemInputEnum,
         SystemInputMultiEnum,
@@ -462,6 +547,9 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemInputDatePicker,
         SystemInputDelayed,
         SystemInputFieldset,
+        SystemInputOutputTemplate,
+        SystemInputIcon,
+        SystemInputIconModal,
         SystemInputLabel,
         SystemInputModule,
         SystemInputModuleFilter,
@@ -497,7 +585,10 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemProgressRing,
         SystemProgressBar,
         SystemPrompt,
+        SystemSearchTermAttachmentsModal,
+        SystemInputRelateRecord,
         SystemRichTextEditor,
+        SystemToolbarGroups,
         SystemRoleSelector,
         SystemSection,
         SystemSelect,
@@ -514,6 +605,7 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemUtilityIcon,
         SystemViewContainer,
         SystemIconHelpText,
+        SystemSwagger,
         SystemMultipleSelect,
         SystemInputModuleFilter,
         SystemFilterBuilder,
@@ -543,6 +635,7 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemWrappedText,
         SystemPDFContainer,
         SystemInputColor,
+        SystemInputDuration,
         SystemLabelEditorModal,
         SystemHtmlEditor,
         SystemCardStencil,
@@ -558,6 +651,9 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemInputSearchTerm,
         SystemSelectIconItem,
         SystemObjectPreview,
+        SystemMarkdownViewer,
+        SystemMarkdownEditor,
+        SystemMarkdownEditorModal,
         SystemImagePreview,
         SystemInputCronExpression,
         SystemChartOneDimensional,
@@ -565,6 +661,7 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemChartDataRow,
         SystemChartDataColumn,
         SystemChartMultiDimensional,
+        SystemChartFunnel,
         SystemModuleCustomPipe,
         SystemModuleGlobalPipe,
         SystemSelectOption,
@@ -581,7 +678,29 @@ import {PackageValidationResultModal} from "./components/packagevalidationresult
         SystemInputVersion,
         SystemIllustration,
         SystemChartGauge,
-        SystemSourceEditor
+        SystemSpiceGauge,
+        SystemSpiceChartOneDimensional,
+        SystemChartMultipleValues,
+        SystemGanttChart,
+        SystemSourceEditor,
+        SystemCarousel,
+        SystemHeatmap,
+        SystemWordCloud,
+        SystemVennToggleButton,
+        SystemChartTimeStreamHeatmap,
+        SystemInputSearch,
+        SystemInputComponent,
+        SystemJsonArray,
+        SystemJsonObject,
+        SystemInputAddress,
+        SystemJsonSchemaEditor,
+        SystemJsonSchemaEditorModal,
+        SystemJsonSchemaEditorAddModal,
+        SystemJsonArrayOptionsEditorModal,
+        SystemJsonArrayObjectEditorModal,
+        SystemInnerDropListItemDirective,
+        SystemInnerDropListDirective,
+        SystemInnerDropListGroupDirective
     ]
 })
 export class SystemComponents {}

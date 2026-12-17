@@ -2,16 +2,16 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit,
-    ComponentFactoryResolver,
-    Component,
-    Input,
-    ElementRef,
-    Renderer2,
-    NgModule,
-    ViewChild,
-    ViewContainerRef,
-    OnInit
+  AfterViewInit,
+  Component,
+  Input,
+  ElementRef,
+  Renderer2,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -27,6 +27,7 @@ interface menuItem {
 @Component({
     selector: 'global-navigation-menu-item-new',
     templateUrl: '../templates/globalnavigationmenuitemnew.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationMenuItemNew {

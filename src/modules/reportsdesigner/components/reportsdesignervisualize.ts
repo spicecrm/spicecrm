@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
 import {metadata} from "../../../services/metadata.service";
@@ -10,6 +10,7 @@ import {model} from "../../../services/model.service";
 @Component({
     selector: 'reports-designer-visualize',
     templateUrl: '../templates/reportsdesignervisualize.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerVisualize {
@@ -72,12 +73,12 @@ export class ReportsDesignerVisualize {
     }
 
     /**
-     * set the active layout item and initialize it if it is not defined yet
+     * set the active layout item and initialize it if it is not defined yet, a new chart starts with the first plugin of the list
      * @param item: string
      */
     set activeLayoutItem(item) {
         this.reportsDesignerService.visualizeActiveLayoutItem = item;
-        if (!this.visualizationParams[item]) this.visualizationParams[item] = {};
+        if (!this.visualizationParams[item]) this.visualizationParams[item] = {plugin: this.plugins?.[0]?.id};
     }
 
     /**
@@ -115,9 +116,10 @@ export class ReportsDesignerVisualize {
      * call loadVisualizationColors from service
      */
     public ngOnInit() {
+        // the plugins are known first so a new chart can start with the first of them
+        this.plugins = this.reportsDesignerService.loadPlugins('ReportsDesignerVisualize');
         this.initializeVisualizationParams();
         this.reportsDesignerService.loadVisualizationColors();
-        this.plugins = this.reportsDesignerService.loadPlugins('ReportsDesignerVisualize');
     }
 
     /**

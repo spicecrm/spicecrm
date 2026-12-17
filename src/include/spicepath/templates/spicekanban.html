@@ -1,101 +1,133 @@
 @if (confdata){
-<div cdkDropListGroup (system-to-bottom)="loadmore()" [elementClass]="false" class="slds-m-top--small slds-scrollable slds-height_full slds-size--1-of-1">
-    <div #header [class.slds-border--bottom]="componentconfig.sumfield" class="slds-size--1-of-1 spice-sticky-top" style="background-color: rgb(250, 250, 250)">
-        <div class="slds-tabs--path slds-p-horizontal--small slds-size--1-of-1" role="application">
-            <ul class="slds-tabs--path__nav" role="tablist">
-                <ng-container *ngFor="let stage of stages">
-                    <li style="min-width: 300px;" class="slds-tabs--path__item slds-is-incomplete" role="presentation">
-                        <a class="slds-tabs--path__link" aria-selected="false" role="tab" href="javascript:void(0);" aria-live="assertive">
-                        <span class="slds-tabs--path__stage">
-                      <system-utility-icon icon="check" size="x-small"></system-utility-icon>
-                    </span>
-                            <span class="slds-tabs--path__title"><system-label [label]="getStageLabel(stage.stagedata)"></system-label> ({{getStageCount(stage.stagedata)}})</span>
-                        </a>
+<div cdkDropListGroup (system-to-bottom)="loadmore()" [elementClass]="false" class="slds-m-top_small slds-scrollable slds-height_full slds-size_1-of-1">
+     <div #header [class.slds-border_bottom]="componentconfig.sumfield" class="slds-size_1-of-1 spice-sticky-top" style="background-color: rgb(250, 250, 250)">
+          <div class="slds-tabs_path slds-p-horizontal_small slds-size_1-of-1" role="application">
+               <ul class="slds-tabs_path__nav" role="tablist">
+                    @for (stage of stages; track stage) {
+                    <li style="min-width: 300px" class="slds-tabs_path__item slds-is-incomplete" role="presentation">
+                         <a class="slds-tabs_path__link" aria-selected="false" role="tab" href="javascript:void(0);" aria-live="assertive">
+                              <span class="slds-tabs_path__stage">
+                                   <system-utility-icon icon="check" size="x-small"></system-utility-icon>
+                              </span>
+                              <span class="slds-tabs_path__title">
+                                   <system-label [label]="getStageLabel(stage.stagedata)"></system-label>
+                                   ({{getStageCount(stage.stagedata)}})
+                              </span>
+                         </a>
                     </li>
-                </ng-container>
-            </ul>
-        </div>
-        <div *ngIf="componentconfig.sumfield" class="slds-grid slds-p-horizontal--small slds-size--1-of-1">
-            <div style="min-width: 300px;" *ngFor="let stage of stages" class="slds-col slds-p-horizontal--xx-small slds-m-top--x-small spice-stage-sum-container" [ngClass]="sizeClass">
-                <div class="slds-text-heading--medium slds-p-vertical--x-small" [ngClass]="{'slds-text-color--inverse-weak': modellist.isLoading}">
-                    <ul class="slds-list_horizontal slds-has-dividers_right slds-align_absolute-center">
-                        <li *ngFor="let sumfield of sumfields" class="slds-item">
-                            <spice-kanban-sumfield [symbol]="getCurrencySymbol(sumfield)" [title]="getTitle(sumfield)" [value]="getStageSum(stage.stagedata, sumfield)"></spice-kanban-sumfield>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div [system-overlay-loading-spinner]="modellist.isLoading" class="kanbancontainer" style="min-height: 100%">
-        <div class="slds-grid slds-p-horizontal--small">
-            <div style="min-width: 300px;" *ngFor="let stage of stages" (cdkDropListDropped)="handleDrop($event)" cdkDropList [cdkDropListData]="stage" [cdkDropListEnterPredicate]="dropEnterAllowed(stage)" [ngClass]="sizeClass" class="spice-stage-items-container slds-col slds-p-horizontal--xx-small slds-m-top--x-small">
-                <div *ngFor="let item of modellist.listData.list|spicekanbanstagepipe:stage.stage:stages;trackBy:trackbyfn" cdkDrag [cdkDragDisabled]="!allowDrag(item)" [cdkDragData]="item" class=" slds-m-vertical--xx-small slds-kanban-drag--preview ">
-                    <spice-kanban-tile [item]="item"></spice-kanban-tile>
-                </div>
-            </div>
-        </div>
-        <div *ngIf="!modellist.isLoading && !hasVisibleItems" class="slds-height_full slds-align--absolute-center">
-            <system-illustration-no-records><system-label label="MSG_NO_RECORDS_FOUND"></system-label></system-illustration-no-records>
-        </div>
-    </div>
-    <div #footer class="slds-utility-bar_container spice-sticky-bottom spice-sticky-left slds-size--1-of-1">
-        <div #kanbanUtilityBar class="slds-utility-bar" style="height: fit-content; position: static">
-            <div class="slds-grid slds-size--1-of-1 slds-grid--align-spread slds-wrap">
-                <div class="slds-grid slds-grid_vertical-align-center slds-p-horizontal--x-small slds-size--1-of-1 slds-p-vertical--xx-small slds-medium-size--1-of-4">
-                    <button *ngIf="hiddenstages.length > 0" (click)="footerExpanded = !footerExpanded" class="slds-m-right--x-small slds-button slds-button_icon slds-button_icon-border-filled slds-hide--medium" aria-haspopup="true" title="Show More">
-                        <system-button-icon [icon]="footerExpanded ? 'arrow_bottom' : 'arrow_top'"></system-button-icon>
-                    </button>
-                    <div class="slds-form-element__control slds-col">
-                        <div class="slds-select_container">
-                            <select class="slds-select" [(ngModel)]="sortField" (ngModelChange)= "modellist.reLoadList()">
-                                <option value="select" [selected]="isDisabled" [hidden]="sortField != ''">
-                                    <system-label label="LBL_SELECT"></system-label>
-                                </option>
-                                <option *ngFor="let field of sortfields" [value]="field"><system-label-fieldname [module] = "modellist.module" [field]="field"></system-label-fieldname></option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="slds-form-element__control slds-col slds-p-left--x-small">
-                        <div class="slds-select_container">
-                            <select class="slds-select" [disabled]="isDisabled" [(ngModel)]="sortDirection" (ngModelChange)= "modellist.reLoadList()">
-                                <option value="ASC"><system-label label="LBL_ASCENDING"></system-label></option>
-                                <option value="DESC"><system-label label="LBL_DESCENDING"></system-label></option>
-                            </select>
-                        </div>
-                    </div>
-                    @if (componentconfig.show_currency_dropdown) {
-                        <div class="slds-form-element__control slds-col slds-p-left--x-small" style="width: 7rem">
-                            <system-select [ngModel]="currentCurrencyId()" (ngModelChange)="currentCurrencyId.set($event)" [idOnly]="true" [disabled]="currencies().length == 0" placeholder="LBL_CURRENCY">
-                                @for (currency of currencies(); track currency.id) {
-                                    <system-select-option [value]="currency.id" [display]="currency.iso + ' (' + currency.symbol + ')'" [displayselect]="currency.name + ' ' + currency.iso + ' (' + currency.symbol + ')'"/>
-                                }
-                            </system-select>
-                        </div>
                     }
-                </div>
-                <div *ngIf="hiddenstages.length > 0 && (footerExpanded || layout.screenwidth != 'small')" class="slds-utility-bar__item slds-wrap slds-p-horizontal--x-small ">
-                    <div *ngFor="let stage of hiddenstages" (cdkDropListDropped)="handleHiddenDrop($event)" cdkDropList [cdkDropListData]="stage" [cdkDropListEnterPredicate]="dropEnterAllowed(stage)" class="slds-box--border slds-m-around--xxx-small slds-align--absolute-center slds-theme--info">
-                        <div class="slds-p-horizontal--medium slds-p-vertical--small slds-grid">
-                            <div class="slds-p-right--xx-small" [ngClass]="{'slds-has-divider--right': sumfields.length > 0}"><system-label [label]="getStageLabel(stage.stagedata)"></system-label> ({{getStageCount(stage.stagedata)}})</div>
-                            <ul class="slds-list_horizontal slds-has-dividers_right slds-align_absolute-center">
-                                <li *ngFor="let sumfield of sumfields" class="slds-item">
-                                    <spice-kanban-sumfield [symbol]="getCurrencySymbol(sumfield)" [title]="getTitle(sumfield)" [value]="getStageSum(stage.stagedata, sumfield)"></spice-kanban-sumfield>
-                                </li>
-                            </ul>
-                        </div>
+               </ul>
+          </div>
+          @if (componentconfig.sumfield) {
+          <div class="slds-grid slds-p-horizontal_small slds-size_1-of-1">
+               @for (stage of stages; track stage) {
+               <div style="min-width: 300px" class="slds-col slds-p-horizontal_xx-small slds-m-top_x-small spice-stage-sum-container" [ngClass]="sizeClass">
+                    <div class="slds-text-heading_medium slds-p-vertical_x-small" [ngClass]="{'slds-text-color_inverse-weak': modellist.isLoading}">
+                         <ul class="slds-list_horizontal slds-has-dividers_right slds-align_absolute-center">
+                              @for (sumfield of sumfields; track sumfield) {
+                              <li class="slds-item">
+                                   <spice-kanban-sumfield [symbol]="getCurrencySymbol(sumfield)" [title]="getTitle(sumfield)" [value]="getStageSum(stage.stagedata, sumfield)"></spice-kanban-sumfield>
+                              </li>
+                              }
+                         </ul>
                     </div>
-                </div>
-            </div>
-        </div>
-    </div>
+               </div>
+               }
+          </div>
+          }
+     </div>
+     <div [system-overlay-loading-spinner]="modellist.isLoading" class="kanbancontainer" style="min-height: 100%">
+          <div class="slds-grid slds-p-horizontal_small">
+               @for (stage of stages; track stage) {
+               <div style="min-width: 300px" (cdkDropListDropped)="handleDrop($event)" cdkDropList [cdkDropListData]="stage" [cdkDropListEnterPredicate]="dropEnterAllowed(stage)" [ngClass]="sizeClass" class="spice-stage-items-container slds-col slds-p-horizontal_xx-small slds-m-top_x-small">
+                    @for (item of modellist.listData.list|spicekanbanstagepipe:stage.stage:stages; track trackbyfn($index, item)) {
+                    <div cdkDrag [cdkDragDisabled]="!allowDrag(item)" [cdkDragData]="item" class="slds-m-vertical_xx-small slds-kanban-drag--preview">
+                         <spice-kanban-tile [item]="item"></spice-kanban-tile>
+                    </div>
+                    }
+               </div>
+               }
+          </div>
+          @if (!modellist.isLoading && !hasVisibleItems) {
+          <div class="slds-height_full slds-align_absolute-center">
+               <system-illustration-no-records><system-label label="MSG_NO_RECORDS_FOUND"></system-label></system-illustration-no-records>
+          </div>
+          }
+     </div>
+     <div #footer class="slds-utility-bar_container spice-sticky-bottom spice-sticky-left slds-size_1-of-1">
+          <div #kanbanUtilityBar class="slds-utility-bar" style="height: fit-content; position: static">
+               <div class="slds-grid slds-size_1-of-1 slds-grid_align-spread slds-wrap">
+                    <div class="slds-grid slds-grid_vertical-align-center slds-p-horizontal_x-small slds-size_1-of-1 slds-p-vertical_xx-small slds-medium-size_1-of-4">
+                         @if (hiddenstages.length > 0) {
+                         <button (click)="footerExpanded = !footerExpanded" class="slds-m-right_x-small slds-button slds-button_icon slds-button_icon-border-filled slds-hide_medium" aria-haspopup="true" title="Show More">
+                              <system-button-icon [icon]="footerExpanded ? 'arrow_bottom' : 'arrow_top'"></system-button-icon>
+                         </button>
+                         }
+                         <div class="slds-form-element__control slds-col">
+                              <div class="slds-select_container">
+                                   <select class="slds-select" [(ngModel)]="sortField" (ngModelChange)="modellist.reLoadList()">
+                                        <option value="select" [selected]="isDisabled" [hidden]="sortField != ''">
+                                             <system-label label="LBL_SELECT"></system-label>
+                                        </option>
+                                        @for (field of sortfields; track field) {
+                                        <option [value]="field">
+                                             <system-label-fieldname [module]="modellist.module" [field]="field"></system-label-fieldname>
+                                        </option>
+                                        }
+                                   </select>
+                              </div>
+                         </div>
+                         <div class="slds-form-element__control slds-col slds-p-left_x-small">
+                              <div class="slds-select_container">
+                                   <select class="slds-select" [disabled]="isDisabled" [(ngModel)]="sortDirection" (ngModelChange)="modellist.reLoadList()">
+                                        <option value="ASC">
+                                             <system-label label="LBL_ASCENDING"></system-label>
+                                        </option>
+                                        <option value="DESC">
+                                             <system-label label="LBL_DESCENDING"></system-label>
+                                        </option>
+                                   </select>
+                              </div>
+                         </div>
+                         @if (componentconfig.show_currency_dropdown) {
+                         <div class="slds-form-element__control slds-col slds-p-left_x-small" style="width: 7rem">
+                              <system-select [ngModel]="currentCurrencyId()" (ngModelChange)="currentCurrencyId.set($event)" [idOnly]="true" [disabled]="currencies().length == 0" placeholder="LBL_CURRENCY">
+                                   @for (currency of currencies(); track currency.id) {
+                                   <system-select-option [value]="currency.id" [display]="currency.iso + ' (' + currency.symbol + ')'" [displayselect]="currency.name + ' ' + currency.iso + ' (' + currency.symbol + ')'" />
+                                   }
+                              </system-select>
+                         </div>
+                         }
+                    </div>
+                    @if (hiddenstages.length > 0 && (footerExpanded || layout.screenwidth != 'small')) {
+                    <div class="slds-utility-bar__item slds-wrap slds-p-horizontal_x-small">
+                         @for (stage of hiddenstages; track stage) {
+                         <div (cdkDropListDropped)="handleHiddenDrop($event)" cdkDropList [cdkDropListData]="stage" [cdkDropListEnterPredicate]="dropEnterAllowed(stage)" class="slds-box_border slds-m-around_xxx-small slds-align_absolute-center" [class.slds-theme_success]="stage.stagedata.spicebeanguide_status == 'won'" [class.slds-theme_error]="stage.stagedata.spicebeanguide_status == 'lost'" [class.slds-theme_info]="stage.stagedata.spicebeanguide_status != 'won' && stage.stagedata.spicebeanguide_status != 'lost'">
+                              <div class="slds-p-horizontal_medium slds-p-vertical_small slds-grid">
+                                   <div class="slds-p-right_xx-small" [ngClass]="{'slds-has-divider_right': sumfields.length > 0}">
+                                        <system-label [label]="getStageLabel(stage.stagedata)"></system-label>
+                                        ({{getStageCount(stage.stagedata)}})
+                                   </div>
+                                   <ul class="slds-list_horizontal slds-has-dividers_right slds-align_absolute-center">
+                                        @for (sumfield of sumfields; track sumfield) {
+                                        <li class="slds-item">
+                                             <spice-kanban-sumfield [symbol]="getCurrencySymbol(sumfield)" [title]="getTitle(sumfield)" [value]="getStageSum(stage.stagedata, sumfield)"></spice-kanban-sumfield>
+                                        </li>
+                                        }
+                                   </ul>
+                              </div>
+                         </div>
+                         }
+                    </div>
+                    }
+               </div>
+          </div>
+     </div>
 </div>
 } @else {
-    <div class="slds-align_absolute-center slds-height_full slds-theme--error slds-theme--alert-texture">
-        <system-illustration-page-not-available>
-            <system-label label="MSG_MISSING_KANBAN_CONFIG"></system-label>
-        </system-illustration-page-not-available>
-    </div>
+<div class="slds-align_absolute-center slds-height_full slds-theme_error">
+     <system-illustration-page-not-available>
+          <system-label label="MSG_MISSING_KANBAN_CONFIG"></system-label>
+     </system-illustration-page-not-available>
+</div>
 }
-
-

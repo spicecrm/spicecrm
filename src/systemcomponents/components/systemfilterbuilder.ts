@@ -1,9 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {
-    Component, forwardRef, Input, OnDestroy, OnInit
-} from '@angular/core';
+import {Component, forwardRef, Input, OnDestroy, OnInit, ChangeDetectionStrategy, input} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -21,22 +19,21 @@ declare var _: any;
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemFilterBuilder implements ControlValueAccessor {
 
     /**
+     * true to offer non-db fields, links and linked fields grouped, with a field path dialog for links; false shows the plain database fields only
+     */
+    public showExtendedFields = input<boolean>(false);
+
+
+    /**
      * the module for the filter
      */
     @Input() public module: string;
-    /**
-     * flag to display all fields
-     */
-    public displayAllFields: boolean = false;
-    /**
-     * flag to display all fields
-     */
-    @Input() public showToggleDisplayAllField: boolean = false;
 
     /**
      * for the cvalue accessor

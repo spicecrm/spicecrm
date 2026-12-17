@@ -2,8 +2,9 @@
  * @module ModuleACL
  */
 import {
-    Component,
-    Input
+  Component,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modal} from '../../../services/modal.service';
 import {configurationService} from '../../../services/configuration.service';
@@ -15,6 +16,7 @@ import {toast} from "../../../services/toast.service";
 @Component({
     selector: 'acltypes-manager-types-fields',
     templateUrl: '../templates/acltypesmanagertypesfields.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLTypesManagerTypesFields {
@@ -38,13 +40,16 @@ export class ACLTypesManagerTypesFields {
     }
 
     /**
-     * check if we can delete
-     * @param aclAction
+     * true if the field may be deleted: it is not used in an acl object and lies within the change scope of the user
+     * @param aclField
      */
     public canDelete(aclField: ACLField){
         if(this.changescope == "none") return false;
 
         if(aclField.scope == 'g' && this.changescope != 'all') return false;
+
+        // still used in an acl object
+        if(aclField.usagecount > 0) return false;
 
         return true;
     }

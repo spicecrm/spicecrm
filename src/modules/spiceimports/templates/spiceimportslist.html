@@ -1,11 +1,11 @@
-<div class="slds-theme--default" (system-to-bottom)="loadMore()" [system-overlay-loading-spinner]="spiceimportsservice.isloading">
-    @if (!spiceimportsservice.isloading && spiceimportsservice.filtereditems.length == 0){
-        <div class="slds-height_full slds-align--absolute-center">
-            <system-illustration-no-records>
-                <system-label label="LBL_NO_ENTRIES"></system-label>
-            </system-illustration-no-records>
-        </div>
-    } @else {
-        <spice-imports-list-item *ngFor="let item of spiceimportsservice.filtereditems" [item]="item"/>
-    }
+<div class="slds-theme_default" (system-to-bottom)="loadMore()" [system-overlay-loading-spinner]="spiceimportsservice.isloading">
+  @if (!spiceimportsservice.isloading && spiceimportsservice.filtereditems.length == 0){
+  <div class="slds-height_full slds-align_absolute-center">
+    <system-illustration-no-records>
+      <system-label label="LBL_NO_ENTRIES"></system-label>
+    </system-illustration-no-records>
+  </div>
+  } @else { @for (item of spiceimportsservice.filtereditems; track item) {
+  <spice-imports-list-item [item]="item" />
+  } }
 </div>

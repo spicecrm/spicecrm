@@ -5,10 +5,10 @@ import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
-    Injector,
-    Input,
+    Injector, input,
+    Input, InputSignal,
     OnDestroy,
-    OnInit
+    OnInit, output, signal
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../services/metadata.service';
@@ -47,6 +47,16 @@ export class ObjectList implements OnDestroy, OnInit {
      * autoload list items flag
      */
     @Input() public autoload: boolean = true;
+
+    /**
+     * the selected item
+     */
+    public selectedID = signal<string>(undefined);
+
+    /**
+     * an output for a selected item - emits the id of the record
+     */
+    public selected = output<string>();
 
     constructor(public router: Router,
                 public cdRef: ChangeDetectorRef,
@@ -136,6 +146,11 @@ export class ObjectList implements OnDestroy, OnInit {
     public ngOnDestroy() {
         this.subscriptions.unsubscribe();
         this.modellist.useCache = false;
+    }
+
+    public selectItem(id){
+      this.selectedID.set(id);
+      this.selected.emit(id);
     }
 
     /**

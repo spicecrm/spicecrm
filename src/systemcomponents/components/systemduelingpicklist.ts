@@ -2,13 +2,14 @@
  * @module SystemComponents
  */
 import {
-    AfterContentInit,
-    ChangeDetectorRef,
-    Component, ContentChildren,
-    ElementRef,
-    forwardRef,
-    Input, QueryList,
-    Renderer2
+  AfterContentInit,
+  ChangeDetectorRef,
+  Component, ContentChildren,
+  ElementRef,
+  forwardRef,
+  Input, QueryList,
+  Renderer2,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 import {SystemDuelingPicklistItem} from "./systemduelingpicklistitem";
@@ -35,6 +36,7 @@ import {SystemDuelingPicklistItem} from "./systemduelingpicklistitem";
             useExisting: forwardRef(() => SystemDuelingPicklist),
             multi: true
         }],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemDuelingPicklist implements ControlValueAccessor, AfterContentInit {

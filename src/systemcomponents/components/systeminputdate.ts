@@ -12,7 +12,7 @@ import {
     OnDestroy,
     Renderer2,
     ChangeDetectorRef,
-    Output, EventEmitter, OnInit
+    Output, EventEmitter, OnInit, viewChild
 } from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 
@@ -22,6 +22,7 @@ import {modal} from "../../services/modal.service";
 import {take} from "rxjs/operators";
 import {backend} from "../../services/backend.service";
 import {configurationService} from "../../services/configuration.service";
+import {SystemDropdownTriggerDirective} from "../../directives/directives/systemdropdowntrigger";
 
 /**
  * @ignore
@@ -160,6 +161,11 @@ export class SystemInputDate implements OnInit, ControlValueAccessor {
      * emits the validity status
      */
     @Output() valid: EventEmitter<boolean> = new EventEmitter<boolean>();
+    /**
+     * view child reference to the dropdown trigger directive
+     * @private
+     */
+    private dropdownTrigger = viewChild(SystemDropdownTriggerDirective);
 
     constructor(public elementref: ElementRef,
                 public renderer: Renderer2,
@@ -321,6 +327,9 @@ export class SystemInputDate implements OnInit, ControlValueAccessor {
     }
 
     public datePicked(value, fromCalendar?: boolean) {
+
+        this.dropdownTrigger().close();
+
         if (value) {
             if (!this._date.moment) {
                 this._date.moment = new moment();
@@ -348,6 +357,9 @@ export class SystemInputDate implements OnInit, ControlValueAccessor {
     }
 
     public openCalendar() {
+
+        this.dropdownTrigger().close();
+
         this.modal.openModal('Calendar').subscribe(modalRef => {
             modalRef.instance.calendar.asPicker = true;
             modalRef.instance.calendar.pickerDate$

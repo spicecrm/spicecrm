@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy, input} from '@angular/core';
 import {relatedmodels} from '../../services/relatedmodels.service';
 import {model} from '../../services/model.service';
 import {metadata} from '../../services/metadata.service';
@@ -9,6 +9,7 @@ import {language} from '../../services/language.service';
 import {layout} from '../../services/layout.service';
 import {backend} from '../../services/backend.service';
 import {loggerService} from '../../services/logger.service';
+import {ObjectRelatedLinkDisplayI} from '../interfaces/objectcomponents.interfaces';
 
 /**
  * A generic component that displays a list for a set of related models. Requires to be embedded in a component that provides a [[relatedmodels]] service.
@@ -16,6 +17,7 @@ import {loggerService} from '../../services/logger.service';
 @Component({
     selector: 'object-relatedlist-table',
     templateUrl: '../templates/objectrelatedlisttable.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedlistTable implements OnInit {
@@ -56,6 +58,21 @@ export class ObjectRelatedlistTable implements OnInit {
      * set to true if list is displayed in ObjectRelatedDuplicate panel
      */
     @Input() public duplicateTable: boolean = false;
+
+    /**
+     * if set to true no bottom border will be rendered but a box border around the table
+     */
+    @Input() public boxed: boolean = false;
+
+    /**
+     * how the links the items are related through are shown, by link name; renders a first column with pills for each item's relatedlinks when set
+     */
+    public linkDisplays = input<Record<string, ObjectRelatedLinkDisplayI>>(null);
+
+    /**
+     * the width of the relationship column, sized like the other columns when not set
+     */
+    public linkColumnWidth = input<string>(null);
 
     /**
      * set if no access to the related odule is allowed
@@ -157,10 +174,6 @@ export class ObjectRelatedlistTable implements OnInit {
         return 'sort';
     }
 
-    public getIdOfRow(index, item) {
-        return item.id;
-    }
-
     public drop(event) {
         let previousItem = this.relatedmodels.items.splice(event.previousIndex, 1);
         this.relatedmodels.items.splice(event.currentIndex, 0, previousItem[0]);
@@ -200,5 +213,4 @@ export class ObjectRelatedlistTable implements OnInit {
             this.hideActions = true;
         }
     }
-
 }

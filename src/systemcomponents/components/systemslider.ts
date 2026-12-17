@@ -2,7 +2,8 @@
  * @module SystemComponents
  */
 import {
-    Component, forwardRef, Input,
+  Component, forwardRef, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 
@@ -16,6 +17,7 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemSlider implements ControlValueAccessor {
@@ -26,14 +28,22 @@ export class SystemSlider implements ControlValueAccessor {
     public onChange: (value: number) => void;
     public onTouched: () => void;
 
-    @Input() public max: string;
-    @Input() public min: string;
-    @Input() public step: string;
+    @Input() public max: string | number;
+    @Input() public min: string | number;
+    @Input('step') set _step( value: string | number ) {
+        this.step = value;
+        // the step can come in as a number from a field binding as well as a string from a template literal
+        const step = parseFloat(`${value ?? ''}`);
+        this.precision = !step ? 0 : (step.toString(10).split('.')[1]?.length ?? 0);
+    }
+
     @Input() public disabled: boolean = false;
     @Input() public displayValue: boolean = true;
     @Input() public theme: 'default'|'shade' = 'shade';
 
     public _value: number = 0;
+    public step: string | number;
+    public precision: number;
 
     constructor() {
     }
@@ -43,8 +53,8 @@ export class SystemSlider implements ControlValueAccessor {
     }
 
     get displayBarValue(){
-        let min = this.min ? parseFloat(this.min) : 0;
-        let max = this.max ? parseFloat(this.max) : 0;
+        let min = this.min ? parseFloat(`${this.min}`) : 0;
+        let max = this.max ? parseFloat(`${this.max}`) : 0;
         let range = max - min;
         return range ? this._value / range * 100 : 0;
     }

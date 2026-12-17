@@ -3,10 +3,11 @@
  */
 
 import {
-    Component,
-    Output,
-    EventEmitter,
-    OnInit
+  Component,
+  Output,
+  EventEmitter,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {model} from '../../services/model.service';
@@ -18,6 +19,7 @@ import {view} from "../../services/view.service";
     selector: 'object-edit-modal-dialog-duplicates-panel',
     templateUrl: '../templates/objecteditmodaldialogduplicatespanel.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectEditModalDialogDuplicatesPanel implements OnInit {

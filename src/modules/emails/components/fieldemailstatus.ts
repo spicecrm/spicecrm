@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 import {language} from '../../../services/language.service';
@@ -11,6 +11,7 @@ import {fieldGeneric} from "../../../objectfields/components/fieldgeneric";
 
 @Component({
     templateUrl: '../templates/fieldemailstatus.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldEmailStatus extends fieldGeneric {
@@ -38,6 +39,8 @@ export class fieldEmailStatus extends fieldGeneric {
                 return 'send';
             case 'archived':
                 return 'archive';
+            case 'planned':
+                return 'clock';
             default:
                 return 'email';
         }
@@ -62,6 +65,7 @@ export class fieldEmailStatus extends fieldGeneric {
             case 'bounced_checked':
             case 'deferred':
             case 'unread':
+            case 'planned':
                 return 'slds-icon-text-warning';
             case 'send_error_checked':
             case 'send_error':
@@ -70,5 +74,13 @@ export class fieldEmailStatus extends fieldGeneric {
             default:
                 return 'slds-icon-text-default';
         }
+    }
+
+    /**
+     * the title of the status icon, scheduled for a planned email
+     */
+    get statusTitle(): string {
+        if (this.value == 'planned') return 'LBL_SCHEDULED';
+        return this.value ? 'LBL_' + this.value.toUpperCase() : '';
     }
 }

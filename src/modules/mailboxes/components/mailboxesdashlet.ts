@@ -1,7 +1,7 @@
 /**
  * @module ModuleMailboxes
  */
-import {Component, OnDestroy, OnInit, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, OnDestroy, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 import {language} from '../../../services/language.service';
@@ -12,6 +12,7 @@ import {Router} from '@angular/router';
     selector: 'dashboard-mailboxes-dashlet',
     templateUrl: '../templates/mailboxesdashlet.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesDashlet implements OnInit, OnDestroy {

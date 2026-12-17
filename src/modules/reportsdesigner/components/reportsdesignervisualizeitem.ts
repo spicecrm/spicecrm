@@ -1,16 +1,22 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {AfterViewInit, Component, Input, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, Input, ViewChild, ViewContainerRef, ChangeDetectionStrategy, OnChanges, SimpleChanges, input} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {metadata} from "../../../services/metadata.service";
 
 @Component({
     selector: 'reports-designer-visualize-item',
     templateUrl: '../templates/reportsdesignervisualizeitem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class ReportsDesignerVisualizeItem implements AfterViewInit {
+export class ReportsDesignerVisualizeItem implements AfterViewInit, OnChanges {
+
+    /**
+     * the layout item the plugin is configured for, the plugin is rendered anew when another one becomes active
+     */
+    public layoutItem = input<string>();
 
     /**
      * @input component: string
@@ -26,6 +32,17 @@ export class ReportsDesignerVisualizeItem implements AfterViewInit {
      * call render view
      */
     public ngAfterViewInit() {
+        this.render();
+    }
+
+    /**
+     * renders the plugin anew for another layout item, so it shows that item's settings
+     * @param changes
+     */
+    public ngOnChanges(changes: SimpleChanges): void {
+        if (!changes.layoutItem || changes.layoutItem.firstChange) return;
+
+        this.componentRef?.destroy();
         this.render();
     }
 

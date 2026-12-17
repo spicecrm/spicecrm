@@ -45,7 +45,7 @@ export class SystemInputRadioButtonGroup implements ControlValueAccessor, AfterV
     /**
      * container class
      */
-    @Input() public readonly containerClass: string = 'slds-m-right--x-small';
+    @Input() public readonly containerClass: string = 'slds-m-right_x-small';
     /**
      * the value to be set
      */

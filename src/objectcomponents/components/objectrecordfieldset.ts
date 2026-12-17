@@ -2,9 +2,10 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input,
-    OnInit,
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -18,6 +19,7 @@ import {view} from '../../services/view.service';
 @Component({
     selector: 'object-record-fieldset',
     templateUrl: '../templates/objectrecordfieldset.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordFieldset implements OnInit {
@@ -40,7 +42,7 @@ export class ObjectRecordFieldset implements OnInit {
     /**
      * an optional set of classes that will be applied to fields in teh fieldset
      */
-    @Input() public fielddisplayclass: string = 'slds-has-divider--bottom slds-p-vertical--x-small spice-fieldminheight';
+    @Input() public fielddisplayclass: string = 'slds-has-divider_bottom slds-p-vertical_x-small spice-fieldminheight';
 
 
     /**
@@ -92,7 +94,7 @@ export class ObjectRecordFieldset implements OnInit {
         if (this.renderVertical) return '';
 
         // in case of small view sioze 1-of-1
-        if (this.view.size == 'small') return 'slds-size--1-of-1';
+        if (this.view.size == 'small') return 'slds-size_1-of-1';
 
         // regular -- calulate grid
         return 'slds-size--' + this.fieldsetitems[i].fieldconfig.width + '-of-' + this.numberOfColumns;

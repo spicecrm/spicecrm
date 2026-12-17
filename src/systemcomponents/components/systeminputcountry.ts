@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, forwardRef, Input, OnInit, Output
+  Component, EventEmitter, forwardRef, Input, OnInit, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {configurationService} from '../../services/configuration.service';
 import {metadata} from '../../services/metadata.service';
@@ -19,6 +20,7 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputCountry implements OnInit, ControlValueAccessor {
@@ -107,10 +109,15 @@ export class SystemInputCountry implements OnInit, ControlValueAccessor {
         }
     }
 
-    public getCountries() {
-        let countries = this.configuration.getData('countries');
-        this.countries = countries?.countries ? countries.countries : [];
-        this.countries.sort((a, b) => this.language.getLabel(a.label).localeCompare(this.language.getLabel(b.label)));
+    /**
+     * the countries of the configuration with flag and translated name as option text, sorted by name
+     */
+    public getCountries(): void {
+        const countries: {cc: string, label: string}[] = this.configuration.getData('countries')?.countries ?? [];
+        this.countries = countries
+            .map(country => ({cc: country.cc, name: this.language.getLabel(country.label)}))
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(country => ({cc: country.cc, display: [this.language.getFlag(country.cc), country.name].filter(part => !!part).join(' ')}));
     }
 
 }

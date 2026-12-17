@@ -28,7 +28,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Accounts/{id}/hierarchy/{addfields}',
-        'oldroute'    => '/AccountsHierachy/{id}/{addfields}',
         'class'       => AccountsHierarchyController::class,
         'function'    => 'getACLAction',
         'description' => 'get the id of an account',

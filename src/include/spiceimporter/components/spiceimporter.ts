@@ -1,7 +1,7 @@
 /**
  * @module SpiceImporterModule
  */
-import {Component, OnInit, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -24,6 +24,7 @@ declare var _: any;
     selector: 'spice-importer',
     templateUrl: '../templates/spiceimporter.html',
     providers: [model, SpiceImporterService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceImporter implements OnInit {
@@ -39,6 +40,10 @@ export class SpiceImporter implements OnInit {
     public modelFields: any[] = undefined;
     public requiredModelFields: any[] = undefined;
     public showNonDbFields = false;
+
+    public targetModule: string = undefined;
+    public parentId: string = undefined;
+    public parentModule: string = undefined;
 
     /**
      * holds references of self to destroy the component
@@ -58,6 +63,13 @@ export class SpiceImporter implements OnInit {
          * get the bean details
           */
         this.model.module = this.navigationtab.activeRoute.params.module;
+
+        /**
+         * for targets import
+          */
+        this.parentId = this.navigationtab.activeRoute.params.id;
+        this.parentModule = this.navigationtab.activeRoute.params.module;
+        this.targetModule = this.navigationtab.activeRoute.params.targetmodule;
 
         /**
          * initialize model to get acls and field settings
@@ -359,6 +371,7 @@ export class SpiceImporter implements OnInit {
         this.spiceImporter.result = {};
         this.processing = true;
 
+        // TODO CR1002638: Validate relevant import data in the frontend before sending the request where possible; keep backend validation and security checks authoritative.
         this.backend.postRequest('module/SpiceImports/import',  null,preparedObjectImport).subscribe({
             next: (res) => {
                 switch (res.status) {
@@ -379,6 +392,15 @@ export class SpiceImporter implements OnInit {
                 this.spiceImporter.currentImportStep = 4;
                 this.spiceImporter.importid = res.id;
                 this.spiceImporter.importstatus = res.status;
+            },
+            error: (err) => {
+                this.processing = false;
+                const backendError = err?.error?.error;
+                const title = backendError?.lbl
+                    ? this.language.getLabel(backendError.lbl)
+                    : this.language.getLabel('ERR_IMPORT_FAILED');
+                const message = backendError?.message ?? this.language.getLabel('ERR_FAILED_TO_EXECUTE');
+                this.toast.sendToast(title, 'error', message);
             }
         });
     }
@@ -403,7 +425,10 @@ export class SpiceImporter implements OnInit {
             'fixedFields',
             'importDuplicateAction',
             'selectedMethod',
-            'rejectExistingKey'
+            'rejectExistingKey',
+            'targetModule',
+            'parentModule',
+            'parentId'
         );
 
         // get the fixed values from teh model
@@ -421,6 +446,12 @@ export class SpiceImporter implements OnInit {
         if (objectImport.idFieldAction == 'have') {
             objectImport.checkFields = [{mappedField: this.spiceImporter.idField, moduleField: 'id'}];
         }
+
+        // target import by e-mail address
+        objectImport.parentId = this.parentId;
+        objectImport.parentModule = this.parentModule;
+        objectImport.targetModule = this.targetModule;
+
 
         return objectImport;
     }

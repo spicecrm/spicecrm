@@ -1,11 +1,11 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+}
 <field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="false">
-    <div class="slds-grid slds-grid--align-spread">
-        <div>
-            {{getCurrencySymbol()}}
-        </div>
-        <div cass="slds-text-align--right">
-            <span>{{getValue()}}</span>
-        </div>
+  <div class="slds-grid slds-grid_align-spread">
+    <div>{{getCurrencySymbol()}}</div>
+    <div cass="slds-text-align_right">
+      <span>{{getValue()}}</span>
     </div>
+  </div>
 </field-generic-display>

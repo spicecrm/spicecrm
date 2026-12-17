@@ -4,6 +4,7 @@
 use SpiceCRM\includes\RESTManager;
 use SpiceCRM\modules\KReports\api\controllers\KReportsCoreController;
 use SpiceCRM\includes\Middleware\ValidationMiddleware;
+use SpiceCRM\includes\SpiceSwagger\OpenApiResponse;
 
 /**
  * get a Rest Manager Instance
@@ -14,6 +15,8 @@ $RESTManager = RESTManager::getInstance();
  * register the Extension
  */
 $RESTManager->registerExtension('reporting', '1.0');
+
+$openAPI = new OpenApiResponse();
 
 
 $routes = [
@@ -40,7 +43,7 @@ $routes = [
         'class' => KReportsCoreController::class,
         'function' => 'getEnumOptions',
         'description' => 'get the enum options',
-        'options' => ['noAuth' => false, 'adminOnly' => false],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'validate' => true],
         'parameters' => [
             'path' => [
                 'in' => 'query',
@@ -225,6 +228,33 @@ $routes = [
         ]
     ],
 
+    [
+        'method' => 'get',
+        'route' => '/module/KReports/{id}/visualization/layout',
+        'class' => KReportsCoreController::class,
+        'function' => 'getVisualizationLayout',
+        'description' => 'get the items of the visualization of a report without running it: their plugin, position and size, and the settings of the charts a client renders as placeholder while the data of the visualization is loading',
+        'options' => ['noAuth' => false, 'adminOnly' => false],
+        'parameters' => [
+            'id' => [
+                'in' => 'path',
+                'description' => 'the id of the report',
+                'type' => ValidationMiddleware::TYPE_GUID,
+                'example' => 'd7fbee83-103d-92f8-5780-6ad70e79c2bf'
+            ]
+        ],
+        'responses' => $openAPI->json('the items of the visualization in the order of the layout')->arrayOfObjects(
+            $openAPI->property('plugin', ValidationMiddleware::TYPE_STRING, 'spicecharts', ['description' => 'the visualization plugin the item is rendered with']),
+            $openAPI->propertyObject('layout',
+                $openAPI->property('top', ValidationMiddleware::TYPE_STRING, '0%'),
+                $openAPI->property('left', ValidationMiddleware::TYPE_STRING, '50%'),
+                $openAPI->property('height', ValidationMiddleware::TYPE_STRING, '100%'),
+                $openAPI->property('width', ValidationMiddleware::TYPE_STRING, '50%')
+            ),
+            $openAPI->property('uid', ValidationMiddleware::TYPE_STRING, 'kdd0a9473b41bd1401492f030303ccc55', ['description' => 'the id of the item in the visualization params']),
+            $openAPI->property('data', ValidationMiddleware::TYPE_OBJECT, '{"title": "Sales Pipeline", "dimensional": 1, "type": "Column"}', ['description' => 'the settings of the chart without values, as returned with the data of the visualization; null for a plugin that renders no placeholder'])
+        )
+    ],
     [
         'method' => 'get',
         'route' => '/module/KReports/{id}/visualization',

@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {AfterViewInit, ChangeDetectorRef, Component, Input, OnDestroy, ViewChild} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, Input, OnDestroy, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
 import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
@@ -12,6 +12,7 @@ import {model} from "../../../services/model.service";
 @Component({
     selector: 'reports-designer-manipulate',
     templateUrl: '../templates/reportsdesignermanipulate.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerManipulate {

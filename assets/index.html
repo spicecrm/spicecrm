@@ -1,6 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html data-slds-theme="cosmos">
     <head>
+        <link id="sldsStylesheet" rel="stylesheet" href="vendor/sldassets/styles/slds2.base.min.css">
+        <link id="sldsTheme" rel="stylesheet" href="vendor/sldassets/styles/slds2.theme.cosmos.min.css">
+        <link id="spiceStylesheet" rel="stylesheet" href="app/spicecrm-slds2.css">
         <script>
             if ('serviceWorker' in navigator && (navigator.standalone || window.matchMedia('(display-mode: standalone)').matches)) {
                 navigator.serviceWorker.register('app-service-worker.js');
@@ -11,6 +14,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=0">
         <meta name="theme-color" content="#CA1B1F">
+        <link rel="apple-touch-icon" href="./config/app-icon">
         <link rel="icon" href="./config/favicon">
     </head>
     <body>
@@ -20,7 +24,7 @@
                 <div class="slds-grid--vertical">
                     <div class="slds-text-align_center slds-is-relative slds-p-around--medium" style="height: 400px;">
                         <div class="slds-p-around--small slds-align--absolute-center loader-logo-image">
-                            <img width="100%" height="auto" src="./config/loginimage"/>
+                            <img id="loaderimage" width="100%" height="auto" src="./config/loaderimage"/>
                         </div>
                         <div class="loaderspinner">
                             <svg class="bag" height="400" width="400">
@@ -35,11 +39,27 @@
                     <div id="loadermessage" class="slds-text-align_center slds-is-relative slds-p-around--medium slds-text-heading--medium slds-text-color--error"></div>
                 </div>
                 <div class="slds-is-absolute" style="bottom: 10px;">
-                    <div class="slds-align_absolute-center">SpiceCRM - <a href="https://www.spicecrm.com" target=”_blank”>www.spicecrm.com</a></div>
-                    <div class="slds-align_absolute-center"><%= htmlWebpackPlugin.options.SpiceCRM %></div>
-                    <div class="slds-align_absolute-center"><%= htmlWebpackPlugin.options.buildNumber %></div>
+                    <div class="slds-align_absolute-center">©SpiceCRM FlexCo All rights reserved&nbsp;|&nbsp;<a href="https://www.spicecrm.com" target=”_blank”>www.spicecrm.com</a></div>
                 </div>
             </div>
         </spicecrm>
+        <script>
+            // the colour scheme is remembered locally, so this splash already renders the way the application
+            // will. The user preference it is stored in only arrives once the user is logged in.
+            (function () {
+                var scheme = 'light';
+                try {
+                    scheme = localStorage.getItem('slds-color-scheme') || 'light';
+                } catch (e) {}
+
+                if (scheme === 'system') scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                document.body.classList.add('slds-color-scheme_' + scheme);
+
+                if (scheme !== 'dark') return;
+
+                var loaderImage = document.getElementById('loaderimage');
+                if (loaderImage) loaderImage.src = loaderImage.src.replace('loaderimage', 'loaderimagedark');
+            })();
+        </script>
     </body>
 </html>

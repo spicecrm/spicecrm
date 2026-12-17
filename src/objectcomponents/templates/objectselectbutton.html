@@ -1,2 +1,6 @@
-<button class="slds-button slds-button--neutral" (click)="openModal()"><system-label label="LBL_SELECT"></system-label></button>
-<object-modal-module-lookup *ngIf="displayModal" (selectedItems)="emitSelectedItems($event)"></object-modal-module-lookup>
+<button class="slds-button slds-button_neutral" (click)="openModal()">
+     <system-label label="LBL_SELECT"></system-label>
+</button>
+@if (displayModal) {
+<object-modal-module-lookup (selectedItems)="emitSelectedItems($event)"></object-modal-module-lookup>
+}

@@ -1,3 +1,5 @@
 <system-select system-select-id-only [(ngModel)]="value">
-    <system-select-option *ngFor="let field of fields" [value]="field" [display]="field"/>
+  @for (field of fields; track field) {
+  <system-select-option [value]="field" [display]="field" />
+  }
 </system-select>

@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -12,6 +12,7 @@ import {reporterconfig} from '../services/reporterconfig';
 @Component({
     selector: 'reporter-filter-saved-filters',
     templateUrl: '../templates/reporterfiltersavedfilters.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFilterSavedFilters implements OnInit {

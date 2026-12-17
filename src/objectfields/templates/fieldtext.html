@@ -1,85 +1,73 @@
-<div class="slds-grid slds-grid--vertical-align-center">
-    <div class="slds-col--bump-right slds-grid slds-size--1-of-1 slds-grid--vertical-align-center">
-        @if (displayLabel) {
-            <field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig" class="slds-truncate"></field-label>
+<div class="slds-grid slds-grid_vertical-align-center">
+  <div class="slds-col_bump-right slds-grid slds-size_1-of-1 slds-grid_vertical-align-center">
+    @if (displayLabel) {
+    <field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig" class="slds-truncate"></field-label>
 
-            @if (isEditMode()) {
-                @if (isTranslatable) {
-                    <button (click)="fieldTranslatableText.openTranslationsModal(true)" class="slds-button slds-button--icon">
-                        <system-button-icon icon="translate" size="xx-small"/>
-                    </button>
-                }
-                @if (displayTextSnippet) {
-                    <button (click)="openTextSnippetModal()" class="slds-button slds-button--icon">
-                        <system-button-icon icon="quick_text" size="xx-small"/>
-                    </button>
-                }
-                @if (displayTemplateVariableHelper) {
-                    <button (click)="openTemplateVariableHelper()" class="slds-button slds-button--icon">
-                        <system-button-icon icon="variable" size="xx-small"/>
-                    </button>
-                }
-                @if (speechRecognition) {
-                    <button (click)="speechRecognitionStart()"
-                            class="slds-button slds-m-left--none slds-m-bottom--xxx-small slds-button--icon">
-                        <system-button-icon icon="unmuted" size="xx-small"/>
-                    </button>
-                }
-            } @else if ( isTranslatable && fieldTranslatableText.getTranslatedValue()) {
-                <div class="slds-button slds-button--brand slds-p-around--none" style="width: 18px; height: 18px; font-size: 10px;">
-                    {{language.currentFieldTranslationLanguage().slice(0, 2).toUpperCase()}}
-                </div>
-            }
-        }
-    </div>
+    @if (isEditMode()) { @if (isTranslatable) {
+    <button (click)="fieldTranslatableText.openTranslationsModal(true)" class="slds-button slds-button_icon">
+      <system-button-icon icon="translate" size="xx-small" />
+    </button>
+    } @if (displayTextSnippet) {
+    <button (click)="openTextSnippetModal()" class="slds-button slds-button_icon">
+      <system-button-icon icon="quick_text" size="xx-small" />
+    </button>
+    } @if (displayTemplateVariableHelper) {
+    <button (click)="openTemplateVariableHelper()" class="slds-button slds-button_icon">
+      <system-button-icon icon="variable" size="xx-small" />
+    </button>
+    } } @else if ( isTranslatable && fieldTranslatableText.getTranslatedValue()) {
+    <div class="slds-button slds-button_brand slds-p-around_none" style="width: 18px; height: 18px; font-size: 10px">{{language.currentFieldTranslationLanguage().slice(0, 2).toUpperCase()}}</div>
+    } }
+  </div>
 </div>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()"
-                       [fieldconfig]="fieldconfig" [fieldid]="fieldid">
-    <div *ngIf="!truncated; else truncateddisplay" style="white-space: pre-line;">{{value}}</div>
-    <ng-template #truncateddisplay>
-        <div *ngIf="!striphtml" [title]="value" style="max-width: 200px; text-overflow: ellipsis" class="slds-truncate">
-            {{value}}
-        </div>
-        <div *ngIf="striphtml" [title]="value|systemstriphtmltagspipe" style="max-width: 200px; text-overflow: ellipsis"
-             class="slds-truncate">
-            {{value|systemstriphtmltagspipe}}
-        </div>
-    </ng-template>
+@if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [fieldid]="fieldid">
+  <div class="slds-grid slds-grid_vertical-align-center">
+    @if (!truncated) {
+    <div style="white-space: pre-line">{{maskedValue}}</div>
+    } @else { @if (!striphtml) {
+    <div [title]="isSensitive ? null : value" style="max-width: 200px; text-overflow: ellipsis" class="slds-truncate">{{maskedValue}}</div>
+    } @if (striphtml) {
+    <div [title]="isSensitive ? null : (value|systemstriphtmltagspipe)" style="max-width: 200px; text-overflow: ellipsis" class="slds-truncate">{{isSensitive && !showSensitiveValue ? maskedValue : (value|systemstriphtmltagspipe)}}</div>
+    } }
+    @if (!!value && isSensitive) {
+    <button (click)="toggleSensitiveValue()" class="slds-button slds-button_icon slds-m-left_x-small">
+      <system-button-icon [icon]="showSensitiveValue ? 'hide' : 'preview'" size="xx-small" />
+    </button>
+    }
+  </div>
 </field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control" [ngClass]="getFieldClass()">
-    <div class="slds-grid">
-        <textarea [maxlength]="maxLength" #focus #textField class="slds-textarea slds-scrollable--y slds-m-vertical--xx-small" [(ngModel)]="value" [ngStyle]="getTextAreaStyle()" (system-resize)="resize($event)" (change)="change($event)"></textarea>
-        @if (!displayLabel) {
-            <div class="slds-p-left--xx-small slds-grid slds-grid--vertical slds-p-top--xx-small">
-                @if (displayTextSnippet) {
-                    <button (click)="openTextSnippetModal()"
-                            class="slds-button slds-m-left--none slds-m-bottom--xxx-small slds-button--icon">
-                        <system-button-icon icon="quick_text" size="xx-small"/>
-                    </button>
-                }
-                @if (displayTemplateVariableHelper) {
-                    <button (click)="openTemplateVariableHelper()"
-                            class="slds-button slds-m-left--none slds-m-bottom--xxx-small slds-button--icon">
-                        <system-button-icon icon="variable" size="xx-small"/>
-                    </button>
-                }
-                @if (speechRecognition) {
-                    <button (click)="speechRecognitionStart()"
-                            class="slds-button slds-m-left--none slds-m-bottom--xxx-small slds-button--icon">
-                        <system-button-icon icon="unmuted" size="xx-small"/>
-                    </button>
-                }
-                @if (isTranslatable) {
-                    <button (click)="fieldTranslatableText.openTranslationsModal(true)"
-                            class="slds-button slds-m-left--none slds-m-bottom--xxx-small slds-button--icon">
-                        <system-button-icon icon="translate" size="xx-small"/>
-                    </button>
-                }
-            </div>
-        }
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control" [ngClass]="getFieldClass()">
+  <div class="slds-grid">
+    @if (isSensitive) {
+    <system-input-password class="slds-grow" inputType="textarea" [rows]="4" [maxlength]="maxLength" #focus #textField [(ngModel)]="value" />
+    } @else {
+    <system-input-textarea class="slds-grow" [maxlength]="maxLength" #focus #textField textareaClass="slds-scrollable_y slds-m-vertical_xx-small" [textareaStyle]="getTextAreaStyle()" [(ngModel)]="value" (system-resize)="resize($event)"></system-input-textarea>
+    }
+    @if (!displayLabel) {
+    <div class="slds-p-left_xx-small slds-grid slds-grid_vertical slds-p-top_xx-small">
+      @if (displayTextSnippet) {
+      <button (click)="openTextSnippetModal()" class="slds-button slds-m-left_none slds-m-bottom_xxx-small slds-button_icon">
+        <system-button-icon icon="quick_text" size="xx-small" />
+      </button>
+      } @if (displayTemplateVariableHelper) {
+      <button (click)="openTemplateVariableHelper()" class="slds-button slds-m-left_none slds-m-bottom_xxx-small slds-button_icon">
+        <system-button-icon icon="variable" size="xx-small" />
+      </button>
+      } @if (isTranslatable) {
+      <button (click)="fieldTranslatableText.openTranslationsModal(true)" class="slds-button slds-m-left_none slds-m-bottom_xxx-small slds-button_icon">
+        <system-button-icon icon="translate" size="xx-small" />
+      </button>
+      }
     </div>
-    <div class="slds-grid slds-grid--vertical-align-center slds-grid--align-spread">
-        <span *ngIf="fieldlength > 0">{{textLength}}/{{fieldlength}}</span>
-        <field-messages class="slds-grow" [fieldname]="fieldname"></field-messages>
-    </div>
+    }
+  </div>
+  <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+    @if (fieldlength > 0) {
+    <span>{{textLength}}/{{fieldlength}}</span>
+    }
+    <field-messages class="slds-grow" [fieldname]="fieldname"></field-messages>
+  </div>
 </div>
+}

@@ -1,54 +1,56 @@
-<div class="slds-p-around--xx-small">
-    <div class="slds-grid">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label">
-                <system-label label="LBL_NAME"></system-label>
-            </label>
-            <div class="slds-form-element__control">
-                <input [disabled]="readonly" class="slds-input" [(ngModel)]="relationship.name"/>
-            </div>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label">
-                <system-label label="LBL_RELATIONSHIP_NAME"></system-label>
-            </label>
-            <div class="slds-form-element__control">
-                <input disabled class="slds-input" [ngModel]="'{tablename}_email_addresses(_primary)'"/>
-            </div>
-        </div>
+<div class="slds-p-around_xx-small">
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label">
+        <system-label label="LBL_NAME"></system-label>
+      </label>
+      <div class="slds-form-element__control">
+        <input [disabled]="readonly" class="slds-input" [(ngModel)]="relationship.name" />
+      </div>
     </div>
-    <div class="slds-grid">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
-            <system-input-package [disabled]="readonly" [(ngModel)]="relationship.package"/>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
-            <system-input-version [disabled]="readonly" [(ngModel)]="relationship.version"/>
-        </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label">
+        <system-label label="LBL_RELATIONSHIP_NAME"></system-label>
+      </label>
+      <div class="slds-form-element__control">
+        <input disabled class="slds-input" [ngModel]="'{tablename}_email_addresses(_primary)'" />
+      </div>
     </div>
-    <div class="slds-grid">
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label">
-                <system-label label="LBL_LHS_DICTIONARYDEFINITION"></system-label>
-            </label>
-            <div class="slds-form-element__control">
-                <div class="slds-select_container">
-                    <select disabled class="slds-select" [ngModel]="relationship.lhs_sysdictionarydefinition_id">
-                        @for (ri of relatedIds; track ri.id) {
-                            <option [value]="ri.id">{{ri.name}}</option>
-                        }
-                    </select>
-                </div>
-            </div>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_LHS_SYSDICTIONARYITEM"></system-label></label>
-            <div class="slds-select_container">
-                <select [disabled]="readonly" [(ngModel)]="relationship.lhs_sysdictionaryitem_id" class="slds-select">
-                    <option *ngFor="let item of lhs_items" [value]="item.id">{{item.name}}</option>
-                </select>
-            </div>
-        </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
+      <system-input-package [disabled]="readonly" [(ngModel)]="relationship.package" />
     </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
+      <system-input-version [disabled]="readonly" [(ngModel)]="relationship.version" />
+    </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label">
+        <system-label label="LBL_LHS_DICTIONARYDEFINITION"></system-label>
+      </label>
+      <div class="slds-form-element__control">
+        <div class="slds-select_container">
+          <select disabled class="slds-select" [ngModel]="relationship.lhs_sysdictionarydefinition_id">
+            @for (ri of relatedIds; track ri.id) {
+            <option [value]="ri.id">{{ri.name}}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_LHS_SYSDICTIONARYITEM"></system-label></label>
+      <div class="slds-select_container">
+        <select [disabled]="readonly" [(ngModel)]="relationship.lhs_sysdictionaryitem_id" class="slds-select">
+          @for (item of lhs_items; track item) {
+          <option [value]="item.id">{{item.name}}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
 </div>

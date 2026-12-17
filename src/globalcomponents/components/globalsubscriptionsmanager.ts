@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {subscription} from "../../services/subscription.service";
 
 
@@ -11,6 +11,7 @@ import {subscription} from "../../services/subscription.service";
 @Component({
     selector: 'global-subscriptions-manager',
     templateUrl: '../templates/globalsubscriptionsmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalSubscriptionsManager {

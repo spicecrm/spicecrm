@@ -2,8 +2,9 @@
  * @module AdminComponentsModule
  */
 import {
-    Component,
-    Input
+  Component,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {helper} from '../../services/helper.service';
@@ -14,6 +15,7 @@ declare var moment: any;
 @Component({
     selector: 'administration-configurator-item-modal',
     templateUrl: '../../admincomponents/templates/administrationconfiguratoritemmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationConfiguratorItemModal {

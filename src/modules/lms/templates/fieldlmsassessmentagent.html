@@ -1,0 +1,20 @@
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"/>
+}
+@if (!isEditing()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [fieldid]="fieldid" [fieldname]="fieldname">{{agentName()}}</field-generic-display>
+} @else {
+<div class="slds-form-element">
+    <div class="slds-form-element__control slds-m-vertical_xx-small" [ngClass]="getFieldClass()">
+        <system-select system-select-id-only [ngModel]="agentName()" (ngModelChange)="setAgent($event)">
+            @for (agent of agents(); track agent.name) {
+            <system-select-option [value]="agent.name" [display]="agent.name"/>
+            }
+        </system-select>
+        @if (agentDescription()) {
+        <div class="slds-form-element__help slds-text-color_weak">{{agentDescription()}}</div>
+        }
+        <field-messages [fieldname]="fieldname"/>
+    </div>
+</div>
+}

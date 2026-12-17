@@ -1,22 +1,22 @@
 <system-icon [module]="model.module" [size]="'small'"></system-icon>
-<div class="slds-media__body slds-grow" style="min-width: 0 !important;">
-    <div class="slds-grid slds-grid--align-spread slds-has-flexi-truncate">
-        <h3 class="slds-truncate slds-text-heading--small slds-p-top--xxx-small slds-m-bottom--small" system-model-popover>{{data.summary_text}}</h3>
-        <div class="slds-shrink-none slds-show--medium">
-            <object-action-menu [buttonsize]="'x-small'" [actionset]="actionset"></object-action-menu>
-        </div>
-    </div>
-    <div class="slds-tile__detail slds-text-body--small">
-        <dl class="slds-dl--horizontal">
-            <ng-container *ngFor="let field of fields">
-                <dt class="slds-dl--horizontal__label slds-truncate">
+<div class="slds-media__body slds-grow" style="min-width: 0 !important">
+     <div class="slds-grid slds-grid_align-spread slds-has-flexi-truncate">
+          <h3 class="slds-truncate slds-text-heading_small slds-p-top_xxx-small slds-m-bottom_small" system-model-popover>{{data.summary_text}}</h3>
+          <div class="slds-shrink-none slds-show_medium">
+               <object-action-menu [buttonsize]="'x-small'" [actionset]="actionset"></object-action-menu>
+          </div>
+     </div>
+     <div class="slds-tile__detail slds-text-body_small">
+          <dl class="slds-dl_horizontal">
+               @for (field of fields; track field) {
+               <dt class="slds-dl_horizontal__label slds-truncate">
                     <system-label-fieldname [module]="model.module" [field]="field.field"></system-label-fieldname>
-                </dt>
-                <dd class="slds-dl--horizontal__detail slds-tile__meta">
+               </dt>
+               <dd class="slds-dl_horizontal__detail slds-tile__meta">
                     <field-container [field]="field.field" [fieldconfig]="field.fieldconfig" [fielddisplayclass]="'slds-truncate'"></field-container>
-                </dd>
-            </ng-container>
-        </dl>
-    </div>
-    <object-action-menu class="slds-hide--medium" [buttonsize]="'x-small'" [actionset]="actionset"></object-action-menu>
+               </dd>
+               }
+          </dl>
+     </div>
+     <object-action-menu class="slds-hide_medium" [buttonsize]="'x-small'" [actionset]="actionset"></object-action-menu>
 </div>

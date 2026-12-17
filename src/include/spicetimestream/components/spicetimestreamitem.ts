@@ -2,9 +2,10 @@
  * @module AddComponentsModule
  */
 import {
-    Component,
-    Input,
-    ElementRef, OnInit
+  Component,
+  Input,
+  ElementRef, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {userpreferences} from '../../../services/userpreferences.service';
 import {modellist} from '../../../services/modellist.service';
@@ -18,6 +19,7 @@ declare var moment: any;
 @Component({
     selector: '[spice-timestream-item]',
     templateUrl: '../templates/spicetimestreamitem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceTimestreamItem implements OnInit {

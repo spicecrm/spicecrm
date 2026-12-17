@@ -1,0 +1,80 @@
+<system-modal>
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_LINKEDACCESSTYPE"/>
+  </system-modal-header>
+  <system-modal-content>
+    <div class="slds-grid slds-wrap slds-gutters_direct-xx-small">
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4 slds-form-element slds-m-bottom_x-small">
+        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_SCOPE"/></label>
+        <div class="slds-select_container">
+          <select class="slds-select" [ngModel]="scope()" (ngModelChange)="scope.set($event)" [disabled]="changeScope != 'all'">
+            @if (changeScope == 'all' && aclModule()?.scope == 'g') {
+            <option value="g"><system-label label="LBL_GLOBAL"/></option>
+            }
+            <option value="c"><system-label label="LBL_CUSTOM"/></option>
+          </select>
+        </div>
+      </div>
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-4 slds-form-element slds-m-bottom_x-small">
+        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_LINK"/></label>
+        <div class="slds-select_container">
+          <select class="slds-select" [ngModel]="linkName()" (ngModelChange)="setLink($event)">
+            <option value=""><system-label label="LBL_MAKE_SELECTION"/></option>
+            @for (link of eligibleLinks(); track link.linkname) {
+            <option [value]="link.linkname">{{link.linkname}} ({{link.module}})</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="slds-col slds-size_1-of-1 slds-form-element slds-m-bottom_x-small" [class.slds-has-error]="name() && !isNameValid()">
+        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_NAME"/></label>
+        <input class="slds-input" type="text" placeholder="participant" [ngModel]="name()" (ngModelChange)="name.set($event)"/>
+      </div>
+      @if (roleFields().length > 0) {
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-form-element slds-m-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_ROLEFIELD"/></label>
+        <div class="slds-select_container">
+          <select class="slds-select" [ngModel]="roleField()" (ngModelChange)="setRoleField($event)">
+            <option value=""></option>
+            @for (field of roleFields(); track field.name) {
+            <option [value]="field.name">{{field.name}}</option>
+            }
+          </select>
+        </div>
+      </div>
+      @if (roleField()) {
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-form-element slds-m-bottom_x-small">
+        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_ROLEVALUES"/></label>
+        @if (roleOptions().length > 0) {
+        <div class="slds-form-element__control slds-grid slds-grid_vertical">
+          @for (option of roleOptions(); track option.value) {
+          <system-checkbox [ngModel]="roleValues().includes(option.value)" (ngModelChange)="toggleRoleValue(option.value, $event)">{{option.display}}</system-checkbox>
+          }
+        </div>
+        } @else {
+        <input class="slds-input" type="text" [ngModel]="roleValuesText()" (ngModelChange)="roleValuesText.set($event)"/>
+        }
+      </div>
+      }
+      }
+    </div>
+    <div class="slds-grid slds-wrap slds-gutters_direct-xx-small">
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-form-element">
+        <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"/></label>
+        <system-input-package [ngModel]="package()" (ngModelChange)="package.set($event)"/>
+      </div>
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-form-element">
+        <label class="slds-form-element__label"><system-label label="LBL_VERSION"/></label>
+        <system-input-version [ngModel]="version()" (ngModelChange)="version.set($event)"/>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CANCEL"/>
+    </button>
+    <button class="slds-button slds-button_brand" [disabled]="!canAdd()" (click)="add()">
+      <system-label label="LBL_ADD"/>
+    </button>
+  </system-modal-footer>
+</system-modal>

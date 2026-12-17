@@ -1,169 +1,180 @@
 <system-modal size="small">
-    <system-modal-header (close)="close()">
-        <system-label label="LBL_LOGIN_TO_SPICECRM"/>
-    </system-modal-header>
-    <system-modal-content>
-        <div>
-            @if (!activeMethods.externalAuthOnly) {
-                <div class="slds-grid slds-size--1-of-1 slds-m-vertical--x-small spice-hover-display-children">
-                    <div class="slds-size--4-of-8">
-                        <system-utility-icon icon="password" colorclass="slds-icon-text-success" size="x-small"
-                                             class="slds-m-right--x-small"/>
-                        <system-label label="LBL_PASSWORD"/>
-                    </div>
-                    <div class="slds-grow">
-                        {{ activeMethods.change_pass.metadata.last_changed }}
-                    </div>
-                    <div>
-                        <button [disabled]="activeMethods.change_pass.disabled" (click)="openChangePasswordModal()"
-                                class="slds-button slds-button--icon">
-                            <system-button-icon icon="edit"/>
-                        </button>
-                    </div>
-                </div>
-            }
-            @if (activeMethods.passkey) {
-                <div class="slds-grid slds-size--1-of-1 slds-m-vertical--x-small spice-hover-display-children">
-                    <div class="slds-size--4-of-8">
-                        <system-utility-icon icon="touch_action" [colorclass]="activeMethods.passkey.active ? 'slds-icon-text-success' : 'slds-icon-text-default'" size="x-small" class="slds-m-right--x-small"/>
-                        <system-label label="MSG_PASSKEY_DESCRIPTION"/>
-                    </div>
-                        <div class="slds-grow">
-                            @if (activeMethods.passkey.active && activeMethods.passkey.metadata) {
-                                <img style="width: 24px; height: 24px;" [src]="activeMethods.passkey.metadata.icon_light" class="slds-m-right--xx-small" [alt]="activeMethods.passkey.metadata.name">
-                                {{activeMethods.passkey.metadata.name}}
-                            }
-                        </div>
-                    <div>
-                        @if (!activeMethods.passkey.disabled && !activeMethods.passkey.active) {
-                            <button (click)="activate('passkey')" class="slds-button slds-button--icon">
-                                <system-button-icon icon="new"/>
-                            </button>
-                        } @else if (!activeMethods.passkey.disabled) {
-                            <button (click)="deactivate('passkey')" class="slds-button slds-button--icon">
-                                <system-button-icon icon="delete"/>
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-            @if (!!preferredLoginUsername) {
-                <div class="slds-grid slds-size--1-of-1 slds-m-vertical--x-small spice-hover-display-children">
-                    <div class="slds-size--4-of-8">
-                        <system-utility-icon icon="bookmark" colorclass="slds-icon-text-success" size="x-small" class="slds-m-right--x-small"/>
-                        <system-label label="LBL_PREFERRED_LOGIN"/>
-                    </div>
-                    <div [title]="preferredLoginUsername" class="slds-grow slds-truncate">
-
-                        @switch (preferredLoginMetadata[preferredLoginIssuer]?.icon?.type) {
-                            @case ('img') {
-                                <img [src]="preferredLoginMetadata[preferredLoginIssuer].icon.data" style="max-width: 16px" class="slds-m-right--xx-small" [alt]="preferredLoginIssuer">
-                            }
-                            @case ('icon') {
-                                <system-utility-icon [icon]="preferredLoginMetadata[preferredLoginIssuer].icon.data" colorclass="slds-icon-text-success" size="x-small" class="slds-m-right--xx-small"/>
-                            }
-                        }
-                        {{preferredLoginUsername}}
-                    </div>
-                    <div>
-                        <button (click)="removePreferredLogin()" class="slds-button slds-button--icon">
-                            <system-button-icon icon="delete"/>
-                        </button>
-                    </div>
-                </div>
-            }
-            @if (model.getField('is_api_user') == 1) {
-                <div class="slds-grid slds-size--1-of-1 slds-m-vertical--x-small spice-hover-display-children">
-                    <div class="slds-size--4-of-8">
-                        <system-utility-icon icon="key" [colorclass]="apiKeys().length == 0 ? 'slds-icon-text-default' : 'slds-icon-text-success'" size="x-small" class="slds-m-right--x-small"/>
-                        <system-label label="LBL_API_KEYS"/>
-                    </div>
-                    <div class="slds-grow slds-truncate">
-                        ({{apiKeys().length}}) <system-label label="LBL_KEYS"/>
-                    </div>
-                    <div>
-                        <button (click)="openAPIKeysModal()" class="slds-button slds-button--icon">
-                            <system-button-icon icon="edit"/>
-                        </button>
-                    </div>
-                </div>
-            }
-            <div class="slds-text-heading--label slds-grid slds-size--1-of-1 slds-m-vertical--medium">
-                <system-label label="LBL_2FA_AUTHENTICATION"/>
-            </div>
-            <div class="slds-grid slds-size--1-of-1 slds-m-vertical--x-small spice-hover-display-children">
-                <div class="slds-size--4-of-8">
-                    <system-utility-icon icon="scan" [colorclass]="activeMethods.one_time_password.active ? 'slds-icon-text-success' : 'slds-icon-text-default'" size="x-small" class="slds-m-right--x-small"/>
-                    <system-label label="LBL_TOTP_AUTHENTICATION"/>
-                </div>
-                <div class="slds-grow">
-                    @if (activeMethods.one_time_password.active && activeMethods.one_time_password.metadata) {
-                        <img [src]="activeMethods.one_time_password.metadata.icon_light" style="max-width: 24px" class="slds-m-right--xx-small" [alt]="activeMethods.one_time_password.metadata.name">
-                        {{activeMethods.one_time_password.metadata.name}}
-                    }
-                </div>
-                <div>
-                    @if (systemDefaultMethod == 'one_time_password') {
-                        <system-utility-icon size="x-small" system-title="LBL_DEFAULT" icon="favorite" colorclass="slds-icon-text-success"/>
-                    } @else if ((activeMethods.one_time_password.active || model.data.user_2fa_method == 'one_time_password') && (!systemDefaultMethod || systemDefaultMethod == 'user_defined')) {
-                        <button (click)="toggleDefaultMethod('one_time_password')" [class.spice-hover-child]="model.data.user_2fa_method != 'one_time_password'" system-title="LBL_DEFAULT" class="slds-button slds-button--icon">
-                            <system-button-icon [icon]="model.data.user_2fa_method == 'one_time_password' ? 'favorite' : 'favorite_alt'" [colorclass]="model.data.user_2fa_method == 'one_time_password' ? 'slds-icon-text-success' : 'slds-icon-text-default'"/>
-                        </button>
-                    }
-                    @if (session.authData.canchangepassword && !activeMethods.one_time_password.active) {
-                        <button (click)="activate('one_time_password')" class="slds-button slds-button--icon slds-m-left--xx-small">
-                            <system-button-icon icon="new"/>
-                        </button>
-                    } @else if (activeMethods.one_time_password.active && activeMethods.one_time_password.canDeactivate && model.data.user_2fa_method != 'one_time_password') {
-                        <button (click)="deactivate('one_time_password')" class="slds-button slds-button--icon slds-m-left--xx-small">
-                            <system-button-icon icon="delete"/>
-                        </button>
-                    }
-                </div>
-            </div>
-            @if (activeMethods.email) {
-                <div class="slds-grid slds-size--1-of-1 slds-m-vertical--x-small spice-hover-display-children">
-                    <div class="slds-size--4-of-8">
-                        <system-utility-icon icon="email" [colorclass]="activeMethods.email.active ? 'slds-icon-text-success' : 'slds-icon-text-default'" size="x-small" class="slds-m-right--x-small"/>
-                        <system-label label="LBL_EMAIL"/>
-                    </div>
-                    <div [title]="model.data.email1" class="slds-grow slds-truncate">
-                        @if (activeMethods.email.active) { {{model.data.email1}} }
-                    </div>
-                    <div>
-                        @if (systemDefaultMethod == 'email') {
-                            <system-utility-icon size="x-small" system-title="LBL_DEFAULT" icon="favorite" colorclass="slds-icon-text-success"/>
-                        } @else if (!systemDefaultMethod || systemDefaultMethod == 'user_defined') {
-                            <button (click)="toggleDefaultMethod('email')" [class.spice-hover-child]="model.data.user_2fa_method != 'email'" system-title="LBL_DEFAULT" class="slds-button slds-button--icon">
-                                <system-button-icon [icon]="model.data.user_2fa_method == 'email' ? 'favorite' : 'favorite_alt'" [colorclass]="model.data.user_2fa_method == 'email' ? 'slds-icon-text-success' : 'slds-icon-text-default'"/>
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-            @if (activeMethods.sms) {
-                <div class="slds-grid slds-size--1-of-1 slds-m-vertical--x-small spice-hover-display-children">
-                    <div class="slds-size--4-of-8">
-                        <system-utility-icon icon="chat" [colorclass]="activeMethods.sms.active ? 'slds-icon-text-success' : 'slds-icon-text-default'" size="x-small" class="slds-m-right--x-small"/>
-                        <system-label label="LBL_SMS"/>
-                    </div>
-                    <div [title]="model.data.phone_mobile" class="slds-grow slds-truncate">
-                        @if (activeMethods.sms.active) { {{model.data.phone_mobile}} }
-                    </div>
-                    <div>
-                        @if (systemDefaultMethod == 'sms') {
-                            <system-utility-icon size="x-small" system-title="LBL_DEFAULT" icon="favorite" colorclass="slds-icon-text-success"/>
-                        } @else if (!systemDefaultMethod || systemDefaultMethod == 'user_defined') {
-                            <button (click)="toggleDefaultMethod('sms')" [class.spice-hover-child]="model.data.user_2fa_method != 'sms'" system-title="LBL_DEFAULT" class="slds-button slds-button--icon">
-                                <system-button-icon [icon]="model.data.user_2fa_method == 'sms' ? 'favorite' : 'favorite_alt'" [colorclass]="model.data.user_2fa_method == 'sms' ? 'slds-icon-text-success' : 'slds-icon-text-default'"/>
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_LOGIN_TO_SPICECRM" />
+  </system-modal-header>
+  <system-modal-content>
+    <div>
+      @if (!activeMethods.externalAuthOnly) {
+      <div class="slds-grid slds-size_1-of-1 slds-m-vertical_x-small spice-hover-display-children">
+        <div class="slds-size_4-of-8">
+          <system-utility-icon icon="password" colorclass="slds-icon-text-success" size="x-small" class="slds-m-right_x-small" />
+          <system-label label="LBL_PASSWORD" />
         </div>
-    </system-modal-content>
-    <system-modal-footer>
-        <button class="slds-button slds-button--neutral" (click)="close()"><system-label label="LBL_CLOSE"/></button>
-    </system-modal-footer>
+        <div class="slds-grow">{{ activeMethods.change_pass.metadata.last_changed }}</div>
+        <div>
+          <button [disabled]="activeMethods.change_pass.disabled || isImpersonated" (click)="openChangePasswordModal()" class="slds-button slds-button_icon">
+            <system-button-icon icon="edit" />
+          </button>
+        </div>
+      </div>
+      } @if (passkeySupported) {
+      <div class="slds-grid slds-size_1-of-1 slds-m-vertical_x-small spice-hover-display-children">
+        <div class="slds-size_4-of-8">
+          <system-utility-icon icon="touch_action" [colorclass]="passkeys().length == 0 ? 'slds-icon-text-default' : 'slds-icon-text-success'" size="x-small" class="slds-m-right_x-small" />
+          <system-label label="MSG_PASSKEY_DESCRIPTION" />
+        </div>
+        <div class="slds-grow slds-truncate">
+          ({{passkeys().length}})
+          <system-label label="LBL_KEYS" />
+        </div>
+        <div>
+          @if (passkeys().length == 0) {
+          <button [disabled]="isImpersonated" (click)="addFirstPasskey()" class="slds-button slds-button_icon">
+            <system-button-icon icon="new" />
+          </button>
+          } @else {
+          <button [disabled]="isImpersonated" (click)="openPasskeysModal()" class="slds-button slds-button_icon">
+            <system-button-icon icon="edit" />
+          </button>
+          }
+        </div>
+      </div>
+      } @if (canManagePersonalTokens) {
+      <div class="slds-grid slds-size_1-of-1 slds-m-vertical_x-small spice-hover-display-children">
+        <div class="slds-size_4-of-8">
+          <system-utility-icon icon="identity" [colorclass]="personalTokens().length == 0 ? 'slds-icon-text-default' : 'slds-icon-text-success'" size="x-small" class="slds-m-right_x-small" />
+          <system-label label="LBL_PERSONAL_TOKENS" />
+        </div>
+        <div class="slds-grow slds-truncate">
+          ({{personalTokens().length}})
+          <system-label label="LBL_TOKENS" />
+        </div>
+        <div>
+          <button [disabled]="isImpersonated" (click)="openPersonalTokensModal()" class="slds-button slds-button_icon">
+            <system-button-icon [icon]="personalTokens().length == 0 ? 'new' : 'edit'" />
+          </button>
+        </div>
+      </div>
+      } @if (!!preferredLoginUsername) {
+      <div class="slds-grid slds-size_1-of-1 slds-m-vertical_x-small spice-hover-display-children">
+        <div class="slds-size_4-of-8">
+          <system-utility-icon icon="bookmark" colorclass="slds-icon-text-success" size="x-small" class="slds-m-right_x-small" />
+          <system-label label="LBL_PREFERRED_LOGIN" />
+        </div>
+        <div [title]="preferredLoginUsername" class="slds-grow slds-truncate">
+          @switch (preferredLoginMetadata[preferredLoginIssuer]?.icon?.type) { @case ('img') {
+          <img [src]="preferredLoginMetadata[preferredLoginIssuer].icon.data" style="max-width: 16px" class="slds-m-right_xx-small" [alt]="preferredLoginIssuer" />
+          } @case ('icon') {
+          <system-utility-icon [icon]="preferredLoginMetadata[preferredLoginIssuer].icon.data" colorclass="slds-icon-text-success" size="x-small" class="slds-m-right_xx-small" />
+          } } {{preferredLoginUsername}}
+        </div>
+        <div>
+          <button (click)="removePreferredLogin()" class="slds-button slds-button_icon">
+            <system-button-icon icon="delete" />
+          </button>
+        </div>
+      </div>
+      } @if (model.getField('is_api_user') == 1) {
+      <div class="slds-grid slds-size_1-of-1 slds-m-vertical_x-small spice-hover-display-children">
+        <div class="slds-size_4-of-8">
+          <system-utility-icon icon="key" [colorclass]="apiKeys().length == 0 ? 'slds-icon-text-default' : 'slds-icon-text-success'" size="x-small" class="slds-m-right_x-small" />
+          <system-label label="LBL_API_KEYS" />
+        </div>
+        <div class="slds-grow slds-truncate">
+          ({{apiKeys().length}})
+          <system-label label="LBL_KEYS" />
+        </div>
+        <div>
+          <button [disabled]="isImpersonated" (click)="openAPIKeysModal()" class="slds-button slds-button_icon">
+            <system-button-icon icon="edit" />
+          </button>
+        </div>
+      </div>
+      <div class="slds-grid slds-size_1-of-1 slds-m-vertical_x-small spice-hover-display-children">
+        <div class="slds-size_4-of-8">
+          <system-utility-icon icon="lock" [colorclass]="userScopes().length == 0 ? 'slds-icon-text-default' : 'slds-icon-text-success'" size="x-small" class="slds-m-right_x-small" />
+          <system-label label="LBL_USER_SCOPES" />
+        </div>
+        <div class="slds-grow slds-truncate">
+          ({{userScopes().length}})
+          <system-label label="LBL_SCOPES" />
+        </div>
+        <div>
+          <button [disabled]="isImpersonated" (click)="openUserScopesModal()" class="slds-button slds-button_icon">
+            <system-button-icon icon="edit" />
+          </button>
+        </div>
+      </div>
+      }
+      <div class="slds-text-heading_label slds-grid slds-size_1-of-1 slds-m-vertical_medium">
+        <system-label label="LBL_2FA_AUTHENTICATION" />
+      </div>
+      <div class="slds-grid slds-size_1-of-1 slds-m-vertical_x-small spice-hover-display-children">
+        <div class="slds-size_4-of-8">
+          <system-utility-icon icon="scan" [colorclass]="activeMethods.one_time_password.active ? 'slds-icon-text-success' : 'slds-icon-text-default'" size="x-small" class="slds-m-right_x-small" />
+          <system-label label="LBL_TOTP_AUTHENTICATION" />
+        </div>
+        <div class="slds-grow">
+          @if (activeMethods.one_time_password.active && activeMethods.one_time_password.metadata) {
+          <img [src]="activeMethods.one_time_password.metadata.icon_light" style="max-width: 24px" class="slds-m-right_xx-small" [alt]="activeMethods.one_time_password.metadata.name" />
+          {{activeMethods.one_time_password.metadata.name}} }
+        </div>
+        <div>
+          @if (systemDefaultMethod == 'one_time_password') {
+          <system-utility-icon size="x-small" system-title="LBL_DEFAULT" icon="favorite" colorclass="slds-icon-text-success" />
+          } @else if ((activeMethods.one_time_password.active || model.data.user_2fa_method == 'one_time_password') && (!systemDefaultMethod || systemDefaultMethod == 'user_defined')) {
+          <button [disabled]="isImpersonated" (click)="toggleDefaultMethod('one_time_password')" [class.spice-hover-child]="model.data.user_2fa_method != 'one_time_password'" system-title="LBL_DEFAULT" class="slds-button slds-button_icon">
+            <system-button-icon [icon]="model.data.user_2fa_method == 'one_time_password' ? 'favorite' : 'favorite_alt'" [colorclass]="model.data.user_2fa_method == 'one_time_password' ? 'slds-icon-text-success' : 'slds-icon-text-default'" />
+          </button>
+          } @if (session.authData.canchangepassword && !activeMethods.one_time_password.active) {
+          <button [disabled]="isImpersonated" (click)="activate('one_time_password')" class="slds-button slds-button_icon slds-m-left_xx-small">
+            <system-button-icon icon="new" />
+          </button>
+          } @else if (activeMethods.one_time_password.active && activeMethods.one_time_password.canDeactivate && model.data.user_2fa_method != 'one_time_password') {
+          <button [disabled]="isImpersonated" (click)="deactivate('one_time_password')" class="slds-button slds-button_icon slds-m-left_xx-small">
+            <system-button-icon icon="delete" />
+          </button>
+          }
+        </div>
+      </div>
+      @if (activeMethods.email) {
+      <div class="slds-grid slds-size_1-of-1 slds-m-vertical_x-small spice-hover-display-children">
+        <div class="slds-size_4-of-8">
+          <system-utility-icon icon="email" [colorclass]="activeMethods.email.active ? 'slds-icon-text-success' : 'slds-icon-text-default'" size="x-small" class="slds-m-right_x-small" />
+          <system-label label="LBL_EMAIL" />
+        </div>
+        <div [title]="model.data.email1" class="slds-grow slds-truncate">@if (activeMethods.email.active) { {{model.data.email1}} }</div>
+        <div>
+          @if (systemDefaultMethod == 'email') {
+          <system-utility-icon size="x-small" system-title="LBL_DEFAULT" icon="favorite" colorclass="slds-icon-text-success" />
+          } @else if (!systemDefaultMethod || systemDefaultMethod == 'user_defined') {
+          <button [disabled]="isImpersonated" (click)="toggleDefaultMethod('email')" [class.spice-hover-child]="model.data.user_2fa_method != 'email'" system-title="LBL_DEFAULT" class="slds-button slds-button_icon">
+            <system-button-icon [icon]="model.data.user_2fa_method == 'email' ? 'favorite' : 'favorite_alt'" [colorclass]="model.data.user_2fa_method == 'email' ? 'slds-icon-text-success' : 'slds-icon-text-default'" />
+          </button>
+          }
+        </div>
+      </div>
+      } @if (activeMethods.sms) {
+      <div class="slds-grid slds-size_1-of-1 slds-m-vertical_x-small spice-hover-display-children">
+        <div class="slds-size_4-of-8">
+          <system-utility-icon icon="chat" [colorclass]="activeMethods.sms.active ? 'slds-icon-text-success' : 'slds-icon-text-default'" size="x-small" class="slds-m-right_x-small" />
+          <system-label label="LBL_SMS" />
+        </div>
+        <div [title]="model.data.phone_mobile" class="slds-grow slds-truncate">@if (activeMethods.sms.active) { {{model.data.phone_mobile}} }</div>
+        <div>
+          @if (systemDefaultMethod == 'sms') {
+          <system-utility-icon size="x-small" system-title="LBL_DEFAULT" icon="favorite" colorclass="slds-icon-text-success" />
+          } @else if (!systemDefaultMethod || systemDefaultMethod == 'user_defined') {
+          <button [disabled]="isImpersonated" (click)="toggleDefaultMethod('sms')" [class.spice-hover-child]="model.data.user_2fa_method != 'sms'" system-title="LBL_DEFAULT" class="slds-button slds-button_icon">
+            <system-button-icon [icon]="model.data.user_2fa_method == 'sms' ? 'favorite' : 'favorite_alt'" [colorclass]="model.data.user_2fa_method == 'sms' ? 'slds-icon-text-success' : 'slds-icon-text-default'" />
+          </button>
+          }
+        </div>
+      </div>
+      }
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CLOSE" /></button>
+  </system-modal-footer>
 </system-modal>

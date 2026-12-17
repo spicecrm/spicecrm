@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { backend } from '../../services/backend.service';
 import { modal } from '../../services/modal.service';
 import { toast } from '../../services/toast.service';
@@ -17,6 +17,7 @@ declare var _: any;
 @Component({
     selector: 'administration-password-config',
     templateUrl: '../templates/administrationpasswordconfig.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationPasswordConfig implements OnInit {
@@ -106,7 +107,7 @@ export class AdministrationPasswordConfig implements OnInit {
             send_username_channel_mailbox_id: this.config.send_username_channel_mailbox_id,
         };
         this.isLoading = true;
-        this.backend.postRequest('configuration/configurator/editor/passwordsetting', null, { config: config })
+        this.backend.postRequest('configuration/configurator/editor/bycategory/passwordsetting', null, { config: config })
             .pipe(take(1))
             .subscribe( response => {
                 this.configBackup = JSON.parse(JSON.stringify( this.config ));
@@ -121,7 +122,7 @@ export class AdministrationPasswordConfig implements OnInit {
 
     public loadConfig() {
         this.isLoading = true;
-        this.backend.getRequest('configuration/configurator/editor/passwordsetting')
+        this.backend.getRequest('configuration/configurator/editor/bycategory/passwordsetting')
             .pipe(take(1))
             .subscribe(response => {
                 this.config.oneupper = response.oneupper === true || response.oneupper === 1 || response.oneupper === '1' || false;

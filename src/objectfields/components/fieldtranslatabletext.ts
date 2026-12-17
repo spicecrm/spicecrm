@@ -1,4 +1,4 @@
-import {Component, effect, inject, Injector, input, Input, OnInit} from '@angular/core';
+import {Component, effect, inject, Injector, input, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ObjectFieldTranslationsModal} from "../../objectcomponents/components/objectfieldtranslationsmodal";
 import {
     ModuleFieldTranslationsObjectI
@@ -11,6 +11,7 @@ import {metadata} from "../../services/metadata.service";
 @Component({
     selector: 'field-translatable-text',
     templateUrl: '../templates/fieldtranslatabletext.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FieldTranslatableText implements OnInit {

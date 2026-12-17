@@ -5,7 +5,7 @@ namespace SpiceCRM\modules\EmailTrackingLinks;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\ErrorHandlers\Exception;
-use SpiceCRM\includes\SugarObjects\SpiceConfig;
+use SpiceCRM\includes\utils\SecurityUtils;
 
 class EmailTrackingLink extends SpiceBean
 {
@@ -18,11 +18,9 @@ class EmailTrackingLink extends SpiceBean
      */
     static function transformEmailTrackingLinks($parentType, $parentId, $trackingId, $handlingLink)
     {
-        $key = SpiceConfig::getInstance()->get('emailtracking.encryptionkey') ?? SpiceConfig::getInstance()->config['unique_key'];
-        $method = 'DES-EDE3-CBC';
         $data = "ParentType:$parentType:ParentId:$parentId:EmailTrackingLinks:$trackingId";
 
-        $link = openssl_encrypt($data, $method, $key);
+        $link = SecurityUtils::encrypt($data);
         return str_replace('{refid}', base64_encode($link), $handlingLink);
     }
 

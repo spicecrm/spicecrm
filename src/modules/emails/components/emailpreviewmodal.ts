@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {DomSanitizer} from '@angular/platform-browser';
 import {language} from '../../../services/language.service';
 import {metadata} from '../../../services/metadata.service';
@@ -16,6 +16,7 @@ import {modelattachments} from '../../../services/modelattachments.service';
 @Component({
     templateUrl: '../templates/emailpreviewmodal.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailPreviewModal implements OnInit {

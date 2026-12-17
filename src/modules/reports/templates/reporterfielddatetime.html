@@ -1,3 +1,5 @@
 <div class="slds-truncate">
-    <system-display-datetime *ngIf="date" [date]="date"/>
+  @if (date) {
+  <system-display-datetime [date]="date" />
+  }
 </div>

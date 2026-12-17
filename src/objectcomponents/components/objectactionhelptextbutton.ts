@@ -2,7 +2,7 @@
  * @module ObjectComponents
  */
 
-import {Component, Injector} from '@angular/core';
+import {Component, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {modal} from "../../services/modal.service";
 import {language} from "../../services/language.service";
 import {toast} from "../../services/toast.service";
@@ -10,6 +10,7 @@ import {toast} from "../../services/toast.service";
 @Component({
     selector: 'object-action-help-button',
     templateUrl: '../templates/objectactionhelptextbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

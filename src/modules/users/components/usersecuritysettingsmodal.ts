@@ -1,24 +1,28 @@
-import {Component, ComponentRef, EventEmitter, Injector, signal, WritableSignal} from '@angular/core';
+import {Component, ComponentRef, EventEmitter, Injector, signal, WritableSignal, ChangeDetectionStrategy} from '@angular/core';
 import {ModalComponentI} from "../../../objectcomponents/interfaces/objectcomponents.interfaces";
 import {session} from "../../../services/session.service";
 import {configurationService} from "../../../services/configuration.service";
 import {GlobalLoginChangePassword} from "../../../globalcomponents/components/globalloginchangepassword";
+import {GlobalLoginPasskeyModal} from "../../../globalcomponents/components/globalloginpasskeymodal";
 import {modal} from "../../../services/modal.service";
 import {
     TOTPAuthenticationGenerateModal
 } from "../../../include/totpauthentication/components/totpauthenticationgeneratemodal";
 import {model} from "../../../services/model.service";
-import {GlobalLoginPasskeyModal} from "../../../globalcomponents/components/globalloginpasskeymodal";
 import {backend} from "../../../services/backend.service";
 import {firstValueFrom} from "rxjs";
 import {language} from "../../../services/language.service";
 import {AuthServiceI, Config2FAI} from "../../../globalcomponents/interfaces/globalcomponents.interfaces";
-import {apiKeyI} from "../interfaces/users.interfaces";
+import {apiKeyI, passkeyI, personalTokenI, userScopeI} from "../interfaces/users.interfaces";
 import {UserAPIKeysModal} from "./userapikeysmodal";
+import {UserScopesModal} from "./userscopesmodal";
+import {UserSecurityPasskeysModal} from "./usersecuritypasskeysmodal";
+import {UserPersonalTokensModal} from "./userpersonaltokensmodal";
 
 @Component({
     selector: 'user-security-settings-modal',
     templateUrl: '../templates/usersecuritysettingsmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
@@ -34,11 +38,6 @@ export class UserSecuritySettingsModal implements ModalComponentI {
         externalAuthOnly: false,
         change_pass: { disabled: boolean, metadata?: { last_changed: string } };
         one_time_password: { active: boolean; canDeactivate: boolean, metadata?: { name: string, icon_light: string } };
-        passkey?: {
-            active: boolean;
-            disabled: boolean,
-            metadata?: { name: string, icon_dark: string, icon_light: string }
-        };
         sms?: { active: boolean; metadata?: any };
         email?: { active: boolean; metadata?: any }
     };
@@ -51,9 +50,25 @@ export class UserSecuritySettingsModal implements ModalComponentI {
      */
     public readonly preferredLoginMetadata: {[key: string]: {icon: {type: 'img' | 'icon', data: string}}} = {};
     /**
+     * whether the current browser supports registering a passkey at all, controlling the passkey row's visibility
+     */
+    public passkeySupported: boolean = false;
+    /**
      * api keys array
      */
     public apiKeys: WritableSignal<apiKeyI[]> = signal([]);
+    /**
+     * registered passkeys array
+     */
+    public passkeys: WritableSignal<passkeyI[]> = signal([]);
+    /**
+     * personal tokens array
+     */
+    public personalTokens: WritableSignal<personalTokenI[]> = signal([]);
+    /**
+     * granted user scopes array
+     */
+    public userScopes: WritableSignal<userScopeI[]> = signal([]);
 
     constructor(public session: session,
                 private modal: modal,
@@ -64,9 +79,11 @@ export class UserSecuritySettingsModal implements ModalComponentI {
                 private config: configurationService) {
         this.loadPreferredLoginMetadata();
         this.initializeActiveMethods();
-        this.checkPasskeyRegistration();
+        this.loadPasskeys();
         this.checkOneTimePasswordRegistration();
         this.loadAPIKeys();
+        if (this.canManagePersonalTokens) this.loadPersonalTokens();
+        this.loadUserScopes();
     }
 
     /**
@@ -98,6 +115,20 @@ export class UserSecuritySettingsModal implements ModalComponentI {
         services.forEach((service) => {
             this.preferredLoginMetadata[service.issuer] = {icon: {type: 'img', data: service.icon}};
         });
+    }
+
+    /**
+     * true when the modal shows the logged in user and that user is not an API user, only then personal tokens can be managed
+     */
+    get canManagePersonalTokens(): boolean {
+        return this.model.id == this.session.authData.userId && !this.session.authData.is_api_user;
+    }
+
+    /**
+     * true while impersonated, the credentials and 2FA methods can not be changed then
+     */
+    get isImpersonated(): boolean {
+        return this.session.isImpersonated;
     }
 
     /**
@@ -139,9 +170,7 @@ export class UserSecuritySettingsModal implements ModalComponentI {
             }
         };
 
-        if (navigator.credentials && navigator.credentials.create) {
-            this.activeMethods.passkey = {active: false, disabled: false};
-        }
+        this.passkeySupported = !!(navigator.credentials && navigator.credentials.create);
 
         if (config.twofactor.email) {
             this.activeMethods.email = {active: config.twofactor.email && !!this.model.data.email1};
@@ -181,26 +210,13 @@ export class UserSecuritySettingsModal implements ModalComponentI {
     }
 
     /**
-     * check passkey registration
+     * load the registered passkeys
      * @private
      */
-    private checkPasskeyRegistration() {
-
-        const loadingModal = this.modal.await('LBL_LOADING');
-
-        this.backend.getRequest('authentication/passkey/' + this.session.authData.userId, {rpId: window.location.hostname}).subscribe({
-            next: res => {
-                loadingModal.next(true);
-                loadingModal.complete();
-                if (!res) return;
-
-                this.activeMethods.passkey.active = true;
-                this.activeMethods.passkey.metadata = res;
-            },
-            error: () => {
-                loadingModal.next(true);
-                loadingModal.complete();
-            }
+    private loadPasskeys() {
+        this.backend.getRequest(`authentication/passkey/${this.session.authData.userId}/list`, {rpId: window.location.hostname}).subscribe({
+            next: (res: passkeyI[]) => this.passkeys.set(res),
+            error: () => {},
         });
     }
 
@@ -214,16 +230,8 @@ export class UserSecuritySettingsModal implements ModalComponentI {
     /**
      * activate method
      */
-    public activate(method: 'one_time_password' | 'passkey') {
+    public activate(method: 'one_time_password') {
         switch (method) {
-            case 'passkey':
-                this.modal.openStaticModal(GlobalLoginPasskeyModal, true).subscribe(modalRef => {
-                    modalRef.instance.onSuccess$.subscribe(metadata => {
-                        this.activeMethods.passkey.active = true;
-                        this.activeMethods.passkey.metadata = metadata;
-                    });
-                });
-                break;
             case 'one_time_password':
                 this.modal.openStaticModal(TOTPAuthenticationGenerateModal, true).subscribe(modalRef => {
                     modalRef.instance.onBehalfUserId = this.model.id;
@@ -239,7 +247,7 @@ export class UserSecuritySettingsModal implements ModalComponentI {
      * deactivate method
      * @param method
      */
-    public async deactivate(method: 'one_time_password' | 'passkey') {
+    public async deactivate(method: 'one_time_password') {
 
         const confirm = await firstValueFrom(this.modal.confirmDeleteRecord());
 
@@ -248,20 +256,6 @@ export class UserSecuritySettingsModal implements ModalComponentI {
         const loadingModal = this.modal.await('LBL_DELETING');
 
         switch (method) {
-            case 'passkey':
-                this.backend.deleteRequest('authentication/passkey/' + this.session.authData.userId, {rpId: window.location.hostname}).subscribe({
-                    next: () => {
-                        this.activeMethods.passkey.active = false;
-                        this.activeMethods.passkey.metadata = undefined;
-                        loadingModal.next(true);
-                        loadingModal.complete();
-                    },
-                    error: () => {
-                        loadingModal.next(true);
-                        loadingModal.complete();
-                    }
-                });
-                break;
             case 'one_time_password':
                 this.deleteOneTimePassword(loadingModal);
                 break;
@@ -373,6 +367,78 @@ export class UserSecuritySettingsModal implements ModalComponentI {
     public openAPIKeysModal() {
         this.modal.openStaticModal(UserAPIKeysModal, true, this.injector).subscribe(modalRef => {
             modalRef.instance.apiKeys = this.apiKeys;
+        });
+    }
+
+    /**
+     * open the passkeys modal
+     */
+    public openPasskeysModal() {
+        this.modal.openStaticModal(UserSecurityPasskeysModal, true, this.injector).subscribe(modalRef => {
+            modalRef.instance.userId = this.session.authData.userId;
+            modalRef.instance.passkeys = this.passkeys;
+        });
+    }
+
+    /**
+     * register the first passkey directly, skipping the passkeys list modal since there's nothing to list yet
+     */
+    public addFirstPasskey() {
+        this.modal.openStaticModal(GlobalLoginPasskeyModal, true).subscribe(modalRef => {
+            modalRef.instance.onSuccess$.subscribe(passkey => {
+                this.passkeys.set([...this.passkeys(), passkey]);
+            });
+        });
+    }
+
+    /**
+     * load the personal tokens of the current user
+     */
+    public loadPersonalTokens() {
+        this.backend.getRequest('authentication/personaltokens').subscribe({
+            next: (res: personalTokenI[]) => {
+
+                res.forEach((token: personalTokenI) => {
+                    token.date_entered = this.model.userpreferences.formatDateTime(token.date_entered);
+                    if (!!token.expire_on) {
+                        token.expire_on = this.model.userpreferences.formatDateTime(token.expire_on);
+                    }
+                });
+
+                this.personalTokens.set(res);
+            },
+            error: () => {},
+        });
+    }
+
+    /**
+     * open the personal tokens modal, directly prompting for a new token when the user has none yet
+     */
+    public openPersonalTokensModal() {
+        this.modal.openStaticModal(UserPersonalTokensModal, true, this.injector).subscribe(modalRef => {
+            modalRef.instance.personalTokens = this.personalTokens;
+
+            if (this.personalTokens().length == 0) modalRef.instance.startAdding();
+        });
+    }
+
+    /**
+     * load the granted user scopes
+     */
+    public loadUserScopes() {
+        this.backend.getRequest(`authentication/scopes/${this.model.id}`).subscribe({
+            next: (res) => this.userScopes.set(res),
+            error: () => {},
+        });
+    }
+
+    /**
+     * open the user scopes modal
+     */
+    public openUserScopesModal() {
+        this.modal.openStaticModal(UserScopesModal, true, this.injector).subscribe(modalRef => {
+            modalRef.instance.userId = this.model.id;
+            modalRef.instance.userScopes = this.userScopes;
         });
     }
 }

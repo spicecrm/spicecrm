@@ -3,6 +3,7 @@
 namespace SpiceCRM\includes\SpiceDictionary;
 
 use Exception;
+use SpiceCRM\includes\utils\SecurityUtils;
 
 class SpiceDictionary
 {
@@ -17,6 +18,11 @@ class SpiceDictionary
      * @var
      */
     private static $instance = null;
+    /**
+     * store the built dictionaries
+     * @var array
+     */
+    private array $buildDictionaries = [];
 
     private function __clone(){}
 
@@ -200,6 +206,40 @@ class SpiceDictionary
     }
 
     /**
+     * encrypts any fields flagged is_sensitive in the table's dictionary definition that are present in the given data
+     * @param string $tableName
+     * @param array $data
+     * @return array
+     * @throws Exception
+     */
+    public function encryptSensitiveFields(string $tableName, array $data): array
+    {
+        foreach ($this->getDefsByTableName($tableName)['fields'] ?? [] as $field => $fieldDef) {
+            if (($fieldDef['is_sensitive'] ?? 0) == 1 && !empty($data[$field])) {
+                $data[$field] = SecurityUtils::encrypt($data[$field]);
+            }
+        }
+        return $data;
+    }
+
+    /**
+     * decrypts any fields flagged is_sensitive in the table's dictionary definition that are present in the given data
+     * @param string $tableName
+     * @param array $data
+     * @return array
+     * @throws Exception
+     */
+    public function decryptSensitiveFields(string $tableName, array $data): array
+    {
+        foreach ($this->getDefsByTableName($tableName)['fields'] ?? [] as $field => $fieldDef) {
+            if (($fieldDef['is_sensitive'] ?? false) == 1 && !empty($data[$field])) {
+                $data[$field] = SecurityUtils::decrypt($data[$field]);
+            }
+        }
+        return $data;
+    }
+
+    /**
      * write to session cache
      * @param string $type
      * @param string $name
@@ -208,11 +248,7 @@ class SpiceDictionary
      */
     private function writeToSessionCache(string $type, string $name, array $value): void
     {
-        if (!isset($_SESSION['SpiceDictionary'])) {
-            $_SESSION['SpiceDictionary'] = [];
-        }
-
-        $_SESSION['SpiceDictionary'][$type][$name] = $value;
+        $this->buildDictionaries[$type][$name] = $value;
     }
 
     /**
@@ -223,7 +259,7 @@ class SpiceDictionary
      */
     private function getFromSession(string $type, string $name): ?array
     {
-        return !$_SESSION['SpiceDictionary'] ? null : $_SESSION['SpiceDictionary'][$type][$name];
+        return $this->buildDictionaries[$type][$name];
     }
 
     /**
@@ -232,6 +268,6 @@ class SpiceDictionary
      */
     public function clearSessionCache()
     {
-        unset($_SESSION['SpiceDictionary']);
+        $this->buildDictionaries = [];
     }
 }

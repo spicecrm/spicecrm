@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input, OnInit
+  Component,
+  Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
@@ -15,6 +16,7 @@ import {view} from '../../services/view.service';
     selector: 'object-listview-aggregate-item-term',
     templateUrl: '../templates/objectlistviewaggregateitemterm.html',
     providers: [view, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewAggregateItemTerm implements OnInit {

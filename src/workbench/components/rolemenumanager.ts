@@ -1,11 +1,12 @@
 import {
-    ChangeDetectorRef,
-    Component,
-    ComponentRef,
-    Injector,
-    OnInit,
-    QueryList,
-    ViewChildren
+  ChangeDetectorRef,
+  Component,
+  ComponentRef,
+  Injector,
+  OnInit,
+  QueryList,
+  ViewChildren,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {RoleI, RoleModuleI} from "../interfaces/systemui.interfaces";
@@ -21,6 +22,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'role-menu-manager',
     templateUrl: '../templates/rolemenumanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class RoleMenuManager implements OnInit {

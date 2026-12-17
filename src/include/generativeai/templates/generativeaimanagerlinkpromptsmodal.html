@@ -1,0 +1,56 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_LINKED_PROMPTS"/>
+  </system-modal-header>
+  <system-modal-content [grow]="true" [scrollable]="false" margin="none">
+    <div class="slds-grid slds-height_full" cdkDropListGroup>
+      <div class="slds-size_1-of-2 slds-height_full slds-grid slds-grid_vertical slds-p-around_small slds-theme_shade">
+        <div class="slds-text-title slds-p-bottom_x-small slds-shrink-none"><system-label label="LBL_AVAILABLE_ITEMS"/></div>
+        <system-input-text [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" autocomplete="off" [showClear]="true" placeholder="LBL_SEARCH" class="slds-show slds-m-bottom_x-small slds-shrink-none"/>
+        <ul cdkDropList [cdkDropListSortingDisabled]="true" [cdkDropListEnterPredicate]="denyDrop" class="slds-grow slds-scrollable_y" style="min-height: 0;">
+          @for (prompt of availablePrompts(); track prompt.id) {
+          <li cdkDrag [cdkDragData]="prompt" class="slds-drag--preview slds-box slds-box_x-small slds-theme_default slds-grid slds-grid_vertical-align-center slds-m-bottom_xx-small" style="cursor: move">
+            <system-utility-icon icon="drag_and_drop" size="x-small" class="slds-p-right_x-small"/>
+            <span class="slds-grow" style="min-width: 0;">
+              <span class="slds-show slds-truncate">{{prompt.name}}</span>
+              @if (prompt.description) {
+              <span class="slds-show slds-truncate slds-text-body_small slds-text-color_weak" [title]="prompt.description">{{prompt.description}}</span>
+              }
+            </span>
+            <span class="slds-badge slds-m-left_x-small slds-shrink-none">{{typeNames[prompt.type]}}</span>
+          </li>
+          } @empty {
+          <li class="slds-p-around_small slds-text-color_weak slds-align_absolute-center">
+            <system-label label="MSG_NO_RECORDS_FOUND"/>
+          </li>
+          }
+        </ul>
+      </div>
+      <div class="slds-size_1-of-2 slds-height_full slds-grid slds-grid_vertical slds-p-around_small slds-border_left">
+        <div class="slds-text-title slds-p-bottom_x-small slds-shrink-none"><system-label label="LBL_LINKED_PROMPTS"/></div>
+        <ul cdkDropList (cdkDropListDropped)="dropLink($event)" class="slds-grow slds-scrollable_y" style="min-height: 0;">
+          @for (row of linkRows(); track row.link.id; let position = $index) {
+          <li cdkDrag [cdkDragData]="row.link" class="slds-drag--preview slds-box slds-box_x-small slds-theme_default slds-grid slds-grid_vertical-align-center slds-m-bottom_xx-small" style="cursor: move">
+            <system-utility-icon icon="drag_and_drop" size="x-small" class="slds-p-right_x-small"/>
+            <span class="slds-text-color_weak slds-p-right_x-small">{{position + 1}}</span>
+            <span class="slds-grow slds-truncate">{{row.name}}</span>
+            <span class="slds-badge slds-m-horizontal_x-small">{{row.typeName}}</span>
+            <button (click)="removeLink(row.link)" class="slds-button slds-button_icon" system-title="LBL_REMOVE">
+              <system-button-icon icon="delete"/>
+            </button>
+          </li>
+          } @empty {
+          <li class="slds-p-around_small slds-text-color_weak slds-align_absolute-center">
+            <system-label label="LBL_NO_ENTRIES"/>
+          </li>
+          }
+        </ul>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_align-end">
+      <button class="slds-button slds-button_brand" (click)="close()"><system-label label="LBL_CLOSE"/></button>
+    </div>
+  </system-modal-footer>
+</system-modal>

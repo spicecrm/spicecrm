@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
@@ -9,6 +9,7 @@ import {userpreferences} from '../../services/userpreferences.service';
 
 @Component({
     templateUrl: '../templates/crmlogviewermodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CRMLogViewerModal {

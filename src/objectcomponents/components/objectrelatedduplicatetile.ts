@@ -2,7 +2,7 @@
  * @module ObjectComponents
  */
 
-import {Component, OnInit, Input} from '@angular/core';
+import {Component, OnInit, Input, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -16,6 +16,7 @@ import {modal} from "../../services/modal.service";
     selector: 'object-related-duplicate-tile',
     templateUrl: '../templates/objectrelatedduplicatetile.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedDuplicateTile implements OnInit {

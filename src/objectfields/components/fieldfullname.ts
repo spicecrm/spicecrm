@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, inject} from '@angular/core';
+import {Component, ElementRef, inject, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -13,6 +13,7 @@ import {userpreferences} from "../../services/userpreferences.service";
 @Component({
     selector: 'field-full-name',
     templateUrl: '../templates/fieldfullname.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldFullName extends fieldGeneric {
@@ -154,7 +155,7 @@ export class fieldFullName extends fieldGeneric {
 
     get sizeClass(){
         let matches = Math.ceil(this.width / 150);
-        return matches <= 8 ? `slds-size--1-of-${matches}` : 'slds-size--1-of-8';
+        return matches <= 8 ? `slds-size_1-of-${matches}` : 'slds-size_1-of-8';
     }
 
 
@@ -171,31 +172,31 @@ export class fieldFullName extends fieldGeneric {
         if(this.isSimple){
             switch (fieldname) {
                 case this.fieldsalutation:
-                    fieldClass = this.view.size == 'small' ? 'slds-size--1-of-1 slds-order--1' : (this.isSimple ? 'slds-size--1-of-5' : 'slds-size--1-of-7');
+                    fieldClass = this.view.size == 'small' ? 'slds-size_1-of-1 slds-order_1' : (this.isSimple ? 'slds-size_1-of-5' : 'slds-size_1-of-7');
                     break;
                 case this.fieldfirstname:
-                    fieldClass = this.view.size == 'small' ? 'slds-size--1-of-1 slds-order--4' : (this.isSimple ? 'slds-size--2-of-5' : 'slds-size--2-of-7');
+                    fieldClass = this.view.size == 'small' ? 'slds-size_1-of-1 slds-order_4' : (this.isSimple ? 'slds-size_2-of-5' : 'slds-size_2-of-7');
                     break;
                 case this.fieldlastname:
-                    fieldClass = this.view.size == 'small' ? 'slds-size--1-of-1 slds-order--5' : (this.isSimple ? 'slds-size--2-of-5' : 'slds-size--2-of-7');
+                    fieldClass = this.view.size == 'small' ? 'slds-size_1-of-1 slds-order_5' : (this.isSimple ? 'slds-size_2-of-5' : 'slds-size_2-of-7');
                     break;
             }
         } else {
             switch (fieldname) {
                 case this.fieldsalutation:
-                    fieldClass = this.view.size == 'small' ? 'slds-size--1-of-1 slds-order--1' : (this.isSimple ? 'slds-size--1-of-5' : 'slds-size--1-of-7');
+                    fieldClass = this.view.size == 'small' ? 'slds-size_1-of-1 slds-order_1' : (this.isSimple ? 'slds-size_1-of-5' : 'slds-size_1-of-7');
                     break;
                 case this.fielddegree:
-                    fieldClass = this.view.size == 'small' ? 'slds-size--1-of-2 slds-order--2' : 'slds-size--1-of-7';
+                    fieldClass = this.view.size == 'small' ? 'slds-size_1-of-2 slds-order_2' : 'slds-size_1-of-7';
                     break;
                 case this.fieldlasttitle:
-                    fieldClass = this.view.size == 'small' ? 'slds-size--1-of-2 slds-order--3' : 'slds-size--1-of-7';
+                    fieldClass = this.view.size == 'small' ? 'slds-size_1-of-2 slds-order_3' : 'slds-size_1-of-7';
                     break;
                 case this.fieldfirstname:
-                    fieldClass = this.view.size == 'small' ? 'slds-size--1-of-2 slds-order--4' : (this.isSimple ? 'slds-size--2-of-5' : 'slds-size--2-of-7');
+                    fieldClass = this.view.size == 'small' ? 'slds-size_1-of-2 slds-order_4' : (this.isSimple ? 'slds-size_2-of-5' : 'slds-size_2-of-7');
                     break;
                 case this.fieldlastname:
-                    fieldClass = this.view.size == 'small' ? 'slds-size--1-of-2 slds-order--5' : (this.isSimple ? 'slds-size--2-of-5' : 'slds-size--2-of-7');
+                    fieldClass = this.view.size == 'small' ? 'slds-size_1-of-2 slds-order_5' : (this.isSimple ? 'slds-size_2-of-5' : 'slds-size_2-of-7');
                     break;
             }
         }

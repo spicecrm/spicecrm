@@ -1,0 +1,48 @@
+<system-modal>
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_ADD"/>
+  </system-modal-header>
+  <system-modal-content>
+    <div class="slds-grid slds-wrap slds-gutters_x-small">
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-form-element slds-p-bottom_small">
+        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_NAME"/></label>
+        <div class="slds-form-element__control">
+          <system-input-text [ngModel]="label()" (ngModelChange)="label.set($event)"/>
+        </div>
+      </div>
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-form-element slds-p-bottom_small">
+        <label class="slds-form-element__label"><system-label label="LBL_SCOPE"/></label>
+        <div class="slds-form-element__control">
+          <div class="slds-select_container">
+            <select class="slds-select" [ngModel]="table()" (ngModelChange)="table.set($event)">
+              @if (canEditGlobal) {
+              <option value="sysjsonschemas"><system-label label="LBL_GLOBAL"/></option>
+              }
+              <option value="syscustomjsonschemas"><system-label label="LBL_CUSTOM"/></option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-form-element">
+        <label class="slds-form-element__label">@if (isGlobal()) {<abbr class="slds-required">*</abbr>}<system-label label="LBL_PACKAGE"/></label>
+        <div class="slds-form-element__control">
+          <system-input-package [ngModel]="package()" (ngModelChange)="package.set($event)"/>
+        </div>
+      </div>
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-form-element">
+        <label class="slds-form-element__label">@if (isGlobal()) {<abbr class="slds-required">*</abbr>}<system-label label="LBL_VERSION"/></label>
+        <div class="slds-form-element__control">
+          <system-input-version [ngModel]="version()" (ngModelChange)="version.set($event)"/>
+        </div>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CANCEL"/>
+    </button>
+    <button class="slds-button slds-button_brand" [disabled]="!canSave()" (click)="save()">
+      <system-label label="LBL_SAVE"/>
+    </button>
+  </system-modal-footer>
+</system-modal>

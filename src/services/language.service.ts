@@ -53,6 +53,11 @@ export class language {
 
     public storeDBName: string = 'language';
 
+    /**
+     * the key the language an anonymous visitor chose is kept under in the browser
+     */
+    private static readonly PUBLIC_LANGUAGE_STORAGE_KEY = 'spice-public-language';
+
     constructor(
         public http: HttpClient,
         public configurationService: configurationService,
@@ -88,7 +93,8 @@ export class language {
                 l.isCurrent = language == l.language_code;
                 this.storeService.writeStore(this.storeDBName, 'languages', {language_code: l.language_code, data: l});
             });
-        });
+        // readStoreAll rejects when the languages have not been stored yet, in which case there is nothing to flag
+        }).catch(() => {});
     }
 
     /**
@@ -184,6 +190,41 @@ export class language {
     }
 
     /**
+     * switches an anonymous visitor to the language, reloads its translations from the backend and keeps the choice in the browser for the next visit
+     * @param languageCode e.g. de_DE
+     */
+    public switchPublicLanguage(languageCode: string): Observable<unknown> {
+        try {
+            localStorage.setItem(language.PUBLIC_LANGUAGE_STORAGE_KEY, languageCode);
+        } catch {
+            // without browser storage the choice only lasts for this visit
+        }
+
+        this.currentlanguage = languageCode;
+        return this.loadLanguage();
+    }
+
+    /**
+     * the language an anonymous visitor chose with the language button, e.g. de_DE; null when the visitor chose none
+     */
+    public getPublicLanguage(): string | null {
+        try {
+            return localStorage.getItem(language.PUBLIC_LANGUAGE_STORAGE_KEY);
+        } catch {
+            // without browser storage there is no choice
+            return null;
+        }
+    }
+
+    /**
+     * sets the language an anonymous visitor chose on an earlier visit as the current language, nothing when there is none
+     */
+    public restorePublicLanguage(): void {
+        const languageCode = this.getPublicLanguage();
+        if (languageCode) this.currentlanguage = languageCode;
+    }
+
+    /**
      * loads the language as set in the current language
      */
     public loadLanguage(): Observable<any> {
@@ -223,6 +264,19 @@ export class language {
         );
 
         return retSubject.asObservable();
+    }
+
+    /**
+     * the flag emoji of a two-letter country code, e.g. AT, empty when the code is no known country
+     * @param countryCode
+     */
+    public getFlag(countryCode: string): string {
+        if (!countryCode || !/^[a-z]{2}$/i.test(countryCode)) return '';
+
+        const country = countryCode.toUpperCase();
+        if (new Intl.DisplayNames(['en'], {type: 'region'}).of(country) == country) return '';
+
+        return String.fromCodePoint(...[...country].map(letter => 0x1F1E6 + letter.charCodeAt(0) - 65));
     }
 
     /**
@@ -444,12 +498,12 @@ export class language {
         if (fieldconfig.popupHelp) {
             if (fieldconfig.popupHelp.indexOf(':') > 0) {
                 let labeldata = fieldconfig.popupHelp.split(':');
-                popupHelp = this.getLabel(labeldata[1], labeldata[0], 'default');
+                popupHelp = this.getLabel(labeldata[1], labeldata[0], 'long');
             } else {
-                popupHelp = this.getLabel(fieldconfig.popupHelp, module, 'default');
+                popupHelp = this.getLabel(fieldconfig.popupHelp, module, 'long');
             }
         } else {
-            popupHelp = this.getLabel(this.metadata.getFieldHelpText(module, fieldname), module, 'default');
+            popupHelp = this.getLabel(this.metadata.getFieldHelpText(module, fieldname), module, 'long');
         }
 
         // return the value
@@ -530,9 +584,9 @@ export class language {
     public getFieldDisplayOptions(module: string, fieldname: string, formatted: true, includeInactiveOptions?: boolean): EnumDisplayOptionArray;
     public getFieldDisplayOptions(module: string, fieldname: string, formatted?: false | undefined): EnumDisplayOptionObject;
     public getFieldDisplayOptions(module: string, fieldname: string, formatted?: boolean, includeInactiveOptions?: boolean): EnumDisplayOptionArray | EnumDisplayOptionObject {
-        let options = this.metadata.getFieldOptions(module, fieldname);
-        if (options !== false) {
-            const validation = this.metadata.getDomainValidationByName(options);
+        let validationid = this.metadata.getFieldValidationId(module, fieldname);
+        if (validationid !== false) {
+            const validation = this.metadata.getDomainValidationById(validationid);
             return validation ? this.prepareOptions(validation.validationvalues, formatted, {field: validation.order_by, direction: validation.sort_flag}, includeInactiveOptions) : [];
         } else {
             return formatted ? [] : {};

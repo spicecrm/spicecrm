@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -15,6 +16,7 @@ import {view} from "../../services/view.service";
     selector: 'dictionary-manager-edit-definition-modal',
     templateUrl: '../templates/dictionarymanagereditdefinitionmodal.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerEditDefinitionModal {
@@ -38,6 +40,13 @@ export class DictionaryManagerEditDefinitionModal {
      */
     public close() {
         this.self.destroy();
+    }
+
+    /**
+     * returns if the content type is a config table
+     */
+    get isConfig(){
+        return this.dictionarydefinition.sysdictionary_contenttype == 'config' || this.dictionarydefinition.sysdictionary_contenttype == 'custom_config';
     }
 
     /**

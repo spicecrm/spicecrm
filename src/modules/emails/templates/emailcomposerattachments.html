@@ -1,0 +1,81 @@
+<div #bar class="spice-email-attachments" (dragover)="$event.preventDefault()" (drop)="dropFiles($event)">
+  @if (attachments().length > 0) {
+  <ul class="spice-email-composer__files slds-grid slds-grid_vertical-align-center slds-grid_pull-padded-xx-small slds-p-bottom_x-small" [class.slds-wrap]="!isCollapsed()">
+    @for (attachment of visibleAttachments(); track attachment.id || attachment.filename) {
+    <li class="slds-p-horizontal_xx-small slds-p-vertical_xxx-small" [class.slds-col]="isCollapsed()" [class.slds-has-flexi-truncate]="isCollapsed()" [class.slds-size_1-of-1]="!isCollapsed() && columns() == 1" [class.slds-size_1-of-2]="!isCollapsed() && columns() == 2" [class.slds-size_1-of-3]="!isCollapsed() && columns() == 3">
+      <div class="slds-box slds-box_x-small slds-media slds-media_center">
+        <div class="slds-media__figure slds-m-right_x-small">
+          <system-file-icon [filemimetype]="attachment.fileMimeType" [filename]="attachment.filename" size="small" divClass=""/>
+        </div>
+        <div class="slds-media__body slds-has-flexi-truncate">
+          <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+            <span class="slds-truncate" [title]="attachment.filename">{{attachment.filename}}</span>
+            @if (!attachment.isUploading && isEditing()) {
+            <button class="slds-button slds-button_icon slds-shrink-none" system-title="LBL_REMOVE" (click)="removeAttachment(attachment.id)">
+              <system-button-icon icon="clear"/>
+            </button>
+            }
+          </div>
+          @if (attachment.isUploading) {
+          <div class="slds-grid slds-grid_vertical-align-center">
+            <div class="slds-progress-bar slds-progress-bar_x-small slds-grow" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="attachment.uploadProgress">
+              <span class="slds-progress-bar__value" [style.width.%]="attachment.uploadProgress"></span>
+            </div>
+            <span class="slds-text-body_small slds-m-left_x-small slds-shrink-none">{{attachment.uploadProgress}} %</span>
+          </div>
+          } @else {
+          <ul class="slds-list_horizontal slds-has-dividers_left slds-text-body_small slds-text-color_weak">
+            @if (attachment.dateText) {
+            <li class="slds-item">{{attachment.dateText}}</li>
+            }
+            <li class="slds-item">{{attachment.sizeText}}</li>
+          </ul>
+          }
+        </div>
+      </div>
+    </li>
+    }
+    @if (canCollapse()) {
+    <li class="slds-p-horizontal_xx-small slds-p-vertical_xxx-small slds-shrink-none">
+      <button class="slds-button slds-button_neutral" (click)="toggleShowAll()">
+        @if (isShowingAll()) {
+        <system-label label="LBL_LESS"/>
+        } @else {
+        +{{hiddenAttachmentCount()}}&nbsp;<system-label label="LBL_MORE"/>
+        }
+      </button>
+    </li>
+    }
+  </ul>
+  }
+  <div class="spice-email-attachments__toolbar slds-grid slds-grid_vertical-align-center" [class.slds-border_top]="attachments().length > 0" [class.slds-p-top_xx-small]="attachments().length > 0">
+    @if (isEditing()) {
+    <button class="slds-button slds-button_icon slds-m-right_x-small" system-title="LBL_UPLOAD" (click)="selectFiles()">
+      <system-button-icon icon="upload"/>
+    </button>
+    <button class="slds-button slds-button_icon slds-m-right_x-small" system-title="LBL_ADD_IMAGE" (click)="addImage()">
+      <system-button-icon icon="image"/>
+    </button>
+    @if (isMobileUploadEnabled) {
+    <button class="slds-button slds-button_icon slds-m-right_x-small" system-title="LBL_ADD_FROM_PHONE" (click)="addFromPhone()">
+      <system-button-icon icon="phone_portrait"/>
+    </button>
+    }
+    @if (hasParent()) {
+    <button class="slds-button slds-button_icon slds-m-right_x-small" system-title="LBL_ADD_FROM_RECORD" (click)="addFromRecord()">
+      <system-button-icon icon="link"/>
+    </button>
+    }
+    }
+    @if (isLoadingAttachments()) {
+    <system-spinner size="12" class="slds-m-left_x-small"/>
+    } @else if (attachments().length == 0 && isEditing()) {
+    <span class="slds-text-color_weak slds-truncate"><system-label label="LBL_DROP_FILES"/></span>
+    } @else if (attachments().length > 0) {
+    <span class="slds-col_bump-left slds-text-body_small slds-shrink-none" [class.slds-text-color_error]="isAttachmentsSizeExceeded()" [class.slds-text-color_weak]="!isAttachmentsSizeExceeded()" system-title="LBL_TOTAL_ATTACHMENTS_SIZE">
+      {{attachmentsSizeText()}}@if (maxUploadSizeText()) { / {{maxUploadSizeText()}}}
+    </span>
+    }
+  </div>
+  <input #fileInput type="file" multiple class="slds-hide" (change)="uploadSelectedFiles()"/>
+</div>

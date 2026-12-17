@@ -1,61 +1,45 @@
 @if (!isEditMode) {
-    <div [class.slds-is-hovered]="['section','content'].indexOf(spicePageBuilderService.isMouseIn) > -1"
-         (mouseenter)="setIsMouseIn(true)" (mouseleave)="setIsMouseIn(false)" tabindex="-1" class="spice-drop-zone">
-        <div class="spice-drop-zone-label spice-drop-zone-label-bottom">
-            <div class="slds-media slds-media_center">
-                <div class="slds-media__figure">
-                    <system-icon icon="full_width_view" sprite="utility" size="x-small"
-                                 divClass="slds-current-color"></system-icon>
-                </div>
-                <div class="slds-media__body">
-                    <h2 class="slds-truncate">
-                        <system-label label="LBL_SECTION"></system-label>
-                    </h2>
-                </div>
-                <button (click)="saveAsCustom()" system-title="LBL_SAVE" class="slds-button slds-button--icon">
-                    <system-button-icon icon="save" [inverse]="true"></system-button-icon>
-                </button>
-                <button cdkDragHandle system-title="LBL_MOVE" class="slds-button slds-button--icon slds-m-left--none">
-                    <system-button-icon icon="move" [inverse]="true"></system-button-icon>
-                </button>
-                <button (click)="edit()" system-title="LBL_EDIT"
-                        class="slds-button slds-button--icon slds-m-left--none">
-                    <system-button-icon icon="edit" [inverse]="true"></system-button-icon>
-                </button>
-                <button (click)="delete$.emit()" system-title="LBL_DELETE"
-                        class="slds-button slds-button--icon slds-m-right--xx-small slds-m-left--none">
-                    <system-button-icon icon="delete" [inverse]="true"></system-button-icon>
-                </button>
-            </div>
-        </div>
-        <article [ngStyle]="style" class="spice-drop-zone-content slds-grid">
-            <spice-page-builder-element-column *ngFor="let column of section.children; trackBy: trackByFn" [column]="column" [style.width]="column.attributes.width" class="spice-display-block slds-height_full"></spice-page-builder-element-column>
-        </article>
-    </div>
+<spice-page-builder-block-chrome [element]="section" icon="full_width_view" label="LBL_SECTION" [chipBelow]="true"
+  (edit$)="edit()" (duplicate$)="duplicate$.emit()" (save$)="saveAsCustom()" (delete$)="delete$.emit()">
+  <article [ngStyle]="style" class="spice-drop-zone-content slds-grid">
+    @for (column of section.children; track trackByFn($index, column)) {
+    <spice-page-builder-element-column [column]="column" [style.width]="column.attributes.width" class="spice-display-block slds-height_full"></spice-page-builder-element-column>
+    }
+  </article>
+</spice-page-builder-block-chrome>
 } @else {
-    <div class="slds-height_full">
-        <div class="slds-size--1-of-1 slds-p-horizontal--xx-small slds-p-vertical--x-small">
-            <div class="slds-size--1-of-2">
-                <spice-page-builder-input-article [(ngModel)]="section.attributes['media-article']" (ngModelChange)="handleArticleChange($event)" (refill$)="articleService.reloadAndRefill(section.attributes['media-article'], section)"/>
-            </div>
-            <spice-page-builder-element-attributes [attributesList]="mainAttributesList" [element]="section"/>
-        </div>
-        @for ( column of section.children; track column; let index = $index) {
-            <h3 class="slds-m-horizontal--small slds-section__title slds-theme_shade">
-                <div class="slds-grid slds-grid--align-spread slds-grid--vertical-align-center slds-size--1-of-1 ">
-                    <div><system-label label="LBL_COLUMN"/>&nbsp;{{index + 1}}</div>
-                    <button *ngIf="index > 0" class="slds-button slds-button--icon" (click)="deleteColumn(index)"><system-button-icon icon="delete"/></button>
-                </div>
-            </h3>
-            <spice-page-builder-element-column [column]="column" [isEditMode]="isEditMode"/>
-        }
-        <div class="slds-size--1-of-1 slds-p-around--small slds-align--absolute-center">
-            <button class="slds-button slds-button--brand" (click)="addColumn()"><system-label label="LBL_ADD_COLUMN"/></button>
-        </div>
-        <system-section titlelabel="LBL_STYLING" [expanded]="false">
-            <div class="slds-size--1-of-1 slds-height_full slds-p-horizontal--xx-small slds-p-vertical--x-small slds-scrollable--y">
-                <spice-page-builder-element-attributes [attributesList]="attributesList" [element]="section"/>
-            </div>
-        </system-section>
+<div class="slds-height_full">
+  <div class="slds-size_1-of-1 slds-p-horizontal_xx-small slds-p-vertical_x-small">
+    <div class="slds-size_1-of-2">
+      <spice-page-builder-input-article [(ngModel)]="section.attributes['media-article']" (ngModelChange)="handleArticleChange($event)" (refill$)="articleService.reloadAndRefill(section.attributes['media-article'], section)" />
     </div>
+    <spice-page-builder-element-attributes [attributesList]="mainAttributesList" [element]="section" />
+  </div>
+  @for ( column of section.children; track column; let index = $index) {
+  <h3 class=" slds-section__title slds-theme_shade">
+    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-size_1-of-1">
+      <div>
+        <system-label label="LBL_COLUMN" />
+        &nbsp;{{index + 1}}
+      </div>
+      @if (index > 0) {
+      <button class="slds-button slds-button_icon" (click)="deleteColumn(index)">
+        <system-button-icon icon="delete" />
+      </button>
+      }
+    </div>
+  </h3>
+  <spice-page-builder-element-column [column]="column" [isEditMode]="isEditMode" />
+  }
+  <div class="slds-size_1-of-1 slds-p-around_small slds-align_absolute-center">
+    <button class="slds-button slds-button_brand" (click)="addColumn()">
+      <system-label label="LBL_ADD_COLUMN" />
+    </button>
+  </div>
+  <system-section titlelabel="LBL_STYLING" [expanded]="false">
+    <div class="slds-size_1-of-1 slds-height_full slds-p-horizontal_xx-small slds-p-vertical_x-small slds-scrollable_y">
+      <spice-page-builder-element-attributes [attributesList]="attributesList" [element]="section" />
+    </div>
+  </system-section>
+</div>
 }

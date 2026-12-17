@@ -1,0 +1,19 @@
+<system-modal size="prompt">
+  <system-modal-header (close)="close()"><system-label label="LBL_VCARD" /></system-modal-header>
+  <system-modal-content class="slds-p-around_none" margin="xx-small">
+    <div class="slds-align_absolute-center">
+      <div class="slds-size_1-of-1" #qrCanvas></div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="downloadQR()">
+      <system-label label="LBL_DOWNLOAD" />
+    </button>
+    <button class="slds-button slds-button_neutral" (click)="copyVCard()">
+      <system-label label="LBL_COPY" />
+    </button>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CLOSE" />
+    </button>
+  </system-modal-footer>
+</system-modal>

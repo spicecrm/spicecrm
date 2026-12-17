@@ -2,7 +2,8 @@
  * @module ObjectComponents
  */
 import {
-    Component, ElementRef
+  Component, ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -15,6 +16,7 @@ import {model} from '../../services/model.service';
 @Component({
     selector: 'object-listview-aggregates-button',
     templateUrl: '../templates/objectlistviewaggregatesbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewAggregatesButton {

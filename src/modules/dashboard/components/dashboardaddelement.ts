@@ -1,7 +1,7 @@
 /**
  * @module ModuleDashboard
  */
-import {Component, EventEmitter} from '@angular/core';
+import {Component, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {backend} from '../../../services/backend.service';
 import {metadata} from '../../../services/metadata.service';
@@ -9,6 +9,7 @@ import {metadata} from '../../../services/metadata.service';
 @Component({
     selector: 'dashboard-add-element',
     templateUrl: '../templates/dashboardaddelement.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardAddElement {
@@ -18,7 +19,7 @@ export class DashboardAddElement {
     public dashboarddashlets: any[] = [];
     public searchKey: string = '';
     public dashlettype: string = 'Generic';
-    public dashletModule: string = '*';
+    public dashletModule: string;
     public isLoading: boolean = false;
     public canLoadMore: boolean = true;
     public loadLimit: number = 40;
@@ -26,17 +27,21 @@ export class DashboardAddElement {
     public searchTimeout: any;
     public modules = [];
 
-    constructor(public language: language, public metadata: metadata, public backend: backend) {
+    constructor(
+        public language: language,
+        public metadata: metadata,
+        public backend: backend
+    ) {
     }
 
     get kReports() {
-        return (this.dashletModule == '*') ? this.kreports : this.kreports
+        return (!this.dashletModule) ? this.kreports : this.kreports
             .filter(report => report.report_module == this.dashletModule);
     }
 
     get dashboardDashlets() {
         return this.dashboarddashlets
-            .filter(dashlet => (this.dashletModule == '*' || dashlet.module == this.dashletModule) &&
+            .filter(dashlet => (!this.dashletModule || dashlet.module == this.dashletModule) &&
                 (this.searchKey.length == 0 || this.language.getLabel(dashlet.label).toLowerCase().indexOf(this.searchKey.toLowerCase()) > -1)
                 && this.metadata.checkModuleAcl(dashlet.module, 'list'));
     }
@@ -57,11 +62,11 @@ export class DashboardAddElement {
 
     public ngOnInit() {
         this.getDashlets();
-        this.modules = this.metadata.getModules().sort();
+        // this.modules = this.metadata.getModules().sort();
     }
 
     public resetValues() {
-        this.dashletModule = '*';
+        this.dashletModule = undefined;
         this.searchKey = '';
         this.canLoadMore = true;
     }
@@ -83,6 +88,12 @@ export class DashboardAddElement {
         this.backend.getRequest('module/Dashboards/dashlets')
             .subscribe((dashboardDashlets: any) => {
                 this.dashboarddashlets = dashboardDashlets;
+                this.modules = [... new Set(this.dashboarddashlets.map(d => d.module))].map(m => {
+                    return {
+                        module: m,
+                        label: this.language.getModuleName(m)
+                    }
+                }).sort((a, b) => a.label.localeCompare(b.label));
                 this.isLoading = false;
             });
     }
@@ -98,6 +109,15 @@ export class DashboardAddElement {
         this.backend.getRequest('module/KReports/published/' + this.dashletType, params)
             .subscribe((kreports: any) => {
                 this.kreports = kreports;
+
+                // build the modules
+                this.modules = [... new Set(this.kreports.map(d => d.report_module))].map(m => {
+                    return {
+                        module: m,
+                        label: this.language.getModuleName(m)
+                    }
+                }).sort((a, b) => a.label.localeCompare(b.label));
+
                 this.isLoading = false;
             });
     }
@@ -112,6 +132,15 @@ export class DashboardAddElement {
         this.backend.getRequest('module/KReports/published/' + this.dashletType, params)
             .subscribe((kreports: any) => {
                 this.kreports = this.kReports.concat(kreports);
+
+                // build the modules
+                this.modules = [... new Set(this.kreports.map(d => d.report_module))].map(m => {
+                    return {
+                        module: m,
+                        label: this.language.getModuleName(m)
+                    }
+                }).sort((a, b) => a.label.localeCompare(b.label));
+
                 this.canLoadMore = kreports.length == this.loadLimit;
                 this.isLoading = false;
             });

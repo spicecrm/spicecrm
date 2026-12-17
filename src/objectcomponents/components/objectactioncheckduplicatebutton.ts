@@ -1,4 +1,4 @@
-import {Component, OnInit, SkipSelf} from '@angular/core';
+import {Component, OnInit, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from "../../services/backend.service";
 import {modal} from "../../services/modal.service";
 import {toast} from "../../services/toast.service";
@@ -12,6 +12,7 @@ import {duplicatedmodels} from "../../services/duplicatedmodels.service";
     selector: 'object-action-check-duplicate-button',
     templateUrl: '../templates/objectactioncheckduplicatebutton.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

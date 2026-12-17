@@ -2,8 +2,9 @@
  * @module WorkbenchModule
  */
 import {
-    AfterViewInit,
-    Component, forwardRef, Input, OnChanges, Output, ViewChild, ViewContainerRef
+  AfterViewInit,
+  Component, forwardRef, Input, OnChanges, Output, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -20,6 +21,7 @@ declare var moment: any;
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemFilterBuilderFilterExpressionValue implements ControlValueAccessor {

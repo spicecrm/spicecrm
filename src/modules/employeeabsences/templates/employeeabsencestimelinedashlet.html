@@ -1,0 +1,75 @@
+<div class="slds-grid slds-grid_vertical slds-height_full">
+
+    <div class="slds-grid slds-grid_vertical-align-center slds-shrink-none slds-border_bottom slds-p-horizontal_x-small slds-p-vertical_xx-small">
+        <system-icon [module]="module" size="small"/>
+        <div class="slds-col slds-grow slds-truncate slds-text-heading_small">{{moduleLabel}}</div>
+        <div class="slds-shrink-none slds-grid slds-grid_vertical-align-center slds-m-left_x-small">
+            <div class="slds-text-align_right slds-m-right_x-small">
+                <div class="slds-text-title_caps slds-truncate">{{weekLabel()}}</div>
+                <div class="slds-text-body_small slds-text-color_weak slds-truncate">{{weekRange()}}</div>
+            </div>
+            <div class="slds-button-group slds-shrink-none" role="group">
+                <button class="slds-button slds-button_icon-border" system-title="LBL_PREVIOUS" [disabled]="loading()" (click)="shiftWeek(-1)">
+                    <system-button-icon icon="chevronleft"/>
+                </button>
+                <button class="slds-button slds-button_icon-border" system-title="LBL_NEXT" [disabled]="loading()" (click)="shiftWeek(1)">
+                    <system-button-icon icon="chevronright"/>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="slds-grid slds-shrink-none slds-p-bottom_xx-small slds-border_bottom">
+        <div class="slds-shrink-none slds-border_right slds-p-left_x-small" style="flex: 0 0 clamp(5rem, 28%, 10rem)"></div>
+        <div class="slds-col slds-grow slds-grid">
+            @for (day of days(); track day.key) {
+                <div class="slds-text-align_center slds-truncate" [style.width.%]="dayWidth()" [class.slds-text-color_weak]="day.isWeekend">
+                    <div class="slds-text-title_caps slds-truncate">{{day.label}}</div>
+                    <div class="slds-text-body_small slds-truncate">{{day.dateLabel}}</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="slds-col slds-grow slds-scrollable_y">
+        @if (loading()) {
+            @for (stencilRow of stencilRows; track stencilRow) {
+                <div class="slds-grid slds-p-vertical_xx-small slds-border_bottom">
+                    <div class="slds-shrink-none slds-border_right slds-p-left_x-small slds-p-right_x-small" style="flex: 0 0 clamp(5rem, 28%, 10rem)"><system-stencil/></div>
+                    <div class="slds-col slds-grow"><system-stencil/></div>
+                </div>
+            }
+        } @else {
+            <div class="slds-is-relative">
+                @if (showToday()) {
+                    <div class="slds-is-absolute slds-grid" style="inset: 0; pointer-events: none">
+                        <div class="slds-shrink-none slds-p-left_x-small" style="flex: 0 0 clamp(5rem, 28%, 10rem)"></div>
+                        <div class="slds-col slds-grow slds-is-relative">
+                            <div class="slds-is-absolute" [style.left.%]="todayLeft()" style="width: 2px; top: 0; bottom: 0"></div>
+                        </div>
+                    </div>
+                }
+
+                @for (row of rows(); track row.key) {
+                    <div class="slds-grid slds-p-vertical_xx-small slds-border_bottom slds-hint-parent">
+                        <div class="slds-shrink-none slds-truncate slds-border_right slds-p-left_x-small slds-p-right_x-small" style="flex: 0 0 clamp(5rem, 28%, 10rem)" [title]="row.name">{{row.name}}</div>
+                        <div class="slds-col slds-grow slds-is-relative" [style.height.rem]="row.height">
+                            <div class="slds-is-absolute slds-grid" style="inset: 0">
+                                @for (day of days(); track day.key; let first = $first) {
+                                    <div [style.width.%]="dayWidth()" [class.slds-theme_shade]="day.isWeekend" [class.slds-border_left]="!first"></div>
+                                }
+                            </div>
+                            @for (bar of row.bars; track bar.id) {
+                                <employee-absences-timeline-bar [bar]="bar"/>
+                            }
+                        </div>
+                    </div>
+                } @empty {
+                    <div class="slds-p-around_medium">
+                        <system-illustration-no-data><system-label label="MSG_NO_RECORDS_FOUND"/></system-illustration-no-data>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

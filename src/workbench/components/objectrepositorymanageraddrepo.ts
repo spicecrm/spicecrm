@@ -2,11 +2,12 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    Input,
-    Output,
-    OnInit,
-    EventEmitter,
+  Component,
+  Input,
+  Output,
+  OnInit,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -16,6 +17,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'objectrepositorymanager-add-repo',
     templateUrl: '../templates/objectrepositorymanageraddrepo.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRepositoryManagerAddRepo implements OnInit {

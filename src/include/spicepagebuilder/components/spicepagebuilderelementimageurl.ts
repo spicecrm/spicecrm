@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpicePageBuilder
  */
-import {ChangeDetectorRef, Component, Injector, Input, OnInit, SecurityContext} from '@angular/core';
+import {ChangeDetectorRef, Component, Injector, Input, OnInit, SecurityContext, ChangeDetectionStrategy} from '@angular/core';
 import {DomSanitizer} from "@angular/platform-browser";
 import {SpicePageBuilderService} from "../services/spicepagebuilder.service";
 import {modal} from "../../../services/modal.service";
@@ -14,6 +14,7 @@ import {SpicePageBuilderElementImage} from "./spicepagebuilderelementimage";
 @Component({
     selector: 'spice-page-builder-element-image-url',
     templateUrl: '../templates/spicepagebuilderelementimageurl.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpicePageBuilderElementImageUrl extends SpicePageBuilderElementImage implements OnInit {

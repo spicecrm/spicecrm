@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, ViewChild, ViewContainerRef, EventEmitter} from "@angular/core";
+import {Component, ViewChild, ViewContainerRef, EventEmitter, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {session} from "../../services/session.service";
 import {language} from "../../services/language.service";
@@ -13,6 +13,7 @@ import {view} from "../../services/view.service";
 
 @Component({
     templateUrl: "../templates/mailboxesmanagertestimapmodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesmanagerTestIMAPModal {

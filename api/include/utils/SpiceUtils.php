@@ -8,6 +8,7 @@ use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\ErrorHandlers\ValidationException;
 use SpiceCRM\includes\Localization\Localization;
 use SpiceCRM\includes\Logger\LoggerManager;
+use SpiceCRM\includes\Middleware\TransactionMiddleware;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
@@ -19,7 +20,6 @@ use SpiceCRM\includes\SpiceLanguages\SpiceLanguageManager;
 use SpiceCRM\includes\SugarObjects\LanguageManager;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\SysCategoryTrees\SysCategoryTree;
-use SpiceCRM\includes\TimeDate;
 
 /**
  * Class SpiceUtils
@@ -673,6 +673,19 @@ class SpiceUtils
         if(!isset(SpiceConfig::getInstance()->config['stack_trace_errors']))
             return 0;
         return intval(SpiceConfig::getInstance()->config['stack_trace_errors']);
+    }
+
+    /**
+     * stack trace level to use for an API error response: the configured stack_trace_errors level,
+     * but forced to 0 for unauthenticated callers so error details never leak to them regardless of config
+     * @return int
+     */
+    public static function getResponseStackTraceLevel(): int {
+        if (!AuthenticationController::getInstance()->isAuthenticated())
+            return 0;
+        # a read only request runs for an anonymous visitor as the public user, it never gets a stack trace
+        if (TransactionMiddleware::isReadOnly()) return 0;
+        return self::getStackTrace();
     }
 
     /**
@@ -1589,6 +1602,50 @@ class SpiceUtils
             $treeId = $treeLinks[0]['syscategorytree_id'];
         }
 
+        if (empty($treeId)) return $value;
+
+        // get the cached nodes
+        $cached = SpiceCache::get('categorytreenodes'.md5($treeId));
+        if(empty($cached)) {
+            $cached = SpiceUtils::cacheCategoryTree($treeId);
+        };
+        if(empty($cached)) return $value;
+
+        // grab the translation and return
+        $key = array_search($value, array_column($cached, 'node_key'));
+        if($key === false) return $value;
+        return LanguageManager::getLabelTranslation($cached[$key]['node_name'], $language)['default'];
+    }
+
+    /**
+     * looks up the color maintained on the category tree node for a given field value
+     * @param string $value the value to resolve against the tree node key
+     * @param string $module the module to check on the tree(s)
+     * @param string|null $field the non-db fieldname of type categories defined for the module
+     * @return string|null the node color, or null if no tree, node or color is found
+     * @throws DatabaseException
+     */
+    static public function getCategoryTreeNodeColor($value, $module, $field = null){
+
+        // get tree ID
+        $treeLinks = SysCategoryTree::getInstance()->getTreeLinksByModule($module);
+
+        if (empty($treeLinks)) return null;
+
+        $treeId = null;
+        if($field){
+            foreach($treeLinks as $treeLink){
+                if(in_array($field, [$treeLink['module_field'], $treeLink['module_field_c1'], $treeLink['module_field_c2'], $treeLink['module_field_c3'], $treeLink['module_field_c4']])){
+                    $treeId = $treeLink['syscategorytree_id'];
+                    break;
+                }
+            }
+        } else{ // let's hope there is only 1 tree for the module
+            $treeId = $treeLinks[0]['syscategorytree_id'];
+        }
+
+        if (empty($treeId)) return null;
+
         // get the cached nodes
         $cached = SpiceCache::get('categorytreenodes'.md5($treeId));
         if(empty($cached)) {
@@ -1596,11 +1653,12 @@ class SpiceUtils
         };
         if(empty($cached)) return null;
 
-        // grab the translation and return
+        // grab the node and return its color
         $key = array_search($value, array_column($cached, 'node_key'));
-        if($key === false) return $value;
-        return LanguageManager::getLabelTranslation($cached[$key]['node_name'], $language)['default'];
+        if($key === false) return null;
+        return $cached[$key]['color'] ?: null;
     }
+
     /**
      * will cache a category tree
      * @param $treeId

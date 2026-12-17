@@ -1,0 +1,21 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()">{{title()}}</system-modal-header>
+  <system-modal-content margin="none" [grow]="true">
+    @if (trustedLaunchUrl()) {
+    <iframe class="slds-size_full" [style.height]="'75vh'" [style.border]="'none'" [src]="trustedLaunchUrl()" allow="fullscreen; autoplay; clipboard-write" title="Moodle" (load)="checkCourseLoaded()"></iframe>
+    }
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_vertical-align-center">
+      @if (progressId && !isCourseLoaded()) {
+      <div class="slds-text-color_weak"><system-label label="MSG_LMS_COURSE_NOT_LOADED"/></div>
+      }
+      <div class="slds-col_bump-left">
+        <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CLOSE"/></button>
+        @if (progressId) {
+        <button class="slds-button slds-button_brand" [disabled]="isCompleting() || !isCourseLoaded()" (click)="complete()"><system-label label="LBL_LMS_COMPLETE_UNIT"/></button>
+        }
+      </div>
+    </div>
+  </system-modal-footer>
+</system-modal>

@@ -1,0 +1,13 @@
+<div class="slds-is-relative slds-height_full slds-scrollable_y">
+  @if (isLoading()) {
+  <div class="slds-align_absolute-center slds-p-around_large">
+    <system-spinner [size]="24"/>
+  </div>
+  }
+  @if (error()) {
+  <div class="slds-align_absolute-center slds-p-around_large slds-text-color_error">
+    <system-label [label]="error()"/>
+  </div>
+  }
+  <div #container [class.is-inline]="!!document()"></div>
+</div>

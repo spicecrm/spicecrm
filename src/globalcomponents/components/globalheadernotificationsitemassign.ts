@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NotificationI} from "../../services/interfaces.service";
 import {notification} from "../../services/notification.service";
 
@@ -11,6 +11,7 @@ import {notification} from "../../services/notification.service";
 @Component({
     selector: 'global-header-notifications-item-assign',
     templateUrl: '../templates/globalheadernotificationsitemassign.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderNotificationsItemAssign {

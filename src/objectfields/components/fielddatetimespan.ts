@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {AfterViewInit, Component, OnInit} from '@angular/core';
+import {AfterViewInit, Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {userpreferences} from "../../services/userpreferences.service";
 import {fieldGeneric} from './fieldgeneric';
 import {view} from "../../services/view.service";
@@ -21,6 +21,7 @@ declare var moment: any;
 @Component({
     selector: 'field-date-time-span',
     templateUrl: '../templates/fielddatetimespan.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldDateTimeSpan extends fieldGeneric implements OnInit {

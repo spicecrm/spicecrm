@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {ChangeDetectorRef, Component, ElementRef, Renderer2} from '@angular/core';
+import {ChangeDetectorRef, Component, ElementRef, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {notification} from "../../services/notification.service";
 import {userpreferences} from "../../services/userpreferences.service";
 import {reminder} from "../../services/reminder.service";
@@ -15,6 +15,7 @@ declare var moment: any;
 @Component({
     selector: 'global-header-reminders',
     templateUrl: '../templates/globalheaderreminders.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderReminders {

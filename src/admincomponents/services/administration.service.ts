@@ -14,7 +14,7 @@ export class administration implements OnDestroy {
     /**
      * indicates that we are loading
      */
-    public loading: boolean = false;
+    public loading: boolean = true;
 
     /**
      *  the navoigation items

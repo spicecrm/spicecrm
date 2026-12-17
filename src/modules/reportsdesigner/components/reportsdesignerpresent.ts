@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
@@ -10,6 +10,7 @@ import {ReportsDesignerService} from "../services/reportsdesigner.service";
 @Component({
     selector: 'reports-designer-present',
     templateUrl: '../templates/reportsdesignerpresent.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerPresent {

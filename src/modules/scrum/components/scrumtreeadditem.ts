@@ -1,7 +1,7 @@
 /**
  * @module ModuleScrum
  */
-import {Component, Input, SkipSelf, EventEmitter, Output} from '@angular/core';
+import {Component, Input, SkipSelf, EventEmitter, Output, ChangeDetectionStrategy} from '@angular/core';
 
 import {model} from '../../../services/model.service';
 
@@ -11,6 +11,7 @@ import {model} from '../../../services/model.service';
     selector: 'scrum-tree-additem',
     templateUrl: '../templates/scrumtreeadditem.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ScrumTreeAddItem {

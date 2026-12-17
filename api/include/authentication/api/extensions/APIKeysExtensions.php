@@ -52,6 +52,10 @@ $routes = [
                             'is_active' => [
                                 'type' => ValidationMiddleware::TYPE_BOOL,
                                 'description' => 'is active'
+                            ],
+                            'enforce_impersonation' => [
+                                'type' => ValidationMiddleware::TYPE_BOOL,
+                                'description' => 'whether authenticating with this key must resolve to the impersonated user instead of the key owner'
                             ]
                         ]
                     ]
@@ -65,7 +69,7 @@ $routes = [
         'class' => APIKeysController::class,
         'function' => 'generateKey',
         'description' => 'generate api key',
-        'options' => ['validate' => true],
+        'options' => ['validate' => true, 'denyImpersonation' => true, 'maskResponseBody' => true],
         'parameters' => [
             'key_id' => [
                 'in' => 'path',
@@ -73,7 +77,7 @@ $routes = [
                 'type' => ValidationMiddleware::TYPE_GUID
             ],
             'user_id' => [
-                'in' => 'path',
+                'in' => 'body',
                 'description' => 'user id',
                 'type' => ValidationMiddleware::TYPE_GUID
             ],
@@ -81,6 +85,12 @@ $routes = [
                 'in' => 'body',
                 'description' => 'expire on',
                 'type' => ValidationMiddleware::TYPE_DATETIME,
+                'required' => false,
+            ],
+            'enforce_impersonation' => [
+                'in' => 'body',
+                'description' => 'whether authenticating with this key must resolve to the impersonated user instead of the key owner',
+                'type' => ValidationMiddleware::TYPE_BOOL,
                 'required' => false,
             ]
         ],
@@ -113,6 +123,10 @@ $routes = [
                         'is_active' => [
                             'type' => ValidationMiddleware::TYPE_BOOL,
                             'description' => 'is active'
+                        ],
+                        'enforce_impersonation' => [
+                            'type' => ValidationMiddleware::TYPE_BOOL,
+                            'description' => 'whether authenticating with this key must resolve to the impersonated user instead of the key owner'
                         ]
                     ]
                 ]
@@ -126,7 +140,7 @@ $routes = [
         'class' => APIKeysController::class,
         'function' => 'deleteKey',
         'description' => 'delete api key',
-        'options' => ['validate' => true],
+        'options' => ['validate' => true, 'denyImpersonation' => true],
         'parameters' => [
             'key_id' => [
                 'in' => 'path',
@@ -146,7 +160,7 @@ $routes = [
         'class' => APIKeysController::class,
         'function' => 'activateKey',
         'description' => 'activate api key',
-        'options' => ['validate' => true],
+        'options' => ['validate' => true, 'denyImpersonation' => true],
         'parameters' => [
             'key_id' => [
                 'in' => 'path',
@@ -166,7 +180,7 @@ $routes = [
         'class' => APIKeysController::class,
         'function' => 'deactivateKey',
         'description' => 'deactivate api key',
-        'options' => ['validate' => true],
+        'options' => ['validate' => true, 'denyImpersonation' => true],
         'parameters' => [
             'key_id' => [
                 'in' => 'path',
@@ -177,6 +191,46 @@ $routes = [
         'responses' => [
             '204' => [
                 'description' => 'Key was successfully deactivated'
+            ]
+        ]
+    ],
+    [
+        'method' => 'put',
+        'route' => '/authentication/apiKeys/{key_id}/enforceimpersonation',
+        'class' => APIKeysController::class,
+        'function' => 'enableEnforceImpersonation',
+        'description' => 'enable enforced impersonation for an api key',
+        'options' => ['validate' => true, 'denyImpersonation' => true],
+        'parameters' => [
+            'key_id' => [
+                'in' => 'path',
+                'description' => 'key id',
+                'type' => ValidationMiddleware::TYPE_GUID
+            ]
+        ],
+        'responses' => [
+            '204' => [
+                'description' => 'Enforced impersonation was successfully enabled for the key'
+            ]
+        ]
+    ],
+    [
+        'method' => 'delete',
+        'route' => '/authentication/apiKeys/{key_id}/enforceimpersonation',
+        'class' => APIKeysController::class,
+        'function' => 'disableEnforceImpersonation',
+        'description' => 'disable enforced impersonation for an api key',
+        'options' => ['validate' => true, 'denyImpersonation' => true],
+        'parameters' => [
+            'key_id' => [
+                'in' => 'path',
+                'description' => 'key id',
+                'type' => ValidationMiddleware::TYPE_GUID
+            ]
+        ],
+        'responses' => [
+            '204' => [
+                'description' => 'Enforced impersonation was successfully disabled for the key'
             ]
         ]
     ]

@@ -53,11 +53,11 @@ export class CalendarSheetDay implements OnChanges, OnInit, OnDestroy {
     /**
      * holds the day text class
      */
-    public dayTextClass: string = 'slds-text-body--regular';
+    public dayTextClass: string = 'slds-text-body_regular';
     /**
      * holds the date text class
      */
-    public dateTextClass: string = 'slds-text-heading--large';
+    public dateTextClass: string = 'slds-text-heading_large';
     /**
      * holds the sheet hours
      */
@@ -207,9 +207,9 @@ export class CalendarSheetDay implements OnChanges, OnInit, OnDestroy {
      */
     public ngOnInit() {
         if (this.calendar.isDashlet) {
-            this.dayTextContainerClass = 'slds-grid slds-grid--vertical-align-center';
-            this.dayTextClass = 'slds-text-heading--medium';
-            this.dateTextClass = 'slds-text-heading--medium';
+            this.dayTextContainerClass = 'slds-grid slds-grid_vertical-align-center';
+            this.dayTextClass = 'slds-text-heading_medium';
+            this.dateTextClass = 'slds-text-heading_medium';
         }
     }
 

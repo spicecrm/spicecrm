@@ -1,10 +1,11 @@
 /**
  * @module ModuleACL
  */
-import {Component, OnInit} from "@angular/core";
+import {Component, inject, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../../services/language.service";
 import {backend} from "../../../services/backend.service";
 import {toast} from "../../../services/toast.service";
+import {metadata} from "../../../services/metadata.service";
 import {modal} from "../../../services/modal.service";
 import {model} from "../../../services/model.service";
 import {session} from "../../../services/session.service";
@@ -22,6 +23,7 @@ declare var _: any;
     selector: 'acl-user-profiles',
     templateUrl: "../templates/acluserprofiles.html",
     providers: [relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLUserProfiles implements OnInit{
@@ -46,19 +48,40 @@ export class ACLUserProfiles implements OnInit{
      */
     public enableAdd: boolean = false;
 
-    constructor(
-        public backend: backend,
-        public toast: toast,
-        public modal: modal,
-        public model: model,
-        public session: session,
-        public language: language,
-        public relatedmodels: relatedmodels
-    ) {
+    /**
+     * true when the panel is rendered at all, requires view access on the profiles
+     */
+    public canView: boolean = false;
 
-    }
+    /**
+     * true when profiles may be added, requires the enableAdd flag plus edit access on the displayed user and list access on the profiles
+     */
+    public canAdd: boolean = false;
+
+    /**
+     * true when assigned profiles may be unlinked, requires the enableAdd flag plus edit access on the displayed user
+     */
+    public canUnlink: boolean = false;
+
+    public backend = inject(backend);
+    public toast = inject(toast);
+    public modal = inject(modal);
+    public model = inject(model);
+    public session = inject(session);
+    public language = inject(language);
+    public relatedmodels = inject(relatedmodels);
+    public metadata = inject(metadata);
 
     public ngOnInit() {
+        this.canView = this.metadata.checkModuleAcl('SpiceACLProfiles', 'view');
+
+        // adding a profile writes on the displayed user, so it also requires the profiles to be accessible
+        this.canAdd = this.enableAdd && this.model.checkAccess('edit') && this.metadata.checkModuleAcl('SpiceACLProfiles', 'list');
+
+        this.canUnlink = this.enableAdd && this.model.checkAccess('edit');
+
+        if (!this.canView) return;
+
         // set the basic params
         this.relatedmodels.module = this.model.module;
         this.relatedmodels.id = this.model.id;

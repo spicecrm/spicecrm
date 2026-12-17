@@ -1,7 +1,7 @@
 /**
  * @module ModuleGroupware
  */
-import {Component, ChangeDetectorRef} from '@angular/core';
+import {Component, ChangeDetectorRef, ChangeDetectionStrategy} from '@angular/core';
 import {HttpClient, HttpHeaders} from "@angular/common/http";
 import {Subject, Observable} from 'rxjs';
 import {GroupwareService} from '../../../include/groupware/services/groupware.service';
@@ -14,6 +14,7 @@ import {language} from '../../../services/language.service';
 @Component({
     selector: 'groupware-email-archive-pane-linked',
     templateUrl: '../templates/groupwareemailarchivepanelinked.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GroupwareEmailArchivePaneLinked {

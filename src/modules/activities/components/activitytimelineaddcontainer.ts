@@ -2,15 +2,16 @@
  * @module ModuleActivities
  */
 import {
-    AfterViewInit,
-    Component,
-    OnInit,
-    QueryList,
-    ViewChildren,
-    ViewContainerRef,
-    ElementRef,
-    Renderer2,
-    OnDestroy, ViewChild, ComponentRef
+  AfterViewInit,
+  Component,
+  OnInit,
+  QueryList,
+  ViewChildren,
+  ViewContainerRef,
+  ElementRef,
+  Renderer2,
+  OnDestroy, ViewChild, ComponentRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -42,21 +43,18 @@ import {Subscription} from "rxjs";
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
-export class ActivityTimelineAddContainer implements OnInit, AfterViewInit, OnDestroy {
+export class ActivityTimelineAddContainer implements OnInit, OnDestroy {
 
     @ViewChildren('maintabs', {read: ViewContainerRef}) public maintabs: QueryList<any>;
-    @ViewChildren('moretabs', {read: ViewContainerRef}) public moretabs: QueryList<any>;
 
-    @ViewChild('moretab', {read: ViewContainerRef, static: false}) public moretab: ViewContainerRef;
 
     public currenttab: string = '';
     public tabs: any[] = [];
-    public resizeListener: any;
     public moreOpen: boolean = false;
-    public moreModules: string[] = [];
     private subscription = new Subscription();
 
     constructor(public model: model,
@@ -67,9 +65,7 @@ export class ActivityTimelineAddContainer implements OnInit, AfterViewInit, OnDe
                 public renderer: Renderer2,
                 public modal: modal,
                 public navigation: navigation) {
-        this.resizeListener = this.renderer.listen('window', 'resize', e => {
-            this.handleOverflow();
-        });
+
     }
 
     public ngOnInit() {
@@ -94,62 +90,8 @@ export class ActivityTimelineAddContainer implements OnInit, AfterViewInit, OnDe
         }
     }
 
-    public ngAfterViewInit(): void {
-        this.handleOverflow();
-    }
-
     public ngOnDestroy(): void {
         this.subscription.unsubscribe();
-        this.resizeListener();
-    }
-
-    public handleOverflow() {
-        this.moreModules = [];
-        // make sure we set all to hidden
-        this.maintabs.forEach(thisitem => {
-            thisitem.element.nativeElement.classList.remove('slds-hide');
-            thisitem.element.nativeElement.classList.add('slds-hidden');
-        });
-        this.moretab.element.nativeElement.classList.add('slds-hidden');
-        this.moretab.element.nativeElement.classList.remove('slds-hide');
-
-        // get the total width and the more tab with
-        let totalwidth = this.elementRef.nativeElement.getBoundingClientRect().width;
-        let morewidth = this.moretab.element.nativeElement.getBoundingClientRect().width;
-        let showmore = false;
-
-        let usedWidth = 0;
-        this.maintabs.forEach((thisitem, itemindex) => {
-            let itemwidth = thisitem.element.nativeElement.getBoundingClientRect().width;
-            usedWidth += itemwidth;
-            if (usedWidth > totalwidth - morewidth) {
-                // special handling for last element
-                if (showmore || itemindex + 1 < this.maintabs.length || itemwidth > morewidth) {
-                    thisitem.element.nativeElement.classList.add('slds-hide');
-                    this.moreModules.push(thisitem.element.nativeElement.attributes.getNamedItem('data-module').value);
-                    showmore = true;
-                }
-            }
-            thisitem.element.nativeElement.classList.remove('slds-hidden');
-        });
-
-        // handle the more element hidden attribute
-        if (showmore) {
-            this.moretab.element.nativeElement.classList.remove('slds-hidden');
-
-            this.moretabs.forEach(moreitem => {
-                if (this.moreModules.indexOf(moreitem.element.nativeElement.attributes.getNamedItem('data-module').value) >= 0) {
-                    moreitem.element.nativeElement.classList.remove('slds-hide');
-                } else {
-                    moreitem.element.nativeElement.classList.add('slds-hide');
-                }
-            });
-
-        } else {
-            this.moretab.element.nativeElement.classList.remove('slds-hidden');
-            this.moretab.element.nativeElement.classList.add('slds-hide');
-        }
-
     }
 
     public setTab(tab) {
@@ -161,10 +103,6 @@ export class ActivityTimelineAddContainer implements OnInit, AfterViewInit, OnDe
 
     public checkTab(object) {
         return this.currenttab == object;
-    }
-
-    get moreactive() {
-        return this.moreModules.indexOf(this.currenttab) >= 0;
     }
 
     public tabClass(object) {

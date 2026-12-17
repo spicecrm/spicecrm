@@ -1,14 +1,29 @@
 /**
  * @module services
  */
-import {
-    Injectable,
-} from '@angular/core';
+import {Injectable} from '@angular/core';
 
+type TokenType =
+    | 'number' | 'identifier' | '(' | ')' | ',' | '(end)'
+    | '+' | '-' | '*' | '/' | '%' | '^' | '=';
+
+interface Token {
+    type: TokenType | string;
+    value?: number | string;
+}
+
+interface NumberNode { type: 'number'; value: number; }
+interface IdentifierNode { type: 'identifier'; value: string; }
+interface BinaryNode { type: '+' | '-' | '*' | '/' | '%' | '^'; left: ASTNode; right: ASTNode; }
+interface UnaryNode { type: '-'; right: ASTNode; }
+interface AssignNode { type: 'assign'; name: string; value: ASTNode; }
+interface CallNode { type: 'call'; name: string; args: ASTNode[]; }
+interface FunctionNode { type: 'function'; name: string; args: IdentifierNode[]; value: ASTNode; }
+
+type ASTNode = NumberNode | IdentifierNode | BinaryNode | UnaryNode | AssignNode | CallNode | FunctionNode;
 
 /**
  * a service which provides a compiler to evaluate mathematical expressions
- * author: Sebastian Franz
  */
 @Injectable({
     providedIn: 'root'
@@ -16,290 +31,246 @@ import {
 export class MathExpressionCompilerService {
 
     /**
-     * the main function, it parses the input text and compiles it to return the evaluated math expression
-     * @param {string} input a mathematical expression like "12 * 3 + (2 - 1.999)"
-     * @returns {string} the compiled result. e.g "36.0001"
+     * parse and evaluate a mathematical expression, optionally with named variables
+     * @param input  expression string, e.g. "2 * (x + 1)"
+     * @param vars   optional variable map, e.g. { x: 5 }
+     * @returns evaluated numeric result
      */
-    public do(input:string) {
-        return this.evaluate(this.parse(this.lex(input)));
+    public do(input: string, vars: Record<string, number> = {}): number {
+        const result = this.evaluate(this.parse(this.lex(input)), vars);
+        return typeof result === 'number' ? result : parseFloat(result);
     }
 
-    /**
-     * only for internal use...
-     * @param {string} input
-     * @returns {any[]}
-     */
-    public lex(input: string) {
-        let isOperator = (c) => {
-            return /[+\-*\/\^%=(),]/.test(c);
-        };
-        let isDigit = (c) => {
-            return /[0-9]/.test(c);
-        };
-        let isWhiteSpace = (c) => {
-            return /\s/.test(c);
-        };
-        let isIdentifier = (c) => {
-            return typeof c === "string" && !isOperator(c) && !isDigit(c) && !isWhiteSpace(c);
-        };
+    /** tokenize the input string into a flat token list */
+    public lex(input: string): Token[] {
+        const isOperator   = (c: string) => /[+\-*/^%=(),]/.test(c);
+        const isDigit      = (c: string) => /[0-9]/.test(c);
+        const isWhiteSpace = (c: string) => /\s/.test(c);
+        const isIdentifier = (c: string) =>
+            typeof c === 'string' && !isOperator(c) && !isDigit(c) && !isWhiteSpace(c);
 
-        let tokens = [];
-        let c;
+        const tokens: Token[] = [];
         let i = 0;
-        let advance = () => {
-            return c = input[++i];
-        };
-        let addToken = (type: string, value?) => {
-            tokens.push({
-                type: type,
-                value: value
-            });
-        };
+
+        const peek    = () => input[i];
+        const advance = () => input[++i];
+        const addToken = (type: string, value?: number | string) => tokens.push({type, value});
 
         while (i < input.length) {
-            let c = input[i];
-            if (isWhiteSpace(c)) advance();
-            else if (isOperator(c)) {
+            const c = peek();
+            if (isWhiteSpace(c)) {
+                advance();
+            } else if (isOperator(c)) {
                 addToken(c);
                 advance();
             } else if (isDigit(c)) {
                 let num = '';
-                do {
-                    num += c;
-                    c = advance();
+                let ch = c;
+                do { num += ch; ch = advance(); } while (isDigit(ch));
+                if (ch === '.') {
+                    do { num += ch; ch = advance(); } while (isDigit(ch));
                 }
-                while (isDigit(c));
-
-                if (c === ".") {
-                    do {
-                        num += c;
-                        c = advance();
-                    }
-                    while (isDigit(c));
-                }
-                // console.log(num);
-                let parsed_num = parseFloat(num);
-                if (!isFinite(parsed_num)) throw "Number is too large or too small for a 64-bit double.";
-                addToken("number", parsed_num);
+                const parsed = parseFloat(num);
+                if (!isFinite(parsed)) throw new Error('Number is too large or too small for a 64-bit double.');
+                addToken('number', parsed);
             } else if (isIdentifier(c)) {
-                let idn = c;
-                while (isIdentifier(advance())) idn += c;
-                addToken("identifier", idn);
-            } else throw "Unrecognized token: " + c + " at " + i;
+                let idn = '';
+                let ch = c;
+                do { idn += ch; ch = advance(); } while (isIdentifier(ch));
+                addToken('identifier', idn);
+            } else {
+                throw new Error(`Unrecognized token: '${c}' at position ${i}`);
+            }
         }
-        addToken("(end)");
+        addToken('(end)');
         return tokens;
     }
 
-    /**
-     * parses the tokens return from this.lex()
-     * @param tokens
-     * @returns {any[]}
-     */
-    public parse(tokens) {
+    /** build a parse tree from the token list */
+    public parse(tokens: Token[]): ASTNode[] {
+        type SymbolDef = { lbp?: number; nud?: (t: any) => ASTNode; led?: (left: ASTNode) => ASTNode; };
+        const symbols: Record<string, SymbolDef> = {};
 
-        let symbols = {};
-        let symbol = (id, nud?, lbp?, led?) => {
-            let sym = symbols[id] || {};
-            symbols[id] = {
-                lbp: sym.lbp || lbp,
-                nud: sym.nud || nud,
-                led: sym.led || led
-            };
-        };
-
-        symbol("(", () => {
-            let value = expression(2);
-            if (token().type !== ")") throw "Expected closing parenthesis ')'";
-            advance();
-            return value;
-        });
-        symbol("number", (number) => {
-            return number;
-        });
-        symbol("identifier", (name) => {
-            if (token().type === "(") {
-                let args = [];
-                if (tokens[i + 1].type === ")") advance();
-                else {
-                    do {
-                        advance();
-                        args.push(expression(2));
-                    }
-                    while (token().type === ",");
-                    if (token().type !== ")") throw "Expected closing parenthesis ')'";
-                }
-                advance();
-                return {
-                    type: "call",
-                    args: args,
-                    name: name.value
-                };
-            }
-            return name;
-        });
-
-        symbol(",");
-        symbol(")");
-        symbol("(end)");
-
-        let interpretToken = (token) => {
-            let sym = Object.create(symbols[token.type]);
-            sym.type = token.type;
-            sym.value = token.value;
-            return sym;
+        const symbol = (id: string, nud?: SymbolDef['nud'], lbp?: number, led?: SymbolDef['led']) => {
+            const sym = symbols[id] ?? {};
+            symbols[id] = {lbp: sym.lbp ?? lbp, nud: sym.nud ?? nud, led: sym.led ?? led};
         };
 
         let i = 0;
-        let token = () => {
-            return interpretToken(tokens[i]);
-        };
-        let advance = () => {
-            i++;
-            return token();
-        };
-
-        let expression = (rbp) => {
-            let left, t = token();
+        const token     = (): any => { const t = tokens[i]; return Object.assign(Object.create(symbols[t.type] ?? {}), t); };
+        const advance   = () => { i++; return token(); };
+        const expression = (rbp: number): ASTNode => {
+            let t = token();
             advance();
-            if (!t.nud) throw "Unexpected token: " + t.type;
-            left = t.nud(t);
-            while (rbp < token().lbp) {
+            if (!t.nud) throw new Error(`Unexpected token: ${t.type}`);
+            let left: ASTNode = t.nud(t);
+            while (rbp < (token().lbp ?? 0)) {
                 t = token();
                 advance();
-                if (!t.led) throw "Unexpected token: " + t.type;
+                if (!t.led) throw new Error(`Unexpected token: ${t.type}`);
                 left = t.led(left);
             }
             return left;
         };
 
-        let infix = (id, lbp, rbp?, led?) => {
-            rbp = rbp || lbp;
-            symbol(id, null, lbp, led || function (left) {
-                return {
-                    type: id,
-                    left: left,
-                    right: expression(rbp)
-                };
-            });
+        const infix = (id: string, lbp: number, rbp?: number, led?: SymbolDef['led']) => {
+            rbp = rbp ?? lbp;
+            symbol(id, undefined, lbp, led ?? ((left) => ({type: id, left, right: expression(rbp)} as any)));
         };
-        let prefix = (id, rbp) => {
-            symbol(id, () => {
-                return {
-                    type: id,
-                    right: expression(rbp)
-                };
-            });
+        const prefix = (id: string, rbp: number) => {
+            symbol(id, () => ({type: id, right: expression(rbp)} as any));
         };
 
-        prefix("-", 7);
-        infix("^", 6, 5);
-        infix("*", 4);
-        infix("/", 4);
-        infix("%", 4);
-        infix("+", 3);
-        infix("-", 3);
-
-        infix("=", 1, 2, (left) => {
-            if (left.type === "call") {
-                for (let i = 0; i < left.args.length; i++) {
-                    if (left.args[i].type !== "identifier") throw "Invalid argument name";
+        symbol('(', () => {
+            const value = expression(2);
+            if (token().type !== ')') throw new Error("Expected closing parenthesis ')'");
+            advance();
+            return value;
+        });
+        symbol('number', (t) => t);
+        symbol('identifier', (t) => {
+            if (token().type === '(') {
+                const args: ASTNode[] = [];
+                if (tokens[i + 1].type === ')') advance();
+                else {
+                    do { advance(); args.push(expression(2)); } while (token().type === ',');
+                    if (token().type !== ')') throw new Error("Expected closing parenthesis ')'");
                 }
-                return {
-                    type: "function",
-                    name: left.name,
-                    args: left.args,
-                    value: expression(2)
-                };
-            } else if (left.type === "identifier") {
-                return {
-                    type: "assign",
-                    name: left.value,
-                    value: expression(2)
-                };
-            } else {
-                throw "Invalid lvalue";
+                advance();
+                return {type: 'call', name: t.value, args} as CallNode;
             }
+            return t as IdentifierNode;
         });
 
-        let parseTree = [];
-        while (token().type !== "(end)") {
-            parseTree.push(expression(0));
-        }
+        symbol(',');
+        symbol(')');
+        symbol('(end)');
 
+        prefix('-', 7);
+        infix('^', 6, 5);
+        infix('*', 4);
+        infix('/', 4);
+        infix('%', 4);
+        infix('+', 3);
+        infix('-', 3);
+        infix('=', 1, 2, (left: any) => {
+            if (left.type === 'call') {
+                for (const arg of left.args) {
+                    if (arg.type !== 'identifier') throw new Error('Invalid argument name');
+                }
+                return {type: 'function', name: left.name, args: left.args, value: expression(2)} as FunctionNode;
+            } else if (left.type === 'identifier') {
+                return {type: 'assign', name: left.value, value: expression(2)} as AssignNode;
+            }
+            throw new Error('Invalid lvalue');
+        });
+
+        const parseTree: ASTNode[] = [];
+        while (token().type !== '(end)') parseTree.push(expression(0));
         return parseTree;
     }
 
-    /**
-     * parses the tree returned from this.parse()
-     * @param parseTree
-     * @returns {string} the evaluated result
-     */
-    public evaluate(parseTree) {
-        let operators = {
-            "+": (a, b) => a + b,
-            "-": (a, b) => a - b,
-            "*": (a, b) => a * b,
-            "/": (a, b) => a / b,
-            "%": (a, b) => a % b,
-            "^": (a, b) => Math.pow(a, b),
+    /** evaluate the parse tree, with optional external variable bindings */
+    public evaluate(parseTree: ASTNode[], externalVars: Record<string, number> = {}): number | string {
+        const operators: Record<string, (a: number, b?: number) => number> = {
+            '+': (a, b) => a + b,
+            '-': (a, b) => b !== undefined ? a - b : -a,
+            '*': (a, b) => a * b,
+            '/': (a, b) => a / b,
+            '%': (a, b) => a % b,
+            '^': (a, b) => Math.pow(a, b),
         };
 
-        let variables = {
+        const variables: Record<string, number> = {
             pi: Math.PI,
-            e: Math.E
+            e:  Math.E,
+            ...externalVars,
         };
 
-        let functions = {
-            sin: Math.sin,
-            cos: Math.cos,
-            tan: Math.cos,
-            asin: Math.asin,
-            acos: Math.acos,
-            atan: Math.atan,
-            abs: Math.abs,
-            round: Math.round,
-            ceil: Math.ceil,
-            floor: Math.floor,
-            log: Math.log,
-            exp: Math.exp,
-            sqrt: Math.sqrt,
-            max: Math.max,
-            min: Math.min,
-            random: Math.random
+        const functions: Record<string, (...args: number[]) => number> = {
+            sin:    Math.sin,
+            cos:    Math.cos,
+            tan:    Math.tan,
+            asin:   Math.asin,
+            acos:   Math.acos,
+            atan:   Math.atan,
+            atan2:  Math.atan2,
+            abs:    Math.abs,
+            round:  Math.round,
+            ceil:   Math.ceil,
+            floor:  Math.floor,
+            log:    Math.log,
+            log2:   Math.log2,
+            log10:  Math.log10,
+            exp:    Math.exp,
+            sqrt:   Math.sqrt,
+            cbrt:   Math.cbrt,
+            pow:    Math.pow,
+            max:    Math.max,
+            min:    Math.min,
+            random: Math.random,
+            sign:   Math.sign,
+            trunc:  Math.trunc,
+            hypot:  Math.hypot,
         };
-        let args = {};
 
-        let parseNode = (node) => {
-            if (node.type === "number") return node.value;
-            else if (operators[node.type]) {
-                if (node.left) return operators[node.type](parseNode(node.left), parseNode(node.right));
-                return operators[node.type](parseNode(node.right));
-            } else if (node.type === "identifier") {
-                let value = args.hasOwnProperty(node.value) ? args[node.value] : variables[node.value];
-                if (typeof value === "undefined") throw node.value + " is undefined";
+        let args: Record<string, number> = {};
+
+        const parseNode = (node: ASTNode): number | undefined => {
+            if (node.type === 'number') return node.value;
+
+            if (operators[node.type]) {
+                const op = node as any;
+                if (op.left !== undefined) return operators[node.type](parseNode(op.left), parseNode(op.right));
+                return operators[node.type](parseNode(op.right));
+            }
+
+            if (node.type === 'identifier') {
+                const name = (node as IdentifierNode).value;
+                const value = args.hasOwnProperty(name) ? args[name] : variables[name];
+                if (value === undefined) throw new Error(`'${name}' is undefined`);
                 return value;
-            } else if (node.type === "assign") {
-                variables[node.name] = parseNode(node.value);
-            } else if (node.type === "call") {
-                for (let i = 0; i < node.args.length; i++) node.args[i] = parseNode(node.args[i]);
-                return functions[node.name].apply(null, node.args);
-            } else if (node.type === "function") {
-                functions[node.name] = function(){
-                    for (let i = 0; i < node.args.length; i++) {
-                        args[node.args[i].value] = arguments[i];
-                    }
-                    let ret = parseNode(node.value);
+            }
+
+            if (node.type === 'assign') {
+                variables[(node as AssignNode).name] = parseNode((node as AssignNode).value);
+                return undefined;
+            }
+
+            if (node.type === 'call') {
+                const callNode = node as CallNode;
+                const fn = functions[callNode.name];
+                if (!fn) throw new Error(`Unknown function: '${callNode.name}'`);
+                const evaluatedArgs = callNode.args.map(a => parseNode(a));
+                return fn(...evaluatedArgs);
+            }
+
+            if (node.type === 'function') {
+                const fnNode = node as FunctionNode;
+                functions[fnNode.name] = (...fnArgs) => {
+                    for (let k = 0; k < fnNode.args.length; k++) args[fnNode.args[k].value] = fnArgs[k];
+                    const ret = parseNode(fnNode.value);
                     args = {};
                     return ret;
                 };
+                return undefined;
             }
+
+            throw new Error(`Unknown node type: ${(node as any).type}`);
         };
-        let output = "";
-        for (let i = 0; i < parseTree.length; i++) {
-            let value = parseNode(parseTree[i]);
-            if (typeof value !== "undefined") output += value + "\n";
+
+        let output = '';
+        let lastValue: number | undefined;
+        for (const node of parseTree) {
+            const value = parseNode(node);
+            if (value !== undefined) {
+                lastValue = value;
+                output += value + '\n';
+            }
         }
-        return output;
+
+        // when only a single expression, return the number directly
+        if (parseTree.length === 1 && lastValue !== undefined) return lastValue;
+        return output.trim();
     }
 }

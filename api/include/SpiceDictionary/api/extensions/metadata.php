@@ -19,7 +19,6 @@ $routes = [
 //    [
 //        'method'      => 'get',
 //        'route'       => '/metadata/modules',
-//        'oldroute'    => '/metadata/modules',
 //        'class'       => MetadataController::class,
 //        'function'    => 'getModules',
 //        'description' => 'get modules',
@@ -28,7 +27,6 @@ $routes = [
 //    [
 //        'method'      => 'get',
 //        'route'       => '/metadata/vardefs/{module}',
-//        'oldroute'    => '/metadata/vardefs/{module}',
 //        'class'       => MetadataController::class,
 //        'function'    => 'getVarDefsForModule',
 //        'description' => 'get vardefs for module',

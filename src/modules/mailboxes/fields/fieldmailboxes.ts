@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {ChangeDetectorRef, Component, OnChanges, OnInit, SimpleChanges} from '@angular/core';
+import {ChangeDetectorRef, Component, OnChanges, OnInit, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 
 import {model} from '../../../services/model.service';
@@ -22,6 +22,7 @@ declare var _: any;
 @Component({
     templateUrl: '../templates/fieldmailboxes.html',
     selector: 'field-mailboxes',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldMailboxes extends fieldGeneric implements OnInit {
@@ -86,19 +87,24 @@ export class fieldMailboxes extends fieldGeneric implements OnInit {
      * returns the css classes
      */
     public getFieldClass() {
+        if (this.hasOptionsMenu) {
+            this.addCssClass('slds-has-flexi-truncate');
+            return this.css_classes;
+        }
+
         let sum = this.receiptHidden + this.zipHidden + this.downloadLinkHidden;
         switch (sum){
             case 0:
-                this.addCssClass('slds-size--1-of-4');
+                this.addCssClass('slds-size_1-of-4');
                 break;
             case 1:
-                this.addCssClass('slds-size--1-of-2');
+                this.addCssClass('slds-size_1-of-2');
                 break;
             case 2:
-                this.addCssClass('slds-size--3-of-4');
+                this.addCssClass('slds-size_3-of-4');
                 break;
             case 3:
-                this.addCssClass('slds-size--1-of-1');
+                this.addCssClass('slds-size_1-of-1');
                 break;
         }
         return this.css_classes;
@@ -176,7 +182,7 @@ export class fieldMailboxes extends fieldGeneric implements OnInit {
                     this.model.setField(this.fieldname, fromPreferences)
                 } else if (this.options.length > 0){
                     this.model.setField(this.fieldname, this.options[0].id)
-                };
+                }
             })
         );
     }
@@ -233,17 +239,24 @@ export class fieldMailboxes extends fieldGeneric implements OnInit {
     }
 
     /**
+     * true when the mailbox options are offered in the options menu of the emails module instead of as checkboxes
+     */
+    get hasOptionsMenu(): boolean {
+        return !!this.fieldconfig.optionsMenu;
+    }
+
+    /**
      * get config to hide zip compress checkbox
      */
     get zipHidden() {
-        return this.fieldconfig.hideZipCompress;
+        return this.fieldconfig.hideZipCompress || this.hasOptionsMenu;
     }
 
     /**
      * get config to hide send read receipt checkbox
      */
     get receiptHidden() {
-        return this.fieldconfig.hideReadReceipt;
+        return this.fieldconfig.hideReadReceipt || this.hasOptionsMenu;
     }
 
     /**
@@ -251,7 +264,7 @@ export class fieldMailboxes extends fieldGeneric implements OnInit {
      * Hide when disabled
      */
     get downloadLinkHidden() {
-        return this.downloadLinkDisabled;
+        return this.fieldconfig.hideDownloadLink || this.downloadLinkDisabled || this.hasOptionsMenu;
     }
 
     /**

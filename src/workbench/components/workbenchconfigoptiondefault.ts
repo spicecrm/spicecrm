@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {view} from '../../services/view.service';
 
 /**
@@ -10,6 +10,7 @@ import {view} from '../../services/view.service';
 @Component({
     selector: 'workbench-config-option-default',
     templateUrl: '../templates/workbenchconfigoptiondefault.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class WorkbenchConfigOptionDefault {

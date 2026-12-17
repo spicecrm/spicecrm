@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, OnInit, Input
+  Component, Injector, OnInit, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {modal} from '../../services/modal.service';
@@ -18,6 +19,7 @@ import {Relationship, RelationshipRelateField} from "../interfaces/dictionaryman
 @Component({
     selector: 'dictionary-manager-relationship-container-parent',
     templateUrl: '../templates/dictionarymanagerrelationshipcontainerparent.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipContainerParent implements OnInit {

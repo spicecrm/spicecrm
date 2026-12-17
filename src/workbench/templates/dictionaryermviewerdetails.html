@@ -1,0 +1,266 @@
+<div class="slds-is-absolute" style="top: 4px; right: 4px">
+  <button class="slds-button slds-button_icon" system-title="LBL_CLOSE" (click)="ermviewer.clearSelection()">
+    <system-button-icon icon="close" />
+  </button>
+</div>
+@if (relationship(); as rel) {
+<div class="slds-p-around_small slds-border_bottom" style="padding-right: 2rem">
+  <div class="slds-text-heading_medium slds-truncate">{{rel.name}}</div>
+  <div class="slds-text-body_small slds-text-color_weak"><system-label label="LBL_RELATIONSHIP" /> · {{relationshipTypeLabel()}}</div>
+  <div class="slds-p-top_x-small">
+    <span class="slds-badge">{{rel.type}}</span>
+    <span class="slds-badge slds-badge_lightest">{{rel.packageName}}</span>
+    <span class="slds-badge slds-badge_lightest">{{rel.version}}</span>
+  </div>
+</div>
+@if (rel.description) {
+<div class="slds-p-around_small slds-border_bottom slds-text-body_small">{{rel.description}}</div>
+}
+<div class="slds-p-around_small slds-border_bottom">
+  <div class="slds-text-title_caps slds-p-bottom_x-small"><system-label label="LBL_LEFT_SIDE" /></div>
+  <dl class="slds-dl_horizontal slds-text-body_small">
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_ERM_ENTITY" /></dt>
+    <dd class="slds-dl_horizontal__detail">
+      @if (rel.type === 'one-to-many-polymorph') {
+      @if (polymorphEntities().length) {
+      <ul class="slds-list_dotted">
+        @for (polymorph of polymorphEntities(); track polymorph.id) {
+        <li><a href="javascript:void(0);" (click)="openEntity(polymorph.id)">{{polymorph.name}}</a></li>
+        }
+      </ul>
+      } @else {
+      <system-label label="LBL_ERM_ANY_POLYMORPH" />
+      }
+      } @else {
+      <a href="javascript:void(0);" (click)="openEntity(rel.lhsId)">{{getEntityName(rel.lhsId) || '–'}}</a>
+      }
+    </dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_KEY" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{rel.lhsKey || '–'}}</dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_LINK" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{rel.lhsLink || '–'}}</dd>
+  </dl>
+</div>
+<div class="slds-p-around_small slds-border_bottom">
+  <div class="slds-text-title_caps slds-p-bottom_x-small"><system-label label="LBL_RIGHT_SIDE" /></div>
+  <dl class="slds-dl_horizontal slds-text-body_small">
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_ERM_ENTITY" /></dt>
+    <dd class="slds-dl_horizontal__detail"><a href="javascript:void(0);" (click)="openEntity(rel.rhsId)">{{getEntityName(rel.rhsId) || '–'}}</a></dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_KEY" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{rel.rhsKey || '–'}}</dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_LINK" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{rel.rhsLink || '–'}}</dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_ERM_RELATE_FIELD" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{rel.rhsRelate || '–'}}</dd>
+  </dl>
+</div>
+@if (rel.joinId) {
+<div class="slds-p-around_small slds-border_bottom">
+  <div class="slds-text-title_caps slds-p-bottom_x-small"><system-label label="LBL_ERM_JOIN_TABLE" /></div>
+  <dl class="slds-dl_horizontal slds-text-body_small">
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_DEFINITION" /></dt>
+    <dd class="slds-dl_horizontal__detail"><a href="javascript:void(0);" (click)="openEntity(rel.joinId)">{{getEntityName(rel.joinId) || '–'}}</a></dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_ERM_LHS_COLUMN" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{rel.joinLhsKey || '–'}}</dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_ERM_RHS_COLUMN" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{rel.joinRhsKey || '–'}}</dd>
+    @if (rel.roleColumn) {
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_RELATIONSHIP_ROLE_COLUMN" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{rel.roleColumn}} = {{rel.roleValue}}</dd>
+    }
+  </dl>
+</div>
+}
+@if (entity()) {
+<div class="slds-p-around_small">
+  <button class="slds-button slds-button_neutral" (click)="ermviewer.selectEdge(null)"><system-label label="LBL_BACK" /> · {{field() ? entity().name + '.' + field().name : entity().name}}</button>
+</div>
+}
+} @else if (field(); as currentField) {
+<div class="slds-p-around_small slds-border_bottom" style="padding-right: 2rem">
+  <a class="slds-text-body_small" href="javascript:void(0);" (click)="ermviewer.select(entity().id)">{{entity().name}}</a>
+  <div class="slds-text-heading_medium slds-truncate">{{currentField.name}}@if (currentField.isRequired) {<span class="slds-text-color_error">*</span>}</div>
+  <div class="slds-text-body_small slds-text-color_weak"><system-label label="LBL_FIELD" /> · <system-label label="LBL_TABLE" /> {{entity().table}}</div>
+</div>
+<div class="slds-p-around_small slds-border_bottom">
+  <dl class="slds-dl_horizontal slds-text-body_small">
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_LABEL" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{currentField.label || '–'}}</dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_DOMAIN" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{currentField.domain || '–'}}</dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_DBTYPE" /></dt>
+    <dd class="slds-dl_horizontal__detail">@if (currentField.isNonDb) {<system-label label="LBL_NON_DB" />} @else {{{currentField.dbType || '–'}}@if (currentField.length) {({{currentField.length}})}}</dd>
+    @if (currentField.source) {
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_INHERITED" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{currentField.source}}</dd>
+    }
+  </dl>
+  @if (currentField.description) {
+  <div class="slds-p-top_x-small slds-text-body_small">{{currentField.description}}</div>
+  }
+</div>
+@if (currentField.domain) {
+<div class="slds-p-around_small slds-border_bottom">
+  <div class="slds-text-title_caps slds-p-bottom_x-small"><system-label label="LBL_DOMAIN" /></div>
+  <dl class="slds-dl_horizontal slds-text-body_small">
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_NAME" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{currentField.domain}}</dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_FIELDTYPE" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{currentField.fieldType || '–'}}</dd>
+  </dl>
+  @if (currentField.domainDescription) {
+  <div class="slds-p-top_x-small slds-text-body_small">{{currentField.domainDescription}}</div>
+  }
+  @if (currentField.subFields.length) {
+  <div class="slds-text-title slds-p-top_x-small slds-p-bottom_xx-small"><system-label label="LBL_COLUMNS" /></div>
+  <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-text-body_small">
+    <tbody>
+      @for (column of currentField.subFields; track column.name) {
+      <tr>
+        <td>{{column.name}}</td>
+        <td class="slds-text-color_weak">{{column.dbType}}@if (column.length) {({{column.length}})}</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  }
+</div>
+}
+@for (validation of fieldValidations(); track validation.name) {
+<div class="slds-p-around_small slds-border_bottom">
+  <div class="slds-text-title_caps slds-p-bottom_x-small"><system-label label="LBL_VALIDATION" />@if (validation.column) { · {{validation.column}}}</div>
+  <dl class="slds-dl_horizontal slds-text-body_small">
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_NAME" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{validation.name || '–'}}</dd>
+    <dt class="slds-dl_horizontal__label"><system-label label="LBL_TYPE" /></dt>
+    <dd class="slds-dl_horizontal__detail">{{validation.type || '–'}}</dd>
+  </dl>
+  <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-m-top_x-small slds-text-body_small">
+    <thead>
+      <tr class="slds-line-height_reset">
+        <th scope="col"><div class="slds-truncate slds-p-horizontal_x-small"><system-label label="LBL_VALUE" /></div></th>
+        <th scope="col"><div class="slds-truncate slds-p-horizontal_x-small"><system-label label="LBL_LABEL" /></div></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (value of validation.values; track value.value) {
+      <tr [class.slds-text-color_weak]="!value.isActive">
+        <td>
+          @if (value.color) {
+          <span class="slds-m-right_xx-small" style="display: inline-block; width: 8px; height: 8px; border-radius: 2px; vertical-align: middle" [style.background]="value.color"></span>
+          }
+          {{value.value}}
+        </td>
+        <td>
+          @if (value.icon) {
+          <system-utility-icon class="slds-m-right_xx-small" [icon]="value.icon" size="xx-small" />
+          }
+          {{value.label}}@if (!value.isActive) {<span class="slds-badge slds-badge_lightest slds-m-left_xx-small"><system-label label="LBL_INACTIVE" /></span>}
+        </td>
+      </tr>
+      } @empty {
+      <tr><td colspan="2"><system-label label="MSG_NO_RECORDS_FOUND" /></td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+}
+<div class="slds-p-around_small">
+  <div class="slds-text-title_caps slds-p-bottom_x-small"><system-label label="LBL_RELATIONSHIPS" /> ({{fieldRelationships().length}})</div>
+  @for (row of fieldRelationships(); track row.edge.id) {
+  <div class="slds-grid slds-grid_vertical-align-start slds-p-vertical_xx-small slds-text-body_small" style="cursor: pointer" (click)="ermviewer.selectEdge(row.edge)" (dblclick)="ermviewer.focusOn(row.other.id)">
+    <span class="slds-badge slds-badge_inverse slds-shrink-none slds-m-right_x-small" [style.background]="row.color">{{row.cardinality}}</span>
+    <div class="slds-grow" style="min-width: 0">
+      <div class="slds-truncate"><span class="slds-text-title_bold">{{row.other.name}}</span><span class="slds-text-color_weak slds-m-left_x-small">{{row.edge.relationship.name}}</span></div>
+      <div class="slds-truncate slds-text-color_weak">{{row.keys}}</div>
+    </div>
+  </div>
+  } @empty {
+  <div class="slds-text-body_small slds-text-color_weak"><system-label label="MSG_ERM_NO_RELATIONSHIPS" /></div>
+  }
+</div>
+} @else if (entity(); as current) {
+<div class="slds-p-around_small slds-border_bottom" style="padding-right: 2rem">
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <span class="slds-m-right_x-small slds-shrink-none" style="display: inline-block; width: 10px; height: 10px; border-radius: 2px" [style.background]="typeColors[current.type]"></span>
+    <span class="slds-text-heading_medium slds-truncate">{{current.name}}</span>
+  </div>
+  <div class="slds-text-body_small slds-text-color_weak">@if (current.module) {<system-label label="LBL_MODULE" /> {{current.module}} · }<system-label label="LBL_TABLE" /> {{current.table}}</div>
+  <div class="slds-p-top_x-small">
+    <span class="slds-badge">{{ermviewer.getTypeLabel(current.type)}}</span>
+    @if (current.contentType) {
+    <span class="slds-badge slds-badge_lightest">{{ermviewer.getContentTypeLabel(current.contentType)}}</span>
+    }
+    <span class="slds-badge slds-badge_lightest">{{current.packageName}}</span>
+    <span class="slds-badge slds-badge_lightest">{{current.version}}</span>
+  </div>
+  @if (ermviewer.mode() !== 'focus' || ermviewer.focusId() !== current.id) {
+  <button class="slds-button slds-button_neutral slds-m-top_x-small" (click)="ermviewer.focusOn(current.id)"><system-label label="LBL_FOCUS" /> · {{current.name}}</button>
+  }
+</div>
+@if (current.description) {
+<div class="slds-p-around_small slds-border_bottom slds-text-body_small">{{current.description}}</div>
+}
+@if (templates().length) {
+<div class="slds-p-around_small slds-border_bottom">
+  <div class="slds-text-title_caps slds-p-bottom_x-small"><system-label label="LBL_TEMPLATES" /> ({{templates().length}})</div>
+  <ul class="slds-list_dotted slds-text-body_small">
+    @for (template of templates(); track template.id) {
+    <li>{{template.name}}</li>
+    }
+  </ul>
+</div>
+}
+<div class="slds-p-around_small slds-border_bottom">
+  <div class="slds-text-title_caps slds-p-bottom_x-small"><system-label label="LBL_RELATIONSHIPS" /> ({{relationshipCount()}})</div>
+  @for (group of relationshipGroups(); track group.label) {
+  <div class="slds-text-title slds-p-top_x-small slds-p-bottom_xx-small"><system-label [label]="group.label" /></div>
+  @for (row of group.rows; track row.edge.id) {
+  <div class="slds-grid slds-grid_vertical-align-start slds-p-vertical_xx-small slds-text-body_small" style="cursor: pointer" (click)="ermviewer.selectEdge(row.edge)" (dblclick)="ermviewer.focusOn(row.other.id)">
+    <span class="slds-badge slds-badge_inverse slds-shrink-none slds-m-right_x-small" [style.background]="row.color">{{row.cardinality}}</span>
+    <div class="slds-grow" style="min-width: 0">
+      <div class="slds-truncate"><span class="slds-text-title_bold">{{row.other.name}}</span><span class="slds-text-color_weak slds-m-left_x-small">{{row.edge.relationship.name}}</span></div>
+      <div class="slds-truncate slds-text-color_weak">{{row.keys}}</div>
+    </div>
+  </div>
+  }
+  } @empty {
+  <div class="slds-text-body_small slds-text-color_weak"><system-label label="MSG_ERM_NO_RELATIONSHIPS" /></div>
+  }
+</div>
+<div class="slds-p-around_small">
+  <div class="slds-text-title_caps slds-p-bottom_x-small"><system-label label="LBL_FIELDS" /> ({{fields().length}})</div>
+  <system-input-text placeholder="LBL_ERM_FILTER_FIELDS" [ngModel]="fieldFilter()" (ngModelChange)="fieldFilter.set($event)" />
+  <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-m-top_x-small slds-text-body_small">
+    <tbody>
+      @for (field of filteredFields(); track field.id + field.source) {
+      <tr style="cursor: pointer" [class.slds-text-color_weak]="!!field.source" [attr.title]="field.description" (click)="ermviewer.selectField(current.id, field.name)">
+        <td>
+          @if (field.key) {
+          <span class="slds-badge slds-badge_lightest slds-m-right_xx-small">{{field.key | uppercase}}</span>
+          }
+          {{field.name}}@if (field.isRequired) {<span class="slds-text-color_error">*</span>}
+        </td>
+        <td>
+          <div>{{field.label}}</div>
+          @if (field.source) {
+          <div class="slds-text-color_weak"><system-label label="LBL_INHERITED" /> · {{field.source}}</div>
+          }
+        </td>
+        <td class="slds-text-color_weak">
+          <div>{{field.domain}}</div>
+          @if (field.dbType) {
+          <div>{{field.dbType}}@if (field.length) {({{field.length}})}</div>
+          }
+          @if (field.isNonDb) {
+          <div><system-label label="LBL_NON_DB" /></div>
+          }
+        </td>
+      </tr>
+      } @empty {
+      <tr><td><system-label label="MSG_NO_RECORDS_FOUND" /></td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+}

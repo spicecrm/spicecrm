@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, forwardRef, Input} from '@angular/core';
+import {Component, forwardRef, Input, ChangeDetectionStrategy} from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 import {configurationService} from "../../services/configuration.service";
 import {language} from "../../services/language.service";
@@ -19,6 +19,7 @@ import {language} from "../../services/language.service";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemSelectUOM implements ControlValueAccessor {

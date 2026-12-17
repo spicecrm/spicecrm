@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component,
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {dockedComposer} from '../../services/dockedcomposer.service';
 import {telephony} from '../../services/telephony.service';
@@ -17,6 +18,7 @@ import {telephony} from '../../services/telephony.service';
         '[class.slds-docked_container]': 'isVisible',
         'style': 'z-index: 9999'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalDockedComposerContainer {

@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import { Component, ViewChild, ViewContainerRef } from '@angular/core';
+import { Component, ViewChild, ViewContainerRef, ChangeDetectionStrategy } from '@angular/core';
 import { backend } from '../../services/backend.service';
 import { metadata } from '../../services/metadata.service';
 import { language } from '../../services/language.service';
@@ -18,6 +18,7 @@ declare var moment: any;
 
 @Component({
     templateUrl: '../templates/configtransfer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ConfigTransfer {
@@ -105,24 +106,6 @@ export class ConfigTransfer {
 
     public showImport() {
         this.tabToShow = 'i';
-    }
-
-    /**
-     * export system package
-     */
-    public exportSystemPackage() {
-
-        this.fileName = 'system-package.gz';
-
-        this.backend.getDownloadPostRequestFile('configuration/package/system/generate').subscribe({
-            next: (res): void => {
-                this.downloadlink.element.nativeElement.href = res;
-                this.downloadlink.element.nativeElement.click();
-            },
-            error: (err): void => {
-                this.toast.sendToast( this.lang.getLabel('ERR_EXPORT_FAILED'), 'error', err.error.message);
-            }
-        })
     }
 
     public exportTables() {

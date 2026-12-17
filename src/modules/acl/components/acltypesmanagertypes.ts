@@ -2,15 +2,15 @@
  * @module ModuleACL
  */
 import {
-    AfterViewInit,
-    ComponentFactoryResolver,
-    Component,
-    ElementRef,
-    NgModule,
-    ViewChild,
-    ViewContainerRef,
-    Output,
-    EventEmitter
+  AfterViewInit,
+  Component,
+  ElementRef,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modal} from '../../../services/modal.service';
 import {language} from '../../../services/language.service';
@@ -23,6 +23,7 @@ import {ACLAction, ACLModule} from "../interfaces/aclinterfaces";
 @Component({
     selector: 'acltypes-manager-types',
     templateUrl: '../templates/acltypesmanagertypes.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLTypesManagerTypes {

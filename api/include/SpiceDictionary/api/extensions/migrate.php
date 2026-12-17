@@ -14,7 +14,6 @@ $RESTManager = RESTManager::getInstance();
  * restrict routes to admin users
  */
 $routes = [
-    // @deprecated
     [
         'method'      => 'post',
         'route'       => '/admin/migrate/legacydoms',
@@ -35,7 +34,7 @@ $routes = [
             'module' => [
                 'in' => 'path',
                 'description' => 'the name of the module',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'example' => 'Accounts',
             ]
         ],

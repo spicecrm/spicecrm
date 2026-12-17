@@ -2,16 +2,17 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input,
-    ViewChild,
-    ViewContainerRef,
-    ElementRef,
-    OnInit,
-    OnDestroy,
-    Renderer2,
-    EventEmitter,
-    Output, AfterViewInit
+  Component,
+  Input,
+  ViewChild,
+  ViewContainerRef,
+  ElementRef,
+  OnInit,
+  OnDestroy,
+  Renderer2,
+  EventEmitter,
+  Output, AfterViewInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {animate, style, transition, trigger} from "@angular/animations";
 
@@ -42,6 +43,7 @@ declare var _: any;
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewFilterPanelFilterItem extends SystemFilterBuilderFilterExpression implements OnDestroy, AfterViewInit {

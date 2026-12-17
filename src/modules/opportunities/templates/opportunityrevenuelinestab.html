@@ -1,10 +1,11 @@
 <system-collapsable-tab tabtitle="LBL_OPPORTUNITYREVENUELINES">
-<div *ngIf="canSplit; else notready">
+  @if (canSplit) {
+  <div>
     <opportunity-revenue-lines></opportunity-revenue-lines>
-</div>
-<ng-template #notready>
-    <div class="slds-p-around--small slds-align--absolute-center">
-        <system-label label="MSG_ENTERDATEANDAMOUNT"></system-label>
-    </div>
-</ng-template>
+  </div>
+  } @else {
+  <div class="slds-p-around_small slds-align_absolute-center">
+    <system-label label="MSG_ENTERDATEANDAMOUNT"></system-label>
+  </div>
+  }
 </system-collapsable-tab>

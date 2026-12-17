@@ -15,6 +15,7 @@ use SpiceCRM\includes\authentication\SpiceCRMAuthenticate\SpiceCRMAuthenticate;
 use SpiceCRM\includes\authentication\SpiceCRMAuthenticate\SpiceCRMPasswordUtils;
 use SpiceCRM\includes\ErrorHandlers\BadRequestException;
 use SpiceCRM\includes\ErrorHandlers\Exception;
+use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\ErrorHandlers\NotFoundException;
 use SpiceCRM\includes\ErrorHandlers\ServiceUnavailableException;
 use SpiceCRM\includes\ErrorHandlers\UnauthorizedException;
@@ -22,17 +23,35 @@ use SpiceCRM\includes\LogicHook\LogicHook;
 use SpiceCRM\includes\RESTManager;
 use SpiceCRM\includes\SpiceBeans\api\handlers\SpiceBeanHandler;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
+use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceLanguages\SpiceLanguageManager;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\SystemStartupMode\SystemStartupMode;
 use SpiceCRM\includes\TimeDate;
+# Todo remove in 2027.01.001 CR1002808
+use SpiceCRM\includes\utils\SecurityUtils;
 use SpiceCRM\modules\SystemTenants\SystemTenant;
 use SpiceCRM\modules\UserAccessLogs\UserAccessLog;
 use SpiceCRM\modules\Users\User;
 
 class AuthenticationController
 {
+    /**
+     * config value of session.admin_login_as to log in admins immediately as admin
+     */
+    public const ADMIN_LOGIN_AS_ADMIN = 'Admin';
+
+    /**
+     * issuers whose re-authentication requires the user password instead of a token
+     */
+    private const PASSWORD_ISSUERS = ['SpiceCRM', 'LDAP'];
+
+    /**
+     * error code of a failed re-authentication
+     */
+    public const ERROR_REAUTH_FAILED = 'reAuthenticationFailed';
+
     /**
      * Stores the User object of the user that is currently logged in.
      * @var User|null
@@ -68,6 +87,11 @@ class AuthenticationController
      * @var bool
      */
     public $systemTenantWizardCompleted = false;
+
+    /**
+     * id of the user impersonating the current user, set only by the authentication
+     */
+    private ?string $impersonatingUserId = null;
 
     public $errorReason;
     public $errorCode;
@@ -146,6 +170,41 @@ class AuthenticationController
     public function isAuthenticated(): bool
     {
         return $this->currentUser instanceof User;
+    }
+
+    /**
+     * get the id of the user impersonating the current user
+     * @return string|null
+     */
+    public function getImpersonatingUserId(): ?string
+    {
+        return $this->impersonatingUserId;
+    }
+
+    /**
+     * get the username of the user impersonating the current user
+     * @return string|null
+     * @throws \Exception
+     */
+    public function getImpersonatingUserName(): ?string
+    {
+        if (!$this->isImpersonated()) {
+            return null;
+        }
+
+        $db = DBManagerFactory::getInstance();
+        $impersonatingUserName = $db->getOne("SELECT user_name FROM users WHERE id = '" . $db->quote($this->impersonatingUserId) . "' AND deleted = 0");
+
+        return $impersonatingUserName ?: null;
+    }
+
+    /**
+     * check if the current user is impersonated
+     * @return bool
+     */
+    public function isImpersonated(): bool
+    {
+        return !empty($this->impersonatingUserId);
     }
 
     /**
@@ -281,7 +340,7 @@ class AuthenticationController
 
         /** @var UserAccessLog $userAccessLogObj */
         $userAccessLogObj = BeanFactory::getBean('UserAccessLogs');
-        $loginName = empty($authData->impersonationUser) ? $authData->username : $authData->impersonationUser . '#as#' . $authData->username;
+        $loginName = empty($authData->onBehalfOfUser) ? $authData->username : $authData->username . '#as#' . $authData->onBehalfOfUser;
         $userAccessLogObj->addRecord("loginfail", $loginName);
 
         unset($userAccessLogObj);
@@ -342,14 +401,13 @@ class AuthenticationController
         $this->checkUserStatus($userObj);
 
         // retrieve impersonation user
-        if (!empty($authData->impersonationUser)) {
-            $impersonatingUser = $this->getUserByUsername($authData->impersonationUser);
-            $userObj->impersonating_user_id = $impersonatingUser->id;
+        if ($authResponse->isImpersonated) {
+            $this->impersonatingUserId = $authResponse->ownerUserId;
         }
 
         $this->setCurrentUser($userObj);
 
-        if (!$userObj->isAdmin() && SystemStartupMode::recoveryModeEnabled()) {
+        if (!$userObj->canBeAdmin() && SystemStartupMode::recoveryModeEnabled()) {
             throw (new ServiceUnavailableException('System is in recovery mode. Only admin can login'))->setFatal( false )
                 ->setErrorCode('recoveryModeEnabled');
         }
@@ -369,7 +427,7 @@ class AuthenticationController
 
         // if there was no session started create a new one
         if (empty($_SESSION['authenticated_user_id'])) {
-            SpiceCRMAuthenticate::createSession($this->currentUser);
+            SpiceCRMAuthenticate::createSession($this->currentUser, $this->getAuthenticatorType($authData));
         }
     }
 
@@ -382,7 +440,7 @@ class AuthenticationController
     private function checkUserBlocked(object $authData)
     {
         $accessUtils = $this->getAccessUtilsInstance();
-        $isBlocked = $accessUtils->isBlocked($authData->impersonationUser ?? $authData->username);
+        $isBlocked = $accessUtils->isBlocked($authData->username);
 
         if ($isBlocked === true) {
             throw (new UnauthorizedException('User is blocked. Contact the admin for access.', 3))->setUserBlocked(true);
@@ -429,6 +487,172 @@ class AuthenticationController
     }
 
     /**
+     * re-authenticate the authenticated user with the issuer of his session followed by the 2FA check for passwords, fails if the request is not authenticated
+     * @param array{username: string, issuer: string, password: ?string, token: ?string, code2fa: ?string} $reAuthData
+     * @return void
+     * @throws ForbiddenException | UnauthorizedException | \Exception
+     */
+    public function reAuthenticate(array $reAuthData): void
+    {
+        if (!$this->isAuthenticated()) {
+            throw new UnauthorizedException('Re-authentication requires an authenticated user');
+        }
+
+        $reAuthData['issuer'] = $this->resolveReAuthIssuer($reAuthData);
+        $authData = $this->buildReAuthData($reAuthData);
+        $authType = empty($authData->password) ? 'token' : 'credentials';
+
+        try {
+            $authResponse = self::getAuthenticatorObject($reAuthData['issuer'])->authenticate($authData, $authType);
+
+            if ($authResponse->isImpersonated || strtolower((string) $authResponse->username) !== strtolower($reAuthData['username'])) {
+                throw new UnauthorizedException('Re-authentication failed');
+            }
+        } catch (UnauthorizedException $e) {
+            if ($authType == 'credentials') {
+                $this->blockUserByUsername($authData);
+            }
+            # forbidden instead of unauthorized, the session itself is still valid
+            throw new ForbiddenException('Re-authentication failed', self::ERROR_REAUTH_FAILED);
+        }
+
+        # token issuers (passkey, oauth2) handle the second factor themselves
+        if ($authType == 'credentials') {
+            SpiceCRM2FAUtils::handleReAuth2FA($this->currentUser, $reAuthData['code2fa'] ?? null);
+        }
+    }
+
+    /**
+     * authenticate a not logged in user with the old password and the 2FA code to change an expired or system generated password, sets the current user
+     * @param array{username: string, password: string, code2fa: ?string} $credentials
+     * @return void
+     * @throws UnauthorizedException | ForbiddenException | Exception | \Exception
+     */
+    public function authenticateForPasswordChange(array $credentials): void
+    {
+        # the user and the credentials are stored in the tenant database, the request has no tenant yet
+        if (SystemTenant::multitenancyEnabled()) {
+            SystemTenant::processTenantSwitchByUsername($credentials['username']);
+        }
+
+        try {
+            $userId = (new SpiceCRMAuthenticate())->handleCredentials($credentials['username'], $credentials['password'])['userId'];
+        } catch (UnauthorizedException $e) {
+            $this->blockUserByUsername((object) ['username' => $credentials['username']]);
+            throw $e;
+        }
+
+        /** @var User $user */
+        $user = BeanFactory::getBean('Users', $userId);
+        $this->setCurrentUser($user);
+
+        SpiceCRM2FAUtils::handleReAuth2FA($user, $credentials['code2fa']);
+    }
+
+    /**
+     * change the password of the current user
+     * @param string $newPassword
+     * @return void
+     * @throws \Exception
+     */
+    public function changeCurrentUserPassword(string $newPassword): void
+    {
+        $this->getPasswordUtilsInstance()->changePassword($this->currentUser->user_name, $newPassword);
+    }
+
+    /**
+     * resolve the re-authentication issuer, a password is always checked against the password authenticator
+     * @param array{username: string, issuer: string, password: ?string, token: ?string} $reAuthData
+     * @return string
+     */
+    private function resolveReAuthIssuer(array $reAuthData): string
+    {
+        if (empty($reAuthData['password']) || in_array($reAuthData['issuer'], self::PASSWORD_ISSUERS)) {
+            return $reAuthData['issuer'];
+        }
+
+        return LDAPAuthenticate::isLdapEnabled() ? 'LDAP' : 'SpiceCRM';
+    }
+
+    /**
+     * build the authenticator auth data for the re-authentication, password for password issuers and token for all others
+     * @param array{username: string, issuer: string, password: ?string, token: ?string} $reAuthData
+     * @return object
+     * @throws ForbiddenException
+     */
+    private function buildReAuthData(array $reAuthData): object
+    {
+        $isPasswordIssuer = in_array($reAuthData['issuer'], self::PASSWORD_ISSUERS);
+
+        if (empty($reAuthData['username'])) {
+            throw new ForbiddenException('Re-authentication requires a user', self::ERROR_REAUTH_FAILED);
+        }
+
+        if ($isPasswordIssuer && !empty($reAuthData['password'])) {
+            return (object) ['tokenIssuer' => $reAuthData['issuer'], 'username' => $reAuthData['username'], 'password' => $reAuthData['password']];
+        }
+
+        # a SpiceCRM token is the session id itself and can not prove the identity again
+        if (!$isPasswordIssuer && !empty($reAuthData['token'])) {
+            return (object) ['tokenIssuer' => $reAuthData['issuer'], 'token' => (object) ['access_token' => $reAuthData['token']]];
+        }
+
+        throw new ForbiddenException('Re-authentication credentials missing', self::ERROR_REAUTH_FAILED);
+    }
+
+    /**
+     * close the session of the current user and open a new one as the impersonated user
+     * @param string $targetUserId id of the user to be impersonated
+     * @return array the login data of the new session
+     * @throws ForbiddenException | \Exception
+     */
+    public function impersonateUser(string $targetUserId): array
+    {
+        $ownerUser = $this->currentUser;
+
+        if (!SpiceConfig::getInstance()->get('system.impersonation_enabled') || !$ownerUser instanceof User || $this->isImpersonated() || $ownerUser->id === $targetUserId) {
+            throw new ForbiddenException('User can not be impersonated');
+        }
+
+        $targetRow = (new SpiceCRMAuthenticate())->getImpersonationTargetById($ownerUser->id, $targetUserId);
+        $issuer = $_SESSION['issuer'] ?? 'SpiceCRM';
+
+        $this->logout();
+        $_SESSION = [];
+        session_id(session_create_id());
+
+        $this->impersonatingUserId = $ownerUser->id;
+        $this->setCurrentUser($this->getUserByUsername($targetRow['user_name']));
+
+        SpiceCRMAuthenticate::createSession($this->currentUser, $issuer);
+
+        return $this->getLoginData();
+    }
+
+    /**
+     * switch the current session to admin, requires the user to be defined as admin and the session not to be impersonated
+     * @return void
+     * @throws ForbiddenException
+     */
+    public function switchSessionToAdmin(): void
+    {
+        if (!$this->currentUser instanceof User || !$this->currentUser->canBeAdmin()) {
+            throw new ForbiddenException('User can not be admin');
+        }
+
+        $_SESSION['is_admin'] = true;
+    }
+
+    /**
+     * switch the current session back to regular user
+     * @return void
+     */
+    public function switchSessionToRegularUser(): void
+    {
+        $_SESSION['is_admin'] = false;
+    }
+
+    /**
      * get authenticator class
      * @return SpiceCRMAuthenticate | GoogleAuthenticate | OAuth2Authenticate
      * @throws \Exception
@@ -449,7 +673,7 @@ class AuthenticationController
     public static function getAuthenticatorObject(string $type)
     {
         $db = DBManagerFactory::getInstance('master');
-        $service = $db->fetchOne("SELECT class_name FROM authentication_services WHERE issuer = '$type'");
+        $service = $db->fetchOne("SELECT class_name FROM authentication_services WHERE issuer = " . $db->quoted($type));
 
         $authenticationClass = "SpiceCRM\includes\authentication\\{$type}Authenticate\\{$type}Authenticate";
 
@@ -479,18 +703,57 @@ class AuthenticationController
     {
         $services = [];
         $db = DBManagerFactory::getInstance('master');
-        $query = $db->query("SELECT s.*, c.config config FROM authentication_services s INNER JOIN sysauthconfig c ON s.issuer = c.issuer ORDER BY sequence");
+        $query = $db->query("SELECT s.*, c.id sysauthconfig_id, c.issuer_url, c.client_id, c.client_secret, c.scope, c.login_url, c.token_endpoint, c.userinfo_endpoint, c.redirect_uri, c.with_login_hint, c.config FROM authentication_services s INNER JOIN sysauthconfig c ON s.issuer = c.issuer ORDER BY sequence");
 
         while ($service = $db->fetchByAssoc($query)) {
-            if (!empty($service['config'])) {
-                $service['config'] = json_decode($service['config']);
-                unset($service['config']->client_secret);
-                $service['config'] = json_encode($service['config']);
+
+            # Todo remove in 2027.01.001 CR1002808
+            if (!empty($service['config']) && empty($service['client_id']) && empty($service['client_secret'])) {
+                $service = self::migrateLegacyAuthConfig($service);
             }
+
+            // client_secret and the legacy config blob are deliberately excluded - they must never reach the frontend
+            unset($service['sysauthconfig_id'], $service['client_secret'], $service['config']);
             $services[] = $service;
         }
 
         return $services;
+    }
+
+    /**
+     * @deprecated self-healing fallback for a sysauthconfig row that still carries the legacy JSON config blob and has never been migrated to the discrete columns - extracts and persists them, and merges them into the given service row;
+     * Todo remove in 2027.01.001 CR1002808
+     * @param array $service a row from loadServices()'s join, including sysauthconfig_id and config
+     * @return array the service row with the extracted discrete fields merged in
+     */
+    private static function migrateLegacyAuthConfig(array $service): array
+    {
+        $cfg = json_decode($service['config'], true) ?? [];
+
+        $service['issuer_url'] = $cfg['issuer'] ?? null;
+        $service['client_id'] = $cfg['client_id'] ?? null;
+        $service['client_secret'] = !empty($cfg['client_secret']) ? SecurityUtils::encrypt($cfg['client_secret']) : null;
+        $service['scope'] = $cfg['scope'] ?? null;
+        $service['login_url'] = $cfg['login_url'] ?? null;
+        $service['token_endpoint'] = $cfg['token_endpoint'] ?? null;
+        $service['userinfo_endpoint'] = $cfg['userinfo_endpoint'] ?? null;
+        $service['redirect_uri'] = $cfg['redirect_uri'] ?? null;
+        $service['with_login_hint'] = !empty($cfg['with_login_hint']) ? 1 : 0;
+
+        DBManagerFactory::getInstance()->updateQuery('sysauthconfig', ['id' => $service['sysauthconfig_id']], [
+            'issuer_url' => $service['issuer_url'],
+            'client_id' => $service['client_id'],
+            'client_secret' => $service['client_secret'],
+            'scope' => $service['scope'],
+            'login_url' => $service['login_url'],
+            'token_endpoint' => $service['token_endpoint'],
+            'userinfo_endpoint' => $service['userinfo_endpoint'],
+            'redirect_uri' => $service['redirect_uri'],
+            'with_login_hint' => $service['with_login_hint'],
+            'config' => null,
+        ]);
+
+        return $service;
     }
 
     /**
@@ -537,6 +800,7 @@ class AuthenticationController
      * return an array with basic current user data
      * @return array
      * @throws UnauthorizedException
+     * @throws ServiceUnavailableException
      */
     public function getLoginData(): array
     {
@@ -545,14 +809,25 @@ class AuthenticationController
             throw new UnauthorizedException($authenticationController->errorReason, $authenticationController->errorCode);
         }
 
-        // get the current user
-        $currentUser = BeanFactory::getBean('Users', $this->getCurrentUser()->id, ['forceRetrieve' => true]);
+        # try to retrieve the current user with relationship. If failed use the retrieved user without relationship
+        try {
+            $loadFullUserDataSuccess = true;
+            $currentUser = BeanFactory::getBean('Users', $this->getCurrentUser()->id, ['forceRetrieve' => true]);
+        } catch (\Throwable $_) {
+            $loadFullUserDataSuccess = false;
+            $currentUser = $authenticationController->getCurrentUser();
+        }
 
         // get a module handler to map the current user
         $moduleHandler = new SpiceBeanHandler();
 
         $loginData = [
-            'admin' => $currentUser->is_admin == '1' ? true : false,
+            'admin' => $currentUser->isAdmin(),
+            'can_be_admin' => $currentUser->canBeAdmin(),
+            'impersonated' => $this->isImpersonated(),
+            'can_impersonate' => $currentUser->can_impersonate == 1,
+            'impersonating_user_name' => $this->getImpersonatingUserName(),
+            'issuer' => $_SESSION['issuer'] ?? null,
             'is_api_user' => $currentUser->is_api_user == '1' ? true : false,
             'display_name' => $currentUser->get_summary_text(),
             'email' => $currentUser->email1,
@@ -572,22 +847,63 @@ class AuthenticationController
             'obtainGDPRconsent' => false,
             'canchangepassword' => AuthenticationController::getInstance()->getCanChangePassword(),
             'expiringPasswordValidityDays' => AuthenticationController::getInstance()->expiringPasswordValidityDays,
-            'user' => $moduleHandler->mapBean(BeanFactory::getBean('Users', $currentUser->id)),
+            'user' => $moduleHandler->mapBean($currentUser),
+            'parent_type' => $currentUser->parent_type,
+            'parent_id' => $currentUser->parent_id,
             'deviceID' => $this->deviceID
         ];
 
-        // Is it a portal user? And the GDPR consent for portal users is configured?
-        if ($currentUser->portal_only and @SpiceConfig::getInstance()->config['portal_gdpr']['obtain_consent']) {
-            $contactOfPortalUser = BeanFactory::getBean('Contacts');
-            $contactOfPortalUser->retrieve_by_string_fields(['portal_user_id' => $this->getCurrentUser()->id]);
-            // gdpr_marketing_agreement not 'g' and not 'r' indicates that the user has not yet been asked for consent of GDPR in general (data AND marketing)
-            if (($contactOfPortalUser->gdpr_marketing_agreement !== 'g' and $contactOfPortalUser->gdpr_marketing_agreement !== 'r')
-                and !$contactOfPortalUser->gdpr_data_agreement) {
-                $loginData['obtainGDPRconsent'] = true;
+        if ($currentUser->portal_only && !$loadFullUserDataSuccess) {
+            throw new ServiceUnavailableException('Failed to loaded user data. Contact administrator.');
+        }
+
+        $parent = null;
+
+        if ($loadFullUserDataSuccess) {
+            // check if we have a parent
+            if($currentUser->parent_id && $currentUser->parent_type){
+                $parent = BeanFactory::getBean($currentUser->parent_type, $currentUser->parent_id, ['forceRetrieve' => true]);
+                $loginData['user_image'] = $parent->image;
+                $loginData['parent'] = $moduleHandler->mapBean($parent);
+            }
+
+            // Is it a portal user? And the GDPR consent for portal users is configured?
+            if ($currentUser->portal_only and @SpiceConfig::getInstance()->config['portal_gdpr']['obtain_consent']) {
+                $contactOfPortalUser = BeanFactory::getBean('Contacts');
+                $contactOfPortalUser->retrieve_by_string_fields(['portal_user_id' => $this->getCurrentUser()->id]);
+                // gdpr_marketing_agreement not 'g' and not 'r' indicates that the user has not yet been asked for consent of GDPR in general (data AND marketing)
+                if (($contactOfPortalUser->gdpr_marketing_agreement !== 'g' and $contactOfPortalUser->gdpr_marketing_agreement !== 'r')
+                    and !$contactOfPortalUser->gdpr_data_agreement) {
+                    $loginData['obtainGDPRconsent'] = true;
+                }
             }
         }
 
+        $loginData['orgunit'] = $this->getAssignedOrgunit($currentUser, $parent ?: null);
+
         return $loginData;
+    }
+
+    /**
+     * the org unit new records of the user are assigned to: the primary org unit of the user's employee, otherwise the user's own one
+     * @param User $user
+     * @param SpiceBean|null $parent the user's parent record, its employee when the user is one
+     * @return array{id: string, name: string}|null null when the user has no org unit or it cannot be read
+     */
+    private function getAssignedOrgunit(User $user, ?SpiceBean $parent): ?array
+    {
+        $orgunitId = $user->parent_type == 'Employees' && $parent ? $parent->orgunit_id : $user->orgunit_id;
+
+        if (empty($orgunitId)) return null;
+
+        # the org unit is only a default for new records, a failed read must not fail the login
+        try {
+            $orgunit = BeanFactory::getBean('OrgUnits', $orgunitId);
+        } catch (\Throwable $_) {
+            return null;
+        }
+
+        return $orgunit ? ['id' => $orgunit->id, 'name' => $orgunit->name] : null;
     }
 
     /**

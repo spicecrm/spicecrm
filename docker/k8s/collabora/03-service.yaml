@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: spicecrm-collabora
+  namespace: spicecrm-office
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "spicecrm-collabora"}'
+spec:
+  type: ClusterIP
+  selector:
+    app: spicecrm-collabora
+  ports:
+    # only the gate - Collabora's own port stays inside the pod
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Load balancer settings for the editor's websockets.
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: spicecrm-collabora
+  namespace: spicecrm-office
+spec:
+  # the longest a websocket stays open through the load balancer; the editor reconnects afterwards
+  timeoutSec: 3600
+  connectionDraining:
+    drainingTimeoutSec: 60
+  healthCheck:
+    type: HTTP
+    requestPath: /healthz
+    port: 8080

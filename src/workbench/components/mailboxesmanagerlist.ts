@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, EventEmitter, Output} from "@angular/core";
+import {Component, EventEmitter, Output, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {configurationService} from "../../services/configuration.service";
 import {footer} from "../../services/footer.service";
@@ -19,6 +19,7 @@ import {view} from "../../services/view.service";
     providers: [view],
     selector: "mailboxes-manager-list",
     templateUrl: "../templates/mailboxesmanagerlist.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

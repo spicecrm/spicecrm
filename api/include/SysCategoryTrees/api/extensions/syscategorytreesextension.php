@@ -22,6 +22,8 @@ $routes = [
         'route' => '/configuration/spiceui/core/categorytrees/{id}',
         'class' => SysCategoryTreesController::class,
         'function' => 'addTree',
+        'scope' => 'edit',
+        'dictionaries' => ['syscategorytrees'],
         'description' => 'adds a new tree',
         'options' => ['noAuth' => false, 'adminOnly' => true, 'validate' => true],
         'parameters' => [
@@ -38,7 +40,50 @@ $routes = [
             'add_params_component' => [
                 'in' => 'body',
                 'description' => 'the name of the selected component',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'required' => false
+            ],
+            'sysjsonschema_id' => [
+                'in' => 'body',
+                'description' => 'the id of the json schema describing the additional parameters of the nodes, empty for none',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'example' => '2c1d1b5e-8a8f-4a8e-9a43-0f3b3c7e9d21',
+                'required' => false
+            ]
+        ]
+    ],
+    [
+        'method' => 'put',
+        'route' => '/configuration/spiceui/core/categorytrees/{id}',
+        'class' => SysCategoryTreesController::class,
+        'function' => 'updateTree',
+        'scope' => 'edit',
+        'dictionaries' => ['syscategorytrees'],
+        'description' => 'updates the name, the add params component and the json schema of the add params of an existing tree',
+        'options' => ['noAuth' => false, 'adminOnly' => true, 'validate' => true],
+        'parameters' => [
+            'id' => [
+                'in' => 'path',
+                'description' => 'the id of the tree',
+                'type' => ValidationMiddleware::TYPE_GUID
+            ],
+            'name' => [
+                'in' => 'body',
+                'description' => 'the name of the tree',
                 'type' => ValidationMiddleware::TYPE_STRING
+            ],
+            'add_params_component' => [
+                'in' => 'body',
+                'description' => 'the name of the component rendering the additional parameters of a node, empty to clear it',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'required' => false
+            ],
+            'sysjsonschema_id' => [
+                'in' => 'body',
+                'description' => 'the id of the json schema describing the additional parameters of the nodes, empty for none',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'example' => '2c1d1b5e-8a8f-4a8e-9a43-0f3b3c7e9d21',
+                'required' => false
             ]
         ]
     ],

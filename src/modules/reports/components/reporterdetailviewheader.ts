@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -10,6 +10,7 @@ import {ObjectPageHeader} from "../../../objectcomponents/components/objectpageh
 @Component({
     selector: 'reporter-detail-view-header',
     templateUrl: '../templates/reporterdetailviewheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterDetailViewHeader extends ObjectPageHeader {

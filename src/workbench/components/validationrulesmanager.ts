@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -14,6 +15,7 @@ import {toast} from "../../services/toast.service";
 @Component({
     selector: 'validation-rules-manager',
     templateUrl: '../templates/validationrulesmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ValidationRulesManager {

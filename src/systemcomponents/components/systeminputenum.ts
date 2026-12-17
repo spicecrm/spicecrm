@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, forwardRef, Input, OnInit, Output
+  booleanAttribute, ChangeDetectionStrategy, Component, computed, EventEmitter, forwardRef,
+  Input, input, OnInit, Output
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
@@ -19,9 +20,35 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputEnum implements OnInit, ControlValueAccessor {
+
+    /**
+     * whether the list offers an empty entry, for a field that may hold no value at all
+     *
+     * Off by default: a required enum that offered one would let a user blank it. A select with no
+     * empty entry shows its first value whatever the field holds, so an optional field without
+     * this reads as set when it is not.
+     */
+    public allowempty = input<boolean>(false);
+
+    /**
+     * the same thing asked for as a bare attribute on the tag
+     *
+     * A name of its own rather than a second alias of allowempty, because an input has one: it is
+     * spelled out so it reads unambiguously on a tag that already carries a module and a field.
+     * Written bare - system-input-enum-allow-empty - it means true, which is what a flag spelled
+     * out in full should mean without being handed a value as well.
+     */
+    public allowEmptyAttribute = input<boolean, unknown>(false,
+        {alias: 'system-input-enum-allow-empty', transform: booleanAttribute});
+
+    /**
+     * whether the list offers an empty entry, however it was asked for
+     */
+    public offersEmpty = computed<boolean>(() => this.allowempty() || this.allowEmptyAttribute());
 
     /**
      * the module so the enum can be determined

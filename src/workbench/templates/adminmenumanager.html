@@ -1,111 +1,147 @@
 <workbench-header titlelabel="LBL_ADMIN_MANAGER_MENU">
-    <workbench-header-controls>
-        <system-input-radio-button-group  [inputOptions]="radioOptions"
-                                          [(ngModel)]="selectedScope"
-                                          (ngModelChange)="onScopeChange($event)"></system-input-radio-button-group>
-    </workbench-header-controls>
+  <workbench-header-controls>
+    <system-input-radio-button-group [inputOptions]="radioOptions" [(ngModel)]="selectedScope" (ngModelChange)="onScopeChange($event)"></system-input-radio-button-group>
+  </workbench-header-controls>
 </workbench-header>
 <div [system-overlay-loading-spinner]="isLoading" class="slds-grid" system-to-bottom-noscroll>
-    <div class="slds-size--1-of-5 slds-border--right slds-height_full slds-grid slds-grid--vertical">
-        @if(!adminGroups || adminGroups.length === 0) {
-            <div class="slds-height_full slds-align_absolute-center">
-                <system-label label="LBL_CREATE_AN_ADMINGROUP"></system-label>
-            </div>
-        } @else {
-            <ul cdkDropList [cdkDropListData]="adminGroups" (cdkDropListDropped)="drop($event, 'groups')" class="slds-scrollable--y dragboundary slds-has-dividers_around-space slds-grow">
-                <li *ngFor="let group of adminGroups"  cdkDrag cdkDragBoundary=".dragboundary" [cdkDragDisabled]="(editMode === 'none') || (editMode === 'custom' && group.scope === 'global')" class="slds-grid slds-grid--vertical-align-center slds-m-around--xxx-small slds-grid--align-spread slds-theme--default slds-item" [ngClass]="{'slds-theme--inverse': group.name == selectedAdminGroup}">
-                    <system-utility-icon *ngIf="editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')" class="slds-p-right--xx-small" cdkDragHandle [icon]="'rows'" [size]="'x-small'" style="cursor:move"></system-utility-icon>
-                    <system-utility-icon size="x-small" class="slds-p-around--xx-small" [icon]="group.scope == 'global' ? 'world' : 'people'"></system-utility-icon>
-                    <div class="slds-truncate" [title]="group.name">
-                        <a href="javascript:void(0);" class="slds-text-link_reset slds-text-align_center slds-p-around--xx-small" (click)="handleSelectedItemChange(group.name)">{{ group.name }}</a>
-                    </div>
-                    <div class="slds-button slds-button--icon slds-col_bump-left">
-                        <button *ngIf="editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')" (click)="editAdminGroup(group.id)" class="slds-button slds-button--icon">
-                            <system-button-icon icon="edit" size="small"></system-button-icon>
-                        </button>
-                        <button *ngIf="editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')" (click)="deleteAdminGroup(group.id)"
-                                class="slds-button slds-button--icon">
-                            <system-button-icon icon="delete" size="small"></system-button-icon>
-                        </button>
-                    </div>
-                </li>
-            </ul>
-        }
-        <div *ngIf="editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')" class="slds-align--absolute-center slds-size--1-of-1 slds-theme--shade slds-border--top slds-p-around--small ">
-            <button  class="slds-align--absolute-center slds-button slds-button--icon" (click)="addAdminGroup()">
-                <system-button-icon icon="new" size="medium"></system-button-icon>
-            </button>
-        </div>
+  <div class="slds-size_1-of-5 slds-border_right slds-height_full slds-grid slds-grid_vertical">
+    <div class="slds-p-around_x-small slds-border_bottom">
+      <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left-right">
+        <system-utility-icon icon="search" size="x-small" addclasses="slds-icon slds-input__icon slds-input__icon_left"/>
+        <input class="slds-input" type="search" [ngModel]="searchTerm" (ngModelChange)="setSearchTerm($event)" [system-placeholder]="'LBL_SEARCH'"/>
+        <button class="slds-button slds-button_icon slds-input__icon slds-input__icon_right" [disabled]="!searchTerm" (click)="setSearchTerm('')">
+          <system-button-icon icon="clear" size="small"/>
+        </button>
+      </div>
     </div>
-    @if(selectedAdminGroup){
-    <div class="slds-size--4-of-5 slds-scrollable--y slds-height_full slds-theme--shade slds-grid slds-grid--vertical">
-        <div class="slds-scrollable--y slds-has-dividers_around-space slds-grow">
-        <table class="slds-table slds-table--bordered slds-table--cell-buffer slds-table--fixed-layout slds-text-align_center">
-            <thead>
-            <tr class="slds-line-height_reset">
-                <th class="slds-text-align_left" style="width:4rem; padding-left: 0" scope="col">
-                    <div class="slds-truncate"></div>
-                </th>
-                <th class="slds-text-align_left" scope="col">
-                    <div class="slds-truncate">
-                        <system-label label="LBL_ADMIN_ACTION"></system-label>
-                    </div>
-                </th>
-                <th class="slds-text-align_left" scope="col">
-                    <div class="slds-truncate">
-                        <system-label label="LBL_LABEL"></system-label>
-                    </div>
-                </th>
-                <th class="slds-text-align_left" scope="col">
-                    <div class="slds-truncate">
-                        <system-label label="LBL_COMPONENT"></system-label>
-                    </div>
-                </th>
-                <th class="slds-cell_action-mode" scope="col"></th>
-            </tr>
-            </thead>
-            <tbody class="dragboundary" cdkDropList [cdkDropListData]="adminComponents" (cdkDropListDropped)="drop($event, 'components')">
-            <tr *ngFor="let adminComponent of adminComponents; let index = index" class="slds-hint-parent" cdkDrag cdkDragBoundary=".dragboundary" [cdkDragDisabled]="(editMode === 'none') || (editMode === 'custom' && adminComponent.scope === 'global')" >
-                <td class="slds-text-align_left" style="width:4rem; padding-left: 0.5rem;">
-                    <system-utility-icon *ngIf="editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')" class="slds-p-right--xx-small" cdkDragHandle [icon]="'rows'" [size]="'x-small'" style="cursor:move"></system-utility-icon>
-                    <system-utility-icon  *ngIf="!!adminComponent.id" size="x-small" [icon]="adminComponent.scope == 'global' ? 'world' : 'people'"></system-utility-icon>
-                    <span class="slds-form-element__control">
-                                <system-input-radio-button-group *ngIf="!adminComponent.id" [disabled]=" !editableAdminGroupScope" [(ngModel)]="adminComponent.scope" [inputOptions]="[{icon: 'people', value: 'custom'}, {icon: 'world', value: 'global'}]"></system-input-radio-button-group>
-                        </span>
-                </td>
-                <td class="slds-text-align_left">
-                    <div class="slds-truncate">{{ adminComponent.adminaction }}</div>
-                </td>
-                <td class="slds-text-align_left">
-                    <div class="slds-truncate"><system-label [label]="adminComponent.admin_label"/> ({{adminComponent.admin_label}})</div>
-                </td>
-                <td class="slds-text-align_left">
-                    <div class="slds-truncate">{{ adminComponent.component }}</div>
-                </td>
-                <td  class="slds-text-align_right" style="padding-right:0.5rem">
-                    <div class="slds-button slds-button--icon slds-col_bump-left">
-                        <button *ngIf="editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')" (click)="editAdminComponent(adminComponent.id)" class="slds-button slds-button--icon">
-                            <system-button-icon icon="edit" size="small"></system-button-icon>
-                        </button>
-                        <button *ngIf="editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')" (click)="deleteAdminComponent(adminComponent.id)"
-                                class="slds-button slds-button--icon">
-                            <system-button-icon icon="delete" size="small"></system-button-icon>
-                        </button>
-                    </div>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-        </div>
-        <div class="slds-align--absolute-center slds-theme--shade slds-p-around--small slds-border--top slds-size--1-of-1">
-            <button  class="slds-button slds-button--icon" (click)="addAdminComponent()">
-                <system-button-icon icon="new" size="medium"></system-button-icon>
-            </button>
-        </div>
+    @if(!adminGroups || adminGroups.length === 0) {
+    <div class="slds-height_full slds-align_absolute-center">
+      <system-label label="LBL_CREATE_AN_ADMINGROUP"></system-label>
     </div>
     } @else {
-        <div class="slds-height_full slds-align_absolute-center">
-            <system-label label="LBL_SELECT_AN_ADMINGROUP"></system-label>
+    <ul cdkDropList [cdkDropListData]="adminGroups" (cdkDropListDropped)="drop($event, 'groups')" class="slds-scrollable_y dragboundary slds-has-dividers_around-space slds-grow">
+      @for (group of adminGroups | adminMenuManagerFilterGroups: searchTerm : componentSearchTexts; track group) {
+      <li
+        cdkDrag
+        cdkDragBoundary=".dragboundary"
+        [cdkDragDisabled]="(editMode === 'none') || (editMode === 'custom' && group.scope === 'global') || isGroupFilterActive"
+        class="slds-grid slds-grid_vertical-align-center slds-m-around_xxx-small slds-grid_align-spread slds-theme_default slds-item"
+        [ngClass]="{'slds-theme_inverse': group.name == selectedAdminGroup}"
+      >
+        @if (editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')) {
+        <system-utility-icon class="slds-p-right_xx-small" cdkDragHandle [icon]="'rows'" [size]="'x-small'" style="cursor: move"></system-utility-icon>
+        }
+        <system-utility-icon size="x-small" class="slds-p-around_xx-small" [icon]="group.scope == 'global' ? 'world' : 'people'"></system-utility-icon>
+        <div (click)="handleSelectedItemChange(group.name)" class="slds-truncate slds-grow" [title]="group.name">
+          <a href="javascript:void(0);" class="slds-text-link_reset slds-text-align_center slds-p-around_xx-small">{{ group.name }}</a>
         </div>
+        <div class="slds-button slds-button_icon slds-col_bump-left">
+          @if (editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')) {
+          <button (click)="editAdminGroup(group.id)" class="slds-button slds-button_icon">
+            <system-button-icon icon="edit" size="small"></system-button-icon>
+          </button>
+          } @if (editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')) {
+          <button (click)="deleteAdminGroup(group.id)" class="slds-button slds-button_icon">
+            <system-button-icon icon="delete" size="small"></system-button-icon>
+          </button>
+          }
+        </div>
+      </li>
+      } @empty {
+      <li class="slds-item slds-align_absolute-center slds-p-around_small">
+        <system-label label="LBL_NO_DATA"/>
+      </li>
+      }
+    </ul>
+    } @if (editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')) {
+    <div class="slds-align_absolute-center slds-size_1-of-1 slds-theme_shade slds-border_top slds-p-around_small">
+      <button class="slds-align_absolute-center slds-button slds-button_icon" (click)="addAdminGroup()">
+        <system-button-icon icon="new" size="medium"></system-button-icon>
+      </button>
+    </div>
     }
+  </div>
+  @if(selectedAdminGroup){
+  <div class="slds-size_4-of-5 slds-scrollable_y slds-height_full slds-theme_shade slds-grid slds-grid_vertical">
+    <div class="slds-scrollable_y slds-has-dividers_around-space slds-grow">
+      <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_fixed-layout slds-text-align_center">
+        <thead>
+          <tr class="slds-line-height_reset">
+            <th class="slds-text-align_left" style="width: 4rem; padding-left: 0" scope="col">
+              <div class="slds-truncate"></div>
+            </th>
+            <th class="slds-text-align_left" scope="col">
+              <div class="slds-truncate">
+                <system-label label="LBL_ADMIN_ACTION"></system-label>
+              </div>
+            </th>
+            <th class="slds-text-align_left" scope="col">
+              <div class="slds-truncate">
+                <system-label label="LBL_LABEL"></system-label>
+              </div>
+            </th>
+            <th class="slds-text-align_left" scope="col">
+              <div class="slds-truncate">
+                <system-label label="LBL_COMPONENT"></system-label>
+              </div>
+            </th>
+            <th class="slds-cell_action-mode" scope="col"></th>
+          </tr>
+        </thead>
+        <tbody class="dragboundary" cdkDropList [cdkDropListData]="adminComponents" (cdkDropListDropped)="drop($event, 'components')">
+          @for (adminComponent of adminComponents; track adminComponent; let index = $index) {
+          <tr class="slds-hint-parent" cdkDrag cdkDragBoundary=".dragboundary" [cdkDragDisabled]="(editMode === 'none') || (editMode === 'custom' && adminComponent.scope === 'global')">
+            <td class="slds-text-align_left" style="width: 4rem; padding-left: 0.5rem">
+              @if (editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')) {
+              <system-utility-icon class="slds-p-right_xx-small" cdkDragHandle [icon]="'rows'" [size]="'x-small'" style="cursor: move"></system-utility-icon>
+              } @if (!!adminComponent.id) {
+              <system-utility-icon size="x-small" [icon]="adminComponent.scope == 'global' ? 'world' : 'people'"></system-utility-icon>
+              }
+              <span class="slds-form-element__control">
+                @if (!adminComponent.id) {
+                <system-input-radio-button-group [disabled]=" !editableAdminGroupScope" [(ngModel)]="adminComponent.scope" [inputOptions]="[{icon: 'people', value: 'custom'}, {icon: 'world', value: 'global'}]"></system-input-radio-button-group>
+                }
+              </span>
+            </td>
+            <td class="slds-text-align_left">
+              <div class="slds-truncate">{{ adminComponent.adminaction }}</div>
+            </td>
+            <td class="slds-text-align_left">
+              <div class="slds-truncate">
+                <system-label [label]="adminComponent.admin_label" />
+                ({{adminComponent.admin_label}})
+              </div>
+            </td>
+            <td class="slds-text-align_left">
+              <div class="slds-truncate">{{ adminComponent.component }}</div>
+            </td>
+            <td class="slds-text-align_right" style="padding-right: 0.5rem">
+              <div class="slds-button slds-button_icon slds-col_bump-left">
+                @if (editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')) {
+                <button (click)="editAdminComponent(adminComponent.id)" class="slds-button slds-button_icon">
+                  <system-button-icon icon="edit" size="small"></system-button-icon>
+                </button>
+                } @if (editMode === 'all' || (editMode === 'custom' && selectedScope === 'custom')) {
+                <button (click)="deleteAdminComponent(adminComponent.id)" class="slds-button slds-button_icon">
+                  <system-button-icon icon="delete" size="small"></system-button-icon>
+                </button>
+                }
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="slds-align_absolute-center slds-theme_shade slds-p-around_small slds-border_top slds-size_1-of-1">
+      <button class="slds-button slds-button_icon" (click)="addAdminComponent()">
+        <system-button-icon icon="new" size="medium"></system-button-icon>
+      </button>
+    </div>
+  </div>
+  } @else {
+  <div class="slds-height_full slds-align_absolute-center">
+    <system-label label="LBL_SELECT_AN_ADMINGROUP"></system-label>
+  </div>
+  }
 </div>

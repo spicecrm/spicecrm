@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {modellist} from '../../services/modellist.service';
 import {layout} from "../../services/layout.service";
@@ -12,6 +12,7 @@ import {layout} from "../../services/layout.service";
 @Component({
     selector: 'object-listview-header-details',
     templateUrl: '../templates/objectlistviewheaderdetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewHeaderDetails {

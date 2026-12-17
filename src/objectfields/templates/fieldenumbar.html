@@ -1,0 +1,29 @@
+@let index = valueIndex;
+@let color = barColor;
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"/>
+}
+@if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control slds-m-vertical_xx-small" [ngClass]="getFieldClass()">
+  <div class="slds-grid slds-grid_vertical-align-center" style="min-height: 2rem">
+    <div class="slds-grid slds-no-flex" style="gap: 2px">
+      @for (option of options; track option.value; let position = $index, first = $first, last = $last) {
+      <div style="width: 18px; height: 16px; box-sizing: border-box; border: 1px solid; cursor: pointer" [style.border-color]="color" [style.background-color]="position <= index ? color : 'transparent'" [style.border-radius]="(first ? '4px 0 0 4px' : '') + (last ? ' 0 4px 4px 0' : '')" [attr.title]="language.getLabel(option.label)" (click)="setValue(position)"></div>
+      }
+    </div>
+    @if (index >= 0) {<span class="slds-p-left_x-small slds-truncate"><system-label [label]="options[index].label"/></span>}
+  </div>
+  <field-messages [fieldname]="fieldname"/>
+</div>
+} @else {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [fieldid]="fieldid" [fieldname]="fieldname">
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <div class="slds-grid slds-no-flex" style="gap: 2px">
+      @for (option of options; track option.value; let position = $index, first = $first, last = $last) {
+      <div style="width: 18px; height: 12px; box-sizing: border-box; border: 1px solid" [style.border-color]="color" [style.background-color]="position <= index ? color : 'transparent'" [style.border-radius]="(first ? '4px 0 0 4px' : '') + (last ? ' 0 4px 4px 0' : '')"></div>
+      }
+    </div>
+    @if (index >= 0) {<span class="slds-p-left_x-small slds-truncate"><system-label [label]="options[index].label"/></span>}
+  </div>
+</field-generic-display>
+}

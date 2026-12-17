@@ -1,57 +1,125 @@
-<div class="slds-is-fixed slds-box--border slds-dropdown slds-dropdown--right slds-m-right--small slds-m-top--medium">
-    <div class="slds-grid slds-p-around--small slds-grid--vertical-align-center">
-        <global-user-panel-icon/>
-        <div class="slds-m-left--small">
-            <h1 class="slds-text-heading--medium" [ngClass]="{'slds-text-link--reset': canOpenUser}" [title]="userName" (click)="goDetails()">{{displayName}}</h1>
-        </div>
+<div class="slds-is-fixed slds-box_border slds-dropdown slds-dropdown_right slds-m-right_small slds-m-top_medium">
+  <div class="slds-grid slds-p-around_small slds-grid_vertical-align-center">
+    <global-user-panel-icon />
+    <div class="slds-m-left_small">
+      <h1 class="slds-text-heading_medium" [ngClass]="{'slds-text-link_reset': canOpenUser}" [title]="userName" (click)="goDetails()">{{displayName}}</h1>
     </div>
-    <div class="slds-theme--shade slds-p-around--small slds-border--top slds-border--bottom slds-grid slds-grid--vertical-align-center">
-        <ul class="slds-list--horizontal slds-has-dividers--left slds-col--bump-right">
-            <li class="slds-item">
-                <button class="slds-button slds-button--icon" (click)="openPreferences()" system-title="LBL_PREFERENCES">
-                    <system-button-icon icon="user_role"></system-button-icon>
-                </button>
-            </li>
-            <li class="slds-item">
-                <button class="slds-button slds-button--icon" (click)="editSignature()" system-title="LBL_SIGNATURE">
-                    <system-button-icon icon="signature"></system-button-icon>
-                </button>
-            </li>
-            <li class="slds-item">
-                <button class="slds-button slds-button--icon" (click)="openUserSettingsModal()" system-title="LBL_2FA">
-                    <system-utility-icon icon="key" size="xx-small"></system-utility-icon>
-                </button>
-            </li>
-        </ul>
-        <ul *ngIf="displayDeveloperMode" class="slds-list--horizontal slds-has-dividers--left">
-            <li class="slds-item">
-                <button class="slds-button slds-button--icon" (click)="clearCache()" system-title="LBL_RESET_AND_RELOAD">
-                    <system-button-icon icon="refresh"></system-button-icon>
-                </button>
-            </li>
-            <li class="slds-item">
-                <button class="slds-button slds-button--icon" (click)="goAdmin()" system-title="LBL_WORKBENCH">
-                    <system-button-icon icon="settings"></system-button-icon>
-                </button>
-            </li>
-        </ul>
+    @if (session.isImpersonated) {
+    <div class="slds-m-left_small slds-col_bump-left">
+      <span [title]="impersonatingTitle">
+        <system-utility-icon icon="people" size="x-small" colorclass="slds-icon-text-error" />
+      </span>
     </div>
-    <!--div class="OptionsSeparator"><system-label label="LBL_OPTIONS"></system-label></div-->
-    <div class="slds-p-around--small slds-form--stacked">
-        <system-language-selector (selected)="close()"/>
-        <div class="slds-form-element slds-m-top--x-small">
-            <label class="slds-form-element__label"><system-label label="LBL_SELECT_TIMEZONE"/></label>
-            <system-input-timezone [(ngModel)]="currentTz" [denyEmpty]="true"/>
-        </div>
+    }
+  </div>
+  <div class="slds-theme_shade slds-p-around_small slds-border_top slds-border_bottom slds-grid slds-grid_vertical-align-center">
+    <ul class="slds-list_horizontal slds-has-dividers_left slds-col_bump-right">
+      @if (canSetPreferences){
+      <li class="slds-item">
+        <button class="slds-button slds-button_icon" (click)="openPreferences()" system-title="LBL_PREFERENCES">
+          <system-button-icon icon="user_role"></system-button-icon>
+        </button>
+      </li>
+      } @if (canEditSignature){
+      <li class="slds-item">
+        <button class="slds-button slds-button_icon" (click)="editSignature()" system-title="LBL_SIGNATURE">
+          <system-button-icon icon="signature"></system-button-icon>
+        </button>
+      </li>
+      } @if (canCreateVCard){
+      <li class="slds-item">
+        <button class="slds-button slds-button_icon" (click)="createVCard()" system-title="LBL_VCARD">
+          <system-button-icon icon="scan"></system-button-icon>
+        </button>
+      </li>
+      }
+      <li class="slds-item">
+        <button class="slds-button slds-button_icon" (click)="openUserSettingsModal()" system-title="LBL_2FA">
+          <system-utility-icon icon="key" size="xx-small"></system-utility-icon>
+        </button>
+      </li>
+    </ul>
+    @if (displayDeveloperMode || hasAdminAccess) {
+    <ul class="slds-list_horizontal slds-has-dividers_left">
+      @if(displayDeveloperMode){
+      <li class="slds-item">
+        <button class="slds-button slds-button_icon" (click)="clearCache()" system-title="LBL_RESET_AND_RELOAD">
+          <system-button-icon icon="refresh"></system-button-icon>
+        </button>
+      </li>
+      } @if(hasAdminAccess){
+      <li class="slds-item">
+        <button class="slds-button slds-button_icon" (click)="goAdmin()" system-title="LBL_WORKBENCH">
+          <system-button-icon icon="settings"></system-button-icon>
+        </button>
+      </li>
+      }
+    </ul>
+    }
+  </div>
+  <!--div class="OptionsSeparator"><system-label label="LBL_OPTIONS"></system-label></div-->
+  <div class="slds-p-around_small slds-form_stacked">
+    <system-language-selector (selected)="close()" />
+    <div class="slds-form-element slds-m-top_x-small">
+      <label class="slds-form-element__label"><system-label label="LBL_SELECT_TIMEZONE" /></label>
+      <system-input-timezone [(ngModel)]="currentTz" [denyEmpty]="true" (citySelected)="close()" />
     </div>
-    <div class="slds-theme--shade slds-p-around--x-small slds-grid">
-        <div class="slds-grid slds-grid--vertical-align-center">
-            <system-utility-icon class="slds-p-right--xx-small" *ngIf="socket.connected" size="xx-small" system-title="LBL_SOCKET_CONNECTED" icon="omni_channel"/>
-        </div>
-        <div class="slds-col--bump-left">
-            <button class="slds-button slds-button--icon" system-title="LBL_LOGOFF" (click)="logoff()">
-                <system-button-icon icon="logout"/>
-            </button>
-        </div>
+    @if (slds.supportsColorScheme()) {
+    <div class="slds-grid slds-grid_vertical-align-center slds-m-top_x-small">
+      <label class="slds-form-element__label slds-m-bottom_none"><system-label label="LBL_APPEARANCE" /></label>
+      <div class="slds-col_bump-left slds-radio_button-group">
+        <span class="slds-button slds-radio_button">
+          <input type="radio" id="colorSchemeLight" name="colorScheme" [checked]="colorScheme == colorSchemes.light" (change)="colorScheme = colorSchemes.light" />
+          <label class="slds-radio_button__label slds-height_full" for="colorSchemeLight" system-title="LBL_LIGHT_MODE">
+            <span class="slds-radio_faux" style="padding: 0 0.5rem">
+              <global-color-scheme-icon [colorScheme]="colorSchemes.light" />
+            </span>
+          </label>
+        </span>
+        <span class="slds-button slds-radio_button">
+          <input type="radio" id="colorSchemeDark" name="colorScheme" [checked]="colorScheme == colorSchemes.dark" (change)="colorScheme = colorSchemes.dark" />
+          <label class="slds-radio_button__label slds-height_full" for="colorSchemeDark" system-title="LBL_DARK_MODE">
+            <span class="slds-radio_faux" style="padding: 0 0.5rem">
+              <global-color-scheme-icon [colorScheme]="colorSchemes.dark" />
+            </span>
+          </label>
+        </span>
+        <span class="slds-button slds-radio_button">
+          <input type="radio" id="colorSchemeSystem" name="colorScheme" [checked]="colorScheme == colorSchemes.system" (change)="colorScheme = colorSchemes.system" />
+          <label class="slds-radio_button__label slds-height_full slds-align_absolute-center" for="colorSchemeSystem" system-title="LBL_SYSTEM">
+            <span class="slds-radio_faux" style="padding: 0 0.5rem">
+              <global-color-scheme-icon [colorScheme]="colorSchemes.system" />
+            </span>
+          </label>
+        </span>
+      </div>
     </div>
+    }
+  </div>
+  <div class="slds-theme_shade slds-p-around_x-small slds-grid">
+    <div class="slds-grid slds-grid_vertical-align-center">
+      @if (socket.connected) {
+      <system-utility-icon class="slds-p-right_xx-small" size="xx-small" system-title="LBL_SOCKET_CONNECTED" icon="omni_channel" />
+      }
+    </div>
+    <div class="slds-col_bump-left">
+      @if (isAdminSession) {
+      <button class="slds-button slds-button_icon" system-title="LBL_SWITCH_TO_REGULAR_USER" (click)="switchToRegularUser()">
+        <system-button-icon icon="user_role" colorclass="slds-icon-text-success" />
+      </button>
+      } @else if (canSwitchToAdmin) {
+      <button class="slds-button slds-button_icon" system-title="LBL_SWITCH_TO_ADMIN" (click)="switchToAdmin()">
+        <system-button-icon icon="user_role" />
+      </button>
+      }
+      @if (canImpersonate) {
+      <button class="slds-button slds-button_icon" system-title="LBL_IMPERSONATE_USER" (click)="impersonateUser()">
+        <system-button-icon icon="identity" />
+      </button>
+      }
+      <button class="slds-button slds-button_icon" system-title="LBL_LOGOFF" (click)="logoff()">
+        <system-button-icon icon="logout" />
+      </button>
+    </div>
+  </div>
 </div>

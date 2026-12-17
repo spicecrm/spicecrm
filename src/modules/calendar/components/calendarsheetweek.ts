@@ -7,7 +7,7 @@ import {
     Component,
     Input,
     OnChanges,
-    OnDestroy,
+    OnDestroy, Optional,
     QueryList,
     Renderer2,
     SimpleChanges,
@@ -111,7 +111,7 @@ export class CalendarSheetWeek implements OnChanges, OnDestroy {
                 public cdRef: ChangeDetectorRef,
                 public renderer: Renderer2,
                 private navigation: navigation,
-                private navigationTab: navigationtab,
+                @Optional() private navigationTab: navigationtab,
                 public calendar: calendar) {
         this.buildHours();
         this.buildSheetDays();
@@ -370,7 +370,7 @@ export class CalendarSheetWeek implements OnChanges, OnDestroy {
         this.subscription.add(
             this.navigation.activeTab$.subscribe(tabId => {
 
-                if (this.navigationTab.objecttab?.id != tabId) return;
+                if (this.navigationTab?.objecttab?.id != tabId) return;
 
                 // wait until the tab is visible and the reset the events styles
                 asapScheduler.schedule(() => {

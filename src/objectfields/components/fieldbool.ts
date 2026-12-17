@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {fieldGeneric} from './fieldgeneric';
 
 /**
@@ -10,6 +10,7 @@ import {fieldGeneric} from './fieldgeneric';
 @Component({
     selector: 'field-bool',
     templateUrl: '../templates/fieldbool.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldBool extends fieldGeneric {
@@ -20,6 +21,6 @@ export class fieldBool extends fieldGeneric {
      * ToDo: find a nicer way to style the systemcheckbox so it only consumes the sace needed
      */
     get fieldbooldisplayclass(){
-        return this.fielddisplayclass.replace('slds-p-vertical--x-small', 'slds-p-bottom--xxx-small slds-p-top--x-small');
+        return this.fielddisplayclass.replace('slds-p-vertical_x-small', 'slds-p-bottom_xxx-small slds-p-top_x-small');
     }
 }

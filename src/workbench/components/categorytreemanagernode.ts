@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, OnInit,
+  Component, EventEmitter, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -13,6 +14,7 @@ import {configurationService} from "../../services/configuration.service";
 
 import {modal} from '../../services/modal.service';
 import {SelectTreeAddDialog} from "./selecttreeadddialog";
+import {ObjectJsonSchemaDefinitionI} from "../../services/interfaces.service";
 
 /**
  * @ignore
@@ -20,8 +22,9 @@ import {SelectTreeAddDialog} from "./selecttreeadddialog";
 declare var moment: any;
 
 @Component({
-    selector: 'categgory-tree-manager-node',
+    selector: 'category-tree-manager-node',
     templateUrl: '../templates/categorytreemanagernode.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CategoryTreeManagerNode implements OnInit {
@@ -56,6 +59,11 @@ export class CategoryTreeManagerNode implements OnInit {
     public addParamsComponent: string;
 
     /**
+     * the json schema of the add params of the tree, rendered as form when no add params component is set
+     */
+    public addParamsSchema: ObjectJsonSchemaDefinitionI;
+
+    /**
      * the additonal params
      * @private
      */
@@ -73,9 +81,9 @@ export class CategoryTreeManagerNode implements OnInit {
      */
     get canSave() {
         // regex for numeric check
-        let lkey = new RegExp(/([1-9][0-9]*)|0/);
+        // let lkey = new RegExp(/([1-9][0-9]*)|0/);
 
-        return this.node.node_name && this.node.node_key && lkey.test(this.node.node_key) && this.keyUnique;
+        return this.node.node_name && this.node.node_key && /* lkey.test(this.node.node_key) &&*/  this.keyUnique;
     }
 
     /**

@@ -18,6 +18,9 @@ use SpiceCRM\includes\SpiceSocket\SpiceSocket;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\utils\DBUtils;
 use SpiceCRM\modules\OutputTemplates\OutputTemplate;
+use SpiceCRM\modules\OutputTemplates\TemplatePostProcessors\OutputTemplatePostprocessor;
+use SpiceCRM\modules\SchedulerJobTasks\SchedulerJobTask;
+use SpiceCRM\modules\SpiceACL\SpiceACL;
 
 class OutputTemplatesController
 {
@@ -211,7 +214,7 @@ class OutputTemplatesController
     {
         $db = DBManagerFactory::getInstance();
         $functions = [ 'pipe' => [], 'noPipe' => [] ];
-        $dbResult = $db->query('SELECT name, no_pipe, param_configs FROM systemplatefunctions UNION SELECT name, no_pipe, param_configs FROM syscustomtemplatefunctions');
+        $dbResult = $db->query('SELECT name, no_pipe, param_configs FROM systemplatefunctions UNION ALL SELECT name, no_pipe, param_configs FROM syscustomtemplatefunctions');
         while ( $function = $db->fetchByAssoc( $dbResult )) {
             if ( $function['no_pipe'] === '1' ) $functions['noPipe'][] = ['name'=>$function['name'],'paramConfigs'=>json_decode($function['param_configs'])];
             else $functions['pipe'][] = ['name'=>$function['name'],'paramConfigs'=>json_decode($function['param_configs'])];
@@ -264,9 +267,14 @@ class OutputTemplatesController
     {
         $params = $req->getParsedBody();
 
-        $templateBean = \SpiceCRM\includes\SpiceBeans\BeanFactory::getBean($args['module'], $args['id']);
+        $templateBean = BeanFactory::getBean($args['module'], $args['id']);
         $field = $params['field'] ?? 'body';
         $templateBean->$field = $params['html'];
+
+        # preview the template as the client currently has it, so a stylesheet picked but not saved yet still shows
+        if (!empty($params['stylesheet_id'])) {
+            $templateBean->style = $params['stylesheet_id'];
+        }
 
         if ($params['language']) {
             $templateBean->translateTranslatableFields($params['language']);
@@ -308,6 +316,7 @@ class OutputTemplatesController
                 $emailTemplate = BeanFactory::newBean('EmailTemplates');
                 $emailTemplate->subject = $templateBean->email_subject;
                 $emailTemplate->body = $templateBean->email_body;
+                $emailTemplate->style = $params['stylesheet_id'] ?? $templateBean->style;
 
                 $parsedTpl = $emailTemplate->parse($parentBean, null, [], $styles);
                 $html = $parsedTpl['body'];
@@ -323,5 +332,65 @@ class OutputTemplatesController
         AuthenticationController::getInstance()->setCurrentUser($current_user);
 
         return $res->withJson([$field => $html, true]);
+    }
+
+    public function generateFrontendOutput(Request $req, Response $res, array $args): Response
+    {
+        if (!SpiceACL::getInstance()->checkAccess($args['parentmodule'], 'export')) {
+            throw new ForbiddenException("Forbidden to export {$args['parentmodule']}");
+        }
+
+        $parsedBody = $req->getParsedBody();
+
+        $outputTemplate = BeanFactory::getBean('OutputTemplates');
+        $outputTemplate->useFrontendStylesheet = true;
+
+        $outHtml = '<html><head><style>' . "\n" . $outputTemplate->getStyle() . "\n" . '</style></head>';
+        $outHtml .= '<body>' . $parsedBody['html'] . '</body></html>';
+
+        $outputTemplate->page_orientation = 'P';
+        $outputTemplate->page_size = 'A4';
+        $outputTemplate->margin_top = $outputTemplate->margin_right = $outputTemplate->margin_bottom = $outputTemplate->margin_left = '1.5cm';
+
+        $outputTemplate->setOutputHtml($outHtml);
+
+        $res->getBody()->write($outputTemplate->getPdfContent());
+        return $res->withHeader('Content-Type', 'application/pdf');
+    }
+
+
+    public function getPostProcessors(Request $req, Response $res, array $args): Response
+    {
+        $classList = [];
+        $checkRootPaths = ['include', 'modules', 'extensions/include', 'extensions/modules', 'custom/modules', 'custom/extensions/modules', 'custom/include', 'custom/extensions/include', 'custom/Extension/modules'];
+
+        foreach ($checkRootPaths as $checkRootPath) {
+            $dirHandle = opendir("./$checkRootPath");
+            if ($dirHandle) {
+                while (($nextDir = readdir($dirHandle)) !== false) {
+                    if ($nextDir != '.' && $nextDir != '..' && is_dir("./$checkRootPath/$nextDir")
+                        && file_exists("./$checkRootPath/$nextDir/" . OutputTemplatePostprocessor::POSTPROCESSOR_DIRECTORY)
+                    ) {
+                        $subDirHandle = opendir("./$checkRootPath/$nextDir/" . OutputTemplatePostprocessor::POSTPROCESSOR_DIRECTORY);
+                        if ($subDirHandle) {
+                            while (false !== ($nextFile = readdir($subDirHandle))) {
+                                if (preg_match('/.php$/', $nextFile)) {
+                                    require_once("./$checkRootPath/$nextDir/" . OutputTemplatePostprocessor::POSTPROCESSOR_DIRECTORY . "/$nextFile");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        foreach (get_declared_classes() as $className) {
+            if (is_subclass_of($className, 'SpiceCRM\modules\OutputTemplates\TemplatePostProcessors\OutputTemplatePostprocessor')) {
+                $classList[] = $className;
+            }
+        }
+
+        return $res->withJson($classList);
+
     }
 }

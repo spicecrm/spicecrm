@@ -1,18 +1,16 @@
 /**
  * @module GlobalComponents
  */
-import {
-    Component, EventEmitter, Output, ViewChild, ViewContainerRef
-} from '@angular/core';
+import {ChangeDetectionStrategy, Component, ComponentRef, output, signal, viewChild} from '@angular/core';
 import {loginService} from '../../services/login.service';
 import {session} from '../../services/session.service';
-import {Config2FAI, TokenObjectI} from "../interfaces/globalcomponents.interfaces";
-import {configurationService} from "../../services/configuration.service";
+import {LoginCredentialsI, Optional2FAMethodsI} from "../interfaces/globalcomponents.interfaces";
 import {toast} from "../../services/toast.service";
-import {firstValueFrom} from "rxjs";
+import {configurationService} from "../../services/configuration.service";
 import {modal} from "../../services/modal.service";
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
+import {GlobalLoginForm} from "./globalloginform";
 
 /**
  * a modal to prompt the user for the password to relogin
@@ -22,65 +20,30 @@ import {language} from "../../services/language.service";
 @Component({
     selector: 'global-re-login',
     templateUrl: '../templates/globalrelogin.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false
 })
 export class GlobalReLogin {
-    /**
-     * identifies the focus element. If the field is set to edit mode a specific field can be set to be focused
-     *
-     * in case there are e.g. multiple inut elements define the most important one in the template
-     */
-    @ViewChild('twofactorinput', {read: ViewContainerRef, static: false}) public twofactorinput: ViewContainerRef;
-    /**
-     * reference to the modal itself
-     *
-     * @private
-     */
-   public self: any;
-
-    /**
-     * the password for the user
-     *
-     * @private
-     */
-   public password: string;
 
     /**
      * emits if the user logged in successfully
-     *
-     * @private
      */
-    @Output()public loggedin: EventEmitter<boolean> = new EventEmitter<boolean>();
+    public loggedin = output<boolean>();
+
+    /**
+     * reference to the modal itself
+     */
+    public self: ComponentRef<GlobalReLogin>;
 
     /**
      * indicator that a relogin is running
-     *
-     * @private
      */
-   public loggingIn: boolean = false;
+    public loggingIn = signal<boolean>(false);
+
     /**
-     * two-factor authentication active boolean
+     * the login form component
      */
-    public twoFactorAuthCodeRequired: boolean = false;
-    /**
-     * input the two factory authentication token
-     */
-    public code2fa: string;
-    /**
-     * remember device
-     */
-    public rememberDevice: boolean = false;
-    /**
-     * remember device visible
-     */
-    public rememberDeviceVisible: boolean = false;
-    /**
-     * user active 2fa methods
-     */
-    public optional2FAMethods: {
-        sms?: {value: string, label: string, address: string},
-        email?: {value: string, label: string, address: string}
-    };
+    private loginForm = viewChild(GlobalLoginForm);
 
     constructor(public login: loginService,
                 private toast: toast,
@@ -89,109 +52,58 @@ export class GlobalReLogin {
                 private language: language,
                 public backend: backend,
                 public configuration: configurationService) {
-        this.load2FAConfig();
-    }
-
-    get loginLabels() {
-        return this.configuration.data.languages?.required_labels ?? {};
     }
 
     /**
-     * load 2FA Config
-     * @private
+     * @return string the initial session issuer
      */
-    private load2FAConfig() {
-
-        const config: Config2FAI = this.configuration.getCapabilityConfig('login')?.twofactor;
-
-        if (window._.isEmpty(config)) return;
-
-        this.rememberDevice = config.onlogin.enforced == 'device_change';
-        this.rememberDeviceVisible = config.onlogin.enforced != 'always';
+    get issuer(): string {
+        return sessionStorage.getItem('Session-OAuth-Issuer') ?? this.login.oauthIssuer;
     }
 
-    public tokenLogin(token: {issuer: string, tokenObject: TokenObjectI}) {
-        this.loggingIn = true;
-        this.login.relogin(null, token.tokenObject).subscribe({
-            next: res => {
+    /**
+     * relogin with the credentials emitted by the login form
+     * @param credentials
+     */
+    public relogin(credentials: LoginCredentialsI): void {
+        this.loggingIn.set(true);
+
+        if (credentials.type == 'credentials') {
+            this.login.authData.code2fa = credentials.code2fa;
+            this.login.authData.rememberDevice = credentials.rememberDevice;
+        }
+
+        const relogin$ = credentials.type == 'token'
+            ? this.login.relogin(null, credentials.tokenObject, credentials.issuer)
+            : this.login.relogin(credentials.password, null);
+
+        relogin$.subscribe({
+            next: () => {
                 this.loggedin.emit(true);
                 this.close();
             },
-            error: () => {
-                this.loggingIn = false;
+            error: (error: { errorCode: number, message: string, details?: { optional2FAMethods?: Optional2FAMethodsI } }) => {
+                if (error.errorCode == 4) { // 2FA code required
+                    this.toast.sendToast(error.message, "success");
+                    this.loginForm()?.requireTwoFactorCode(error.details?.optional2FAMethods);
+                }
+                this.loggingIn.set(false);
             }
         });
     }
 
-   public relogin() {
-        this.loggingIn = true;
-       this.login.authData.code2fa = this.code2fa;
-       this.login.authData.rememberDevice = this.rememberDevice;
-        this.login.relogin(this.password, null).subscribe({
-            next: res => {
-                    this.loggedin.emit(true);
-                    this.close();
-                },
-            error: error => {
-                if (error.errorCode == 4) {
-                    this.toast.sendToast(error.message, "success");
-                    this.twoFactorAuthCodeRequired = true;
-                    this.optional2FAMethods = error.details?.optional2FAMethods ?? {};
-                    setTimeout(() => {
-                        if (this.twofactorinput) {
-                            this.twofactorinput.element.nativeElement.focus();
-                        }
-                    });
-
-                }
-           this.loggingIn = false;
-       }
-
-   });
-    }
-
     /**
      * cleans the session and renavigates to the login screen
-     *
-     * @private
      */
-   public logout() {
+    public logout(): void {
         this.login.logout(true);
         this.close();
     }
 
     /**
      * closes the modal
-     * @private
      */
-   public close() {
+    public close(): void {
         this.self.destroy();
     }
-
-    /**
-     * resend authentication code
-     * @param method
-     * @param event
-     */
-    public async resendAuthCode(method: 'sms' | 'email', event: MouseEvent) {
-        event.preventDefault();
-        const confirmed = await firstValueFrom(this.modal.confirm(`${this.language.getLabel('LBL_TO')} ${this.optional2FAMethods[method].address}`, 'MSG_RESEND_CODE_VIA_' + method.toUpperCase()));
-
-        if (!confirmed) return;
-
-        const sending = this.modal.await('LBL_SENDING');
-        const body = {username: this.session.authData.userName, password: this.password};
-
-        this.backend.postRequest(`authentication/2fa/${method}/send`, null, body).subscribe({
-            next: () => {
-                sending.next(true); sending.complete();
-                this.toast.sendToast('LBL_SENT', 'success');
-            },
-            error: () => {
-                sending.next(true); sending.complete();
-                this.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error');
-            }
-        });
-    }
-
 }

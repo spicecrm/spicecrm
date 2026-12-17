@@ -1,7 +1,7 @@
 /**
  * @module ModuleMediaFiles
  */
-import {Component, ViewChild} from '@angular/core';
+import {Component, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {mediafiles} from '../../../services/mediafiles.service';
 import {backend} from '../../../services/backend.service';
 import {language} from '../../../services/language.service';
@@ -16,6 +16,7 @@ import {SystemInputMedia} from '../../../systemcomponents/components/systeminput
     selector: 'media-file-uploader',
     templateUrl: '../templates/mediafileuploader.html',
     providers: [mediafiles, model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MediaFileUploader {

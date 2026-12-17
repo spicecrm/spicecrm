@@ -1,8 +1,10 @@
-<div *ngIf="workflowEnabled" class="slds-is-relative slds-m-horizontal--xxx-small">
-    <button  style="text-transform:capitalize" class="slds-button" (click)="open()">
-        <system-icon icon="process" divClass=""></system-icon>
-    </button>
-    <span *ngIf="openWorkflowsCount > 0" style="box-shadow: 0 0 0 2px #fff;" aria-hidden="true" class="slds-notification-badge slds-incoming-notification slds-show-notification">
-        {{openWorkflowsCount}}
-    </span>
+@if (workflowEnabled) {
+<div class="slds-is-relative slds-m-horizontal_xxx-small">
+     <button style="text-transform: capitalize" class="slds-button" (click)="open()">
+          <system-icon icon="process" divClass=""></system-icon>
+     </button>
+     @if (openWorkflowsCount > 0) {
+     <span style="box-shadow: 0 0 0 2px #fff" aria-hidden="true" class="slds-notification-badge slds-incoming-notification slds-show-notification">{{openWorkflowsCount}}</span>
+     }
 </div>
+}

@@ -1,13 +1,15 @@
 # hide heasders
 <IfModule mod_headers.c>
-  Header unset X-Powered-By
-  Header always unset X-Powered-By
-  Header set Strict-Transport-Security "max-age=10886400; includeSubDomains; preload"
-</IfModule>
-
-<IfModule mod_headers.c>
-  SetEnvIf Request_URI "^/api/channels/voice/CISCO/events/handle" ADD_CUSTOM_HEADER=1
-  RequestHeader set force-authorization-none "true" env=ADD_CUSTOM_HEADER
+   Header unset X-Powered-By
+   Header always unset X-Powered-By
+   Header set Strict-Transport-Security "max-age=10886400; includeSubDomains; preload"
+   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+   Header always set X-Content-Type-Options "nosniff"
+   Header always set X-Frame-Options "DENY"
+   Header always set Referrer-Policy "strict-origin-when-cross-origin"
+#   Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://spicecrm.live:3012 wss://spicecrm.live:3012; frame-ancestors 'none';"
+   SetEnvIf Request_URI "^/api/channels/voice/CISCO/events/handle" ADD_CUSTOM_HEADER=1
+   RequestHeader set force-authorization-none "true" env=ADD_CUSTOM_HEADER
 </IfModule>
 
 # no directory listing access
@@ -28,9 +30,14 @@ RedirectMatch 404 /\..*$
 # Excluded directories:
 RewriteRule ^src/?(.*) %{REQUEST_URI} [L,R=301]
 RewriteRule ^license/?(.*) %{REQUEST_URI} [L,R=301]
-RewriteRule ^gulp-plugins/?(.*) %{REQUEST_URI} [L,R=301]
+# RewriteRule ^gulp-plugins/?(.*) %{REQUEST_URI} [L,R=301]
 RewriteRule ^node_modules/?(.*) %{REQUEST_URI} [L,R=301]
 RewriteRule ^sldassets/?(.*) %{REQUEST_URI} [L,R=301]
+
+# short url of the landing pages frontend, /lp/ is redirected to /lp so the relative asset paths of landingpages.html still resolve from the installation root
+RewriteCond %{REQUEST_URI} ^(.*)/lp/$
+RewriteRule ^lp/$ %1/lp [L,R=301]
+RewriteRule ^lp$ landingpages.html [L]
 
 # Redirection of requests to index.html
 # RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} -f [OR]
@@ -43,16 +50,43 @@ ServerSignature Off
 
 
 
+# compress text responses
+<IfModule mod_deflate.c>
+  <IfModule mod_filter.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml text/javascript application/javascript application/x-javascript application/json application/xml image/svg+xml font/ttf font/otf application/x-font-ttf application/vnd.ms-fontobject
+  </IfModule>
+</IfModule>
+
 # enforce no cache
 <FilesMatch "^(?!.*\.([0-9a-z]{20})\.).*$">
   <IfModule mod_headers.c>
-    FileETag None
-    Header unset ETag
-    Header unset Pragma
-    Header unset Cache-Control
-    Header unset Last-Modified
-    Header set Pragma "no-cache"
-    Header set Cache-Control "max-age=0, no-cache, no-store, must-revalidate"
-    Header set Expires "Mon, 1 Jan 1900 00:00:00 GMT"
+    # the build names its chunks after their content hash, so a chunk never changes under its name
+    <If "%{REQUEST_URI} =~ m#/app/chunk-[A-Z0-9]{8}\.js$#">
+      Header unset Pragma
+      Header unset Expires
+      Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+    # third party libraries, icons and images only change with an upgrade: cache them for a day, then revalidate by ETag
+    <ElseIf "%{REQUEST_URI} =~ m#/(vendor|assets/images|assets/icons)/#">
+      Header unset Pragma
+      Header unset Expires
+      Header set Cache-Control "public, max-age=86400"
+    </ElseIf>
+    # the other build files keep their name across builds: revalidate them by ETag on every load
+    <ElseIf "%{REQUEST_URI} =~ m#/app/#">
+      Header unset Pragma
+      Header unset Expires
+      Header set Cache-Control "no-cache"
+    </ElseIf>
+    <Else>
+      FileETag None
+      Header unset ETag
+      Header unset Pragma
+      Header unset Cache-Control
+      Header unset Last-Modified
+      Header set Pragma "no-cache"
+      Header set Cache-Control "max-age=0, no-cache, no-store, must-revalidate"
+      Header set Expires "Mon, 1 Jan 1900 00:00:00 GMT"
+    </Else>
   </IfModule>
 </FilesMatch>

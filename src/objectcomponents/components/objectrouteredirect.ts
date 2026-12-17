@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, ComponentRef} from '@angular/core';
+import {AfterViewInit, Component, ComponentRef, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from "@angular/router";
 import {ComponentSetItemI} from "../interfaces/objectcomponents.interfaces";
 import {metadata} from "../../services/metadata.service";
@@ -6,6 +6,7 @@ import {metadata} from "../../services/metadata.service";
 @Component({
     selector: 'object-route-redirect',
     template: '',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRouteRedirect implements AfterViewInit, ComponentSetItemI {

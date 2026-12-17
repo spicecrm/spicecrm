@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ViewContainerRef} from '@angular/core';
+import {Component, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
 import {toast} from "../../services/toast.service";
@@ -12,6 +12,7 @@ import {toast} from "../../services/toast.service";
 @Component({
     selector: 'object-action-boolean-toggle-button',
     templateUrl: '../templates/objectactionbooleantogglebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionBooleanToggleButton {

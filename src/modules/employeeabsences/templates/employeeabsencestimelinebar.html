@@ -1,0 +1,15 @@
+<div
+    class="slds-is-absolute slds-truncate slds-text-body_small slds-p-horizontal_xx-small"
+    system-model-popover
+    [module]="module"
+    [id]="bar().id"
+    [style.left.%]="bar().left"
+    [style.width.%]="bar().width"
+    [style.top.rem]="bar().top"
+    [style.height.rem]="barHeight"
+    [style.line-height.rem]="barHeight"
+    [style.background-color]="bar().color"
+    [style.color]="bar().textColor"
+    [style.border-radius]="bar().radius"
+    style="box-sizing: border-box; border: 1px solid rgba(0, 0, 0, 0.15); cursor: pointer"
+>{{bar().label}}</div>

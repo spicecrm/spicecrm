@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {modal} from '../../../services/modal.service';
@@ -12,6 +12,7 @@ import {reporterconfig} from '../services/reporterconfig';
 @Component({
     selector: 'reporter-integration-targetlistexport-button',
     templateUrl: '../templates/reporterintegrationtargetlistexportbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterIntegrationTargetlistexportButton {

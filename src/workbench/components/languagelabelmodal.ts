@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, Input, Output,
+  Component, EventEmitter, Input, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -13,6 +14,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'language-label-modal',
     templateUrl: '../templates/languagelabelmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LanguageLabelModal {

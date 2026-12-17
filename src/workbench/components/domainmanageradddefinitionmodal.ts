@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, Output
+  Component, EventEmitter, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -16,6 +17,7 @@ import {DomainDefinition} from "../interfaces/domainmanager.interfaces";
 @Component({
     selector: 'domain-manager-add-definition-modal',
     templateUrl: '../templates/domainmanageradddefinitionmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManagerAddDefinitionModal {

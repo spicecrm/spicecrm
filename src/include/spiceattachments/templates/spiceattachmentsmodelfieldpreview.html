@@ -1,0 +1,13 @@
+<div class="slds-size_1-of-1 slds-p-around_xx-small" system-to-bottom-noscroll [marginBottom]="10" [system-overlay-loading-spinner]="model.isLoading">
+  @if (!model.isLoading) { @if (filename && mimeType) { @switch (fileType) { @case ('image') {
+  <system-image-preview [data]="imgData" />
+  } @default {
+  <system-object-preview objectContainerHeight="calc(100% - 10px)" [data]="fileData" [type]="mimeType" />
+  } } } @else {
+  <div class="slds-p-around_large" [system-overlay-loading-spinner]="loading">
+    <system-illustration-no-data [ngStyle]="{'visibility':loading?'hidden':'visible'}">
+      <system-label label="LBL_NO_FILE" />
+    </system-illustration-no-data>
+  </div>
+  } }
+</div>

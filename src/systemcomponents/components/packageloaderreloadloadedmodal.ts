@@ -1,4 +1,4 @@
-import {Component, ComponentRef, Input} from '@angular/core';
+import {Component, ComponentRef, Input, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from "../../services/backend.service";
 import {loader} from "../../services/loader.service";
 import {broadcast} from "../../services/broadcast.service";
@@ -12,6 +12,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: 'package-loader-reload-loaded-modal',
     templateUrl: '../templates/packageloaderreloadloadedmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

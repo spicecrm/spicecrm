@@ -1,7 +1,7 @@
 /**
  * @module ModuleOpportunities
  */
-import {Component, AfterViewInit, OnInit, OnDestroy, OnChanges, ChangeDetectorRef} from "@angular/core";
+import {Component, AfterViewInit, OnInit, OnDestroy, OnChanges, ChangeDetectorRef, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
 import {metadata} from "../../../services/metadata.service";
@@ -15,6 +15,7 @@ declare var moment: any;
  */
 @Component({
     templateUrl: "../templates/opportunityrevenuelinestab.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OpportunityRevenueLinesTab implements OnInit {

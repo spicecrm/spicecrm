@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -16,6 +17,7 @@ import {SelectTreeAddDialog} from "./selecttreeadddialog";
 
 @Component({
     templateUrl: '../templates/selecttree.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SelectTreeComponent {

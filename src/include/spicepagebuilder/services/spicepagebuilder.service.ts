@@ -1,4 +1,4 @@
-import {ChangeDetectorRef, EventEmitter, Injectable, Injector} from "@angular/core";
+import {ChangeDetectorRef, EventEmitter, Injectable, Injector, signal, WritableSignal} from "@angular/core";
 import {CdkDropList} from "@angular/cdk/drag-drop";
 import {Observable, Subject} from "rxjs";
 import {modal} from "../../../services/modal.service";
@@ -6,9 +6,9 @@ import {
     ColumnI,
     ContentElementI,
     CustomElement, ImageI,
-    JSONNodeI,
     PanelElementI,
     SectionI,
+    SelectionI,
     StylesheetObjI,
     TagElementI, TextI
 } from "../interfaces/spicepagebuilder.interfaces";
@@ -17,9 +17,9 @@ import {backend} from "../../../services/backend.service";
 import {toast} from "../../../services/toast.service";
 import {helper} from "../../../services/helper.service";
 import {configurationService} from "../../../services/configuration.service";
-import * as mjml2html from 'mjml-browser';
 import {language} from "../../../services/language.service";
 import {SpicePageBuilderMediaArticleService} from "./spicepagebuildermediaarticle.service";
+import {SpicePageBuilderHtmlService} from "./spicepagebuilderhtml.service";
 
 /** @ignore */
 declare var _;
@@ -33,19 +33,20 @@ export class SpicePageBuilderService {
     /**
      * user predefined sections
      */
-    public customSections: CustomElement[] = [];
+    public customSections: WritableSignal<CustomElement[]> = signal([]);
     /**
      * user predefined items
      */
-    public customItems: CustomElement[] = [];
+    public customItems: WritableSignal<CustomElement[]> = signal([]);
     /**
      * hold a response subject to emit the data to the page builder modal listener
      */
-    public response = new EventEmitter<{obj: TagElementI, html: string}>();
+    public response = new EventEmitter<{obj: TagElementI, html: string, stylesheetId?: string}>();
     /**
-     * hold the unique dom id for the panel drop list
+     * emits when the page object itself was replaced (and not only modified), so the renderer can
+     * rebuild its element tree from the new page
      */
-    public contentListId: string;
+    public pageReload$ = new Subject<void>();
     /**
      * hold the drag placeholder node to keep element in place while dragging
      */
@@ -122,12 +123,34 @@ export class SpicePageBuilderService {
         }
     };
     /**
+     * icon and label of every kind of block, used where a block is rendered outside its own template
+     */
+    public readonly elementMeta: {[tagName: string]: {icon: string, label: string}} = {
+        'body': {icon: 'email', label: 'LBL_PAGE'},
+        'section': {icon: 'full_width_view', label: 'LBL_SECTION'},
+        'column': {icon: 'layout', label: 'LBL_COLUMN'},
+        'text': {icon: 'text', label: 'LBL_TEXT'},
+        'heading': {icon: 'type_tool', label: 'LBL_HEADING'},
+        'image': {icon: 'image', label: 'LBL_IMAGE'},
+        'image-url': {icon: 'link', label: 'LBL_IMAGE'},
+        'button': {icon: 'button_choice', label: 'LBL_BUTTON'},
+        'divider': {icon: 'rows', label: 'LBL_DIVIDER'},
+        'spacer': {icon: 'spacer', label: 'LBL_SPACER'},
+        'raw': {icon: 'apex', label: 'LBL_HTML_CODE'},
+        'rss': {icon: 'feed', label: 'LBL_RSS_FEED'},
+        'social': {icon: 'share', label: 'LBL_SOCIAL_MEDIA'},
+        'dynamic-form': {icon: 'form', label: 'LBL_DYNAMIC_FORM'},
+        'dynamic-form-submit': {icon: 'button_choice', label: 'LBL_SUBMIT_BUTTON'},
+        'mobile-upload': {icon: 'phone_portrait', label: 'LBL_MOBILE_UPLOAD'}
+    };
+    /**
      * hold the available content elements
      */
     public readonly panelElements: PanelElementI[] = [
         {
             tagName: 'social',
             label: 'LBL_SOCIAL_MEDIA',
+            group: 'media',
             icon: 'socialshare',
             attributes: {
                 'mode': 'horizontal',
@@ -143,6 +166,7 @@ export class SpicePageBuilderService {
         {
             tagName: 'heading',
             label: 'LBL_HEADING',
+            group: 'basics',
             content: 'Heading text here...',
             icon: 'type_tool',
             attributes: {
@@ -154,6 +178,7 @@ export class SpicePageBuilderService {
         {
             tagName: 'text',
             label: 'LBL_TEXT',
+            group: 'basics',
             content: 'Write text here...',
             icon: 'text',
             attributes: {
@@ -165,6 +190,7 @@ export class SpicePageBuilderService {
         {
             tagName: 'image',
             label: 'LBL_MEDIA_FILE_IMAGE',
+            group: 'basics',
             icon: 'image',
             attributes: {
                 align: 'center',
@@ -175,6 +201,7 @@ export class SpicePageBuilderService {
         {
             tagName: 'image',
             label: 'LBL_MEDIA_ARTICLE_IMAGE',
+            group: 'media',
             icon: 'toggle_panel_top',
             attributes: {
                 align: 'center',
@@ -186,6 +213,7 @@ export class SpicePageBuilderService {
         {
             tagName: 'image-url',
             label: 'LBL_IMAGE_URL',
+            group: 'media',
             content: 'Paste an Image URL...',
             icon: 'image',
             attributes: {
@@ -197,6 +225,7 @@ export class SpicePageBuilderService {
         {
             tagName: 'divider',
             label: 'LBL_DIVIDER',
+            group: 'basics',
             icon: 'dash',
             attributes: {
                 'padding': '8px',
@@ -208,6 +237,7 @@ export class SpicePageBuilderService {
         {
             tagName: 'spacer',
             label: 'LBL_SPACER',
+            group: 'basics',
             icon: 'steps',
             attributes: {
                 'height': '50px',
@@ -216,6 +246,7 @@ export class SpicePageBuilderService {
         {
             tagName: 'button',
             label: 'LBL_BUTTON',
+            group: 'basics',
             content: 'New Button',
             icon: 'button_choice',
             attributes: {
@@ -235,8 +266,43 @@ export class SpicePageBuilderService {
             }
         },
         {
+            tagName: 'dynamic-form',
+            label: 'LBL_DYNAMIC_FORM',
+            group: 'forms',
+            icon: 'form',
+            module: '',
+            fieldsets: [],
+            attributes: {}
+        },
+        {
+            tagName: 'dynamic-form-submit',
+            label: 'LBL_SUBMIT_BUTTON',
+            group: 'forms',
+            icon: 'button_choice',
+            content: '',
+            attributes: {
+                'color': '#ffffff',
+                'font-size': '13px',
+                'line-height': '30px',
+                'border-radius': '4px',
+                'inner-padding': '0px 16px',
+                'padding': '12px 0px 0px 0px',
+                'align': 'left'
+            }
+        },
+        {
+            tagName: 'mobile-upload',
+            label: 'LBL_MOBILE_UPLOAD',
+            group: 'forms',
+            icon: 'phone_portrait',
+            attributes: {
+                'padding': '4px'
+            }
+        },
+        {
             tagName: 'raw',
             label: 'LBL_HTML_CODE',
+            group: 'media',
             content: 'Write code here...',
             icon: 'insert_tag_field',
             attributes: {}
@@ -244,6 +310,7 @@ export class SpicePageBuilderService {
         {
             tagName: 'rss',
             label: 'LBL_RSS_FEED',
+            group: 'media',
             icon: 'news',
             content: 'Enter RSS name here...',
             href: '#',
@@ -380,6 +447,72 @@ export class SpicePageBuilderService {
      * holds the default suffix
      */
     public defaultSuffix: 'px' | 'rem' = 'px';
+    /**
+     * true when the edited page is a landing page that may hold dynamic forms
+     */
+    public allowDynamicForms: WritableSignal<boolean> = signal<boolean>(false);
+    /**
+     * the field types a landing page dynamic form leaves out, as defined by the backend, undefined until loaded
+     */
+    public deniedFieldTypes: WritableSignal<string[]> = signal<string[]>(undefined);
+    /**
+     * true while the denied field types are requested
+     */
+    private isLoadingDeniedFieldTypes: boolean = false;
+    /**
+     * the element currently selected on the canvas, drives the block chrome and the inspector
+     */
+    public selection: WritableSignal<SelectionI> = signal(undefined);
+    /**
+     * true while an undo step is available
+     */
+    public canUndo: WritableSignal<boolean> = signal(false);
+    /**
+     * true while a redo step is available
+     */
+    public canRedo: WritableSignal<boolean> = signal(false);
+    /**
+     * emits the element whose attributes were changed from the inspector, so its rendered
+     * component can regenerate its style
+     */
+    public elementChange$ = new Subject<TagElementI | ContentElementI | SectionI | ColumnI>();
+    /**
+     * serialized page states to step back through
+     */
+    private undoStack: string[] = [];
+    /**
+     * serialized page states to step forward through
+     */
+    private redoStack: string[] = [];
+    /**
+     * the serialized page as it was before the change currently being emitted
+     */
+    private lastSnapshot: string;
+    /**
+     * blocks history recording while a snapshot is being applied
+     */
+    private suspendHistory: boolean = false;
+    /**
+     * how many steps the undo stack keeps
+     */
+    private readonly maxHistorySteps: number = 50;
+    /**
+     * injectors of the blocks rendered on the canvas, so a block selected from the outline still
+     * builds its editor where its dependencies resolve
+     */
+    private blockInjectors = new WeakMap<object, Injector>();
+    /**
+     * pending page emit while the inspector is being used
+     */
+    private emitTimer: ReturnType<typeof setTimeout>;
+    /**
+     * counts the page emits, so a compile that finishes after a newer emit started is dropped
+     */
+    private emitSequence: number = 0;
+    /**
+     * how long an inspector change waits before the page is compiled and emitted
+     */
+    private readonly emitDebounce: number = 400;
 
     constructor(public modal: modal,
                 private toast: toast,
@@ -387,8 +520,24 @@ export class SpicePageBuilderService {
                 private language: language,
                 private configurationService: configurationService,
                 private cdRef: ChangeDetectorRef,
+                private htmlService: SpicePageBuilderHtmlService,
                 private backend: backend) {
-        this.contentListId = _.uniqueId('panel-drop-list-');
+    }
+
+    /**
+     * loads the field types a landing page dynamic form leaves out from the backend, once per page builder
+     */
+    public loadDeniedFieldTypes(): void {
+        if (this.deniedFieldTypes() || this.isLoadingDeniedFieldTypes) return;
+
+        this.isLoadingDeniedFieldTypes = true;
+        this.backend.getRequest('module/LandingPages/dynamicforms/deniedfieldtypes').subscribe({
+            next: (fieldTypes: string[]) => {
+                this.isLoadingDeniedFieldTypes = false;
+                this.deniedFieldTypes.set(fieldTypes);
+            },
+            error: () => this.isLoadingDeniedFieldTypes = false
+        });
     }
 
     set page(value) {
@@ -398,6 +547,37 @@ export class SpicePageBuilderService {
 
     get page() {
         return this._page;
+    }
+
+    /**
+     * replaces the whole page with a generated one, emits the new data to the page builder field
+     * and notifies the renderer to rebuild itself
+     * @param page
+     * @param stylesheetId id of a stylesheet the generated page brought along, to be stored on the record
+     */
+    public replacePage(page: TagElementI, stylesheetId?: string) {
+        this._page = page;
+        this.emitData(false, stylesheetId);
+        this.pageReload$.next();
+    }
+
+    /**
+     * appends the sections of a generated page to the sections already on the current page, emits
+     * the new data to the page builder field and notifies the renderer to rebuild itself
+     * @param page
+     * @param stylesheetId id of a stylesheet the generated page brought along, to be stored on the record
+     */
+    public appendPageSections(page: TagElementI, stylesheetId?: string) {
+
+        const body = this._page.children.find(child => child.tagName == 'body');
+        const generatedBody = page.children.find(child => child.tagName == 'body');
+
+        if (!body || !generatedBody) return;
+
+        body.children = [...body.children, ...generatedBody.children];
+
+        this.emitData(false, stylesheetId);
+        this.pageReload$.next();
     }
 
     /**
@@ -461,13 +641,162 @@ export class SpicePageBuilderService {
     }
 
     /**
-     * emits the page data to the page builder listener
+     * emits the page data to the page builder listener once its html is compiled and records the previous page state for undo
+     * @param isNull
+     * @param stylesheetId
      */
-    public emitData(isNull?: boolean) {
-        this.response.next(!isNull ? {
-            obj: this.page,
-            html: this.generateHtml()
-        }: undefined);
+    public emitData(isNull?: boolean, stylesheetId?: string): void {
+
+        this.recordHistory();
+
+        const emitId = ++this.emitSequence;
+
+        if (isNull) {
+            this.response.next(undefined);
+            return;
+        }
+
+        this.generateHtml().then(html => {
+            if (emitId != this.emitSequence) return;
+            this.response.next({obj: this.page, html, stylesheetId});
+        });
+    }
+
+    /**
+     * remember where a rendered block sits in the injector tree
+     * @param element
+     * @param injector
+     */
+    public registerBlock(element: TagElementI | ContentElementI | SectionI | ColumnI, injector: Injector): void {
+        this.blockInjectors.set(element, injector);
+    }
+
+    /**
+     * forget a block that is no longer rendered, clearing the selection when it was the selected one - with an injector given only when the block is still registered with it
+     * @param element
+     * @param injector
+     */
+    public unregisterBlock(element: TagElementI | ContentElementI | SectionI | ColumnI, injector?: Injector): void {
+
+        if (injector && this.blockInjectors.get(element) !== injector) return;
+
+        this.blockInjectors.delete(element);
+
+        if (this.isSelected(element)) this.clearSelection();
+    }
+
+    /**
+     * select a block, replacing any previous selection
+     * @param element
+     * @param tagName
+     * @param label
+     * @param icon
+     */
+    public selectElement(element: TagElementI | ContentElementI | SectionI | ColumnI, tagName: string, label: string, icon: string): void {
+
+        this.selection.set({
+            element: element,
+            tagName: tagName,
+            label: label,
+            icon: icon,
+            injector: this.blockInjectors.get(element)
+        });
+    }
+
+    /**
+     * clear the current canvas selection
+     */
+    public clearSelection(): void {
+        this.selection.set(undefined);
+    }
+
+    /**
+     * whether the given element is the one currently selected
+     * @param element
+     */
+    public isSelected(element: TagElementI | ContentElementI | SectionI | ColumnI): boolean {
+        return this.selection()?.element === element;
+    }
+
+    /**
+     * notify the rendered component of an element that its attributes changed, and emit the page
+     * @param element
+     */
+    public notifyElementChange(element: TagElementI | ContentElementI | SectionI | ColumnI): void {
+
+        this.elementChange$.next(element);
+
+        // the canvas follows every keystroke, while compiling the page html is worth waiting for
+        clearTimeout(this.emitTimer);
+        this.emitTimer = setTimeout(() => this.emitData(), this.emitDebounce);
+    }
+
+    /**
+     * step back to the page state before the last change
+     */
+    public undo(): void {
+
+        if (!this.undoStack.length) return;
+
+        this.redoStack.push(JSON.stringify(this._page));
+        this.applySnapshot(this.undoStack.pop());
+    }
+
+    /**
+     * step forward to the page state undone last
+     */
+    public redo(): void {
+
+        if (!this.redoStack.length) return;
+
+        this.undoStack.push(JSON.stringify(this._page));
+        this.applySnapshot(this.redoStack.pop());
+    }
+
+    /**
+     * push the page state from before the current change onto the undo stack, dropping any redo steps
+     */
+    private recordHistory(): void {
+
+        const current = JSON.stringify(this._page);
+
+        if (this.suspendHistory || current == this.lastSnapshot) return;
+
+        if (this.lastSnapshot !== undefined) {
+
+            this.undoStack.push(this.lastSnapshot);
+
+            if (this.undoStack.length > this.maxHistorySteps) this.undoStack.shift();
+
+            this.redoStack = [];
+        }
+
+        this.lastSnapshot = current;
+        this.updateHistoryFlags();
+    }
+
+    /**
+     * replace the page with a recorded state without recording that replacement itself
+     * @param snapshot
+     */
+    private applySnapshot(snapshot: string): void {
+
+        this.suspendHistory = true;
+        this.lastSnapshot = snapshot;
+
+        this.clearSelection();
+        this.replacePage(JSON.parse(snapshot));
+
+        this.suspendHistory = false;
+        this.updateHistoryFlags();
+    }
+
+    /**
+     * publish whether undo and redo steps are available
+     */
+    private updateHistoryFlags(): void {
+        this.canUndo.set(this.undoStack.length > 0);
+        this.canRedo.set(this.redoStack.length > 0);
     }
 
     /**
@@ -482,13 +811,47 @@ export class SpicePageBuilderService {
             this.isLoading = false;
 
             res.sections.forEach(s => s.content = JSON.parse(s.content));
-            this.customSections = res.sections;
+            this.customSections.set(res.sections);
 
             res.items.forEach(item => item.content = JSON.parse(item.content));
-            this.customItems = res.items;
+            this.customItems.set(res.items);
 
             this.cdRef.detectChanges();
         });
+    }
+
+    /**
+     * append a custom element to the panel list its type belongs to
+     * @param element
+     */
+    private addCustomElement(element: CustomElement): void {
+
+        const list = element.type == 'item' ? this.customItems : this.customSections;
+
+        list.update(elements => [...elements, element]);
+    }
+
+    /**
+     * put the saved state of a custom element in place of the one the panel is showing
+     * @param element
+     */
+    private replaceCustomElement(element: CustomElement): void {
+
+        const list = element.type == 'item' ? this.customItems : this.customSections;
+
+        list.update(elements => elements.map(current => current.id == element.id ? element : current));
+    }
+
+    /**
+     * drop a custom element from the panel list its type belongs to
+     * @param id
+     * @param type
+     */
+    private removeCustomElement(id: string, type: 'section' | 'item'): void {
+
+        const list = type == 'item' ? this.customItems : this.customSections;
+
+        list.update(elements => elements.filter(element => element.id != id));
     }
 
     /**
@@ -517,25 +880,22 @@ export class SpicePageBuilderService {
                 stylesheet: this.stylesheet?.content
             };
 
+            // the element joins the panel right away, marked as saving, so the wait is visible where it happens
+            this.addCustomElement({...element, isSaving: true});
+
             this.backend.postRequest('common/PageBuilder/customElements', null, body).subscribe({
                 next: res => {
 
-                    element.image = res.image;
-
-                    switch (type) {
-                        case 'item':
-                            this.customItems = [...this.customItems, {...element}];
-                            break;
-                        case 'section':
-                            this.customSections = [...this.customSections, {...element}];
-                            break;
-                    }
-
-                    this.cdRef.detectChanges();
+                    this.replaceCustomElement({...element, image: res.image, isSaving: false});
 
                     this.toast.sendToast('LBL_DATA_SAVED', 'success');
                 },
-                error: () => this.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error')
+                error: () => {
+
+                    this.removeCustomElement(element.id, type);
+
+                    this.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error');
+                }
             });
         })
     }
@@ -549,10 +909,10 @@ export class SpicePageBuilderService {
 
         switch (type) {
             case 'item':
-                this.customItems = this.customItems.filter(e => e.id != id);
+                this.customItems.update(items => items.filter(item => item.id != id));
                 break;
             case 'section':
-                this.customSections = this.customSections.filter(e => e.id != id);
+                this.customSections.update(sections => sections.filter(section => section.id != id));
                 break;
         }
 
@@ -588,222 +948,19 @@ export class SpicePageBuilderService {
     }
 
     /**
-     * Converts a JSON representation of a node into an HTML string.
-     * @param {JSONNodeI} node - The JSON representation of the node including tag name, attributes, content, and children.
-     * @param {string} [prefix=''] - The optional prefix to be added before the tag name, commonly used for specific tag naming conventions.
-     * @return {string} The generated HTML string based on the provided JSON node.
+     * compiles the current page into the email html, resolving with undefined and reporting it to the user when mjml fails
      */
-    private json2xml(node: JSONNodeI, prefix: string = ''): string {
+    private async generateHtml(): Promise<string> {
 
-        let isGroup = false;
+        const res = await this.htmlService.generateHtml(this.page);
 
-        if (node.attributes) {
-            isGroup = node.attributes['is-group'];
-            // Remove unwanted attributes
-            delete node.attributes['editor-type'];
-            delete node.attributes['is-group'];
-            delete node.attributes['border_border_values'];
-            delete node.attributes['inner-border_border_values'];
-            delete node.attributes['isArticleImage'];
-        }
-
-        switch (node.tagName) {
-            case 'rss':
-                this.prepareRSSTag(node);
-                break;
-            case 'button':
-                this.prepareButtonTag(node);
-                break;
-            case 'heading':
-                node.tagName = 'text';
-                break;
-            case 'text':
-                if (!node.attributes['font-family']) {
-                    node.attributes['font-family'] = 'inherit';
-                }
-                break;
-            case 'image-url':
-                node.tagName = 'image';
-                break;
-        }
-
-        const attributesString = this.lineAttributes(node.attributes);
-
-        const innerContent = this.generateInnerContent(node, isGroup)
-
-        return `<${prefix}${node.tagName}${attributesString}>${innerContent}</${prefix}${node.tagName}>`;
-    }
-
-    /**
-     * Generates the inner content for a given JSON node based on its properties.
-     *
-     * @param {JSONNodeI} node - The JSON node object containing content, children, and other properties.
-     * @param {boolean} isGroup - Indicates if the content belongs to a group.
-     * @return {string} Returns the generated inner content as a string.
-     */
-    private generateInnerContent(node: JSONNodeI, isGroup: boolean): string {
-        let innerContent = '';
-
-        if (node.content) {
-            innerContent = node.tagName !== 'raw'
-                ? node.content
-                : `<!-- htmlmin:ignore --><div style="font-size: initial;">${node.content.replace(/[\r\n]/g, '')}</div><!-- htmlmin:ignore -->`;
-        } else if (node.children) {
-            innerContent = node.children.map(child => this.json2xml(child, 'mj-')).join('');
-        }
-
-        // Handle section group
-        if (node.tagName === 'section' && isGroup) {
-            innerContent = `<mj-group>${innerContent}</mj-group>`;
-        }
-
-        return innerContent;
-    }
-
-    /**
-     * Modifies the 'href' attribute of the provided JSONNodeI object to include a tracking identifier if a tracking link is present.
-     * @param {JSONNodeI} node - The JSON node object containing attributes and tracking information.
-     * @return {void} Does not return any value.
-     */
-    private prepareButtonTag(node: JSONNodeI): void {
-        if (!node.trackingLink) return;
-        node.attributes['href'] += `#trackable-by-${node.trackByMethod}::${node.trackingLink}`;
-    }
-
-    /**
-     * Converts XML content into HTML by processing it with MJML parsing and replacing tracking link attributes.
-     * @return {string} The resulting HTML string after conversion and processing.
-     */
-    private generateHtml(): string {
-
-        const xml = this.json2xml(
-            JSON.parse(JSON.stringify(this.page))
-        );
-
-        let htmlRes: {html?: string, errors?: string[]};
-
-        try {
-            htmlRes = mjml2html(xml, {validationLevel: 'skip'});
-        } catch (e) {
-            htmlRes = {errors: [e]};
-        }
-
-        if (!htmlRes || htmlRes.errors.length > 0) {
+        if (!res.html) {
             this.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error');
-            console.error('mjml', htmlRes.errors);
+            console.error('mjml', res.errors);
             return undefined;
         }
 
-        return this.modifyHtmlResponse(
-            htmlRes.html
-        );
-    }
-
-    /**
-     * Replaces specific tracking link patterns in the provided HTML string with data attributes.
-     *
-     * @param {string} html - The HTML string containing tracking link patterns to be replaced.
-     * @return {string} The modified HTML string with replaced tracking link attributes.
-     */
-    private modifyHtmlResponse(html: string): string {
-
-        if (!html) return undefined;
-
-        const borderRemoval = 'border:0;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;';
-
-        // Replace table and td style blocks and the default border
-        html = html.replace(/(table,\s*td\s*\{)[^}]*\}/, `$1${borderRemoval}}`)
-            .replace(/border="0"/g, '');
-
-        // Replace pattern: #trackable-by-id::<UUID>"
-        html = html.replace(/#trackable-by-id::(.{36})"/gi, '" data-trackinglink="$1"');
-
-        // Replace pattern: #trackable-by-url::"
-        html = html.replace('#trackable-by-url::"', '" data-trackinglink=""');
-
-        return html;
-    }
-
-    /**
-     * Prepares and modifies an RSS tag structure based on the given JSON node.
-     * @param {JSONNodeI} node - The JSON node object to be processed and prepared as an RSS tag.
-     */
-    private prepareRSSTag(node: JSONNodeI) {
-
-        node.tagName = 'section';
-
-        if (node.showDate === '0') {
-            this.removeDateItem(node.children);
-        }
-
-        if (node.count && node.count > 1 && node.children?.length) {
-            for (let i = 1; i < node.count; i++) {
-                node.children.push(node.children[0]);
-            }
-        }
-
-        if (node.href && node.count) {
-            node.children?.push(this.generateRSSMetadataElement(node.href, node.count));
-        }
-
-        node.content = undefined;
-    }
-
-    /**
-     * Removes items with a CSS class of 'rss-date' from the child elements of the provided nodes.
-     * This method processes the first row of children from the provided array, identifying specific columns
-     * and modifying their children based on a filter condition.
-     *
-     * @param {JSONNodeI[] | undefined} children
-     */
-    private removeDateItem(children: JSONNodeI[] | undefined): void {
-
-        const firstRow = children[0]?.children?.[0]?.children;
-
-        firstRow.forEach((col, colIdx) => {
-            if (col.attributes?.['css-class'] !== 'rss-item-content-column') return;
-
-            firstRow[colIdx].children = (col.children ?? []).filter(
-                item => item.attributes?.['css-class'] !== 'rss-date'
-            );
-        });
-    }
-
-    /**
-     * Generates a JSONNodeI object representing an RSS metadata element.
-     * @param {string} href The URL to be used in the RSS metadata.
-     * @param {number} count The count or string to be included in the RSS metadata.
-     * @return {JSONNodeI} The generated metadata element as a JSONNodeI object.
-     */
-    private generateRSSMetadataElement(href: string, count: number): JSONNodeI {
-        return {
-            tagName: 'column',
-            children: [
-                {
-                    tagName: 'raw',
-                    content: `<div data-spice-rss="${href}" data-spice-rss-count="${count}"></div>`
-                }
-            ]
-        };
-    }
-
-    /**
-     * Constructs a string representation of attributes based on the provided key-value pairs.
-     * @param {Record<string, any>} attributes - An object containing key-value pairs where the key is the attribute name and the value is the attribute value.
-     * @return {string} A formatted string of attributes that can be used in an HTML element. Each key-value pair is formatted as `key="value"` and separated by a space.
-     */
-    private lineAttributes(attributes: Record<string, any>): string {
-
-        if (!attributes) return '';
-
-        let res = '';
-
-        Object.entries(attributes).forEach(([key, value]) => {
-            if (!value) return;
-            res += `${key}="${value}" `;
-        });
-
-        return ` ${res.trim()}`;
+        return res.html;
     }
 
     /**

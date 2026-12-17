@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, OnInit} from '@angular/core';
+import {Component, ElementRef, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {modal} from '../../services/modal.service';
@@ -15,6 +15,7 @@ import {toast} from '../../services/toast.service';
 @Component({
     selector: 'field-relate-list',
     templateUrl: '../templates/fieldrelatelist.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldRelateList extends fieldGeneric implements OnInit {

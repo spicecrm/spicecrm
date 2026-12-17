@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component, ViewChild, ViewContainerRef,
-    Input, OnChanges
+  Component, ViewChild, ViewContainerRef,
+  Input, OnChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {metadata} from "../../services/metadata.service";
@@ -15,6 +16,7 @@ import {timeline} from "../../services/timeline.service";
     selector: 'object-timeline-full-screen-detail',
     templateUrl: '../templates/objecttimelinefullscreendetail.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjecttimelineFullScreenDetail implements OnChanges {

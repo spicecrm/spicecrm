@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {metadata} from '../../services/metadata.service';
 import {broadcast} from '../../services/broadcast.service';
@@ -15,6 +15,7 @@ import {duplicatedmodels} from "../../services/duplicatedmodels.service";
     selector: 'object-relatedlist-duplicates',
     templateUrl: '../templates/objectrelatedduplicates.html',
     providers: [relatedmodels, duplicatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedDuplicates implements OnInit, OnDestroy {

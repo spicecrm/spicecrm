@@ -1,28 +1,36 @@
 <?php
 namespace SpiceCRM\modules\Administration\api\controllers;
 
+use Exception;
 use Psr\Http\Message\ServerRequestInterface as Request;
-use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
+use SpiceCRM\includes\SpiceCurlWrapper\SpiceCurlRequest;
+use SpiceCRM\includes\SpiceCurlWrapper\SpiceCurlWrapper;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceInstaller\SpiceInstaller;
 use SpiceCRM\includes\SpiceLanguages\SpiceLanguageLoader;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
 use SpiceCRM\includes\SpiceUI\SpiceUIConfLoader;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
+use SpiceCRM\modules\Administration\AdministrationAccess;
 use SpiceCRM\modules\SystemDeploymentPackages\SystemDeploymentPackageSource;
 use Throwable;
 
 class PackageController {
 
     /**
+     * seconds a language package load may run for - it inserts one row per label and per translation
+     */
+    private const LOAD_LANGUAGE_TIME_LIMIT = 120;
+
+    /**
      * get the url to call for specified repository
      * fallback on default when no repository found
      * @param null $repositoryId
      * @return mixed|string
-     * @throws \Exception
+     * @throws Exception
      */
     public function getRepoUrl($repositoryId = null) {
         $db = DBManagerFactory::getInstance();
@@ -36,44 +44,43 @@ class PackageController {
         return $repositoryUrl;
     }
 
-    private function checkAdmin() {
-        $current_user = AuthenticationController::getInstance()->getCurrentUser();
-        if(!$current_user->is_admin) {
-            throw new ForbiddenException();
-        }
-    }
-
     public function getRepositories(Request $req, Response $res, array $args): Response {
-//        $this->checkAdmin();
-
         $db = DBManagerFactory::getInstance();
         $repositories = [];
         $repositorieObjects = $db->query("SELECT * FROM sysuipackagerepositories");
         while($repository = $db->fetchByAssoc($repositorieObjects)){
             $repositories[] = $repository;
-        };
+        }
         return $res->withJson($repositories);
     }
 
+    /**
+     * get the package configuration of the specified repository, enriched with the currently loaded packages,
+     * the open change requests and the blacklist state
+     *
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws Exception
+     */
     public function getPackages(Request $req, Response $res, array $args): Response {
 
-        $this->checkAdmin();
+        AdministrationAccess::checkAdministrator($req);
 
         $confloader = new SpiceUIConfLoader();
 
         $repositoryUrl = $this->getRepoUrl($args['repository']);
-        // switched to curl
-        // $getJSONcontent = file_get_contents("{$repositoryUrl}/config");
-        $curl = curl_init();
-        curl_setopt($curl, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-        curl_setopt($curl, CURLOPT_URL, $repositoryUrl .'config');
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($curl, CURLOPT_ENCODING, "UTF-8");
-        $getJSONcontent = curl_exec($curl);
 
-        $content = json_decode($getJSONcontent);
+        $content = SpiceCurlWrapper::getRequest($repositoryUrl . 'config')
+            ->setRouteAlias('packageloader_get_config')
+            ->setContentType(SpiceCurlRequest::CONTENT_TYPE_JSON)
+            ->setSsl(false)
+            ->setRawOption(CURLOPT_ENCODING, SpiceCurlRequest::ENCODING_UTF8)
+            ->setConfiguredProxy()
+            ->send()
+            ->getJsonResponse(false);
+
         if ($confloader->release === true) {
             $content->versions = [];
             $content->versions[0]->version = SpiceConfig::getInstance()->getVersion();
@@ -100,7 +107,7 @@ class PackageController {
     }
 
     public function loadPackage(Request $req, Response $res, array $args): Response {
-        $this->checkAdmin();
+        AdministrationAccess::checkAdministrator($req);
         // set a max time limit longer here
         set_time_limit(300);
         // load the package
@@ -112,7 +119,7 @@ class PackageController {
     }
 
     public function deletePackage(Request $req, Response $res, array $args): Response {
-        $this->checkAdmin();
+        AdministrationAccess::checkAdministrator($req);
 
         $confloader = new SpiceUIConfLoader();
 
@@ -135,6 +142,8 @@ class PackageController {
      * @throws ForbiddenException
      */
     public function loadLanguage(Request $req, Response $res, array $args): Response {
+        set_time_limit(self::LOAD_LANGUAGE_TIME_LIMIT);
+
         $langloader = new SpiceLanguageLoader($this->getRepoUrl($args['repository']));
         return $res->withJson($langloader->loadLanguage($args['language']));
     }
@@ -160,7 +169,7 @@ class PackageController {
      * @param Response $res
      * @param array $args
      * @return Response
-     * @throws \Exception
+     * @throws Exception
      */
     public function loadRepositoriesMetadata(Request $req, Response $res, array $args): Response {
         $confLoader = new SpiceUIConfLoader();
@@ -179,7 +188,7 @@ class PackageController {
      */
     public function reloadSystemPackage(Request $req, Response $res, array $args): Response
     {
-        SpiceInstaller::loadSystemPackage(DBManagerFactory::getInstance());
+        SpiceInstaller::reloadSystemPackageFromFile();
         return $res->withJson(['success' => true]);
     }
 }

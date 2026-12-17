@@ -21,7 +21,6 @@ $routes = [
     [
         'method' => 'post',
         'route' => '/module/SystemTenants/{id}/initialize',
-        'oldroute' => '',
         'class' => SystemTenantsController::class,
         'function' => 'initialize',
         'description' => 'initializes a new tenant',
@@ -38,7 +37,6 @@ $routes = [
     [
         'method' => 'post',
         'route' => '/module/SystemTenants/{id}/loaddemodata',
-        'oldroute' => '',
         'class' => SystemTenantsController::class,
         'function' => 'loadDemoData',
         'description' => 'loads demo data for a tenant',
@@ -55,7 +53,6 @@ $routes = [
     [
         'method' => 'post',
         'route' => '/module/SystemTenants/acceptlegalnotice',
-        'oldroute' => '',
         'class' => SystemTenantsController::class,
         'function' => 'acceptLegalNotice',
         'description' => 'loads demo data for a tenant',

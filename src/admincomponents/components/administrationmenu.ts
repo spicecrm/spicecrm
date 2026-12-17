@@ -2,9 +2,10 @@
  * @module AdminComponentsModule
  */
 import {
-    AfterViewInit,
-    Component, OnInit,
-    Output
+  AfterViewInit,
+  Component, OnInit,
+  Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {navigationtab} from '../../services/navigationtab.service';
@@ -13,6 +14,7 @@ import {administration} from "../services/administration.service";
 @Component({
     selector: 'administration-menu',
     templateUrl: '../templates/administrationmenu.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationMenu implements AfterViewInit{

@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component, Injector} from "@angular/core";
+import {Component, Injector, ChangeDetectionStrategy} from "@angular/core";
 import {modal} from "../../../services/modal.service";
 import {model} from "../../../services/model.service";
 import {session} from "../../../services/session.service";
@@ -9,6 +9,7 @@ import {language} from "../../../services/language.service";
 
 @Component({
     templateUrl: "../templates/userresetpasswordbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

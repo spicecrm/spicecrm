@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Injector, OnInit, SkipSelf} from "@angular/core";
+import {Component, Injector, OnInit, SkipSelf, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {model} from "../../services/model.service";
 import {language} from "../../services/language.service";
@@ -11,6 +11,7 @@ import {navigation} from "../../services/navigation.service";
     selector: "object-action-new-button",
     templateUrl: "../templates/objectactionnewbutton.html",
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionNewButton implements OnInit {

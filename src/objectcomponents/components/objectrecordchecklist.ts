@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { view } from '../../services/view.service';
 import { language } from '../../services/language.service';
 
@@ -9,6 +9,7 @@ import { language } from '../../services/language.service';
     selector: 'object-record-checklist',
     templateUrl: '../templates/objectrecordchecklist.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordChecklist {

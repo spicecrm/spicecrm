@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Output, EventEmitter
+  Component, Output, EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
@@ -15,6 +16,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: 'module-builder-filters',
     templateUrl: '../templates/modulefilterbuilderfilters.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ModuleFilterBuilderFilters {

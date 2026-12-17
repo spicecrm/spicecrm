@@ -2,7 +2,8 @@
  * @module ModuleActivities
  */
 import {
-    Component, OnDestroy, OnInit, ViewChild, ViewContainerRef
+  Component, OnDestroy, OnInit, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Params} from '@angular/router';
 import {metadata} from '../../../services/metadata.service';
@@ -23,6 +24,7 @@ declare var moment: any;
 @Component({
     templateUrl: '../templates/activitytimelinesummary.html',
     providers: [activitiytimeline, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineSummary implements OnInit, OnDestroy {

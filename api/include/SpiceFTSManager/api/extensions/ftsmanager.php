@@ -11,7 +11,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/configuration/elastic/core/modules',
-        'oldroute'    => '/ftsmanager/core/modules',
         'class'       => FTSManagerController::class,
         'function'    => 'getModules',
         'description' => 'get modules having fts config',
@@ -19,17 +18,7 @@ $routes = [
     ],
     [
         'method'      => 'get',
-        'route'       => '/configuration/elastic/core/index',
-        'oldroute'    => '/ftsmanager/core/index',
-        'class'       => FTSManagerController::class,
-        'function'    => 'getIndex',
-        'description' => 'get index',
-        'options'     => ['noAuth' => false, 'adminOnly' => true, 'validate' => true],
-    ],
-    [
-        'method'      => 'get',
         'route'       => '/configuration/elastic/core/analyzers',
-        'oldroute'    => '/ftsmanager/core/analyzers',
         'class'       => FTSManagerController::class,
         'function'    => 'getAnalyzers',
         'description' => 'get analyzers',
@@ -38,16 +27,36 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/configuration/elastic/core/initialize',
-        'oldroute'    => '/ftsmanager/core/initialize',
         'class'       => FTSManagerController::class,
         'function'    => 'initialize',
         'description' => 'initialize all indexes for all modules. Existing indexes will be deleted first.',
         'options'     => ['noAuth' => false, 'adminOnly' => true, 'validate' => true],
+        'parameters' => [
+            'emptyonly' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_BOOL,
+                'description' => 'to only delte empty indexes',
+                'required' => false
+            ],
+            'deletemoduleindexes' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_BOOL,
+                'description' => 'to delete the module indexes and reset the index date of their records, one of deletemoduleindexes and deleteattachmentsindex is required',
+                'example' => '1',
+                'required' => false
+            ],
+            'deleteattachmentsindex' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_BOOL,
+                'description' => 'to delete the separate attachments index holding the extracted file content, one of deletemoduleindexes and deleteattachmentsindex is required',
+                'example' => '1',
+                'required' => false
+            ]
+        ]
     ],
     [
         'method'      => 'get',
         'route'       => '/configuration/elastic/{module}/fields',
-        'oldroute'    => '/ftsmanager/{module}/fields',
         'class'       => FTSManagerController::class,
         'function'    => 'getFTSFields',
         'description' => 'get fts fields',
@@ -65,7 +74,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/configuration/elastic/{module}/settings',
-        'oldroute'    => '/ftsmanager/{module}/settings',
         'class'       => FTSManagerController::class,
         'function'    => 'getFTSSettings',
         'description' => 'get fts settings for specific module',
@@ -83,7 +91,6 @@ $routes = [
     [
         'method'      => 'delete',
         'route'       => '/configuration/elastic/{module}',
-        'oldroute'    => '/ftsmanager/{module}',
         'class'       => FTSManagerController::class,
         'function'    => 'deleteIndexSettings',
         'description' => 'delete fts settings for specific module',
@@ -91,7 +98,7 @@ $routes = [
         'parameters' => [
             'module' => [
                 'in' => 'path',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'description' => 'a module name',
                 'example' => 'Accounts',
                 'required' => true
@@ -101,7 +108,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/configuration/elastic/{module}',
-        'oldroute'    => '/ftsmanager/{module}',
         'class'       => FTSManagerController::class,
         'function'    => 'setFTSFields',
         'description' => 'set fts fields config + fts index config for specific module',
@@ -158,7 +164,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/configuration/elastic/{module}/index',
-        'oldroute'    => '/ftsmanager/{module}/index',
         'class'       => FTSManagerController::class,
         'function'    => 'index',
         'description' => 'index a number of records for specified module',
@@ -190,7 +195,6 @@ $routes = [
     [
         'method'      => 'delete',
         'route'       => '/configuration/elastic/{module}/index',
-        'oldroute'    => '/ftsmanager/{module}/index',
         'class'       => FTSManagerController::class,
         'function'    => 'deleteIndex',
         'description' => 'delete index',
@@ -208,7 +212,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/configuration/elastic/{module}/index/reset',
-        'oldroute'    => '/ftsmanager/{module}/index/reset',
         'class'       => FTSManagerController::class,
         'function'    => 'resetIndex',
         'description' => 'reset fts index for specfied module',
@@ -219,6 +222,13 @@ $routes = [
                 'type' => ValidationMiddleware::TYPE_MODULE,
                 'description' => 'a module name',
                 'example' => 'Accounts',
+                'required' => true
+            ],
+            'action' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_ENUM,
+                'description' => 'teh action',
+                'options' => ['reset', 'map'],
                 'required' => true
             ]
         ]

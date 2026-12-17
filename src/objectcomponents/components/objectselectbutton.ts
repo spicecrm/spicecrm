@@ -2,11 +2,12 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input,
-    Output,
-    EventEmitter,
-    OnInit
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -21,6 +22,7 @@ import {modal} from '../../services/modal.service';
     selector: 'object-select-button',
     templateUrl: '../templates/objectselectbutton.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectSelectButton implements OnInit {

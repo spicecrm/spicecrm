@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from "../../services/model.service";
 import {backend} from "../../services/backend.service";
 import {toast} from "../../services/toast.service";
@@ -13,6 +13,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: 'administration-job-kill-button',
     templateUrl: '../templates/administrationjobkillbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationJobKillButton {

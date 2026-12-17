@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ElementRef, Renderer2} from '@angular/core';
+import {Component, ElementRef, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {modellist} from '../../services/modellist.service';
 import {language} from '../../services/language.service';
 import {ListTypeI} from "../../services/interfaces.service";
@@ -10,6 +10,7 @@ import {Subscription} from "rxjs";
 @Component({
     selector: 'object-list-types',
     templateUrl: '../templates/objectlisttypes.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListTypes {

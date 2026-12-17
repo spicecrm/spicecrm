@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, EventEmitter, OnInit, Optional, Output} from '@angular/core';
+import {Component, EventEmitter, OnInit, Optional, Output, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -17,6 +17,7 @@ import {view} from "../../services/view.service";
     selector: 'object-action-cancel-button',
     templateUrl: '../templates/objectactioncancelbutton.html',
     providers: [helper],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionCancelButton {

@@ -38,18 +38,22 @@ export class SpicePageBuilderElementImage extends SpicePageBuilderElement {
             {name: 'srcset', type: 'text'},
             {name: 'target', type: 'text'}
         ], [
-            {name: 'border', type: 'borders', class: 'slds-size--1-of-1'}
+            {name: 'border', type: 'borders', class: 'slds-size_1-of-1'}
         ], [
             {name: 'width', type: 'textSuffix'},
             {name: 'height', type: 'textSuffix'},
             {name: 'align', type: 'halign'},
             {name: 'container-background-color', type: 'color'},
         ], [
-            {name: 'padding', type: 'padding', class: 'slds-size--1-of-1'}
+            {name: 'padding', type: 'padding', class: 'slds-size_1-of-1'}
         ], [
-            {name: 'css-class', type: 'text', class: 'slds-size--1-of-1'}
+            {name: 'css-class', type: 'text', class: 'slds-size_1-of-1'}
         ]
     ];
+    /**
+     * the styles of the container around the image, holding its spacing and alignment
+     */
+    public containerStyle: {[property: string]: string} = {};
     /**
      * reference to the configuration service
      * @private
@@ -79,18 +83,16 @@ export class SpicePageBuilderElementImage extends SpicePageBuilderElement {
      * generate body style object
      */
     public generateStyle() {
+        // the image carries its own size and border, while spacing and alignment belong to the
+        // container around it - keeping the width off the container is what leaves room to align in
         super.generateStyle([
-            'container-background-color', 'border', 'inner-border', 'border-radius', 'height', 'padding', 'width'
+            'border', 'inner-border', 'border-radius', 'height', 'width'
         ]);
 
-        switch (this.element.attributes.align) {
-            case 'center':
-                this.style.margin = '0 auto';
-                break;
-            case 'right':
-                this.style.float = 'right';
-                break;
-        }
+        this.containerStyle = {
+            'padding': this.element.attributes.padding,
+            'text-align': this.element.attributes.align
+        };
     }
 
     /**

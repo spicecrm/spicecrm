@@ -72,7 +72,7 @@ export class SpiceAttachmentsList {
      * Item classes according to the component config property "horizontal".
      */
     public getItemClass() {
-        return this.componentconfig.horizontal ? 'slds-m-right_medium slds-m-bottom_x-small':'slds-size--1-of-1';
+        return this.componentconfig.horizontal ? 'slds-m-right_medium slds-m-bottom_x-small':'slds-size_1-of-1';
     }
 
 }

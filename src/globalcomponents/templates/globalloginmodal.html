@@ -1,0 +1,12 @@
+<system-modal size="prompt">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_LOGIN"/>
+  </system-modal-header>
+  <system-modal-content margin="medium" [system-overlay-loading-spinner]="isLoggingIn() && !isLoadingUserData()">
+    @if (isLoadingUserData()) {
+    <system-loader-progress/>
+    } @else {
+    <global-login-form [disabled]="isLoggingIn()" [showKeepMeLoggedIn]="true" [showStartupModeBanners]="false" (credentials$)="login($event)"/>
+    }
+  </system-modal-content>
+</system-modal>

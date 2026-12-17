@@ -1,0 +1,100 @@
+@if (!packageLoader.isLoading() && packageLoader.repository()) {
+<div class="slds-border_bottom slds-shrink-none" [class.slds-theme_shade]="!isCompact()" [class.slds-p-horizontal_medium]="!isCompact()">
+  <ul class="slds-tabs_default__nav slds-border_bottom-none" [class.slds-m-top_small]="!isCompact()" role="tablist">
+    @for (tab of tabs; track tab.scope) {
+    <li class="slds-tabs_default__item" [class.slds-is-active]="scope() == tab.scope" role="presentation">
+      <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" [attr.aria-selected]="scope() == tab.scope" (click)="scope.set(tab.scope)">
+        <system-label [label]="tab.label"/>
+        <span class="slds-text-body_small slds-text-color_weak slds-p-left_xx-small">
+          @if (tab.isLoadTracked) {
+          <span>{{packageLoader.tabCounts()[tab.scope]?.loaded ?? 0}}/</span>
+          }
+          <span>{{packageLoader.tabCounts()[tab.scope]?.total ?? 0}}</span>
+        </span>
+      </a>
+    </li>
+    }
+  </ul>
+</div>
+}
+@if (!packageLoader.isLoading() && packageLoader.repository()) {
+<div class="slds-theme_default" [class.slds-p-horizontal_medium]="!isCompact()" [class.slds-grid]="isCompact()" [class.slds-grid_vertical]="isCompact()" [class.slds-grow]="isCompact()" [style.min-height]="isCompact() ? 0 : null">
+  @if (packageLoader.errorPackages().length > 0 && (isCompact() || packageLoader.isErrorNoticeOpen())) {
+  <div class="slds-m-top_small slds-scoped-notification slds-theme_error" role="status">
+    <div class="slds-media">
+      <div class="slds-media__figure">
+        <system-utility-icon icon="error" size="small" colorclass="slds-icon-text-default"/>
+      </div>
+      <div class="slds-media__body">
+        <p class="slds-text-title_bold">{{errorSummary()}}</p>
+        <p><system-label label="MSG_PACKAGES_NOT_IN_REPOSITORY"/></p>
+        <button class="slds-button slds-m-top_xx-small" (click)="isErrorListOpen.set(!isErrorListOpen())">
+          <system-label [label]="isErrorListOpen() ? 'LBL_HIDE_PACKAGES' : 'LBL_SHOW_PACKAGES'"/>
+        </button>
+        @if (isErrorListOpen()) {
+        <ul class="slds-m-top_xx-small">
+          @for (errorPackage of packageLoader.errorPackages(); track errorPackage.key) {
+          <li class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xxx-small">
+            <code class="slds-text-font_monospace">{{errorPackage.key}}</code>
+            @if (errorPackage.rowCountLabel) {
+            <span class="slds-p-left_x-small">{{errorPackage.rowCountLabel}}</span>
+            }
+          </li>
+          }
+        </ul>
+        }
+      </div>
+    </div>
+  </div>
+  } @if (packageLoader.hasOpenChangeRequests()) {
+  <div class="slds-m-top_small slds-scoped-notification slds-theme_warning" role="status">
+    <div class="slds-media">
+      <div class="slds-media__figure">
+        <system-utility-icon icon="warning" size="small" colorclass="slds-icon-text-default"/>
+      </div>
+      <div class="slds-media__body">
+        <p class="slds-text-title_bold"><system-label label="LBL_OPEN_CHANGEREQUESTS"/></p>
+        <p><system-label label="MSG_PACKAGE_LOADER_OPEN_CRS"/></p>
+      </div>
+    </div>
+  </div>
+  }
+  @switch (scope()) {
+  @case ('languages') {
+  <package-loader-languages [isCompact]="isCompact()" [class.slds-grow]="isCompact()" [style.min-height]="isCompact() ? 0 : null"/>
+  }
+  @default {
+  <package-loader-packages [scope]="scope()" [isCompact]="isCompact()" [class.slds-grow]="isCompact()" [style.min-height]="isCompact() ? 0 : null"/>
+  }
+  }
+</div>
+} @if (!packageLoader.isLoading() && !packageLoader.repository()) {
+@if (packageLoader.isNotAdmin()) {
+<div class="slds-p-around_medium">
+  <div class="slds-scoped-notification slds-theme_warning" role="status">
+    <div class="slds-media slds-media_center">
+      <div class="slds-media__figure">
+        <system-utility-icon icon="warning" size="small" colorclass="slds-icon-text-default"/>
+      </div>
+      <div class="slds-media__body">
+        <p class="slds-text-title_bold"><system-label label="LBL_NO_ADMIN_PRIVILEGES"/></p>
+        <p><system-label label="MSG_NO_ADMIN_PRIVILEGES"/></p>
+      </div>
+    </div>
+  </div>
+</div>
+} @else {
+<div system-to-bottom class="slds-theme_default slds-align_absolute-center">
+  <h2 class="slds-text-heading_medium slds-p-vertical_small"><system-label label="LBL_MAKE_SELECTION"/></h2>
+</div>
+}
+} @if (packageLoader.isLoading()) {
+<div system-to-bottom class="slds-align_absolute-center">
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <system-spinner size="16"/>
+    <div class="slds-p-horizontal_small">
+      <system-label label="LBL_RETRIEVING_PACKAGES"/>
+    </div>
+  </div>
+</div>
+}

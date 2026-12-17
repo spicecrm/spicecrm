@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {backend} from "../../services/backend.service";
 import {toast} from "../../services/toast.service";
@@ -14,6 +14,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: "system-label-editor-modal",
     templateUrl: "../templates/systemlabeleditormodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemLabelEditorModal implements OnInit {

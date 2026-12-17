@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Pipe, PipeTransform,
+  Component, Pipe, PipeTransform,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -16,6 +17,7 @@ import { session } from '../../services/session.service';
 @Component({
     selector: 'language-label-manager',
     templateUrl: '../templates/languagelabelmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LanguageLabelManagerComponent {
@@ -83,7 +85,7 @@ export class LanguageLabelManagerComponent {
 
         this.selected_label = null;
         this.is_searching = true;
-        this.backend.getRequest('configuration/syslanguages/labels/search/' + searchTermTrimmed).subscribe(
+        this.backend.getRequest('configuration/syslanguages/labels/search/' + encodeURIComponent( searchTermTrimmed )).subscribe(
             (res) => {
                 this.labels = res;
                 this.is_searching = false;

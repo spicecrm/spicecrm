@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {session} from "../../services/session.service";
 import {modellist} from "../../services/modellist.service";
@@ -10,6 +10,7 @@ import {metadata} from "../../services/metadata.service";
 @Component({
     selector: 'object-listview-settings-addlistmodal',
     templateUrl: '../templates/objectlistviewsettingsaddlistmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewSettingsAddlistModal implements OnInit {

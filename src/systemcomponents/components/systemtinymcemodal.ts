@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import { Component, EventEmitter, OnInit } from '@angular/core';
+import { Component, EventEmitter, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {language} from '../../services/language.service';
 
 /**
@@ -11,6 +11,7 @@ declare var window: any;
 
 @Component({
     templateUrl: '../templates/systemtinymcemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemTinyMCEModal implements OnInit {

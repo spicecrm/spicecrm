@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {systemrichtextservice} from '../services/systemrichtext.service';
 import {modal} from "../../services/modal.service";
@@ -9,6 +9,7 @@ import {backend} from "../../services/backend.service";
     selector: 'system-richtext-link',
     templateUrl: '../templates/systemrichtextlink.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemRichTextLink implements OnInit {

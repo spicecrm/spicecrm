@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 /**
  * a generic stencil component that shodul be rendered for fields while data to be dsplayed is being loaded.
@@ -9,6 +9,7 @@ import {Component} from '@angular/core';
 @Component({
     selector: 'system-searchresult-stencil',
     templateUrl: '../templates/systemsearchresultstencil.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemSearchresultStencil {

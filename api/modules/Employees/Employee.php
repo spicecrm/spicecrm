@@ -5,7 +5,10 @@ namespace SpiceCRM\modules\Employees;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SugarObjects\templates\person\Person;
 use SpiceCRM\includes\TimeDate;
+use SpiceCRM\modules\ServiceCalendars\ServiceCalendar;
+use DateInterval;
 use DateTime;
+use Exception;
 
 class Employee extends Person {
 
@@ -83,7 +86,125 @@ class Employee extends Person {
     {
         $checkDate = $date->format(TimeDate::DB_DATE_FORMAT);
         $statusFilter = "'" . implode("','", $statuses) . "'";
-        return $this->db->getOne("SELECT type FROM userabsences WHERE deleted = 0 AND employee_id = '$this->id' AND date_start <= '$checkDate' AND date_end >= '$checkDate' AND status IN ($statusFilter)");
+        return $this->db->getOne("SELECT type FROM employeeabsences WHERE deleted = 0 AND employee_id = '$this->id' AND date_start <= '$checkDate' AND date_end >= '$checkDate' AND status IN ($statusFilter)");
+    }
+
+    /**
+     * the service calendar the working time of the employee is read from: the one allocated to the employee
+     * itself, or, when it carries none, the one allocated to its company code
+     *
+     * @return ServiceCalendar|null
+     */
+    public function getServiceCalendar(): ?ServiceCalendar
+    {
+        if (!empty($this->servicecalendar_id)) {
+            return BeanFactory::getBean('ServiceCalendars', $this->servicecalendar_id);
+        }
+
+        if (empty($this->companycode_id)) return null;
+
+        $companyCode = BeanFactory::getBean('CompanyCodes', $this->companycode_id);
+        if (!$companyCode || empty($companyCode->servicecalendar_id)) return null;
+
+        return BeanFactory::getBean('ServiceCalendars', $companyCode->servicecalendar_id);
+    }
+
+    /**
+     * the days of the given timeframe the employee is absent on, as a set keyed by the day in database date
+     * format, read in one statement rather than one per day
+     *
+     * @param DateTime $dateFrom
+     * @param DateTime $dateTo
+     * @param string[] $statuses
+     * @return array<string, bool>
+     * @throws Exception
+     */
+    public function getAbsentDays(DateTime $dateFrom, DateTime $dateTo, array $statuses = ['created', 'submitted', 'approved']): array
+    {
+        $from = $dateFrom->format(TimeDate::DB_DATE_FORMAT);
+        $to = $dateTo->format(TimeDate::DB_DATE_FORMAT);
+        $statusFilter = "'" . implode("','", $statuses) . "'";
+
+        $absentDays = [];
+        $absences = $this->db->query("SELECT date_start, date_end FROM employeeabsences WHERE deleted = 0 AND employee_id = '$this->id' AND status IN ($statusFilter) AND date_start <= '$to' AND date_end >= '$from'");
+        while ($absence = $this->db->fetchByAssoc($absences)) {
+            $day = new DateTime($absence['date_start'] > $from ? $absence['date_start'] : $from);
+            $lastDay = $absence['date_end'] < $to ? $absence['date_end'] : $to;
+
+            while ($day->format(TimeDate::DB_DATE_FORMAT) <= $lastDay) {
+                $absentDays[$day->format(TimeDate::DB_DATE_FORMAT)] = true;
+                $day->add(new DateInterval('P1D'));
+            }
+        }
+
+        return $absentDays;
+    }
+
+    /**
+     * the working hours the service calendar of the employee states for every day of the given timeframe, keyed
+     * by the day in database date format, both bounds included. A day the calendar does not work on, a holiday,
+     * a day the employee is absent on, and every day of an employee without a calendar come back as zero
+     *
+     * @param DateTime $dateFrom
+     * @param DateTime $dateTo
+     * @return array<string, float>
+     * @throws Exception
+     */
+    public function getWorkingHoursPerDay(DateTime $dateFrom, DateTime $dateTo): array
+    {
+        $workingHours = [];
+        $calendar = $this->getServiceCalendar();
+        $absentDays = $this->getAbsentDays($dateFrom, $dateTo);
+        $day = clone $dateFrom;
+        $lastDay = $dateTo->format(TimeDate::DB_DATE_FORMAT);
+
+        while ($day->format(TimeDate::DB_DATE_FORMAT) <= $lastDay) {
+            $date = $day->format(TimeDate::DB_DATE_FORMAT);
+            $workingHours[$date] = isset($absentDays[$date]) ? 0 : $this->getWorkingHours($calendar, $day);
+            $day->add(new DateInterval('P1D'));
+        }
+
+        return $workingHours;
+    }
+
+    /**
+     * the working time slots of every day of the given timeframe, keyed by day, empty on a day the employee does not work
+     *
+     * @param DateTime $dateFrom
+     * @param DateTime $dateTo
+     * @return array[]
+     * @throws Exception
+     */
+    public function getWorkingTimesPerDay(DateTime $dateFrom, DateTime $dateTo): array
+    {
+        $workingTimes = [];
+        $calendar = $this->getServiceCalendar();
+        $absentDays = $this->getAbsentDays($dateFrom, $dateTo);
+        $day = clone $dateFrom;
+        $lastDay = $dateTo->format(TimeDate::DB_DATE_FORMAT);
+
+        while ($day->format(TimeDate::DB_DATE_FORMAT) <= $lastDay) {
+            $date = $day->format(TimeDate::DB_DATE_FORMAT);
+            $isWorkingDay = $calendar && !empty($calendar->id) && !$calendar->isHoliday($day) && !isset($absentDays[$date]);
+            $workingTimes[$date] = $isWorkingDay ? $calendar->getWorkingTimes($day) : [];
+            $day->add(new DateInterval('P1D'));
+        }
+
+        return $workingTimes;
+    }
+
+    /**
+     * the working hours of one day, zero on a holiday and without a calendar
+     *
+     * @param ServiceCalendar|null $calendar
+     * @param DateTime $day
+     * @return float
+     */
+    private function getWorkingHours(?ServiceCalendar $calendar, DateTime $day): float
+    {
+        if (!$calendar || empty($calendar->id) || $calendar->isHoliday($day)) return 0;
+
+        return round($calendar->getWorkingSeconds($day) / 3600, 2);
     }
 
 }

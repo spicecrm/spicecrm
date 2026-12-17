@@ -1,12 +1,13 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from "@angular/core";
+import {Component, Input, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 
 @Component({
     selector: "system-icon",
     templateUrl: "../templates/systemicon.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemIcon {
@@ -16,6 +17,11 @@ export class SystemIcon {
     @Input() public sprite: string = "standard";
     @Input() public addclasses: string = "";
     @Input() public divClass = "slds-media__figure";
+
+    /**
+     * an optional size in pixel
+     */
+    @Input() public pixelsize: string;
 
     constructor(public metadata: metadata) {
 
@@ -46,11 +52,24 @@ export class SystemIcon {
                 return "slds-icon slds-icon_container" + (this.size ? " slds-icon--" + this.size : "") + " slds-icon-" + this.getSprite() + "-" + this.getIcon().replace(/_/g, "-") + " " + this.addclasses;
             case "spicecrm":
                 return "slds-icon slds-icon_container" + (this.size ? " slds-icon--" + this.size : "") + " slds-icon-custom-custom29" + this.addclasses;
+            case "doctype":
+                // a file type icon has the shape of a document in its own colors, the round container would clip it
+                return "slds-icon" + (this.size ? " slds-icon--" + this.size : "") + " " + this.addclasses;
             default:
                 return "slds-icon slds-icon_container" + (this.size ? " slds-icon--" + this.size : "") + " slds-icon-text-default" + " " + this.addclasses;
         }
     }
 
+    public getIconStyle(){
+        if(this.pixelsize){
+            return {
+                width: this.pixelsize + 'px',
+                height: this.pixelsize + 'px',
+            }
+        }
+
+        return {};
+    }
 
     public getIcon() {
         if(this.icon) {

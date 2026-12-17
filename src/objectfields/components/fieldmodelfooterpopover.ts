@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ViewChild, ViewContainerRef, OnInit} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {metadata} from '../../services/metadata.service';
@@ -10,6 +10,7 @@ import {metadata} from '../../services/metadata.service';
     selector: 'field-model-footer-popover',
     templateUrl: '../templates/fieldmodelfooterpopover.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldModelFooterPopover implements OnInit {
@@ -98,7 +99,7 @@ export class fieldModelFooterPopover implements OnInit {
     }
 
     public getNubbinClass() {
-        return this.popoverside == 'left' ? 'slds-nubbin--right' : 'slds-nubbin--left';
+        return this.popoverside == 'left' ? 'slds-nubbin_right' : 'slds-nubbin_left';
     }
 
     public closePopover(force = false) {

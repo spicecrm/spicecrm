@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modal} from '../../services/modal.service';
 import {language} from '../../services/language.service';
@@ -17,6 +17,7 @@ declare var moment: any;
 @Component({
     selector: 'administration-systrashcan-manager',
     templateUrl: '../templates/administrationsystrashcanmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationSysTrashcanManager implements OnInit {

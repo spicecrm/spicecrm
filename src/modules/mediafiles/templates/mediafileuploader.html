@@ -1,24 +1,34 @@
 <system-modal size="large">
-    <system-modal-header (close)="cancel()">
-        <system-label label="LBL_NEW_IMAGE"></system-label>
-    </system-modal-header>
-    <system-modal-content><!-- grow="true" -->
-        <div class="slds-grid">
-            <div class="slds-size--1-of-2" [ngClass]="{'slds-size--1-of-1':noMetaData,'slds-size--1-of-2':!noMetaData}">
-                <system-input-media [(ngModel)]="image" class="slds-height_full"></system-input-media>
-            </div>
-            <div *ngIf="!noMetaData" class="slds-p-left--medium slds-size--1-of-2">
-                <object-record-fieldset [fieldset]="fieldsetId" direction="vertical"></object-record-fieldset>
-            </div>
-        </div>
-    </system-modal-content>
-    <system-modal-footer>
-        <div *ngIf="!isSaving">
-            <button class="slds-button slds-button--brand" (click)="save()" [disabled]="!canSave"><system-label label="LBL_SAVE"></system-label></button>
-            <button class="slds-button slds-button--neutral" (click)="cancel()"> <system-label label="LBL_CANCEL"></system-label></button>
-        </div>
-        <div *ngIf="isSaving">
-            <system-progress-bar [progress]="theProgress"><system-label label="LBL_UPLOADING_MEDIA_FILE"></system-label></system-progress-bar>
-        </div>
-    </system-modal-footer>
+  <system-modal-header (close)="cancel()">
+    <system-label label="LBL_NEW_IMAGE"></system-label>
+  </system-modal-header>
+  <system-modal-content>
+    <!-- grow="true" -->
+    <div class="slds-grid">
+      <div class="slds-size_1-of-2" [ngClass]="{'slds-size_1-of-1':noMetaData,'slds-size_1-of-2':!noMetaData}">
+        <system-input-media [(ngModel)]="image" class="slds-height_full"></system-input-media>
+      </div>
+      @if (!noMetaData) {
+      <div class="slds-p-left_medium slds-size_1-of-2">
+        <object-record-fieldset [fieldset]="fieldsetId" direction="vertical"></object-record-fieldset>
+      </div>
+      }
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    @if (!isSaving) {
+    <div>
+      <button class="slds-button slds-button_brand" (click)="save()" [disabled]="!canSave">
+        <system-label label="LBL_SAVE"></system-label>
+      </button>
+      <button class="slds-button slds-button_neutral" (click)="cancel()">
+        <system-label label="LBL_CANCEL"></system-label>
+      </button>
+    </div>
+    } @if (isSaving) {
+    <div>
+      <system-progress-bar [progress]="theProgress"><system-label label="LBL_UPLOADING_MEDIA_FILE"></system-label></system-progress-bar>
+    </div>
+    }
+  </system-modal-footer>
 </system-modal>

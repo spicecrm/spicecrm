@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -15,6 +15,7 @@ import {Router} from '@angular/router';
 @Component({
     selector: 'field-enum',
     templateUrl: '../templates/fieldlanguage.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldLanguage extends fieldGeneric implements OnInit {

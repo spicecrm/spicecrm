@@ -1,0 +1,6 @@
+@for (item of fieldsetManager.currentDisplayItems(); track item.id) {
+    <td [width]="columnWidth()" [attr.data-label]="language.getFieldDisplayName(model.module, item.name)" class="slds-is-relative">
+        <field-container [field]="item.name" [fieldconfig]="item.data.fieldconfig" fielddisplayclass="slds-truncate"/>
+        <div class="slds-is-absolute__top slds-height_full slds-size_1-of-1"></div>
+    </td>
+}

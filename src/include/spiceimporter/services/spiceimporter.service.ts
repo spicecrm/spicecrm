@@ -105,6 +105,8 @@ export class SpiceImporterService {
         this.checkFields = [];
         this.idField = '';
         this.result = {};
+        this._selectedMethod = '';
+        this.processByMethod = false;
     }
 
     public addFixed() {
@@ -176,6 +178,7 @@ export class SpiceImporterService {
                 }
                 this.fixedFields = item.fixed;
                 this.checkFields = item.checks;
+                this._selectedMethod = item.method;
                 return true;
             }
         });

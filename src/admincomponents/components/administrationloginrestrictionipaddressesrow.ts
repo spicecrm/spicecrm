@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { backend } from '../../services/backend.service';
 import { toast } from '../../services/toast.service';
 import { take } from 'rxjs/operators';
@@ -15,6 +15,7 @@ declare var _: any;
 @Component({
     selector: '[administration-login-restriction-ip-addresses-row]',
     templateUrl: '../templates/administrationloginrestrictionipaddressesrow.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationLoginRestrictionIpAddressesRow {

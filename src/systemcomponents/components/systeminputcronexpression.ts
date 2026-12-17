@@ -1,4 +1,4 @@
-import {Component, forwardRef, Input, OnInit} from '@angular/core';
+import {Component, forwardRef, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {userpreferences} from "../../services/userpreferences.service";
 import {language} from "../../services/language.service";
 import {Subscription} from "rxjs";
@@ -14,6 +14,7 @@ declare var moment: any;
             useExisting: forwardRef(() => SystemInputCronExpression),
             multi: true
         }],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

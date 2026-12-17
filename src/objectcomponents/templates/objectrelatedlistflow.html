@@ -1,0 +1,112 @@
+@if (config.fullview) {
+<ng-container [ngTemplateOutlet]="flowcontent"/>
+} @else {
+<object-related-card [componentconfig]="componentconfig" [paginate]="false">
+  <ng-container ngProjectAs="[relatedcardheader]"><ng-content select="[relatedcardheader]"/></ng-container>
+  <ng-container [ngTemplateOutlet]="flowcontent"/>
+</object-related-card>
+}
+
+<ng-template #flowcontent>
+@if (aclAccess) {
+<div [class.slds-border_top]="!config.fullview" class="slds-p-left_medium slds-p-top_x-small slds-p-bottom_small">
+
+  <div #flowlist class="slds-scrollable_y slds-p-right_medium" [style.max-height]="isFullHeight ? null : listHeight()" [style.height]="isFullHeight ? listHeight() : null" (scroll)="onScroll()">
+  @if (isLoading() && entries().length == 0) {
+  <ng-container [ngTemplateOutlet]="stencilrows"/>
+  }
+  @if (!isDescending && isLoadingMore()) {
+  <ng-container [ngTemplateOutlet]="stencilrows"/>
+  }
+  @for (entry of entries(); track entry.data.id; let index = $index) {
+  @if (index == todayIndex()) {
+  <ng-container [ngTemplateOutlet]="todayline"/>
+  }
+  <div class="slds-grid">
+    <div [class.slds-hide]="isNarrow()" class="slds-shrink-none slds-text-align_right slds-p-right_x-small slds-p-top_x-small" style="width: 4.5rem;">
+      <div class="slds-text-heading_small">{{entry.day}}</div>
+      <div class="slds-text-body_small slds-text-color_weak">{{entry.year}}</div>
+    </div>
+    <div class="slds-shrink-none slds-is-relative" style="width: 1.5rem;">
+      <div class="slds-is-absolute" style="left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: #e5e5e5;"></div>
+      @if (entry.isCompleted) {
+      <div class="slds-is-relative slds-m-top_x-small slds-align_absolute-center" [style.background-color]="entry.color" style="width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 0 1px #c9c9c9; --slds-c-icon-color-foreground: #ffffff; --slds-c-icon-color-foreground-default: #ffffff;">
+        <system-utility-icon icon="check" size="xx-small" colorclass="slds-icon-text-light"/>
+      </div>
+      } @else {
+      <div class="slds-is-relative slds-m-top_small slds-align_absolute-center" [style.background-color]="entry.color" style="width: 0.875rem; height: 0.875rem; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 0 1px #c9c9c9;"></div>
+      }
+    </div>
+    <div class="slds-col slds-p-left_x-small slds-p-bottom_x-small" style="min-width: 0;">
+      <div [class.slds-hide]="!isNarrow()" class="slds-p-top_x-small slds-p-bottom_xx-small">
+        <span class="slds-text-heading_small">{{entry.day}}</span><span class="slds-text-body_small slds-text-color_weak slds-p-left_xx-small">{{entry.year}}</span>
+      </div>
+      <object-relatedlist-flow-item class="slds-is-relative" [style.display]="'block'" [style.margin-left]="isNarrow() ? '-2rem' : null" [entry]="entry" [module]="config.object" [subfieldset]="config.subfieldset" [fieldset]="config.fieldset" [actionset]="listitemactionset" [statusfield]="config.statusfield" [overdueColor]="overdueColor"/>
+    </div>
+  </div>
+  }
+  @if (entries().length > 0 && todayIndex() == entries().length) {
+  <ng-container [ngTemplateOutlet]="todayline"/>
+  }
+  @if (isDescending && isLoadingMore()) {
+  <ng-container [ngTemplateOutlet]="stencilrows"/>
+  }
+  </div>
+
+  @if (!isLoading() && entries().length == 0) {
+  <div class="slds-p-around_medium slds-m-right_medium slds-text-align_center slds-text-color_weak">
+    <system-label [label]="config.emptylabel || 'MSG_NO_RECORDS_FOUND'"/>
+  </div>
+  }
+</div>
+} @else {
+<system-illustration-no-access/>
+}
+</ng-template>
+
+<ng-template #todayline>
+  <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+    <div [class.slds-hide]="isNarrow()" class="slds-shrink-none slds-text-align_right slds-p-right_x-small slds-text-body_small" style="width: 4.5rem; color: var(--brand-primary);"><system-label label="LBL_TODAY"/></div>
+    <div class="slds-shrink-none slds-grid slds-grid_align-center" style="width: 1.5rem;">
+      <div style="width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--brand-primary);"></div>
+    </div>
+    <div class="slds-col slds-m-left_x-small slds-grid slds-grid_vertical-align-center">
+      <span [class.slds-hide]="!isNarrow()" class="slds-p-right_x-small slds-text-body_small" style="color: var(--brand-primary);"><system-label label="LBL_TODAY"/></span>
+      <div class="slds-col" style="border-top: 1px dashed var(--brand-primary);"></div>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #stencilrows>
+@for (stencil of stencils; track stencil) {
+<div class="slds-grid">
+  <div [class.slds-hide]="isNarrow()" class="slds-shrink-none slds-p-right_x-small slds-p-top_x-small slds-grid slds-grid_vertical slds-grid_vertical-align-end" style="width: 4.5rem;">
+    <div class="slds-m-bottom_xx-small" style="width: 2.75rem; height: 1.125rem; overflow: hidden; border-radius: 3px;"><system-stencil/></div>
+    <div style="width: 2rem; height: 0.75rem; overflow: hidden; border-radius: 3px;"><system-stencil/></div>
+  </div>
+  <div class="slds-shrink-none slds-is-relative" style="width: 1.5rem;">
+    <div class="slds-is-absolute" style="left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: #e5e5e5;"></div>
+    <div class="slds-is-relative slds-m-top_small slds-align_absolute-center slds-theme_shade" style="width: 0.875rem; height: 0.875rem; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 0 1px #c9c9c9;"></div>
+  </div>
+  <div class="slds-col slds-p-left_x-small slds-p-bottom_x-small" style="min-width: 0;">
+    <div class="slds-box slds-box_x-small">
+      <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_xx-small">
+        <div class="slds-col slds-grow slds-grid" style="min-width: 0;">
+          @for (field of mainStencils; track field) {
+          <div class="slds-m-right_x-small" style="width: 16rem; max-width: 70%; height: 1.125rem; overflow: hidden; border-radius: 3px;"><system-stencil/></div>
+          }
+        </div>
+        <div class="slds-shrink-none slds-m-left_small" style="width: 4.5rem; height: 1.125rem; overflow: hidden; border-radius: 3px;"><system-stencil/></div>
+      </div>
+      @if (subStencils.length > 0) {
+      <div class="slds-grid">
+        @for (field of subStencils; track field) {
+        <div class="slds-m-right_x-small" style="width: 4.5rem; max-width: 30%; height: 0.75rem; overflow: hidden; border-radius: 3px;"><system-stencil/></div>
+        }
+      </div>
+      }
+    </div>
+  </div>
+</div>
+}
+</ng-template>

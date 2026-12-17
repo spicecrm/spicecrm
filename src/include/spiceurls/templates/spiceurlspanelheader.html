@@ -1,4 +1,9 @@
-<div class="slds-grid slds-grid--vertical-align-center">
-    <span><system-label label="LBL_URLS"></system-label></span>
-    <span *ngIf="hasUrls" class="slds-theme_warning slds-m-horizontal--xx-small slds-align--absolute-center spice-counter">{{urlcount}}</span>
+<div class="slds-grid slds-grid_vertical-align-center">
+  <span><system-label label="LBL_URLS"></system-label></span>
+  @if (hasUrls) {
+  <span
+    class="slds-theme_warning slds-m-horizontal_xx-small slds-align_absolute-center spice-counter"
+    >{{urlcount}}</span
+  >
+  }
 </div>

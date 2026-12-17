@@ -1,0 +1,84 @@
+<system-modal size="large">
+    <system-modal-header (close)="close()">
+        <system-label label="LBL_COMPARE_REVISIONS"/>
+    </system-modal-header>
+    <system-modal-content margin="none" [grow]="true">
+        @if (isLoading() && !diff()) {
+            <div class="slds-align_absolute-center slds-p-around_large">
+                <system-spinner/>
+            </div>
+        } @else if (diff()) {
+            <div class="slds-grid slds-grid_vertical slds-height_full">
+                <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-p-around_x-small slds-border_bottom slds-no-flex">
+                    @if (changeItems().length > 0) {
+                        <div class="slds-col slds-no-flex slds-p-around_xx-small">
+                            <button class="slds-button slds-button_icon slds-button_icon-border-filled" [class.slds-is-selected]="isChangeListOpen()" [attr.aria-pressed]="isChangeListOpen()" system-title="LBL_CHANGES" (click)="toggleChangeList()">
+                                <system-button-icon icon="toggle_panel_left" [inverse]="isChangeListOpen()"/>
+                            </button>
+                        </div>
+                    }
+                    <div class="slds-col slds-grow slds-p-around_xx-small slds-text-body_small">
+                        {{originalLabel()}} &rarr; {{changedLabel()}}:
+                        <system-label [label]="resultLabel()"/>
+                        @if (diff().pages_differ > 0) {
+                            ({{diff().pages_differ}} / {{diff().pages_total}}) &middot;
+                            <span class="slds-text-color_error">&minus;{{diff().words_removed}}</span> <system-label label="LBL_WORDS_REMOVED"/> &middot;
+                            <span class="slds-text-color_success">+{{diff().words_added}}</span> <system-label label="LBL_WORDS_ADDED"/>
+                        }
+                    </div>
+                    <div class="slds-col slds-no-flex slds-p-around_xx-small">
+                        <system-input-radio-button-group [inputOptions]="modeOptions" [ngModel]="mode()" (ngModelChange)="changeMode($event)"/>
+                    </div>
+                </div>
+                <!-- while the layout is switched the header stays, only the comparison below it is replaced -->
+                @if (isLoading()) {
+                    <div class="slds-grow slds-align_absolute-center">
+                        <system-spinner/>
+                    </div>
+                } @else {
+                <div class="slds-grid slds-wrap slds-grid_vertical-stretch slds-grow" style="min-height: 0">
+                    @if (isChangeListShown()) {
+                        <div class="slds-size_1-of-1 slds-large-size_1-of-4 slds-scrollable_y slds-border_right">
+                            <ul class="slds-has-dividers_bottom-space">
+                                @for (item of changeItems(); track $index) {
+                                    <li class="slds-item slds-p-around_x-small" style="cursor: pointer" (click)="goToPage(item.outputPage)">
+                                        <div class="slds-text-title">
+                                            {{item.typeLabel}} &middot; <system-label label="LBL_PAGE"/> {{item.pages}}
+                                        </div>
+                                        @if (item.removedText) {
+                                            <div class="slds-text-body_small slds-text-color_error slds-line-clamp_small">{{item.removedText}}</div>
+                                        }
+                                        @if (item.addedText) {
+                                            <div class="slds-text-body_small slds-text-color_success slds-line-clamp_small">{{item.addedText}}</div>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                    <div class="slds-col slds-size_1-of-1 slds-grid slds-grid_vertical" [class.slds-large-size_3-of-4]="isChangeListShown()">
+                        <!-- the pdf viewer ignores a changed #page of its url, so a jump creates a new viewer -->
+                        @for (url of pdfUrls(); track url) {
+                            <object [data]="url" type="application/pdf" class="slds-grow" style="min-height: 50vh"></object>
+                        }
+                    </div>
+                </div>
+                }
+            </div>
+        } @else if (hasFailed()) {
+            <div class="slds-text-color_error slds-p-around_small">
+                <system-label label="ERR_FAILED_TO_EXECUTE"/>
+            </div>
+        }
+    </system-modal-content>
+    <system-modal-footer>
+        @if (diff()) {
+            <button class="slds-button slds-button_neutral" [disabled]="!diff().file" (click)="download()">
+                <system-label label="LBL_DOWNLOAD"/>
+            </button>
+        }
+        <button class="slds-button slds-button_brand" (click)="close()">
+            <system-label label="LBL_CLOSE"/>
+        </button>
+    </system-modal-footer>
+</system-modal>

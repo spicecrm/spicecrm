@@ -1,7 +1,7 @@
 /**
  * @module ModuleContacts
  */
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
 import {backend} from "../../../services/backend.service";
@@ -10,6 +10,7 @@ import {language} from "../../../services/language.service";
 @Component({
     selector: "contact-newsletters",
     templateUrl: "../templates/contactnewsletters.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ContactNewsletters {

@@ -84,7 +84,7 @@ class SpiceDictionaryDomains
 
         foreach ($scopesTables as $scope => $table) {
 
-            $query = $db->query("SELECT *, '$scope' as scope FROM $table");
+            $query = $db->query("SELECT {$table}.*, '$scope' as scope FROM $table");
 
             while ($def = $db->fetchByAssoc($query)) {
                 $this->pushDefinitionInList($def);
@@ -116,6 +116,19 @@ class SpiceDictionaryDomains
 
     public function getDomainById($id){
         return $this->domainDefinitions[$id];
+    }
+
+    /**
+     * get a domain definition by its name
+     * @param string $name
+     * @return array|null
+     */
+    public function getDomainByName(string $name): ?array
+    {
+        foreach ($this->domainDefinitions as $domainDefinition) {
+            if ($domainDefinition['name'] == $name) return $domainDefinition;
+        }
+        return null;
     }
 
     /**

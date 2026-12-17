@@ -9,6 +9,7 @@ import {userpreferences} from '../../../services/userpreferences.service';
  */
 @Component({
     templateUrl: '../templates/reporterfieldnumber.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFieldNumber {

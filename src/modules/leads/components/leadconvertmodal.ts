@@ -1,7 +1,7 @@
 /**
  * @module ModuleLeads
  */
-import {Component, Input, Output, EventEmitter, OnInit} from '@angular/core';
+import {Component, Input, Output, EventEmitter, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -13,6 +13,7 @@ import {Observable, Subject} from "rxjs";
 @Component({
     selector: 'lead-convert-modal',
     templateUrl: '../templates/leadconvertmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadConvertModal implements OnInit {

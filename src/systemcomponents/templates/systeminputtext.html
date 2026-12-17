@@ -1,8 +1,13 @@
 <div class="slds-form-element">
-    <div class="slds-form-element__control" [ngClass]="{'slds-input-has-icon':showClearButton(),'slds-input-has-icon_right':showClearButton()}">
-        <input type="text" [system-trim-input]="trimInput" [autocomplete]="autocompletebreaker" [maxlength]="maxlength" [system-placeholder]="placeholder" [disabled]="disabled" class="slds-input" [(ngModel)]="value" (blur)="emitBlur()"/>
-        <button *ngIf="showClearButton()" class="slds-button slds-button_icon slds-input__icon slds-input__icon_right" (click)="value=''">
-            <system-button-icon icon="clear"></system-button-icon>
-        </button>
-    </div>
+  <div class="slds-form-element__control" [ngClass]="{'slds-input-has-icon':showClearButton() || icon(),'slds-input-has-icon_right': !icon() && showClearButton(), 'slds-input-has-icon_left': !showClearButton() && icon(),'slds-input-has-icon_left-right': icon() && showClearButton()}">
+    @if (icon()) {
+    <system-utility-icon [icon]="icon()" addclasses="slds-input__icon slds-input__icon_left" />
+    }
+    <input #textInput type="text" [system-trim-input]="trimInput" [autocomplete]="autocompletebreaker" [maxlength]="maxlength" [system-placeholder]="placeholder" [disabled]="disabled" class="slds-input" [(ngModel)]="value" (blur)="emitBlur()" />
+    @if (showClearButton()) {
+    <button class="slds-button slds-button_icon slds-input__icon slds-input__icon_right" (click)="value=''">
+      <system-button-icon icon="clear"></system-button-icon>
+    </button>
+    }
+  </div>
 </div>

@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component, Input
+  Component, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -10,6 +11,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'global-docked-composer-messages-badge',
     templateUrl: '../templates/globaldockedcomposermessagesbadge.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalDockedComposerMessagesBadge {

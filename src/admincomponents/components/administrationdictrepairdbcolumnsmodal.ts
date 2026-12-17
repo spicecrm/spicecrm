@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Md5} from "ts-md5";
 import {backend} from '../../services/backend.service';
 import {toast} from "../../services/toast.service";
@@ -15,6 +15,7 @@ import {helper} from "../../services/helper.service";
 @Component({
     selector: 'administration-dict-repair-db-columns-modal',
     templateUrl: '../templates/administrationdictrepairdbcolumnsmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationDictRepairDbColumnsModal {

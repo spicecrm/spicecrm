@@ -1,4 +1,4 @@
-import {Component, ComponentRef, signal, WritableSignal} from '@angular/core';
+import {Component, ComponentRef, signal, WritableSignal, ChangeDetectionStrategy} from '@angular/core';
 import {ModalComponentI} from "../../objectcomponents/interfaces/objectcomponents.interfaces";
 import {GenerativeAIService} from "../../services/generativeai.service";
 import {modal} from "../../services/modal.service";
@@ -6,6 +6,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: 'system-generative-ai-prompt-modal',
     templateUrl: '../templates/systemgenerativeaipromptmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemGenerativeAIPromptModal implements ModalComponentI {

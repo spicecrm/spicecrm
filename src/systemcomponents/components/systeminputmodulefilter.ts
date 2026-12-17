@@ -2,9 +2,10 @@
  * @module SystemComponents
  */
 import {
-    Component,
-    forwardRef,
-    Input
+  Component,
+  forwardRef,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 
@@ -24,6 +25,7 @@ import {metadata} from "../../services/metadata.service";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputModuleFilter implements ControlValueAccessor {
@@ -93,9 +95,7 @@ export class SystemInputModuleFilter implements ControlValueAccessor {
      */
     public writeValue(value: any): void {
         this._modulefilter = value;
-        if (this._modulefilter) {
-            this.module = this.metadata.getModuleFilter(this._modulefilter).module;
-        }
+        this.module = this._modulefilter ? this.metadata.getModuleFilter(this._modulefilter)?.module ?? '' : '';
     }
 
 }

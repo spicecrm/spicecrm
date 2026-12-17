@@ -34,7 +34,8 @@ class APIKeysController
             'date_entered' => TimeDate::getInstance()->nowDb(),
             'created_by_id' => AuthenticationController::getInstance()->getCurrentUser()->id,
             'expire_on' => $db->quote($payload['expire_on']),
-            'user_id' => $payload['user_id']
+            'user_id' => $payload['user_id'],
+            'enforce_impersonation' => !empty($payload['enforce_impersonation']) ? 1 : 0
         ];
 
         $db->insertQuery('api_keys', $key);
@@ -59,7 +60,7 @@ class APIKeysController
         $db = DBManagerFactory::getInstance();
         $userId = $db->quote($args['user_id']);
 
-        $keys = $db->fetchAll("SELECT id, is_active, created_by_id, date_entered, expire_on FROM api_keys WHERE user_id = '$userId'") ?: [];
+        $keys = $db->fetchAll("SELECT id, is_active, created_by_id, date_entered, expire_on, enforce_impersonation FROM api_keys WHERE user_id = '$userId'") ?: [];
 
         foreach ($keys as &$key) {
             $key['created_by_name'] = $db->getOne("SELECT user_name FROM users WHERE id = '{$key['created_by_id']}' AND deleted = 0");
@@ -115,6 +116,38 @@ class APIKeysController
         $db = DBManagerFactory::getInstance();
         $keyId = $db->quote($args['key_id']);
         $db->query("UPDATE api_keys SET is_active = 0 WHERE id = '$keyId'");
+        return $response->withStatus(204);
+    }
+
+    /**
+     * enable enforced impersonation for an api key
+     * @param Request $request
+     * @param Response $response
+     * @param array $args
+     * @return Response
+     * @throws DatabaseException
+     */
+    public function enableEnforceImpersonation(Request $request, Response $response, array $args): Response
+    {
+        $db = DBManagerFactory::getInstance();
+        $keyId = $db->quote($args['key_id']);
+        $db->query("UPDATE api_keys SET enforce_impersonation = 1 WHERE id = '$keyId'");
+        return $response->withStatus(204);
+    }
+
+    /**
+     * disable enforced impersonation for an api key
+     * @param Request $request
+     * @param Response $response
+     * @param array $args
+     * @return Response
+     * @throws DatabaseException
+     */
+    public function disableEnforceImpersonation(Request $request, Response $response, array $args): Response
+    {
+        $db = DBManagerFactory::getInstance();
+        $keyId = $db->quote($args['key_id']);
+        $db->query("UPDATE api_keys SET enforce_impersonation = 0 WHERE id = '$keyId'");
         return $response->withStatus(204);
     }
 }

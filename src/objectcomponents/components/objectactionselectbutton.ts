@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, OnDestroy, OnInit, SkipSelf} from '@angular/core';
+import {Component, OnDestroy, OnInit, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {relatedmodels} from '../../services/relatedmodels.service';
@@ -13,6 +13,7 @@ import {Subscription} from "rxjs";
     selector: 'object-action-select-button',
     templateUrl: '../templates/objectactionselectbutton.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionSelectButton implements OnInit, OnDestroy {
@@ -28,8 +29,8 @@ export class ObjectActionSelectButton implements OnInit, OnDestroy {
         // set model.module from relatedmodels
         this.model.module = this.relatedmodels.relatedModule;
 
-        // enable button if the list action granted.
-        if (this.model.module && this.metadata.checkModuleAcl(this.model.module, "list")) {
+        // enable button if the list action is granted and the parent record may be related to
+        if (this.model.module && this.metadata.checkModuleAcl(this.model.module, "list") && this.relatedmodels.canAddRelations()) {
             this.disabled = false;
         }
     }

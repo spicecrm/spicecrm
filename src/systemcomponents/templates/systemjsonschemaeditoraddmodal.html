@@ -1,0 +1,26 @@
+<system-modal size="small">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_ADD_ELEMENT"/>
+  </system-modal-header>
+  <system-modal-content margin="small">
+    <fieldset class="slds-form-element">
+      <legend class="slds-form-element__legend slds-form-element__label"><system-label label="LBL_SELECT_TYPE"/></legend>
+      <div class="slds-form-element__control">
+        @for (type of fieldTypes; track type.value) {
+        <span class="slds-radio slds-p-vertical_xxx-small">
+          <input type="radio" name="jsonSchemaFieldType" [id]="'jsonSchemaFieldType_' + type.value" [checked]="fieldType() == type.value" (change)="fieldType.set(type.value)"/>
+          <label class="slds-radio__label" [for]="'jsonSchemaFieldType_' + type.value" (dblclick)="fieldType.set(type.value); confirm()">
+            <span class="slds-radio_faux"></span>
+            <system-utility-icon [icon]="type.icon" size="xx-small" class="slds-m-horizontal_xx-small"/>
+            <span class="slds-form-element__label">{{type.display}}</span>
+          </label>
+        </span>
+        }
+      </div>
+    </fieldset>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CANCEL"/></button>
+    <button class="slds-button slds-button_brand" (click)="confirm()"><system-label label="LBL_ADD"/></button>
+  </system-modal-footer>
+</system-modal>

@@ -1,36 +1,46 @@
-<div class="slds-grid slds-grid--vertical-align-center slds-p-around--x-small">
-    <input class="slds-input" type="text" [(ngModel)]="searchterm" (keyup)="keyUp($event)"/>
-    <div class="slds-p-left--xx-small">
-        <button class="slds-button slds-button--icon-border" (click)="addProfile()"><system-button-icon icon="new"></system-button-icon></button>
-    </div>
+<div class="slds-grid slds-grid_vertical-align-center slds-p-around_x-small">
+  <input class="slds-input" type="text" [(ngModel)]="searchterm" (keyup)="keyUp($event)" />
+  <div class="slds-p-left_xx-small">
+    <button class="slds-button slds-button_icon-border" (click)="addProfile()">
+      <system-button-icon icon="new"></system-button-icon>
+    </button>
+  </div>
 </div>
 <div system-to-bottom>
-    <div *ngIf="loading; else profilesdisplay" class="slds-p-around--medium slds-align--absolute-center">
-        <system-spinner></system-spinner>
-    </div>
-    <ng-template #profilesdisplay>
-        <table class="slds-table slds-table_bordered slds-table_cell-buffer">
-            <thead>
-            <tr class="slds-text-title_caps">
-                <th scope="col" class="slds-truncate">
-                    <div class="slds-truncate"><system-label label="LBL_NAME"></system-label></div>
-                </th>
-                <th scope="col" style="width: 3rem;"></th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr *ngFor="let aclprofile of profiles" (click)="selectProfile(aclprofile)" [ngClass]="{'slds-theme--shade': aclprofile.id == activeProfileId}">
-                <td class="slds-truncate">
-                    <div >{{aclprofile.name}}</div>
-                </td>
-                <td style="width: 3rem;">
-                    <div class="slds-grid">
-                        <system-utility-icon *ngIf="aclprofile.status == 'r'" icon="light_bulb" colorclass="slds-icon-text-success" size="x-small" addclasses="slds-icon slds-icon-text-default" (click)="deactivateProfile(aclprofile.id)"></system-utility-icon>
-                        <system-utility-icon *ngIf="aclprofile.status != 'r'" icon="light_bulb" colorclass="slds-icon-text-light" size="x-small" addclasses="slds-icon slds-icon-text-light" (click)="activateProfile(aclprofile.id)"></system-utility-icon>
-                    </div>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </ng-template>
+  @if (loading) {
+  <div class="slds-p-around_medium slds-align_absolute-center">
+    <system-spinner></system-spinner>
+  </div>
+  } @else {
+  <table class="slds-table slds-table_bordered slds-table_cell-buffer">
+    <thead>
+      <tr class="slds-text-title_caps">
+        <th scope="col" class="slds-truncate">
+          <div class="slds-truncate">
+            <system-label label="LBL_NAME"></system-label>
+          </div>
+        </th>
+        <th scope="col" style="width: 3rem"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (aclprofile of profiles; track aclprofile) {
+      <tr (click)="selectProfile(aclprofile)" [ngClass]="{'slds-theme_shade': aclprofile.id == activeProfileId}">
+        <td class="slds-truncate">
+          <div>{{aclprofile.name}}</div>
+        </td>
+        <td style="width: 3rem">
+          <div class="slds-grid">
+            @if (aclprofile.status == 'r') {
+            <system-utility-icon icon="light_bulb" colorclass="slds-icon-text-success" size="x-small" addclasses="slds-icon slds-icon-text-default" (click)="deactivateProfile(aclprofile.id)"></system-utility-icon>
+            } @if (aclprofile.status != 'r') {
+            <system-utility-icon icon="light_bulb" colorclass="slds-icon-text-light" size="x-small" addclasses="slds-icon slds-icon-text-light" (click)="activateProfile(aclprofile.id)"></system-utility-icon>
+            }
+          </div>
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  }
 </div>

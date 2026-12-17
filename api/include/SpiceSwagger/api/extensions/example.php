@@ -11,7 +11,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/common/example/size/{exampleString}',
-        'oldroute'    => '/example/size/{exampleString}',
         'class'       => ExampleController::class,
         'function'    => 'sizeExample',
         'description' => 'An example endpoint to highlight min and max string size validation.',
@@ -33,7 +32,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/common/example/enum/{exampleString}',
-        'oldroute'    => '/example/enum/{exampleString}',
         'class'       => ExampleController::class,
         'function'    => 'enumExample',
         'description' => 'An example endpoint to highlight enum validation.',
@@ -51,7 +49,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/common/example/guid/{exampleString}',
-        'oldroute'    => '/example/guid/{exampleString}',
         'class'       => ExampleController::class,
         'function'    => 'guidExample',
         'description' => 'An example endpoint to highlight guid validation.',
@@ -68,7 +65,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/common/example/regex/{exampleString}',
-        'oldroute'    => '/example/regex/{exampleString}',
         'class'       => ExampleController::class,
         'function'    => 'regexExample',
         'summary'     => 'An example endpoint to highlight regex validation.',
@@ -89,7 +85,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/common/example/inverseRegex/{exampleString}',
-        'oldroute'    => '/example/inverseRegex/{exampleString}',
         'class'       => ExampleController::class,
         'function'    => 'inverseRegexExample',
         'summary'     => 'An example endpoint to highlight inverse regex validation.',
@@ -110,7 +105,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/common/example/function/{exampleString}',
-        'oldroute'    => '/example/function/{exampleString}',
         'class'       => ExampleController::class,
         'function'    => 'functionExample',
         'summary'     => 'An example endpoint to highlight function validation.',
@@ -134,7 +128,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/common/example/numeric/{exampleString}',
-        'oldroute'    => '/example/numeric/{exampleString}',
         'class'       => ExampleController::class,
         'function'    => 'numericExample',
         'summary'     => 'An example endpoint to highlight numeric validation.',
@@ -152,7 +145,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/common/example/alphanumeric/{exampleString}',
-        'oldroute'    => '/example/alphanumeric/{exampleString}',
         'class'       => ExampleController::class,
         'function'    => 'alphanumericExample',
         'summary'     => 'An example endpoint to highlight alphanumeric validation.',
@@ -169,7 +161,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/common/example/email',
-        'oldroute'    => '/example/email',
         'class'       => ExampleController::class,
         'function'    => 'emailExample',
         'summary'     => 'An example endpoint to highlight email validation.',
@@ -187,7 +178,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/common/example/json/{payload}',
-        'oldroute'    => '/example/json/{payload}',
         'class'       => ExampleController::class,
         'function'    => 'jsonExample',
         'summary'     => 'An example endpoint to highlight json validation.',
@@ -205,7 +195,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/common/example/base64',
-        'oldroute'    => '/example/base64',
         'class'       => ExampleController::class,
         'function'    => 'base64Example',
         'summary'     => 'An example endpoint to highlight base64 validation.',
@@ -223,7 +212,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/common/example/datetime',
-        'oldroute'    => '/example/datetime',
         'class'       => ExampleController::class,
         'function'    => 'datetimeExample',
         'summary'     => 'An example endpoint to highlight datetime validation.',
@@ -241,7 +229,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/common/example/date',
-        'oldroute'    => '/example/date',
         'class'       => ExampleController::class,
         'function'    => 'dateExample',
         'summary'     => 'An example endpoint to highlight date validation.',
@@ -259,7 +246,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/common/example/module',
-        'oldroute'    => '/example/module',
         'class'       => ExampleController::class,
         'function'    => 'moduleExample',
         'summary'     => 'An example endpoint to highlight module validation.',
@@ -277,7 +263,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/common/example/array',
-        'oldroute'    => '/example/array',
         'class'       => ExampleController::class,
         'function'    => 'arrayExample',
         'summary'     => 'An example endpoint to highlight array validation.',
@@ -296,7 +281,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/common/example/complex',
-        'oldroute'    => '/example/complex',
         'class'       => ExampleController::class,
         'function'    => 'complexExample',
         'summary'     => 'An example endpoint to highlight complex structure validation.',

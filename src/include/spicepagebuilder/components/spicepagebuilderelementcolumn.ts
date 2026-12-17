@@ -1,19 +1,11 @@
 /**
  * @module ModuleSpicePageBuilder
  */
-import {
-    AfterViewInit,
-    ChangeDetectorRef,
-    Component, inject,
-    Injector, input,
-    Input, InputSignal,
-    OnInit,
-    ViewChild
-} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, DestroyRef, Injector, Input, InputSignal, OnInit, ViewChild, inject, input, ChangeDetectionStrategy} from '@angular/core';
 import {SpicePageBuilderService} from "../services/spicepagebuilder.service";
 import {CdkDrag, CdkDragDrop, CdkDragEnter, CdkDragExit, CdkDropList, moveItemInArray} from "@angular/cdk/drag-drop";
 import {modal} from "../../../services/modal.service";
-import {AttributeObjectI, ColumnI, PanelElementI} from "../interfaces/spicepagebuilder.interfaces";
+import {AttributeObjectI, ColumnI, ContentElementI, PanelElementI} from "../interfaces/spicepagebuilder.interfaces";
 import {SpicePageBuilderMediaArticleService} from "../services/spicepagebuildermediaarticle.service";
 import {SpicePageBuilderElementSection} from "./spicepagebuilderelementsection";
 import {configurationService} from "../../../services/configuration.service";
@@ -24,6 +16,7 @@ import {configurationService} from "../../../services/configuration.service";
 @Component({
     selector: 'spice-page-builder-element-column',
     templateUrl: '../templates/spicepagebuilderelementcolumn.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpicePageBuilderElementColumn implements OnInit, AfterViewInit {
@@ -52,18 +45,21 @@ export class SpicePageBuilderElementColumn implements OnInit, AfterViewInit {
      */
     public readonly columnAttributesList: AttributeObjectI[][] = [
         [
-            {name: 'width', type: 'width', class: 'slds-size--1-of-2'},
-            {name: 'background-color', type: 'color', class: 'slds-size--1-of-4'},
-            {name: 'inner-background-color', type: 'color', class: 'slds-size--1-of-4'}
+            {name: 'width', type: 'width', class: 'slds-size_1-of-2'},
+            {name: 'background-color', type: 'color', class: 'slds-size_1-of-4'},
+            {name: 'inner-background-color', type: 'color', class: 'slds-size_1-of-4'}
         ], [
-            {name: 'padding', type: 'padding', class: 'slds-size--1-of-1'}
+            {name: 'padding', type: 'padding', class: 'slds-size_1-of-1'}
         ], [
-            {name: 'border', type: 'borders', class: 'slds-size--1-of-1'}
+            {name: 'border', type: 'borders', class: 'slds-size_1-of-1'}
         ],[
-            {name: 'inner-border', type: 'borders', class: 'slds-size--1-of-1'}
+            {name: 'inner-border', type: 'borders', class: 'slds-size_1-of-1'}
         ], [
-            {name: 'vertical-align', type: 'valign', class: 'slds-size--1-of-2'},
-            {name: 'css-class', type: 'text', class: 'slds-size--1-of-2'}
+            {name: 'border-radius', type: 'text', class: 'slds-size_1-of-2'},
+            {name: 'inner-border-radius', type: 'text', class: 'slds-size_1-of-2'}
+        ], [
+            {name: 'vertical-align', type: 'valign', class: 'slds-size_1-of-2'},
+            {name: 'css-class', type: 'text', class: 'slds-size_1-of-2'}
         ]
     ];
     /**
@@ -82,7 +78,22 @@ export class SpicePageBuilderElementColumn implements OnInit, AfterViewInit {
     /**
      * call to generate body style from attributes
      */
+    /**
+     * the injector this block sits in, handed to the inspector when it is selected from the outline
+     */
+    private blockInjector = inject(Injector);
+    /**
+     * reference used to unregister the block when it stops being rendered
+     */
+    private blockDestroyRef = inject(DestroyRef);
+
     public ngOnInit() {
+
+        if (!this.isEditMode()) {
+            this.spicePageBuilderService.registerBlock(this.column, this.blockInjector);
+            this.blockDestroyRef.onDestroy(() => this.spicePageBuilderService.unregisterBlock(this.column));
+        }
+
         this.handleMediaArticleAttribute();
         this.generateStyle();
     }
@@ -276,6 +287,25 @@ export class SpicePageBuilderElementColumn implements OnInit, AfterViewInit {
     public onContentDelete(element) {
         this.column.children = this.column.children.filter(item => item != element);
         this.spicePageBuilderService.emitData();
+    }
+
+    /**
+     * insert a copy of the given element right below it in this column
+     * @param element
+     */
+    public duplicateElement(element: ContentElementI): void {
+
+        const index = this.column.children.indexOf(element);
+
+        if (index < 0) return;
+
+        const copy: ContentElementI = JSON.parse(JSON.stringify(element));
+
+        this.spicePageBuilderService.setElementIdAttribute(copy);
+
+        this.column.children.splice(index + 1, 0, copy);
+        this.spicePageBuilderService.emitData();
+        this.cdRef.detectChanges();
     }
 
     /**

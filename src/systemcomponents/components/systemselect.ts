@@ -11,6 +11,7 @@ import {
     Input, InputSignal, OnChanges, OnDestroy, QueryList,
     Renderer2, SimpleChanges,
     ViewChild,
+    viewChild,
     ViewContainerRef
 } from "@angular/core";
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -42,6 +43,10 @@ export class SystemSelect implements ControlValueAccessor, AfterContentInit, OnD
      * @private
      */
     @ViewChild(SystemDropdownTriggerDirective) private dropdownTrigger: SystemDropdownTriggerDirective;
+    /**
+     * reference to the native search input element, used to move keyboard focus into it imperatively
+     */
+    private inputElementRef = viewChild<ElementRef>('inputElement');
     /**
      * when true emit and receive the id as ngModel value
      */
@@ -118,7 +123,8 @@ export class SystemSelect implements ControlValueAccessor, AfterContentInit, OnD
         this.subscription.add(this.options.changes.subscribe(() => {
             // rebuild the search list options on content change
             this.searchList = this.generateSearchList();
-            this.setFocusedItem(this.value ?? this.focusedItem);
+            // re-resolved by id, so a renamed option shows its new name
+            this.setFocusedItem(this.value ?? this.searchList.find(e => e.id == this.focusedItem?.id) ?? this.focusedItem);
             this.cdRef.detectChanges();
         }));
     }
@@ -172,8 +178,13 @@ export class SystemSelect implements ControlValueAccessor, AfterContentInit, OnD
     public writeValue(focusedItemOrString: string | SystemSelectNgModelValue) {
 
         if (!focusedItemOrString) {
-            this.value = undefined
+            // the selected item goes with the value. Left behind it renders again the moment the input
+            // loses focus - onBlur() only hides the input, and the pill is shown for a focused item
+            // whether or not there is still a value behind it
+            this.focusedItem = undefined;
+            this.value = undefined;
             this.inputIsVisible = true;
+            this.cdRef.markForCheck();
             return;
         }
 
@@ -246,10 +257,19 @@ export class SystemSelect implements ControlValueAccessor, AfterContentInit, OnD
     }
 
     /**
+     * focuses the native search input element
+     */
+    public focus(): void {
+        this.inputElementRef()?.nativeElement.focus();
+    }
+
+    /**
      * handle input blur the hide the result list
      */
     public onBlur() {
+        if (this.focusedItem) {
             this.value = undefined;
+        }
             this.inputIsVisible = false;
     }
 
@@ -265,10 +285,11 @@ export class SystemSelect implements ControlValueAccessor, AfterContentInit, OnD
             return;
         }
 
-        this.emitValue(listItem);
+        // the own state is set before emitting, so a parent resetting the select in its change handler is not overwritten
         this.focusedItem = listItem;
         this.value = undefined;
         this.inputIsVisible = false;
+        this.emitValue(listItem);
     }
 
     /**
@@ -347,7 +368,9 @@ export class SystemSelect implements ControlValueAccessor, AfterContentInit, OnD
                             name: e.display,
                             content: e.displayselect ?? e.display,
                             group: g,
-                            inactive: e.inactive
+                            inactive: e.inactive,
+                            icon: e.icon(),
+                            tooltip: e.tooltip()
                         })
                     );
             }

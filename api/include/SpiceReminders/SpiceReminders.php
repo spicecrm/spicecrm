@@ -1,7 +1,7 @@
 <?php
 /*********************************************************************************
  * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
- * and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+ * and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
  * You can contact us at info@spicecrm.io
  *
  * SpiceCRM is free software: you can redistribute it and/or modify
@@ -29,7 +29,9 @@
 
 namespace SpiceCRM\includes\SpiceReminders;
 
+use DateTime;
 use SpiceCRM\includes\authentication\AuthenticationController;
+use SpiceCRM\includes\ErrorHandlers\BadRequestException;
 use SpiceCRM\includes\SpiceBeans\api\handlers\SpiceBeanHandler;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
@@ -38,29 +40,50 @@ use SpiceCRM\includes\TimeDate;
 class SpiceReminders
 {
 
+    /**
+     * set or move the current user's reminder for the given record
+     * @param string $beanId
+     * @param string $beanModule
+     * @param string $reminderDate date as Y-m-d or Y-m-d H:i:s
+     * @return bool
+     * @throws BadRequestException when the reminder date cannot be parsed
+     * @throws \Exception
+     */
     public static function setReminderRaw($beanId, $beanModule, $reminderDate)
     {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
-        $dbReminderDate = $reminderDate;
-        if (DBManagerFactory::getInstance()->dbType == 'mysql')
-            $db->query("INSERT INTO spicereminders SET user_id = '$current_user->id', bean='$beanModule', bean_id = '$beanId', reminder_date='$dbReminderDate' ON DUPLICATE KEY UPDATE reminder_date='$dbReminderDate'");
-        else {
-            $reminderRecordObj = $db->query("SELECT * FROM spicereminders WHERE user_id='$current_user->id' AND bean_id='$beanId'");
-            if ($reminderRecord = $db->fetchByAssoc($reminderRecordObj))
-                $db->query("UPDATE spicereminders SET reminder_date='$dbReminderDate'WHERE user_id='$current_user->id' AND bean_id='$beanId'");
-            else
-                $db->query("INSERT INTO spicereminders (user_id, bean, bean_id, reminder_date) VALUES ('$current_user->id','$beanModule', '$beanId', '$dbReminderDate' )");
+        $parsedDate = DateTime::createFromFormat('!Y-m-d', (string) $reminderDate) ?: DateTime::createFromFormat('Y-m-d H:i:s', (string) $reminderDate);
+        if (!$parsedDate) {
+            throw new BadRequestException('Invalid reminder date');
         }
-        //$thisDate = $reminderDate;
+        $dbReminderDate = $db->quoted(strlen((string) $reminderDate) > 10 ? $parsedDate->format('Y-m-d H:i:s') : $parsedDate->format('Y-m-d'));
+        $userId = $db->quoted($current_user->id);
+        $beanModule = $db->quoted($beanModule);
+        $beanId = $db->quoted($beanId);
+        if (DBManagerFactory::getInstance()->dbType == 'mysql')
+            $db->query("INSERT INTO spicereminders SET user_id = $userId, bean=$beanModule, bean_id = $beanId, reminder_date=$dbReminderDate ON DUPLICATE KEY UPDATE reminder_date=$dbReminderDate");
+        else {
+            $reminderRecordObj = $db->query("SELECT * FROM spicereminders WHERE user_id=$userId AND bean_id=$beanId");
+            if ($reminderRecord = $db->fetchByAssoc($reminderRecordObj))
+                $db->query("UPDATE spicereminders SET reminder_date=$dbReminderDate WHERE user_id=$userId AND bean_id=$beanId");
+            else
+                $db->query("INSERT INTO spicereminders (user_id, bean, bean_id, reminder_date) VALUES ($userId, $beanModule, $beanId, $dbReminderDate)");
+        }
         return true;
     }
 
+    /**
+     * the display date of the current user's reminder for the given record, or an empty string
+     * @param string $beanId
+     * @return string
+     * @throws \Exception
+     */
     public static function getReminder($beanId)
     {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
-        $reminderObj = $db->query("SELECT * FROM spicereminders WHERE user_id='$current_user->id' AND bean_id='$beanId'");
+        $reminderObj = $db->query("SELECT * FROM spicereminders WHERE user_id={$db->quoted($current_user->id)} AND bean_id={$db->quoted($beanId)}");
         //if($db->getRowCount($reminderObj) > 0)
         if ($reminderRow = $db->fetchByAssoc($reminderObj)) {
             // $reminderRow = $db->fetchByAssoc($reminderObj);
@@ -71,11 +94,17 @@ class SpiceReminders
             return '';
     }
 
+    /**
+     * remove the current user's reminder for the given record
+     * @param string $beanId
+     * @return void
+     * @throws \Exception
+     */
     public static function removeReminder($beanId)
     {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
-        $db->query("DELETE FROM spicereminders WHERE user_id='$current_user->id' AND bean_id='$beanId'");
+        $db->query("DELETE FROM spicereminders WHERE user_id={$db->quoted($current_user->id)} AND bean_id={$db->quoted($beanId)}");
     }
 
     public static function loadReminders()

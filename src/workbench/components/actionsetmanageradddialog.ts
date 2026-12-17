@@ -2,11 +2,12 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    Input,
-    Output,
-    OnInit,
-    EventEmitter, OnChanges, SimpleChanges,
+  Component,
+  Input,
+  Output,
+  OnInit,
+  EventEmitter, OnChanges, SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
@@ -17,6 +18,7 @@ import {configurationService} from '../../services/configuration.service';
 @Component({
     selector: 'actionsetmanager-add-dialog',
     templateUrl: '../templates/actionsetmanageradddialog.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActionsetManagerAddDialog implements OnInit  {

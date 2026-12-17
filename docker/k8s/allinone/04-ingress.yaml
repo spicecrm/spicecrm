@@ -1,0 +1,43 @@
+# Redirects plain HTTP to HTTPS at the load balancer.
+apiVersion: networking.gke.io/v1beta1
+kind: FrontendConfig
+metadata:
+  name: spicecrm-allinone
+  namespace: spicecrm
+spec:
+  redirectToHttps:
+    enabled: true
+---
+# Google-managed TLS cert. It only goes ACTIVE once the A record for the domain
+# points at the reserved static IP and the LB is serving - expect 15-60 minutes.
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: spicecrm-allinone
+  namespace: spicecrm
+spec:
+  domains:
+    - crm.example.com   # REPLACE
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: spicecrm-allinone
+  namespace: spicecrm
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.global-static-ip-name: "spicecrm-ip"
+    networking.gke.io/managed-certificates: "spicecrm-allinone"
+    networking.gke.io/v1beta1.FrontendConfig: "spicecrm-allinone"
+spec:
+  rules:
+    - host: crm.example.com   # REPLACE
+      http:
+        paths:
+          - path: /*
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: spicecrm-allinone
+                port:
+                  name: http

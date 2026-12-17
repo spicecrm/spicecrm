@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, OnInit, Input, Output, EventEmitter
+  Component, Injector, OnInit, Input, Output, EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {modal} from '../../services/modal.service';
@@ -18,6 +19,7 @@ import {DictionaryDefinition,DictionaryItem, RelationshipPolymorph} from "../int
 @Component({
     selector: 'dictionary-manager-relationship-container-onetomanypolymorph-addrelated',
     templateUrl: '../templates/dictionarymanagerrelationshipcontaineronetomanypolymorphaddrelated.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipContainerOneToManyPolymorphAddRelated implements OnInit{
@@ -28,6 +30,11 @@ export class DictionaryManagerRelationshipContainerOneToManyPolymorphAddRelated 
     public scope: 'g'|'c' = 'g';
 
     relationship_id: string;
+    /**
+     * the technical name of the relationship, a default is built from the tables when it is left empty
+     */
+    public relationship_name: string;
+
     /**
      * RHS link name
      */
@@ -56,6 +63,11 @@ export class DictionaryManagerRelationshipContainerOneToManyPolymorphAddRelated 
 
     public lhs_items: DictionaryItem[] = []
 
+    /**
+     * the polymorph record being edited, null when a new one is added
+     */
+    public editedPolymorph: RelationshipPolymorph | null = null;
+
     @Output() newrelated: EventEmitter<RelationshipPolymorph> = new EventEmitter<RelationshipPolymorph>();
 
 
@@ -63,9 +75,10 @@ export class DictionaryManagerRelationshipContainerOneToManyPolymorphAddRelated 
     }
 
 
-    get relatedIds(): DictionaryDefinition[] {
-        return this.dictionarymanager.dictionarydefinitions.filter(d => d.sysdictionary_type == 'module').sort((a, b) => a.name.localeCompare(b.name));
-    }
+    /**
+     * the module dictionary definitions the right side can be picked from, sorted by name
+     */
+    public relatedIds: DictionaryDefinition[] = [];
 
 
     get lhsRelatedId(){
@@ -79,15 +92,40 @@ export class DictionaryManagerRelationshipContainerOneToManyPolymorphAddRelated 
     }
 
     public ngOnInit() {
+        this.relatedIds = this.dictionarymanager.dictionarydefinitions.filter(d => d.sysdictionary_type == 'module').sort((a, b) => a.name.localeCompare(b.name));
+
+        // an edited record keeps the scope it has
+        if (this.editedPolymorph) return;
+
         this.scope = this.dictionarymanager.changescope == 'all' ? this.relationshipscope : 'c';
+    }
+
+    /**
+     * fills the dialog with a polymorph record to edit it, saving emits the record with its id and relationship name
+     * @param polymorph
+     */
+    public editPolymorph(polymorph: RelationshipPolymorph): void {
+        this.editedPolymorph = polymorph;
+        this.relationship_id = polymorph.relationship_id;
+        this.lhsRelatedId = polymorph.lhs_sysdictionarydefinition_id;
+        this.lhs_sysdictionaryitem_id = polymorph.lhs_sysdictionaryitem_id;
+        this.scope = polymorph.scope;
+        this.relationship_name = polymorph.relationship_name;
+        this.rhs_link_name = polymorph.rhs_link_name;
+        this.rhs_link_label = polymorph.rhs_link_label;
+        this.rhs_duplicatemerge = polymorph.rhs_duplicatemerge;
+        this.package = polymorph.package;
+        this.version = polymorph.version;
     }
 
     public save(){
         let rhsPoly: RelationshipPolymorph = {
-            id: this.modelutilities.generateGuid(),
+            ...this.editedPolymorph,
+            id: this.editedPolymorph?.id ?? this.modelutilities.generateGuid(),
             relationship_id: this.relationship_id,
             lhs_sysdictionarydefinition_id: this._lhsRelatedId,
             lhs_sysdictionaryitem_id:this.lhs_sysdictionaryitem_id,
+            relationship_name: this.relationship_name,
             rhs_link_name:this.rhs_link_name,
             rhs_link_label:this.rhs_link_label,
             rhs_duplicatemerge:this.rhs_duplicatemerge,

@@ -112,11 +112,22 @@ class Currency extends SpiceBean
     }
 
 
-    function retrieve($id = -1, $encode = true, $deleted = true, $relationships = true)
+    /**
+     * Retrieves the currency from the system currencies.
+     *
+     * @param string|int $id
+     * @param bool $encode
+     * @param bool $deleted
+     * @param bool $relationships
+     * @return $this|null null when the currency does not exist
+     */
+    public function retrieve($id = -1, $encode = true, $deleted = true, $relationships = true)
     {
         $c = SysCurrencies::getInstance()->getCurrencyByID($id);
 
-        if (!$c) return false;
+        if (!$c) {
+            return null;
+        }
 
         $this->id = $id;
         $this->name = $c->name;
@@ -124,6 +135,8 @@ class Currency extends SpiceBean
         $this->iso4217 = $c->iso4217;
         $this->deleted = 0;
         $this->conversion_rate = $c->exchange_rate;
+
+        return $this;
     }
 
     /**

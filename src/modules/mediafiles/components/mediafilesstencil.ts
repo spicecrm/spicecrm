@@ -2,7 +2,8 @@
  * @module ObjectComponents
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 /**
@@ -11,6 +12,7 @@ import {
 @Component({
     selector: 'media-files-stencil',
     templateUrl: '../templates/mediafilesstencil.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MediaFilesStencil {

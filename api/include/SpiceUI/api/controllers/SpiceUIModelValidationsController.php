@@ -3,6 +3,7 @@
 namespace SpiceCRM\includes\SpiceUI\api\controllers;
 
 use SpiceCRM\includes\ErrorHandlers\Exception;
+use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 
@@ -18,23 +19,29 @@ class SpiceUIModelValidationsController
     {
         // check if cached
         $cached = SpiceCache::get('spiceModelValidations');
-        if($cached) return $cached;
 
-        $db = DBManagerFactory::getInstance();
-        $sql = "SELECT id, module
+        if(!$cached) {
+            $return = [];
+
+            $db = DBManagerFactory::getInstance();
+            $sql = "SELECT id, module
                 FROM sysuimodelvalidations 
                 WHERE deleted = 0
                 ORDER BY priority ASC";
-        $res = $db->query($sql);
-        while($row = $db->fetchByAssoc($res))
-        {
-            $return[$row['module']]['validations'][] = self::getModelValidations($row['id']);
+            $res = $db->query($sql);
+            while($row = $db->fetchByAssoc($res))
+            {
+                $return[$row['module']]['validations'][] = self::getModelValidations($row['id']);
+            }
+
+            // set the Cache
+            SpiceCache::set('spiceModelValidations', $return);
+
+            $cached = $return;
         }
 
-        // set the Cache
-        SpiceCache::set('spiceModelValidations', $return);
-
-        return $return;
+        # the cache is shared by all users and therefore holds every module - the response only carries the modules the user got
+        return array_intersect_key($cached, SpiceModules::getInstance()->getUserModuleList());
     }
 
     static function getModelValidations($id)

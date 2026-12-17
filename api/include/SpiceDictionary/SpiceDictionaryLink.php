@@ -6,6 +6,7 @@ namespace SpiceCRM\includes\SpiceDictionary;
 use SpiceCRM\includes\Logger\LoggerManager;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
+use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\relationships\RelationshipFactory;
 
 /*********************************************************************************
@@ -63,6 +64,15 @@ class SpiceDictionaryLink
     public function __debugInfo()
     {
         return ['name' => $this->name, 'relationship' => $this->relationship];
+    }
+
+    /**
+     * the name of the link field
+     * @return string
+     */
+    public function getName(): string
+    {
+        return $this->name;
     }
 
     /**
@@ -209,6 +219,89 @@ class SpiceDictionaryLink
     public function getRelationshipObject()
     {
         return $this->relationship;
+    }
+
+    /**
+     * returns the sql condition restricting the records of the focus module to those linked to a record through this link, null if the link storage cannot be resolved
+     * @param string $tableName the table or alias of the focus module the condition addresses
+     * @param string $linkedId the id of the record the records have to be linked to
+     * @param array<string, string[]> $fieldFilter values per field of the join table a link has to carry, ignored without a join table
+     * @return string|null
+     */
+    public function getLinkedRecordsCondition(string $tableName, string $linkedId, array $fieldFilter = []): ?string
+    {
+        $storage = $this->relationship?->getLinkStorage((string)$this->getSide());
+        if (!$storage) return null;
+
+        $db = DBManagerFactory::getInstance();
+        $linkedId = $db->quote($linkedId);
+
+        # the record holds the key of the linked record itself, no lookup in another table is needed
+        if (!$storage['isJoinTable'] && $storage['beanKey'] == 'id' && empty($storage['roleColumn'])) {
+            return "$tableName.{$storage['targetKey']} = '$linkedId'";
+        }
+
+        $conditions = $this->getLinkStorageConditions($storage, $fieldFilter);
+        $conditions[] = "{$storage['table']}.{$storage['targetKey']} = '$linkedId'";
+
+        return "$tableName.id IN (SELECT {$storage['table']}.{$storage['beanKey']} FROM {$storage['table']} WHERE " . implode(' AND ', $conditions) . ")";
+    }
+
+    /**
+     * returns the ids of the records the focus bean is linked to through this link, restricted by the acl of the linked module unless ignoreACL is set
+     * @param array<string, string[]> $fieldFilter values per field of the join table a link has to carry, ignored without a join table
+     * @return string[]
+     */
+    public function getLinkedIds(array $fieldFilter = []): array
+    {
+        $storage = $this->relationship?->getLinkStorage((string)$this->getSide());
+        if (!$storage || empty($this->focus->id)) return [];
+
+        # the focus bean holds the key of the linked record itself, the relationship has no query for this side
+        if (!$storage['isJoinTable'] && $storage['beanKey'] == 'id') {
+            $linkedId = $this->focus->{$storage['targetKey']};
+            return empty($linkedId) ? [] : [$linkedId];
+        }
+
+        $query = $this->relationship->getQuery($this, ['relationship_filter' => $fieldFilter]);
+        if (empty($query)) return [];
+
+        $db = DBManagerFactory::getInstance();
+
+        $ids = [];
+        $rows = $db->query($query);
+        while ($row = $db->fetchByAssoc($rows)) {
+            $ids[] = $row['id'];
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * builds the conditions every lookup on the link storage carries: not deleted, the relationship role and the field filter of a join table
+     * @param array $storage the link storage as returned by the relationship's getLinkStorage
+     * @param array<string, string[]> $fieldFilter values per field of the join table a link has to carry
+     * @return string[]
+     */
+    protected function getLinkStorageConditions(array $storage, array $fieldFilter): array
+    {
+        $db = DBManagerFactory::getInstance();
+        $table = $storage['table'];
+
+        $conditions = ["$table.deleted = 0"];
+
+        if (!empty($storage['roleColumn'])) {
+            $conditions[] = "$table.{$storage['roleColumn']} = '{$db->quote((string)$storage['roleValue'])}'";
+        }
+
+        if (!$storage['isJoinTable']) return $conditions;
+
+        $filterWhere = $this->relationship->getRelationshipFilterWhere($table, $fieldFilter);
+        if ($filterWhere !== '') {
+            $conditions[] = substr($filterWhere, strlen(' AND '));
+        }
+
+        return $conditions;
     }
 
     /**
@@ -442,7 +535,15 @@ class SpiceDictionaryLink
      */
     public function beansAreLoaded()
     {
-        return is_array($this->beans) && is_array($this->rows) && count($this->beans) == count($this->rows);
+        if (!is_array($this->beans)) {
+            return false;
+        }
+
+        if ($this->loaded && count($this->beans) > 0) {
+            return true;
+        }
+
+        return is_array($this->rows) && count($this->beans) == count($this->rows);
     }
 
     /**

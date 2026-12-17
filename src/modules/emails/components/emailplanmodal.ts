@@ -2,7 +2,7 @@
  * @module ModuleEmails
  */
 
-import {Component, ComponentRef, effect, EventEmitter, Injector, Output, signal, WritableSignal} from "@angular/core";
+import {Component, ComponentRef, effect, EventEmitter, Injector, Output, signal, WritableSignal, ChangeDetectionStrategy} from "@angular/core";
 import {configurationService} from "../../../services/configuration.service";
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
@@ -18,6 +18,7 @@ import {Subject} from "rxjs";
 @Component({
     selector: "email-plan-modal",
     templateUrl: "../templates/emailplanmodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailPlanModal {

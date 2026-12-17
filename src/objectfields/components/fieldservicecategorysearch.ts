@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, EventEmitter, Input, Output,} from '@angular/core';
+import {Component, ElementRef, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
 import {backend} from "../../services/backend.service";
@@ -10,6 +10,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'field-service-category-search',
     templateUrl: '../templates/fieldservicecategorysearch.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldServiceCategorySearch

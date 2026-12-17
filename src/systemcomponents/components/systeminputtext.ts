@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, ElementRef, EventEmitter, forwardRef, HostBinding, HostListener, Input, OnInit, Output
+  Component, ElementRef, EventEmitter, forwardRef, HostBinding, HostListener, input, Input, OnInit, Output, viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -17,6 +18,7 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputText implements ControlValueAccessor, OnInit {
@@ -26,6 +28,10 @@ export class SystemInputText implements ControlValueAccessor, OnInit {
      */
     public onChange: (value: string) => void;
     public onTouched: () => void;
+    /**
+     * display icon on the left side of the input
+     */
+    public icon = input<string>();
 
     // @Output() public blur = new EventEmitter();
 
@@ -83,7 +89,19 @@ export class SystemInputText implements ControlValueAccessor, OnInit {
      */
     public autocompletebreaker: string = '';
 
+    /**
+     * reference to the native input element, used to move keyboard focus into it imperatively
+     */
+    private textInput = viewChild<ElementRef>('textInput');
+
     constructor( public modelutilities: modelutilities, private elementRef: ElementRef ) { }
+
+    /**
+     * focuses the native input element
+     */
+    public focus(): void {
+        this.textInput()?.nativeElement.focus();
+    }
 
     get value() {
         return this._value;

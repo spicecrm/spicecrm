@@ -1,10 +1,11 @@
-<div (dblclick)="view.setEditMode()" class="slds-form-element__control slds-has-divider--bottom slds-grid slds-p-vertical--x-small">
-    <span class="slds-form-element__static slds-grid">
-        <system-custom-icon *ngIf="global" icon="global" size="x-small" class="slds-p-right--xx-small"></system-custom-icon>
-        <ng-content></ng-content>
-    </span>
-    <button style="float: right" class="slds-button slds-button--icon slds-m-left--xx-small"
-            (click)="view.setEditMode()">
-        <system-button-icon [icon]="'edit'"></system-button-icon>
-    </button>
+<div (dblclick)="view.setEditMode()" class="slds-form-element__control slds-has-divider_bottom slds-grid slds-p-vertical_x-small">
+  <span class="slds-form-element__static slds-grid">
+    @if (global) {
+    <system-custom-icon icon="global" size="x-small" class="slds-p-right_xx-small"></system-custom-icon>
+    }
+    <ng-content></ng-content>
+  </span>
+  <button style="float: right" class="slds-button slds-button_icon slds-m-left_xx-small" (click)="view.setEditMode()">
+    <system-button-icon [icon]="'edit'"></system-button-icon>
+  </button>
 </div>

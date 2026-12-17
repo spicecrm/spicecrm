@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {AfterViewInit, Component, ViewChild, ViewContainerRef, Renderer2, ElementRef} from '@angular/core';
+import {AfterViewInit, Component, ViewChild, ViewContainerRef, Renderer2, ElementRef, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {session} from '../../services/session.service';
 import {modal} from '../../services/modal.service';
@@ -12,6 +12,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'global-header-reload',
     templateUrl: '../templates/globalheaderreload.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderReload {

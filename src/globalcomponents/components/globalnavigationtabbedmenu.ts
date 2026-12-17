@@ -2,11 +2,12 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, Component, ViewChild, ViewContainerRef, ElementRef, ViewChildren, QueryList, OnDestroy
+  AfterViewInit, Component, computed, Signal, ViewChild, ViewContainerRef, ElementRef, ViewChildren, QueryList, OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {broadcast} from '../../services/broadcast.service';
-import {navigation} from '../../services/navigation.service';
+import {navigation, objectTab} from '../../services/navigation.service';
 import {SystemResizeDirective} from "../../directives/directives/systemresize";
 import {GlobalNavigationTabbedMenuModules} from "./globalnavigationtabbedmenumodules";
 import {GlobalNavigationTabbedMoreTab} from "./globalnavigationtabbedmoretab";
@@ -20,6 +21,7 @@ import {Subscription} from "rxjs";
     host: {
         '(window:resize)': 'handleResize()'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationTabbedMenu implements OnDestroy {
@@ -78,25 +80,16 @@ export class GlobalNavigationTabbedMenu implements OnDestroy {
 
 
     /**
-     * returns only the main objecttabs
+     * the main object tabs with the pinned ones first, recalculated only when the tabs change
      */
-    get objectTabs() {
+    public objectTabs: Signal<objectTab[]> = computed(() => {
+        this.navigation.objectTabsRevision();
         return this.navigation.objectTabs.filter(tab => !tab.parentid).sort((t1, t2) => {
             // if values are equal return 0
             if ((t1.pinned && t2.pinned) || (!t1.pinned && !t2.pinned)) return 0;
             return t1.pinned ? -1 : 1;
         });
-    }
-
-    /**
-     * a tracker function for the for loop
-     *
-     * @param index
-     * @param item
-     */
-   public trackByFn(index, item) {
-        return item.id;
-    }
+    });
 
     /**
      * handle the resize and calculöate the total width as well as overflow

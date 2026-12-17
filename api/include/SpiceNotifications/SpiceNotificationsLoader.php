@@ -5,6 +5,7 @@ use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use SpiceCRM\includes\SpiceSocket\SpiceSocket;
 use SpiceCRM\includes\SpiceSubscriptions\SpiceSubscriptionsLoader;
 
 class SpiceNotificationsLoader
@@ -97,17 +98,13 @@ class SpiceNotificationsLoader
         $subscriptionLoader = new SpiceSubscriptionsLoader();
 
         if ($subscriptionLoader->hasSubscription($bean->id)) {
-            $changes = [];
-
-            foreach ($bean->auditDataChanges as $change) {
-                if (!in_array($change['field_name'], $this->fieldNamesExcludedFromChange)) {
-                    $changes[] = $change['field_name'];
-                }
-            }
+            $changedFields = array_values(array_filter($bean->auditDataChanges, fn($change) => !in_array($change['field_name'], $this->fieldNamesExcludedFromChange)));
+            $changes = array_column($changedFields, 'field_name');
 
             foreach ($subscriptionLoader->loadSubscriptionsForBean($bean->id) as $subscription) {
                 $notification = new SpiceNotifications($bean, SpiceNotifications::TYPE_CHANGE, $subscription['user_id']);
                 $notification->additional_infos = json_encode(['fieldsNames' => $changes]);
+                $notification->setChangedFields($changedFields);
                 $notification->saveNotification();
             }
         }
@@ -121,6 +118,8 @@ class SpiceNotificationsLoader
      * @throws \Exception
      */
     public function createAssignNotification(SpiceBean $bean, bool $checkNotify): void {
+        if ($bean->sendsOwnAssignNotification()) return;
+
         $currentUser = AuthenticationController::getInstance()->getCurrentUser();
         // notification will be sent if the assigned user has been changed AND the new assigned user is not the current user
         if ($checkNotify && $bean->assigned_user_id != $bean->fetched_row['assigned_user_id']
@@ -128,6 +127,61 @@ class SpiceNotificationsLoader
             $notification = new SpiceNotifications($bean, SpiceNotifications::TYPE_ASSIGNMENT);
             $notification->saveNotification();
         }
+    }
+
+    /**
+     * Deletes notifications and tells every affected user over the socket which of their notifications are gone, so the frontend removes them.
+     *
+     * @param string[] $notificationIds
+     * @return void
+     * @throws \Exception
+     */
+    public function deleteNotifications(array $notificationIds): void {
+        if (empty($notificationIds)) return;
+
+        $db = DBManagerFactory::getInstance();
+        $idList = "'" . implode("','", array_map(fn($id) => $db->quote($id), $notificationIds)) . "'";
+
+        $idsByUser = [];
+        $query = $db->query("SELECT id, user_id FROM spicenotifications WHERE deleted <> 1 AND id IN ({$idList})");
+        while ($row = $db->fetchByAssoc($query)) {
+            $idsByUser[$row['user_id']][] = $row['id'];
+        }
+        if (empty($idsByUser)) return;
+
+        $db->query("UPDATE spicenotifications SET deleted = 1 WHERE id IN ({$idList})");
+
+        foreach ($idsByUser as $userId => $userNotificationIds) {
+            # php turns a numeric user id like '1' used as array key into an int, the socket room has to stay a string
+            SpiceSocket::getInstance()->emit('notifications', 'deleted', (string) $userId, ['ids' => $userNotificationIds]);
+        }
+    }
+
+    /**
+     * Deletes the notifications about a workflow task: the workflow notifications naming it and the assignment notifications on the task itself.
+     *
+     * @param string $workflowTaskId
+     * @param string|null $keptUserId the user whose notifications stay, null deletes the notifications of every user
+     * @return void
+     * @throws \Exception
+     */
+    public function deleteWorkflowTaskNotifications(string $workflowTaskId, ?string $keptUserId = null): void {
+        $db = DBManagerFactory::getInstance();
+        $taskId = $db->quote($workflowTaskId);
+        $taskInfo = '"' . SpiceNotifications::WORKFLOW_TASK_ID_INFO . '":"' . $taskId . '"';
+
+        $sql = "SELECT id FROM spicenotifications WHERE deleted <> 1"
+            . " AND ((notification_type = '" . SpiceNotifications::TYPE_WORKFLOW . "' AND additional_infos LIKE '%{$taskInfo}%')"
+            . " OR (notification_type = '" . SpiceNotifications::TYPE_ASSIGNMENT . "' AND bean_id = '{$taskId}'))";
+        if (!empty($keptUserId)) $sql .= " AND user_id <> '{$db->quote($keptUserId)}'";
+
+        $notificationIds = [];
+        $query = $db->query($sql);
+        while ($row = $db->fetchByAssoc($query)) {
+            $notificationIds[] = $row['id'];
+        }
+
+        $this->deleteNotifications($notificationIds);
     }
 
     /**

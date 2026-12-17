@@ -1,14 +1,23 @@
 <ul class="slds-list_horizontal slds-has-dividers_left slds-has-block-links_space">
-    <li class="slds-item" [title]="language.getLabel('LBL_SORTEDBY') + ' ' + modellist.getSortFields() + '\n' + language.getLabel('LBL_LASTUPDATE') + ' ' + modellist.getLastLoadTime()">
-        <span>
-            <system-display-number class="slds-p-right--xxx-small" [number]="modellist.listData.list.length" [noDigits]="true"></system-display-number>
-            <system-label label="LBL_OF"></system-label>
-            <system-display-number class="slds-p-horizontal--xxx-small" [number]="modellist.listData.totalcount" [noDigits]="true"></system-display-number>
-            <system-label *ngIf="layout.screenwidth != 'small'" label="LBL_ITEMS"></system-label>
-        </span>
-    </li>
-    <li *ngIf="modellist.getSelectedCount() > 0" class="slds-item slds-show--medium">
-        <span>{{modellist.getSelectedCount()}} <system-label label="LBL_SELECTED"></system-label></span>
-    </li>
-    <li class="slds-item"><system-utility-icon [icon]="modellist.listData.source == 'db' ? 'database' : 'feed'" [title]="modellist.listData.source == 'db' ? 'Database' : 'Search Engine'" size="xx-small"></system-utility-icon></li>
+     <li class="slds-item" [title]="language.getLabel('LBL_SORTEDBY') + ' ' + modellist.getSortFields() + '\n' + language.getLabel('LBL_LASTUPDATE') + ' ' + modellist.getLastLoadTime()">
+          <span>
+               <system-display-number class="slds-p-right_xxx-small" [number]="modellist.listData.list.length" [noDigits]="true"></system-display-number>
+               <system-label label="LBL_OF"></system-label>
+               <system-display-number class="slds-p-horizontal_xxx-small" [number]="modellist.listData.totalcount" [noDigits]="true"></system-display-number>
+               @if (layout.screenwidth != 'small') {
+               <system-label label="LBL_ITEMS"></system-label>
+               }
+          </span>
+     </li>
+     @if (modellist.getSelectedCount() > 0) {
+     <li class="slds-item slds-show_medium">
+          <span>
+               {{modellist.getSelectedCount()}}
+               <system-label label="LBL_SELECTED"></system-label>
+          </span>
+     </li>
+     }
+     <li class="slds-item">
+          <system-utility-icon [icon]="modellist.listData.source == 'db' ? 'database' : 'feed'" [title]="modellist.listData.source == 'db' ? 'Database' : 'Search Engine'" size="xx-small"></system-utility-icon>
+     </li>
 </ul>

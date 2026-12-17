@@ -2,7 +2,8 @@
  * @module ModuleActivities
  */
 import {
-    Component, Renderer2, ElementRef
+  Component, Renderer2, ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
@@ -14,6 +15,7 @@ import {activitiytimeline, activityTimelineOwnerfilter} from '../../../services/
 @Component({
     selector: 'activity-timeline-filter',
     templateUrl: '../templates/activitytimelinefilter.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineFilter {

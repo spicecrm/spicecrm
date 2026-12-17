@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, Injector} from "@angular/core";
+import {Component, Injector, ChangeDetectionStrategy} from "@angular/core";
 import {Subject, Observable} from "rxjs";
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
@@ -16,6 +16,7 @@ import {view} from "../../services/view.service";
 @Component({
     selector: "mailboxes-imap-smtp-traffic-manager",
     templateUrl: "../templates/mailboxesimapsmtptrafficmanager.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesImapSmtpTrafficManager {

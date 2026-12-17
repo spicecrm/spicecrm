@@ -1,0 +1,107 @@
+<system-modal size="medium">
+  <system-modal-header (close)="close()">
+    <system-label [label]="title" />
+  </system-modal-header>
+  <system-modal-content [grow]="true" margin="none" [system-overlay-loading-spinner]="isLoading()">
+    <div class="slds-grid" style="height: 100%">
+      <div class="slds-border_right slds-grid slds-grid_vertical slds-height_full" [class.slds-size_1-of-2]="!showAdministration()" [class.slds-size_1-of-3]="showAdministration()">
+        <div class="slds-p-around_x-small slds-shrink-none slds-grid slds-grid_vertical-align-center slds-border_bottom">
+          <input class="slds-input slds-grow" system-placeholder="LBL_FILTER" [ngModel]="extensionFilter()" (ngModelChange)="extensionFilter.set($event)" />
+          <button (click)="toggleHideEmptyExtensions()" class="slds-button slds-button_icon slds-m-left_xx-small" system-title="LBL_SHOW_EMPTY_EXTENSIONS">
+            <system-button-icon [icon]="hideEmptyExtensions() ? 'preview' : 'hide'" />
+          </button>
+        </div>
+        @if (showAdministration()) {
+        <div class="slds-p-around_x-small slds-border_bottom slds-shrink-none">
+          <system-checkbox [ngModel]="grantAllAdministration()" (ngModelChange)="toggleGrantAllAdministration($event)">Administration:*</system-checkbox>
+        </div>
+        <div class="slds-scrollable_y slds-grow">
+          @for (aclAction of aclActionRows(); track aclAction.name) {
+          <div class="slds-grid slds-p-around_x-small" [class.slds-theme_shade]="activeAclAction() === aclAction.name" (click)="selectAclAction(aclAction.name)">
+            <system-checkbox [ngModel]="aclAction.state === 'checked'" [indeterminate]="aclAction.state === 'indeterminate'" (ngModelChange)="toggleAclAction(aclAction.name, $event)" [disabled]="grantAllAdministration()" [hidelabel]="true" class="slds-m-right_xxx-small"/>
+            {{aclAction.label}}
+            <span class="slds-text-color_weak slds-m-left_xx-small">({{aclAction.adminActions.length}})</span>
+          </div>
+          } @empty {
+          <div class="slds-p-around_medium slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND" /></div>
+          }
+        </div>
+        } @else {
+        <div class="slds-scrollable_y slds-grow">
+          @for (extension of sortedExtensions(); track extension) {
+          <div class="slds-grid slds-p-around_x-small spice-hover-display-children" [class.slds-theme_shade]="activeExtension() === extension" (click)="selectExtension(extension)">
+            <system-checkbox [ngModel]="isExtensionChecked(extension)" [indeterminate]="isExtensionIndeterminate(extension)" (ngModelChange)="toggleExtension(extension, $event)" [disabled]="!extensionHasScopes(extension) || grantAllScopes()" [hidelabel]="true" class="slds-m-right_xxx-small"/>
+              {{extension}}
+              <span class="slds-text-color_weak slds-m-left_xx-small">({{scopeCountLabel(extension)}})</span>
+          </div>
+          } @empty {
+          <div class="slds-p-around_medium slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND" /></div>
+          }
+        </div>
+        }
+      </div>
+      @if (showAdministration()) {
+      <div class="slds-size_1-of-3 slds-border_right slds-scrollable_y">
+        @if (!activeAclAction()) {
+        <div class="slds-p-around_medium slds-text-color_weak"><system-label label="LBL_MAKE_SELECTION" /></div>
+        } @else {
+        <div class="slds-p-around_x-small slds-border_bottom">
+          <input class="slds-input" system-placeholder="LBL_FILTER" [ngModel]="adminActionFilter()" (ngModelChange)="adminActionFilter.set($event)" />
+        </div>
+        @for (adminAction of adminActionRows(); track adminAction.name) {
+        <div class="slds-grid slds-p-around_x-small" [class.slds-theme_shade]="activeAdminAction() === adminAction.name" (click)="selectAdminAction(adminAction.name)">
+          <system-checkbox [ngModel]="adminAction.state === 'checked'" [indeterminate]="adminAction.state === 'indeterminate'" (ngModelChange)="toggleAdminAction(adminAction.name, $event)" [disabled]="adminAction.isLocked" [hidelabel]="true" class="slds-m-right_xxx-small"/>
+          <span class="slds-grow slds-truncate" style="min-width: 0;">{{adminAction.displayLabel}}</span>
+        </div>
+        } @empty {
+        <div class="slds-p-around_medium slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND" /></div>
+        }
+        }
+      </div>
+      <div class="slds-size_1-of-3 slds-scrollable_y">
+        @if (!activeAdminAction()) {
+        <div class="slds-p-around_medium slds-text-color_weak"><system-label label="LBL_MAKE_SELECTION" /></div>
+        } @else {
+        <div class="slds-text-title slds-p-around_x-small"><system-label label="LBL_OPERATIONS" /></div>
+        @for (operation of operationRows(); track operation.operation) {
+        <div class="slds-p-around_x-small">
+          <system-checkbox [ngModel]="operation.isChecked" (ngModelChange)="toggleOperation(operation.operation, $event)" [disabled]="operation.isLocked"><system-label [label]="operation.label" /></system-checkbox>
+        </div>
+        }
+        }
+      </div>
+      } @else {
+      <div class="slds-size_1-of-2 slds-scrollable_y">
+        @if (!activeExtension()) {
+        <div class="slds-p-around_medium slds-text-color_weak"><system-label label="LBL_MAKE_SELECTION" /></div>
+        } @else {
+        @for (item of activeExtensionScopes(); track item.scope) {
+        <div class="slds-grid slds-p-around_x-small">
+          <div (click)="toggleScope(activeExtension(), item.scope, !isScopeChecked(activeExtension(), item.scope))" class="slds-grow">
+            <system-checkbox [ngModel]="isScopeChecked(activeExtension(), item.scope)" [disabled]="grantAllScopes()">{{item.scope}}</system-checkbox>
+          </div>
+          <button (click)="$event.stopPropagation(); showScopeInfo(item)" class="slds-button slds-button_icon">
+            <system-button-icon icon="info" />
+          </button>
+        </div>
+        } @empty {
+        <div class="slds-p-around_medium slds-text-color_weak"><system-label label="MSG_NO_SCOPED_ROUTES" /></div>
+        }
+        }
+      </div>
+      }
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_vertical-align-center">
+      <button (click)="toggleAdministration()" class="slds-button slds-button_icon slds-button_icon-border slds-m-right_small" [class.slds-button_icon-border-filled]="showAdministration()" [disabled]="!isAdmin" system-title="LBL_ADMINISTRATION">
+        <system-button-icon icon="component_customization" />
+      </button>
+      <system-checkbox [ngModel]="grantAllScopes()" (ngModelChange)="toggleGrantAllScopes($event)" class="slds-m-right_small">
+        <system-label label="LBL_GRANT_ALL_SCOPES" />
+      </system-checkbox>
+      <div><system-label label="LBL_EXTENSIONS" /> ({{extensionGrantCount()}}) <system-label label="LBL_SCOPES" /> ({{scopeGrantCount()}}) <system-label label="LBL_ADMINISTRATION" /> ({{administrationGrantCount()}})</div>
+      <button class="slds-col_bump-left slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CLOSE" /></button>
+    </div>
+  </system-modal-footer>
+</system-modal>

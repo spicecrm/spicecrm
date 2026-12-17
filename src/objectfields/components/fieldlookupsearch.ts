@@ -2,15 +2,20 @@
  * @module ObjectFields
  */
 import {
-    Component,
-    Input,
-    Output,
-    EventEmitter,
-    OnInit,
-    OnChanges,
-    SimpleChanges,
-    Renderer2,
-    OnDestroy, ChangeDetectorRef
+  Component,
+  computed,
+  Input,
+  input,
+  Output,
+  EventEmitter,
+  OnInit,
+  OnChanges,
+  signal,
+  Signal,
+  SimpleChanges,
+  Renderer2,
+  OnDestroy, ChangeDetectorRef, WritableSignal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {modellist} from '../../services/modellist.service';
@@ -27,6 +32,7 @@ import {Subscription} from "rxjs";
     selector: 'field-lookup-search',
     templateUrl: '../templates/fieldlookupsearch.html',
     providers: [modellist],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldLookupSearch implements OnInit, OnChanges, OnDestroy {
@@ -77,6 +83,11 @@ export class fieldLookupSearch implements OnInit, OnChanges, OnDestroy {
     @Input() public relateId: string;
 
     /**
+     * the ids of the records that are already taken, which are left out of the result
+     */
+    public excludeIds = input<string[]>([]);
+
+    /**
      * an emitter if an object has been selected
      */
     @Output() public selectedObject: EventEmitter<any> = new EventEmitter<any>();
@@ -95,6 +106,16 @@ export class fieldLookupSearch implements OnInit, OnChanges, OnDestroy {
      * holds the various subscriptions
      */
     public subscriptions: Subscription = new Subscription();
+
+    /**
+     * the result of the last search, before the records that are already taken are left out
+     */
+    private foundItems: WritableSignal<any[]> = signal([]);
+
+    /**
+     * the result the dropdown renders, which is the one of the last search without the records already taken
+     */
+    public searchItems: Signal<any[]> = computed(() => this.foundItems().filter(item => !this.excludeIds().includes(item.id)));
 
     @Input() set searchterm(value) {
         this.searchTerm = value;
@@ -122,15 +143,15 @@ export class fieldLookupSearch implements OnInit, OnChanges, OnDestroy {
         // set the module
         this.modellist.initialize(this.module);
 
-        this.modellist.getListData();
+        this.modellist.getListData().subscribe(() => this.foundItems.set(this.modellist.listData.list));
 
        // event listener for keyboard events
         if (this.inputElement) {
             this.listener = this.renderer.listen(this.inputElement, 'keyup', (e: KeyboardEvent) => {
-                const index = this.modellist.listData.list.findIndex(i => i == this.selectedItem);
+                const index = this.searchItems().findIndex(i => i == this.selectedItem);
                 switch (e.key) {
                     case 'Enter':
-                        if(this.modellist.listData.list.length == 1) this.selectedItem = this.modellist.listData.list[0];
+                        if(this.searchItems().length == 1) this.selectedItem = this.searchItems()[0];
                         this.selectedObject.emit({
                             id: this.selectedItem.id,
                             text: this.selectedItem.summary_text,
@@ -138,10 +159,10 @@ export class fieldLookupSearch implements OnInit, OnChanges, OnDestroy {
                         });
                         break;
                     case 'ArrowDown':
-                        this.selectedItem = this.modellist.listData.list[index + 1 >= this.modellist.listData.list.length ? 0 : index + 1];
+                        this.selectedItem = this.searchItems()[index + 1 >= this.searchItems().length ? 0 : index + 1];
                         break;
                     case 'ArrowUp':
-                        this.selectedItem = this.modellist.listData.list[index - 1 < 0 ? this.modellist.listData.list.length - 1 : index - 1];
+                        this.selectedItem = this.searchItems()[index - 1 < 0 ? this.searchItems().length - 1 : index - 1];
                         break;
                     case 'Escape':
                         this.selectedItem = {id: '', summary_text: ''};
@@ -176,6 +197,7 @@ export class fieldLookupSearch implements OnInit, OnChanges, OnDestroy {
         if (this.searchTerm !== '' && this.searchTerm !== this.modellist.searchTerm) {
             this.modellist.searchTerm = this.searchTerm;
             this.modellist.getListData().subscribe(() => {
+                this.foundItems.set(this.modellist.listData.list);
                 this.cdRef.detectChanges();
             });
         }

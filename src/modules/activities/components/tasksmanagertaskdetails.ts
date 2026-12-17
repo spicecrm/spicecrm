@@ -2,14 +2,15 @@
  * @module ModuleActivities
  */
 import {
-    Component,
-    ElementRef,
-    ViewChild,
-    ViewContainerRef,
-    Input,
-    OnChanges,
-    AfterViewInit,
-    OnDestroy
+  Component,
+  ElementRef,
+  ViewChild,
+  ViewContainerRef,
+  Input,
+  OnChanges,
+  AfterViewInit,
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {HttpClient, HttpHeaders, HttpResponse} from "@angular/common/http";
 import {model} from '../../../services/model.service';
@@ -27,9 +28,10 @@ import {broadcast} from '../../../services/broadcast.service';
     selector: 'tasks-manager-task-details',
     templateUrl: '../templates/tasksmanagertaskdetails.html',
     host: {
-        class: 'slds-theme--shade'
+        class: 'slds-theme_shade'
     },
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TasksManagerTaskDetails implements OnChanges, OnDestroy {

@@ -6,6 +6,7 @@ import {backend} from '../../../services/backend.service';
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
 import {toast} from "../../../services/toast.service";
+import {filter, switchMap} from "rxjs/operators";
 @Injectable()
 export class aclobjectsmanager {
 
@@ -135,6 +136,23 @@ export class aclobjectsmanager {
                     });
                 }
             }
+        });
+    }
+
+    /**
+     * deletes an inactive acl object no profile uses after the user confirmed it, and removes it from the list
+     * @param objectid
+     */
+    public deleteObject(objectid: string): void {
+        this.modal.confirm('MSG_DELETE_RECORD', 'MSG_DELETE_RECORD').pipe(
+            filter(confirmed => !!confirmed),
+            switchMap(() => this.backend.deleteRequest('module/SpiceACLObjects/' + objectid))
+        ).subscribe({
+            next: () => {
+                this.aclobjects = this.aclobjects.filter(o => o.id != objectid);
+                if (this._activeObjectId == objectid) this._activeObjectId = '';
+            },
+            error: () => this.toast.sendToast('LBL_ERROR', 'error')
         });
     }
 }

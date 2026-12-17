@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, ElementRef, EventEmitter, Input, Output, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, ElementRef, EventEmitter, Input, Output, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
 
@@ -31,6 +31,7 @@ const REPORTERFILTERPANELANIMATIONS = [
     selector: 'reporter-filter-panel',
     templateUrl: '../templates/reporterfilterpanel.html',
     animations: REPORTERFILTERPANELANIMATIONS,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFilterPanel {

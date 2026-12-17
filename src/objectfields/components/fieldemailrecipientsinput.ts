@@ -1,13 +1,14 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, EventEmitter, Host, Injector, Input, NgZone, Output, Renderer2} from '@angular/core';
+import {Component, ElementRef, EventEmitter, Host, inject, Injector, Input, NgZone, Output, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {modal} from '../../services/modal.service';
 import {language} from '../../services/language.service';
 import {backend} from '../../services/backend.service';
 import {fieldEmailRecipients} from "./fieldemailrecipients";
 import {CdkDragDrop} from "@angular/cdk/drag-drop";
+import {EmailRecipientsService} from "../../services/emailrecipients.service";
 
 /**
  * field to manage recipients email addresses
@@ -16,6 +17,7 @@ import {CdkDragDrop} from "@angular/cdk/drag-drop";
     selector: 'field-email-recipients-input',
     templateUrl: '../templates/fieldemailrecipientsinput.html',
     styles: ['input, input:focus { border: none; outline: none;}'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldEmailRecipientsInput {
@@ -75,6 +77,10 @@ export class fieldEmailRecipientsInput {
      * emit cdk drop
      */
     @Output() public drop$ = new EventEmitter<CdkDragDrop<any>>();
+    /**
+     * validates, extracts and searches the email addresses
+     */
+    private emailRecipients = inject(EmailRecipientsService);
 
     constructor(public model: model,
                 public language: language,
@@ -160,8 +166,7 @@ export class fieldEmailRecipientsInput {
      * @param emailAddress
      */
     public validateEmail(emailAddress: string) {
-        let re = /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
-        this.isValidEmailAddress = re.test(String(emailAddress).toLowerCase());
+        this.isValidEmailAddress = this.emailRecipients.isValidEmailAddress(emailAddress);
     }
 
     /**
@@ -280,7 +285,7 @@ export class fieldEmailRecipientsInput {
                         this.searchResultsLoading = true;
                     });
 
-                    this.backend.getRequest('module/EmailAddresses/search/' + this.inputTextValue).subscribe(results => {
+                    this.emailRecipients.search(this.inputTextValue).subscribe(results => {
                         this.zone.run(() => {
                             if (!!results && results.length > 0) {
                                 this.searchResults = results;
@@ -365,12 +370,12 @@ export class fieldEmailRecipientsInput {
         event.preventDefault();
 
         const paste = (event.clipboardData || window['clipboardData']).getData('text');
-        paste.matchAll(/(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))/g)
-            .forEach(addrMatch => {
+        this.emailRecipients.extractEmailAddresses(paste)
+            .forEach(emailAddress => {
                 const newEmailAddress = {
                     id: this.model.generateGuid(),
                     address_type: this.addressType,
-                    email_address: addrMatch[0].trim()
+                    email_address: emailAddress
                 };
 
                 this.value = [...this.model.getField('recipient_addresses'), newEmailAddress];

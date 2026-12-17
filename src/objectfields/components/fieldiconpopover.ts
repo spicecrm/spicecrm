@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, ViewChild, ViewContainerRef, OnInit} from '@angular/core';
+import {Component, ElementRef, ViewChild, ViewContainerRef, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router}   from '@angular/router';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
@@ -17,6 +17,7 @@ import {fieldGeneric} from './fieldgeneric';
     host: {
     // '(document:click)': 'this.onClick($event)'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldIconPopover extends fieldGeneric implements OnInit {

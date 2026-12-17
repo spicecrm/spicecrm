@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, Renderer2, OnInit, Input, Output, EventEmitter} from '@angular/core';
+import {Component, ElementRef, Renderer2, OnInit, Input, Output, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {popup} from '../../services/popup.service';
@@ -14,6 +14,7 @@ import {fieldGeneric} from './fieldgeneric';
     selector: 'field-module-lookup',
     templateUrl: '../templates/fieldmodulelookup.html',
     providers: [popup],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FieldModuleLookupComponent extends fieldGeneric implements OnInit {

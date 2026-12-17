@@ -1,7 +1,7 @@
 /**
  * @module ModuleAgreements
  */
-import {Component, ComponentRef, OnInit, SkipSelf} from '@angular/core';
+import {Component, ComponentRef, OnInit, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {toast} from "../../../services/toast.service";
 import {modal} from "../../../services/modal.service";
@@ -17,6 +17,7 @@ import {Router} from "@angular/router";
     selector: 'agreements-add-revision-modal',
     templateUrl: '../templates/agreementsaddrevisionmodal.html',
     providers: [view, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 /**

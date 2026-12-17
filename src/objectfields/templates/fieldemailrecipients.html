@@ -1,25 +1,38 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
-    <div class="slds-pill_container" style="border:none;">
-        <ul class="slds-listbox slds-listbox_horizontal slds-size--1-of-1" role="listbox">
-            <ng-container *ngFor="let addr of displayValue">
-                <li *ngIf="addr.address_type == fieldconfig.addresstype" class="slds-pill slds-pill_link" >
-                    <a href="javascript:void(0);" class="slds-pill__action slds-p-horizontal--xx-small">
-                        <span class="slds-pill__label">
-                            {{addr.email_address}}
-                        </span>
-                    </a>
-                </li>
-            </ng-container>
-        </ul>
-    </div>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
+  <div class="slds-pill_container" style="border: none">
+    <ul class="slds-listbox slds-listbox_horizontal slds-size_1-of-1" role="listbox">
+      @for (addr of displayValue; track addr) { @if (addr.address_type == fieldconfig.addresstype) {
+      <li class="slds-pill slds-pill_link">
+        <a href="javascript:void(0);" class="slds-pill__action slds-p-horizontal_xx-small">
+          <span class="slds-pill__label">{{addr.email_address}}</span>
+        </a>
+      </li>
+      } }
+    </ul>
+  </div>
 </field-generic-display>
-<div cdkDropListGroup *ngIf="isEditable() && isEditMode()" (click)="setFocused()" class="slds-form-element__control" [ngClass]="css_classes">
-    <field-email-recipients-input [addressType]="fieldconfig.addresstype || 'from'" [displayValue]="displayValue" (drop$)="handleDrop($event)">
-        <a *ngIf="fieldconfig.addresstype == 'to' && !showCCField" (click)="showField('cc', $event)" href="javascript:void(0)" class="slds-m-right--xx-small slds-input__icon slds-input__icon_right">Cc</a>
-        <a *ngIf="fieldconfig.addresstype == 'to' && !showBCCField" (click)="showField('bcc', $event)" href="javascript:void(0)" class="slds-input__icon_right slds-input__icon">Bcc</a>
-    </field-email-recipients-input>
-    <field-email-recipients-input *ngIf="focused && showCCField" addressType="cc" [displayValue]="displayValue" (drop$)="handleDrop($event)"></field-email-recipients-input>
-    <field-email-recipients-input *ngIf="focused && showBCCField" addressType="bcc" [displayValue]="displayValue" (drop$)="handleDrop($event)"></field-email-recipients-input>
-    <field-messages [fieldname]="fieldname"></field-messages>
+} @if (isEditable() && isEditMode()) {
+<div cdkDropListGroup (click)="setFocused()" class="slds-form-element__control" [ngClass]="css_classes">
+  <field-email-recipients-input [addressType]="fieldconfig.addresstype || 'from'" [displayValue]="displayValue" (drop$)="handleDrop($event)">
+    @if (fieldconfig.addresstype == 'to' && !showCCField) {
+    <a (click)="showField('cc', $event)" href="javascript:void(0)" class="slds-m-left_x-small">Cc</a>
+    } @if (fieldconfig.addresstype == 'to' && !showBCCField) {
+    <a (click)="showField('bcc', $event)" href="javascript:void(0)" class="slds-m-left_x-small">Bcc</a>
+    } @if (fieldconfig.addresstype == 'to' && !fieldconfig.hideReplyTo && !(focused && showReplyToField())) {
+    <a (click)="showField('replyto', $event)" href="javascript:void(0)" class="slds-m-left_x-small slds-truncate" [class.slds-text-color--error]="hasReplyToAddress()"><system-label label="LBL_REPLY_TO"/></a>
+    }
+  </field-email-recipients-input>
+  @if (focused && showCCField) {
+  <field-email-recipients-input addressType="cc" [displayValue]="displayValue" (drop$)="handleDrop($event)"></field-email-recipients-input>
+  } @if (focused && showBCCField) {
+  <field-email-recipients-input addressType="bcc" [displayValue]="displayValue" (drop$)="handleDrop($event)"></field-email-recipients-input>
+  } @if (focused && showReplyToField() && fieldconfig.addresstype == 'to') {
+  <label class="slds-form-element__label"><system-label label="LBL_REPLY_TO"/></label>
+  <input type="text" class="slds-input" [ngModel]="model.getField('reply_to_addr')" (ngModelChange)="setReplyToAddress($event)" system-placeholder="LBL_ADD_EMAILADDRESS"/>
+  }
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

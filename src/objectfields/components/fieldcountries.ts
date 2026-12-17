@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -16,6 +16,7 @@ import {Router} from '@angular/router';
 @Component({
     selector: 'field-countries',
     templateUrl: '../templates/fieldcountries.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldCountries extends fieldGeneric {
@@ -27,7 +28,8 @@ export class fieldCountries extends fieldGeneric {
         let countrylist = this.metadata.getCountries();
         if(countrylist.countries){
             countrylist.countries.forEach(country => {
-                this.countries.push({cc: country.cc, name: this.language.getLabel(country.label)});
+                const name = this.language.getLabel(country.label);
+                this.countries.push({cc: country.cc, name, display: [this.language.getFlag(country.cc), name].filter(part => !!part).join(' ')});
             });
         }
         // sort array by label translation asc
@@ -35,12 +37,12 @@ export class fieldCountries extends fieldGeneric {
     }
 
     /**
-     * return the translated value for the selected country
+     * the flag and the translated name of the selected country
      */
     public  getSelectedCountry(): string {
         if(!this.value) return '';
         let selectedCountry = this.countries.filter(item => item.cc == this.value);
-        return selectedCountry[0]?.name;
+        return selectedCountry[0]?.display;
     }
 
 }

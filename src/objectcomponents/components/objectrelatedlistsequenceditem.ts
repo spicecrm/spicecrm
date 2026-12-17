@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router}   from '@angular/router';
 import {language} from '../../services/language.service';
 import {model} from '../../services/model.service';
@@ -12,6 +12,7 @@ import {metadata} from "../../services/metadata.service";
     selector: '[object-related-list-sequenced-item]',
     templateUrl: '../templates/objectrelatedlistsequenceditem.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedListSequencedItem implements OnInit {

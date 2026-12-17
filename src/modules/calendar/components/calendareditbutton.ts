@@ -1,10 +1,11 @@
-import {ChangeDetectorRef, Component, inject} from '@angular/core';
+import {ChangeDetectorRef, Component, inject, ChangeDetectionStrategy} from '@angular/core';
 import {ObjectActionEditButton} from "../../../objectcomponents/components/objectactioneditbutton";
 import {modal} from "../../../services/modal.service";
 
 @Component({
     selector: 'calendar-edit-button',
     templateUrl: '../templates/calendareditbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

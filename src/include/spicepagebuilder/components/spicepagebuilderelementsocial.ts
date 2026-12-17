@@ -32,35 +32,35 @@ export class SpicePageBuilderElementSocial extends SpicePageBuilderElement imple
      */
     public readonly attributesList: AttributeObjectI[][] = [
         [
-            {name: 'mode', type: 'options', class: 'slds-size--1-of-4', options: [{label: 'LBL_HORIZONTAL', value: 'horizontal'}, {label: 'LBL_VERTICAL', value: 'vertical'}]},
-            {name: 'icon-size', type: 'text', class: 'slds-size--1-of-4'},
-            {name: 'container-background-color', type: 'color', class: 'slds-size--1-of-4'},
-            {name: 'color', type: 'color', class: 'slds-size--1-of-4'},
+            {name: 'mode', type: 'options', class: 'slds-size_1-of-4', options: [{label: 'LBL_HORIZONTAL', value: 'horizontal'}, {label: 'LBL_VERTICAL', value: 'vertical'}]},
+            {name: 'icon-size', type: 'text', class: 'slds-size_1-of-4'},
+            {name: 'container-background-color', type: 'color', class: 'slds-size_1-of-4'},
+            {name: 'color', type: 'color', class: 'slds-size_1-of-4'},
         ],
         [
-            {name: 'padding', type: 'padding', class: 'slds-size--1-of-2'},
-            {name: 'inner-padding', type: 'padding', class: 'slds-size--1-of-2'},
+            {name: 'padding', type: 'padding', class: 'slds-size_1-of-2'},
+            {name: 'inner-padding', type: 'padding', class: 'slds-size_1-of-2'},
         ],
         [
-            {name: 'icon-padding', type: 'padding', class: 'slds-size--1-of-2'},
-            {name: 'text-padding', type: 'padding', class: 'slds-size--1-of-2'},
+            {name: 'icon-padding', type: 'padding', class: 'slds-size_1-of-2'},
+            {name: 'text-padding', type: 'padding', class: 'slds-size_1-of-2'},
         ],
         [
-            {name: 'border', type: 'borders', class: 'slds-size--1-of-1'},
+            {name: 'border', type: 'borders', class: 'slds-size_1-of-1'},
         ],
         [
-            {name: 'align', type: 'halign', class: 'slds-size--1-of-4'},
-            {name: 'css-class', type: 'text', class: 'slds-size--1-of-4'},
+            {name: 'align', type: 'halign', class: 'slds-size_1-of-4'},
+            {name: 'css-class', type: 'text', class: 'slds-size_1-of-4'},
         ],
         [
-            {name: 'font-size', type: 'text', class: 'slds-size--1-of-3'},
-            {name: 'font-style', type: 'fontstyle', class: 'slds-size--1-of-3'},
-            {name: 'font-weight', type: 'fontweight', class: 'slds-size--1-of-3'},
+            {name: 'font-size', type: 'text', class: 'slds-size_1-of-3'},
+            {name: 'font-style', type: 'fontstyle', class: 'slds-size_1-of-3'},
+            {name: 'font-weight', type: 'fontweight', class: 'slds-size_1-of-3'},
         ],
         [
-            {name: 'font-family', type: 'text', class: 'slds-size--1-of-3'},
-            {name: 'text-decoration', type: 'text', class: 'slds-size--1-of-3'},
-            {name: 'line-height', type: 'text', class: 'slds-size--1-of-3'},
+            {name: 'font-family', type: 'text', class: 'slds-size_1-of-3'},
+            {name: 'text-decoration', type: 'text', class: 'slds-size_1-of-3'},
+            {name: 'line-height', type: 'text', class: 'slds-size_1-of-3'},
         ]
     ];
 
@@ -69,23 +69,23 @@ export class SpicePageBuilderElementSocial extends SpicePageBuilderElement imple
      */
     public readonly attributesListElement: AttributeObjectI[][] = [
         [
-            {name: 'background-color', type: 'color', class: 'slds-size--1-of-4'},
-            {name: 'color', type: 'color', class: 'slds-size--1-of-4'},
-            {name: 'target', type: 'text', class: 'slds-size--1-of-4'},
-            {name: 'title', type: 'text', class: 'slds-size--1-of-4'},
+            {name: 'background-color', type: 'color', class: 'slds-size_1-of-4'},
+            {name: 'color', type: 'color', class: 'slds-size_1-of-4'},
+            {name: 'target', type: 'text', class: 'slds-size_1-of-4'},
+            {name: 'title', type: 'text', class: 'slds-size_1-of-4'},
         ],
         [
-            {name: 'rel', type: 'text', class: 'slds-size--1-of-4'},
-            {name: 'srcset', type: 'text', class: 'slds-size--1-of-4'},
-            {name: 'sizes', type: 'text', class: 'slds-size--1-of-4'},
-            {name: 'icon-position', type: 'options', class: 'slds-size--1-of-4', options: [{label: 'LBL_LEFT', value: 'left'}, {label: 'LBL_RIGHT', value: 'right'}]},
+            {name: 'rel', type: 'text', class: 'slds-size_1-of-4'},
+            {name: 'srcset', type: 'text', class: 'slds-size_1-of-4'},
+            {name: 'sizes', type: 'text', class: 'slds-size_1-of-4'},
+            {name: 'icon-position', type: 'options', class: 'slds-size_1-of-4', options: [{label: 'LBL_LEFT', value: 'left'}, {label: 'LBL_RIGHT', value: 'right'}]},
         ],
         [
-            {name: 'css-class', type: 'text', class: 'slds-size--1-of-2'},
-            {name: 'align', type: 'halign', class: 'slds-size--1-of-2'},
+            {name: 'css-class', type: 'text', class: 'slds-size_1-of-2'},
+            {name: 'align', type: 'halign', class: 'slds-size_1-of-2'},
         ],
         [
-            {name: 'border', type: 'borders', class: 'slds-size--1-of-1'},
+            {name: 'border', type: 'borders', class: 'slds-size_1-of-1'},
         ],
     ];
 

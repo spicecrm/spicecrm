@@ -2,8 +2,9 @@
  * @module ModuleReports
  */
 import {
-    Component,
-    Input, OnInit
+  Component,
+  Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -14,6 +15,7 @@ declare var moment: any;
 @Component({
     selector: 'reporter-filter-item-date',
     templateUrl: '../templates/reporterfilteritemdate.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFilterItemDate implements OnInit {

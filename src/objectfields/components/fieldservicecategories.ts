@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -18,6 +18,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'field-service-categories',
     templateUrl: '../templates/fieldservicecategories.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldServiceCategories extends fieldGeneric

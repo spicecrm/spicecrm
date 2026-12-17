@@ -1,13 +1,11 @@
-<div class="slds-is-relative">
-    <div class="slds-form-element">
-        <div class="slds-form-element__icon slds-align-middle">
-            <button class="slds-button slds-button_icon slds-button slds-button_icon" (mouseover)="openHelp()" (mouseout)="closeHelp()">
-                <system-button-icon [icon]="'info'"></system-button-icon>
-                <span class="slds-assistive-text">Help</span>
-            </button>
-        </div>
+<div [system-dropdown-trigger]="false" dropdownSelectorClass="slds-popover-container" [triggerOnHover]="true" class="slds-is-relative" style="display: inline-block">
+  <button system-dropdown-trigger-button class="slds-button slds-button_icon" type="button">
+    <system-button-icon icon="info"/>
+    <span class="slds-assistive-text">Help</span>
+  </button>
+  <div class="slds-popover-container">
+    <div class="slds-popover slds-popover_tooltip" role="tooltip">
+      <div class="slds-popover__body" style="word-wrap: break-word; white-space: normal; width: 300px; max-width: 100%">{{tooltiptext()}}</div>
     </div>
-    <div *ngIf="displayHelp" class="slds-popover slds-popover_tooltip slds-nubbin_bottom-left slds-is-absolute" role="tooltip" style="word-wrap: break-word;white-space: normal;width: 300px;bottom: 30px;left: -15px;">
-        <div class="slds-popover__body">{{tooltiptext}}</div>
-    </div>
+  </div>
 </div>

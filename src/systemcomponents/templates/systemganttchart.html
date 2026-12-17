@@ -1,0 +1,77 @@
+<div [style.width.px]="timelineWidth()">
+    <div class="system-gantt-header slds-text-body_small" [style.height.px]="headerHeight()">
+        <div class="system-gantt-header-line slds-text-title_caps" [style.height.px]="headerHeight() / 2">
+            @for (cell of upperCells(); track cell.key) {
+                <div class="system-gantt-header-cell" [style.left.px]="cell.left" [style.width.px]="cell.width" [title]="cell.label">{{ cell.label }}</div>
+            }
+        </div>
+        <div class="system-gantt-header-line slds-border_top" [style.height.px]="headerHeight() / 2">
+            @for (cell of lowerCells(); track cell.key) {
+                <div class="system-gantt-header-cell slds-text-color_weak" [style.left.px]="cell.left" [style.width.px]="cell.width" [title]="cell.label">{{ cell.label }}</div>
+            }
+        </div>
+    </div>
+    <div #timeline class="system-gantt-body" [style.height.px]="bodyHeight()" [style.background-image]="bodyBackground()" (pointermove)="moveDrag($event)" (pointerup)="endDrag($event)" (pointercancel)="cancelDrag()">
+        @for (cell of lowerCells(); track cell.key) {
+            <div class="system-gantt-column" [style.left.px]="cell.left"></div>
+        }
+        @for (row of rows(); track row.id; let index = $index) {
+            @if (row.isSelected) {
+                <div class="system-gantt-row-selected" [style.top.px]="index * rowHeight()" [style.height.px]="rowHeight() - 1"></div>
+            }
+        }
+        @if (boundaryStartX() !== undefined) {
+            <div class="system-gantt-outside" [style.left.px]="0" [style.width.px]="boundaryStartX()"></div>
+            <div class="system-gantt-boundary" [style.left.px]="boundaryStartX()"></div>
+        }
+        @if (boundaryEndX() !== undefined) {
+            <div class="system-gantt-outside" [style.left.px]="boundaryEndX()" [style.right.px]="0"></div>
+            <div class="system-gantt-boundary" [style.left.px]="boundaryEndX()"></div>
+        }
+        @if (todayLeft() !== undefined) {
+            <div class="system-gantt-today" [style.left.px]="todayLeft()"></div>
+        }
+        <svg class="system-gantt-links" [attr.width]="timelineWidth()" [attr.height]="bodyHeight()">
+            <defs>
+                <marker id="system-gantt-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/>
+                </marker>
+            </defs>
+            @for (linkPath of linkPaths(); track linkPath.link.id) {
+                <path class="system-gantt-link-hit" [attr.d]="linkPath.path" (click)="clickLink($event, linkPath.link)"/>
+                <path class="system-gantt-link" [class.system-gantt-link-violated]="linkPath.link.isViolated" [attr.d]="linkPath.path" marker-end="url(#system-gantt-arrow)"/>
+            }
+            @if (draftLinkPath()) {
+                <path class="system-gantt-link-draft" [attr.d]="draftLinkPath()"/>
+            }
+        </svg>
+        @for (bar of bars(); track bar.row.id) {
+            @if (bar.marker) {
+                <div class="system-gantt-marker" [style.left.px]="bar.marker.left" [style.width.px]="bar.marker.width" [style.top.px]="bar.barTop" [style.height.px]="bar.height"></div>
+            }
+            <div class="system-gantt-bar"
+                 [class.system-gantt-bar-summary]="bar.row.type == 'summary'"
+                 [class.system-gantt-bar-milestone]="bar.row.type == 'milestone'"
+                 [class.system-gantt-bar-editable]="bar.row.isEditable && !readonly()"
+                 [class.system-gantt-bar-changed]="bar.row.isChanged"
+                 [style.left.px]="bar.left"
+                 [style.width.px]="bar.width"
+                 [style.top.px]="bar.barTop"
+                 [style.height.px]="bar.height"
+                 [title]="bar.row.title ?? ''"
+                 (pointerdown)="startDrag($event, bar, 'move')">
+                @if (bar.row.type != 'milestone') {
+                    <div class="system-gantt-bar-progress" [style.width.px]="bar.progressWidth"></div>
+                    @if (bar.row.isEditable && !readonly()) {
+                        <div class="system-gantt-bar-handle system-gantt-bar-handle-start" (pointerdown)="startDrag($event, bar, 'start')"></div>
+                        <div class="system-gantt-bar-handle system-gantt-bar-handle-end" (pointerdown)="startDrag($event, bar, 'end')"></div>
+                    }
+                }
+                @if (bar.row.isLinkable && !readonly()) {
+                    <div class="system-gantt-link-dot system-gantt-link-dot-start" (pointerdown)="startDrag($event, bar, 'link', true)"></div>
+                    <div class="system-gantt-link-dot system-gantt-link-dot-end" (pointerdown)="startDrag($event, bar, 'link', false)"></div>
+                }
+            </div>
+        }
+    </div>
+</div>

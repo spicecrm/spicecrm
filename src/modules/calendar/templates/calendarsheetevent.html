@@ -1,25 +1,42 @@
-<div (click)="onClick()" cdkDrag [cdkDragData]="this" [cdkDragLockAxis]="lockAxis" (cdkDragEnded)="emitDrop($event)" (cdkDragStarted)="onDragStart()"
-     [cdkDragDisabled]="!isDraggable" [class.slds-p-vertical--xx-small]="event.saving" [style.background-color]="color" cdkDragBoundary=".calendar-event-drag-boundary" class="slds-grid slds-m-around--xxx-small spice-free-drag-preview" style="height: 100%;border-radius: 2px;">
-    <abbr *ngIf="event.otherColor" [style.background-color]="event.otherColor" [title]="event.data.assigned_user_name" style="height: calc(100% - 2px); width: 8px; border-radius: 2px; margin: 1px; box-shadow: #4b4b4b 1px 0 1px 0;"></abbr>
-    <div [style.width]="event.otherColor ? 'calc(100% - 8px)' : '100%'">
-        <ng-container *ngIf="!event.saving; else saving">
-                <div class="slds-grid slds-grid--align-spread slds-p-horizontal--xx-small" style="height: 100%;">
-                    <div class="slds-truncate" style="height: inherit; width: 100%">
-                        <object-record-fieldset-horizontal-list *ngIf="headerFieldset; else summaryContainer" [ngClass]="textClass" [fieldset]="headerFieldset"></object-record-fieldset-horizontal-list>
-                        <ng-template #summaryContainer>
-                            <span system-model-popover class="slds-text-link--reset" [ngClass]="textClass">{{model.data.summary_text}}</span>
-                            <span *ngIf="event.isMulti && startHour" [ngClass]="textClass">, {{startHour}}</span>
-                        </ng-template>
-                        <object-record-fieldset-horizontal-list *ngIf="subFieldset && !event.isMulti" [ngClass]="textClass" [fieldset]="subFieldset"></object-record-fieldset-horizontal-list>
-                    </div>
-                    <object-action-menu [actionset]="actionset" [ignoreMobileView]="true" [buttonsize]="'xx-small'" class="slds-p-top--xxx-small"></object-action-menu>
-                </div>
-                <div *ngIf="!event.isMulti && calendar.sheetType != 'Month'&& canEdit" draggable="false" class="slds-is-absolute" style="bottom: 0; left: calc(50% - 8px);cursor: ns-resize;" (mousedown)="onMouseDown($event)">
-                    <system-utility-icon colorclass="slds-icon-text-white" icon="threedots" size="x-small"></system-utility-icon>
-                </div>
-        </ng-container>
-        <ng-template #saving>
-            <system-spinner inverse="true" style="opacity: 0.5;"></system-spinner>
-        </ng-template>
+<div
+  (click)="onClick()"
+  cdkDrag
+  [cdkDragData]="this"
+  [cdkDragLockAxis]="lockAxis"
+  (cdkDragEnded)="emitDrop($event)"
+  (cdkDragStarted)="onDragStart()"
+  [cdkDragDisabled]="!isDraggable"
+  [class.slds-p-vertical_xx-small]="event.saving"
+  [style.background-color]="color"
+  cdkDragBoundary=".calendar-event-drag-boundary"
+  class="slds-grid slds-m-around_xxx-small spice-free-drag-preview"
+  style="height: 100%; border-radius: 2px"
+>
+  @if (event.otherColor) {
+  <abbr [style.background-color]="event.otherColor" [title]="event.data.assigned_user_name" style="height: calc(100% - 2px); width: 8px; border-radius: 2px; margin: 1px; box-shadow: #4b4b4b 1px 0 1px 0"></abbr>
+  }
+  <div [style.width]="event.otherColor ? 'calc(100% - 8px)' : '100%'">
+    @if (!event.saving) {
+    <div class="slds-grid slds-grid_align-spread slds-p-horizontal_xx-small" style="height: 100%">
+      <div class="slds-truncate" style="height: inherit; width: 100%">
+        @if (headerFieldset) {
+        <object-record-fieldset-horizontal-list [ngClass]="textClass" [fieldset]="headerFieldset"></object-record-fieldset-horizontal-list>
+        } @else {
+        <span system-model-popover class="slds-text-link_reset" [ngClass]="textClass">{{model.data.summary_text}}</span>
+        @if (event.isMulti && startHour) {
+        <span [ngClass]="textClass">, {{startHour}}</span>
+        } } @if (subFieldset && !event.isMulti) {
+        <object-record-fieldset-horizontal-list [ngClass]="textClass" [fieldset]="subFieldset"></object-record-fieldset-horizontal-list>
+        }
+      </div>
+      <object-action-menu [actionset]="actionset" [ignoreMobileView]="true" [buttonsize]="'xx-small'" class="slds-p-top_xxx-small"></object-action-menu>
     </div>
+    @if (!event.isMulti && calendar.sheetType != 'Month'&& canEdit) {
+    <div draggable="false" class="slds-is-absolute" style="bottom: 0; left: calc(50% - 8px); cursor: ns-resize" (mousedown)="onMouseDown($event)">
+      <system-utility-icon colorclass="slds-icon-text-white" icon="threedots" size="x-small"></system-utility-icon>
+    </div>
+    } } @else {
+    <system-spinner inverse="true" style="opacity: 0.5"></system-spinner>
+    }
+  </div>
 </div>

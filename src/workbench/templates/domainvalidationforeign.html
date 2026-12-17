@@ -1,0 +1,107 @@
+<div class="slds-grid slds-grid_vertical" style="height: 100%">
+  <div class="slds-grid slds-wrap slds-gutters_direct-xx-small slds-p-around_x-small slds-shrink-none">
+    <div class="slds-form-element__control slds-size_1-of-4 slds-p-left_xxx-small">
+      <label class="slds-form-element__label">
+        <abbr class="slds-required">*</abbr>
+        <system-label label="LBL_SCOPE" />
+      </label>
+      <div class="slds-select_container">
+        <select disabled class="slds-select" [(ngModel)]="validation().scope">
+          <option value="g"><system-label label="LBL_GLOBAL" /></option>
+          <option value="c"><system-label label="LBL_CUSTOM" /></option>
+        </select>
+      </div>
+    </div>
+    <div class="slds-col slds-grow slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_NAME" /></label>
+      <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_right">
+        <input type="text" disabled [(ngModel)]="validation().name" class="slds-input" />
+      </div>
+    </div>
+    <div class="slds-col slds-size_1-of-4 slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_TYPE" /></label>
+      <div class="slds-form-element__control">
+        <input type="text" disabled [(ngModel)]="validation().validation_type" class="slds-input" />
+      </div>
+    </div>
+    <div class="slds-form-element__control slds-grid slds-size_1-of-4 slds-p-left_xxx-small">
+      <div class="slds-grow">
+        <label class="slds-form-element__label"><system-label label="LBL_SORTEDBY" /></label>
+        <div class="slds-select_container">
+          <select class="slds-select" [(ngModel)]="validation().order_by">
+            <option value="sequence"><system-label label="LBL_SEQUENCE" /></option>
+            <option value="enumvalue"><system-label label="LBL_VALUE" /></option>
+            <option value="label"><system-label label="LBL_LABEL" /></option>
+          </select>
+        </div>
+      </div>
+      <div class="slds-m-left_xx-small">
+        <label class="slds-form-element__label"><system-label label="LBL_DIRECTION" /></label>
+        <div class="slds-select_container">
+          <select class="slds-select" [(ngModel)]="validation().sort_flag">
+            <option value="asc"><system-label label="LBL_ASCENDING" /></option>
+            <option value="desc"><system-label label="LBL_DESCENDING" /></option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slds-col slds-grow slds-scrollable_y slds-p-around_x-small" style="min-height: 0">
+    <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+      <div class="slds-size_1-of-2 slds-form-element__label">
+        <abbr class="slds-required">*</abbr>
+        <system-label label="LBL_TABLE" />
+      </div>
+      <div class="slds-size_1-of-2 slds-form-element__control">
+        <system-select [idOnly]="true" [(ngModel)]="dictionarydefinition_id">
+          @for (def of foreignDefinitions(); track def.id) {
+          <system-select-option [value]="def.id" [display]="def.name" />
+          }
+        </system-select>
+      </div>
+    </div>
+    <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+      <div class="slds-size_1-of-2 slds-form-element__label">
+        <abbr class="slds-required">*</abbr>
+        <system-label label="LBL_VALUE" />
+      </div>
+      <div class="slds-size_1-of-2 slds-form-element__control">
+        <system-select [idOnly]="true" [disabled]="!dictionarydefinition_id()" [(ngModel)]="item_value_id">
+          @for (item of foreignFields(); track item.id) {
+          <system-select-option [value]="item.id" [display]="item.name" />
+          }
+        </system-select>
+      </div>
+    </div>
+    <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+      <div class="slds-size_1-of-2 slds-form-element__label">
+        <abbr class="slds-required">*</abbr>
+        <system-label label="LBL_LABEL" />
+      </div>
+      <div class="slds-size_1-of-2 slds-form-element__control">
+        <system-select [idOnly]="true" [disabled]="!dictionarydefinition_id()" [(ngModel)]="item_label_id">
+          @for (item of foreignFields(); track item.id) {
+          <system-select-option [value]="item.id" [display]="item.name" />
+          }
+        </system-select>
+      </div>
+    </div>
+    <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+      <div class="slds-size_1-of-2 slds-form-element__label">
+        <system-label label="LBL_COLOR" />
+      </div>
+      <div class="slds-size_1-of-2 slds-form-element__control">
+        <system-select [idOnly]="true" [disabled]="!dictionarydefinition_id()" [(ngModel)]="item_color_id">
+          @for (item of foreignFields(); track item.id) {
+          <system-select-option [value]="item.id" [display]="item.name" />
+          }
+        </system-select>
+      </div>
+    </div>
+  </div>
+  @if (hasSaveBar()) {
+  <div class="slds-grid slds-grid_align-end slds-p-around_x-small slds-theme_shade slds-border_top slds-shrink-none">
+    <button class="slds-button slds-button_brand" [disabled]="!canSave()" (click)="save()"><system-label label="LBL_SAVE" /></button>
+  </div>
+  }
+</div>

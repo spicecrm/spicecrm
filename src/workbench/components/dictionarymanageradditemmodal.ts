@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, OnInit
+  Component, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modal} from '../../services/modal.service';
 import {metadata} from '../../services/metadata.service';
@@ -14,6 +15,7 @@ import {DictionaryItem, DictionaryManagerMessage} from "../interfaces/dictionary
 @Component({
     selector: 'dictionary-manager-add-item-modal',
     templateUrl: '../templates/dictionarymanageradditemmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerAddItemModal implements OnInit{

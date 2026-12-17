@@ -1,7 +1,7 @@
 <ul class="slds-list_horizontal slds-has-dividers_left">
-    <ng-container *ngFor="let fieldsetitem of fieldsetitems">
-        <li *ngIf="model.getField(fieldsetitem.field)" class="slds-item">
-            <field-container [field]="fieldsetitem.field" [fieldconfig]="fieldsetitem.fieldconfig" fielddisplayclass="slds-align_absolute-center"></field-container>
-        </li>
-    </ng-container>
+  @for (fieldsetitem of fieldsetitems; track fieldsetitem) { @if (model.getField(fieldsetitem.field)) {
+  <li class="slds-item">
+    <field-container [field]="fieldsetitem.field" [fieldconfig]="fieldsetitem.fieldconfig" fielddisplayclass="slds-align_absolute-center"></field-container>
+  </li>
+  } }
 </ul>

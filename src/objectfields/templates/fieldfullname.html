@@ -1,49 +1,62 @@
-<ng-container *ngIf="!isEditMode()">
-    <field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-    <field-generic-display  [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [title]="value" [fieldid]="fieldid">
-        {{value}}
-    </field-generic-display>
-</ng-container>
-<div *ngIf="isEditable() && isEditMode()">
-    <div class="slds-grid slds-grid_vertical-align-center slds-gutters_direct-xx-small slds-wrap">
-        <div class="slds-col slds-form-element__control slds-align-top" [ngClass]="getClassesForSubField(fieldsalutation)">
-            <field-label *ngIf="displayLabel" [fieldname]="fieldsalutation"/>
-            @if (view.size == 'small') {
-                <div class="slds-grid slds-wrap" style="overflow: hidden">
-                    @for (o of salutations; track o.value){
-                        @if(o.value.trim() != ''){
-                            <system-input-radio [ngClass]="sizeClass" [name]="fieldid + '_salutation'" [(ngModel)]="salutation">{{o.display}}</system-input-radio>
-                        }
-                    }
-                </div>
-            } @else {
-                <div class="slds-select_container slds-m-vertical--xx-small">
-                    <select class="slds-select" [(ngModel)]="salutation">
-                        <option *ngFor="let o of salutations" [ngValue]="o.value">{{o.display}}</option>
-                    </select>
-                </div>
-            }
-            <field-messages [fieldname]="fieldsalutation"/>
-        </div>
-        <div *ngIf="!isSimple" class="slds-col slds-form-element__control slds-p-left--xx-small slds-align-top" [ngClass]="getClassesForSubField(fielddegree)">
-            <field-label *ngIf="displayLabel" [fieldname]="fielddegree"/>
-            <input class="slds-input slds-m-vertical--xx-small" type="text" [(ngModel)]="degree1"/>
-            <field-messages [fieldname]="fielddegree"/>
-        </div>
-        <div class="slds-col slds-form-element__control slds-align-top" [ngClass]="getClassesForSubField(fieldfirstname)">
-            <field-label *ngIf="displayLabel" [fieldname]="fieldfirstname"/>
-            <input class="slds-input slds-m-vertical--xx-small" type="text" [(ngModel)]="first_name" [ngModelOptions]="{updateOn: 'blur'}"/>
-            <field-messages [fieldname]="fieldfirstname"/>
-        </div>
-        <div class="slds-col slds-form-element__control slds-align-top" [ngClass]="getClassesForSubField(fieldlastname)">
-            <field-label *ngIf="displayLabel" [fieldname]="fieldlastname"/>
-            <input #focus class="slds-input slds-m-vertical--xx-small" type="text" [(ngModel)]="last_name" [ngModelOptions]="{updateOn: 'blur'}"/>
-            <field-messages [fieldname]="fieldlastname"/>
-        </div>
-        <div *ngIf="!isSimple" class="slds-col slds-form-element__control slds-p-left--xx-small slds-align-top" [ngClass]="getClassesForSubField(fieldlasttitle)">
-            <field-label *ngIf="displayLabel" [fieldname]="fieldlasttitle"/>
-            <input class="slds-input slds-m-vertical--xx-small" type="text" [(ngModel)]="degree2"/>
-            <field-messages [fieldname]="fieldlasttitle"/>
-        </div>
+@if (!isEditMode()) { @if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+}
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [title]="value" [fieldid]="fieldid">{{value}}</field-generic-display>
+} @if (isEditable() && isEditMode()) {
+<div>
+  <div class="slds-grid slds-grid_vertical-align-center slds-gutters_direct-xx-small slds-wrap">
+    <div class="slds-col slds-form-element__control slds-align-top" [ngClass]="getClassesForSubField(fieldsalutation)">
+      @if (displayLabel) {
+      <field-label [fieldname]="fieldsalutation" />
+      } @if (view.size == 'small') {
+      <div class="slds-grid slds-wrap" style="overflow: hidden">
+        @for (o of salutations; track o.value){ @if(o.value.trim() != ''){
+        <system-input-radio [ngClass]="sizeClass" [name]="fieldid + '_salutation'" [(ngModel)]="salutation">{{o.display}}</system-input-radio>
+        } }
+      </div>
+      } @else {
+      <div class="slds-select_container slds-m-vertical_xx-small">
+        <select class="slds-select" [(ngModel)]="salutation">
+          @for (o of salutations; track o) {
+          <option [ngValue]="o.value">{{o.display}}</option>
+          }
+        </select>
+      </div>
+      }
+      <field-messages [fieldname]="fieldsalutation" />
     </div>
+    @if (!isSimple) {
+    <div class="slds-col slds-form-element__control slds-p-left_xx-small slds-align-top" [ngClass]="getClassesForSubField(fielddegree)">
+      @if (displayLabel) {
+      <field-label [fieldname]="fielddegree" />
+      }
+      <input class="slds-input slds-m-vertical_xx-small" type="text" [(ngModel)]="degree1" />
+      <field-messages [fieldname]="fielddegree" />
+    </div>
+    }
+    <div class="slds-col slds-form-element__control slds-align-top" [ngClass]="getClassesForSubField(fieldfirstname)">
+      @if (displayLabel) {
+      <field-label [fieldname]="fieldfirstname" />
+      }
+      <input class="slds-input slds-m-vertical_xx-small" type="text" [(ngModel)]="first_name" [ngModelOptions]="{updateOn: 'blur'}" />
+      <field-messages [fieldname]="fieldfirstname" />
+    </div>
+    <div class="slds-col slds-form-element__control slds-align-top" [ngClass]="getClassesForSubField(fieldlastname)">
+      @if (displayLabel) {
+      <field-label [fieldname]="fieldlastname" />
+      }
+      <input #focus class="slds-input slds-m-vertical_xx-small" type="text" [(ngModel)]="last_name" [ngModelOptions]="{updateOn: 'blur'}" />
+      <field-messages [fieldname]="fieldlastname" />
+    </div>
+    @if (!isSimple) {
+    <div class="slds-col slds-form-element__control slds-p-left_xx-small slds-align-top" [ngClass]="getClassesForSubField(fieldlasttitle)">
+      @if (displayLabel) {
+      <field-label [fieldname]="fieldlasttitle" />
+      }
+      <input class="slds-input slds-m-vertical_xx-small" type="text" [(ngModel)]="degree2" />
+      <field-messages [fieldname]="fieldlasttitle" />
+    </div>
+    }
+  </div>
 </div>
+}

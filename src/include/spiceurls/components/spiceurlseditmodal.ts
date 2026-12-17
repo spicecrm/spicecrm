@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceUrls
  */
-import {Component, Input} from '@angular/core';
+import {Component, inject, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {configurationService} from "../../../services/configuration.service";
 import {backend} from "../../../services/backend.service";
@@ -14,45 +14,65 @@ import {model} from "../../../services/model.service";
 @Component({
     selector: 'spice-urls-edit-modal',
     templateUrl: '../templates/spiceurlseditmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceUrlsEditModal {
     /**
      * passed from the modal trigger
      */
-    @Input() public url: any = {};
+    public url: any = {};
 
     /**
      * holds the local input data to update the original url after save
      */
-    public inputData: {url_name?: string, description?: string } = {};
+    public inputData: {url?: string, url_name?: string, description?: string, icon?: string} = {};
 
     /**
      * holds references of self to destroy the modal
      */
     public self: any = {};
 
-    constructor(public configurationService: configurationService,
-                public toast: toast,
-                public language: language,
-                public model: model,
-                public backend: backend) {
-    }
+    /**
+     * the configuration service
+     */
+    public configurationService = inject(configurationService);
+
+    /**
+     * sends the notifications on save
+     */
+    public toast = inject(toast);
+
+    /**
+     * resolves the labels for the toasts
+     */
+    public language = inject(language);
+
+    /**
+     * the model of the record the url is linked to
+     */
+    public model = inject(model);
+
+    /**
+     * handles the save request
+     */
+    public backend = inject(backend);
 
     /**
      * close the modal
      */
-    public close() {
+    public close(): void {
         this.self.destroy();
     }
 
     /**
      * save the url changes
      */
-    public save() {
+    public save(): void {
         const body = {
             description: this.inputData.description,
-            url_name: this.inputData.url_name ? this.inputData.url_name : ''
+            url_name: this.inputData.url_name ? this.inputData.url_name : '',
+            icon: this.inputData.icon ? this.inputData.icon : ''
         };
 
         this.backend.postRequest('common/spiceurls/' + this.url.id, {}, body).subscribe({
@@ -64,6 +84,9 @@ export class SpiceUrlsEditModal {
                     }
                     if (this.inputData.url_name != this.url.url_name) {
                         this.url.url_name = this.inputData.url_name;
+                    }
+                    if (this.inputData.icon != this.url.icon) {
+                        this.url.icon = this.inputData.icon;
                     }
 
                     this.toast.sendToast(this.language.getLabel('LBL_DATA_SAVED'), 'success');

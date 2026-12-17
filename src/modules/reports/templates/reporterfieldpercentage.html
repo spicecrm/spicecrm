@@ -1,3 +1,6 @@
-<div class="slds-text-align--center" *ngIf="record[field.fieldid]">
-    <system-display-number [number]="record[field.fieldid]" precision="2"/>%
+@if (record[field.fieldid]) {
+<div class="slds-text-align_center">
+  <system-display-number [number]="record[field.fieldid]" precision="2" />
+  %
 </div>
+}

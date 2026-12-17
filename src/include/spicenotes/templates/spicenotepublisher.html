@@ -1,0 +1,36 @@
+<div class="slds-publisher slds-publisher_comment" [class.slds-is-active]="isActive()">
+  <system-input-textarea
+    class="slds-show slds-size_1-of-1"
+    textareaClass="slds-publisher__input slds-text-longform"
+    [textareaStyle]="textareaStyle()"
+    [placeholder]="placeholder()"
+    [ngModel]="draft()"
+    (ngModelChange)="draft.set($event)"
+    (focus)="isFocused.set(true)"
+    (blur)="isFocused.set(false)"
+    [disabled]="busy()"
+  />
+  <div class="slds-publisher__actions slds-grid slds-grid_align-spread">
+    <ul class="slds-grid">
+      @if (showVisibility()) {
+      <li>
+        <button class="slds-button slds-button_icon slds-button_icon-container" [system-title]="visibilityLabel()" (click)="toggleVisibility()">
+          <system-button-icon [icon]="visibilityIcon()"/>
+        </button>
+      </li>
+      }
+    </ul>
+    <ul class="slds-grid">
+      <li>
+        <button class="slds-button slds-button_icon slds-button_icon-container" system-title="LBL_CANCEL" (click)="cancel()">
+          <system-button-icon icon="clear"/>
+        </button>
+      </li>
+      <li>
+        <button class="slds-button slds-button_icon slds-button_icon-container" system-title="LBL_SAVE" [disabled]="!canPost()" (click)="post()">
+          <system-button-icon icon="check"/>
+        </button>
+      </li>
+    </ul>
+  </div>
+</div>

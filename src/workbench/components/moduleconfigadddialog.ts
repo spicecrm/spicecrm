@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, EventEmitter, Input, OnInit, Output,} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 
 
 import {backend} from '../../services/backend.service';
@@ -16,6 +16,7 @@ import {toast} from "../../services/toast.service";
 @Component({
     selector: 'moduleconfig-add-dialog',
     templateUrl: '../templates/moduleconfigadddialog.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ModuleConfigAddDialog implements OnInit {

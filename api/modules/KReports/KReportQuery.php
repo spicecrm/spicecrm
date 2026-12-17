@@ -8,6 +8,7 @@ use DateTime;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\TimeDate;
 use SpiceCRM\modules\SpiceACL\SpiceACL;
 
@@ -108,6 +109,53 @@ class KReportQuery
         if (isset($addParams['exclusiveGrouping']))
             $this->exclusiveGroupinbgByAddParams = $addParams['exclusiveGrouping'];
 
+    }
+
+    /**
+     * reference a column of the union subselect, aggregating it when the enclosing statement is grouped
+     * the alias is repeated so the result key stays the same once the column is wrapped
+     * @param string $column
+     */
+    private function unionColumnReference(string $column): string
+    {
+        $aggregated = $this->aggregateWhenGrouped($column);
+
+        return $aggregated === $column ? $column : "{$aggregated} as {$column}";
+    }
+
+    /**
+     * whether the backend enforces full GROUP BY, so every ungrouped select column has to be aggregated
+     */
+    private function enforcesFullGroupBy(): bool
+    {
+        return in_array(DBManagerFactory::getInstance()->dbType, ['mssql', 'oci8', 'pgsql']);
+    }
+
+    /**
+     * wrap a column in MIN() when the statement is grouped and the backend enforces full GROUP BY
+     * @param string $column
+     */
+    private function aggregateWhenGrouped(string $column): string
+    {
+        return ($this->isGrouped && $this->enforcesFullGroupBy()) ? "MIN({$column})" : $column;
+    }
+
+    /**
+     * build a distinct, comma separated string aggregation over an expression
+     * @param string $expression column or expression to aggregate
+     * @param string $direction sort direction, empty for unsorted
+     */
+    private function buildGroupConcat(string $expression, string $direction = ''): string
+    {
+        # postgres has no GROUP_CONCAT, and with DISTINCT its ORDER BY has to repeat the aggregated expression verbatim
+        if (DBManagerFactory::getInstance()->dbType == 'pgsql') {
+            $cast = "CAST({$expression} AS varchar)";
+            $orderBy = $direction ? " ORDER BY {$cast} {$direction}" : '';
+            return "string_agg(DISTINCT {$cast}, ', '{$orderBy})";
+        }
+
+        $orderBy = $direction ? " ORDER BY {$expression} {$direction}" : '';
+        return "GROUP_CONCAT(DISTINCT {$expression}{$orderBy} SEPARATOR ', ')";
     }
 
     function build_query_strings()
@@ -442,7 +490,7 @@ class KReportQuery
     {
         // require_once('include/utils.php');
         global $app_list_strings;
-$db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance();
+$db = DBManagerFactory::getInstance();
         /*
          * Block to build the selct clause with all fields selected
          */
@@ -455,29 +503,31 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
 
         // build select
         // 2016-11-23 added count select stzring into the swicth for mssql and oci8
-        if ($this->isGrouped && !\SpiceCRM\includes\SugarObjects\SpiceConfig::getInstance()->config['KReports']['olderMySqlVersion'] /* && (\SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'mssql' || \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'oci8')*/) {
-            $this->selectString = 'SELECT MIN(' . $this->rootGuid . '.id) as sugarRecordId';
-            $this->countSelectString = 'SELECT MIN(' . $this->rootGuid . '.id) as sugarRecordId';
+        if ($this->isGrouped && !SpiceConfig::getInstance()->config['KReports']['olderMySqlVersion'] /* && (\SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'mssql' || \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'oci8')*/) {
+            $this->selectString = 'SELECT MIN(' . $this->rootGuid . '.id) as sugarrecordid';
+            $this->countSelectString = 'SELECT MIN(' . $this->rootGuid . '.id) as sugarrecordid';
         }
         else {
-            $this->selectString = 'SELECT ' . $this->rootGuid . '.id as "sugarRecordId"';
-            $this->countSelectString = 'SELECT ' . $this->rootGuid . '.id as "sugarRecordId"';
+            $this->selectString = 'SELECT ' . $this->rootGuid . '.id as sugarrecordid';
+            $this->countSelectString = 'SELECT ' . $this->rootGuid . '.id as sugarrecordid';
         }
 
-        $this->unionSelectString = 'SELECT sugarRecordId';
+        # kept lower case and unquoted so an enclosing query can reference it on every backend:
+        # postgres, oracle and mssql fold an unquoted identifier, mysql cannot reference a quoted one
+        $this->unionSelectString = 'SELECT ' . $this->unionColumnReference('sugarrecordid');
 
-        $this->fieldArray['sugarRecordId'] = 'sugarRecordId';
+        $this->fieldArray['sugarrecordid'] = 'sugarrecordid';
 
         // add rootmodule for this record
-        $this->selectString .= ", '" . $this->root_module . "' as \"sugarRecordModule\" ";
-        $this->unionSelectString .= ', sugarRecordModule';
+        $this->selectString .= ", '" . $this->root_module . "' as sugarrecordmodule ";
+        $this->unionSelectString .= ', ' . $this->unionColumnReference('sugarrecordmodule');
 
-        $this->fieldArray['sugarRecordModule'] = 'sugarRecordModule';
+        $this->fieldArray['sugarrecordmodule'] = 'sugarrecordmodule';
 
         // see if we are in a union statement then we select the unionid as well
         if ($this->unionId != '') {
             $this->selectString .= ', \'' . $this->unionId . '\' as "unionid"';
-            $this->unionSelectString .= ', unionid';
+            $this->unionSelectString .= ', ' . $this->unionColumnReference('unionid');
 
             $this->fieldArray['unionid'] = 'unionid';
 
@@ -495,7 +545,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
             foreach ($unionJoinSegments as $thisAlias => $thisJoinIdData) {
                 if ($thisJoinIdData['unionid'] == $this->unionId) {
                     // this is for this join ... so we select the id
-                    if ($this->isGrouped && !\SpiceCRM\includes\SugarObjects\SpiceConfig::getInstance()->config['KReports']['olderMySqlVersion'] /*&& (\SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'mssql' || \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'oci8')*/)
+                    if ($this->isGrouped && !SpiceConfig::getInstance()->config['KReports']['olderMySqlVersion'] /*&& (\SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'mssql' || \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'oci8')*/)
                         $this->selectString .= ', MIN(' . $thisAlias . '.id) as ' . $thisAlias . 'id';
                     else
                     $this->selectString .= ', ' . $thisAlias . '.id as "' . $thisAlias . 'id"';
@@ -507,8 +557,8 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                     $this->selectString .= ', \'\'  as "' . $thisAlias . 'path"';
                 }
 
-                $this->unionSelectString .= ', ' . $thisAlias . 'id';
-                $this->unionSelectString .= ', ' . $thisAlias . 'path';
+                $this->unionSelectString .= ', ' . $this->unionColumnReference($thisAlias . 'id');
+                $this->unionSelectString .= ', ' . $this->unionColumnReference($thisAlias . 'path');
 
                 $this->fieldArray[$thisAlias . 'id'] = $thisAlias . 'id';
                 $this->fieldArray[$thisAlias . 'path'] = $thisAlias . 'path';
@@ -520,7 +570,8 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 // 2011-12-29 check if Jointype is set
                 //if( $joinsegment['jointype'] != '')
                 //{
-                if ($this->isGrouped && (\SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'mssql' || \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'oci8'))
+                # postgres enforces full GROUP BY like mssql and oci8, so the id has to be aggregated too
+                if ($this->isGrouped && $this->enforcesFullGroupBy())
                     $this->selectString .= ', MIN(' . $joinsegment['alias'] . '.id) as ' . $joinsegment['alias'] . 'id';
                 else
                     $this->selectString .= ', ' . $joinsegment['alias'] . '.id as "' . $joinsegment['alias'] . 'id"';
@@ -555,12 +606,12 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                     // required handling foir sql function also needed for
                     if ($thisListEntry['sqlfunction'] != '-' && $this->evalSQLFunctions && ($this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['type'] != 'kreporter' || ($this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['type'] == 'kreporter' && $this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['evalSQLFunction'] == 'X'))) {
                         if ($thisListEntry['sqlfunction'] == 'GROUP_CONCAT') {
-                            $this->unionSelectString .= ', ' . $thisListEntry['sqlfunction'] . '(DISTINCT ' . $thisListEntry['fieldid'] . ' SEPARATOR \', \')';
+                            $this->unionSelectString .= ', ' . $this->buildGroupConcat($thisListEntry['fieldid']);
                         } //2013-03-01 Sort function for Group Concat
                         elseif ($thisListEntry['sqlfunction'] == 'GROUP_CONASC') {
-                            $this->unionSelectString .= ', GROUP_CONCAT(DISTINCT ' . $thisListEntry['fieldid'] . ' ORDER BY ' . $thisListEntry['fieldid'] . ' ASC SEPARATOR \', \')';
+                            $this->unionSelectString .= ', ' . $this->buildGroupConcat($thisListEntry['fieldid'], 'ASC');
                         } elseif ($thisListEntry['sqlfunction'] == 'GROUP_CONDSC') {
-                            $this->unionSelectString .= ', GROUP_CONCAT(DISTINCT ' . $thisListEntry['fieldid'] . ' ORDER BY ' . $thisListEntry['fieldid'] . ' DESC SEPARATOR \', \')';
+                            $this->unionSelectString .= ', ' . $this->buildGroupConcat($thisListEntry['fieldid'], 'DESC');
                         }
                         // 2012-10-11 add count distinct
                         //2013-04-22 also for Count Distinct ... Bug #469
@@ -574,7 +625,9 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                         }
                         $this->unionSelectString .= ' as "' . $thisListEntry['fieldid'] . '"';
                     } else
-                        $this->unionSelectString .= ', ' . $thisListEntry['fieldid'];
+                        $this->unionSelectString .= ', ' . (($thisListEntry['groupby'] ?? 'no') == 'no'
+                            ? $this->unionColumnReference($thisListEntry['fieldid'])
+                            : $thisListEntry['fieldid']);
 
                     // add this to the fieldName Map in case we link a fixed
                     $this->fieldNameMap[$thisListEntry['fieldid']] = array(
@@ -594,15 +647,15 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 } else {
                     if ($thisListEntry['sqlfunction'] != '-' && $this->evalSQLFunctions && ($this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['type'] != 'kreporter' || ($this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['type'] == 'kreporter' && (array_key_exists('evalSQLFunction', $this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]) && $this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['evalSQLFunction'] == 'X')))) {
                         if ($thisListEntry['sqlfunction'] == 'GROUP_CONCAT') {
-                            $this->selectString .= ', ' . $thisListEntry['sqlfunction'] . '(DISTINCT ' . $this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false, $thisListEntry['sqlfunction']) . ' SEPARATOR \', \')';
-                            $this->unionSelectString .= ', ' . $thisListEntry['sqlfunction'] . '(DISTINCT ' . $thisListEntry['fieldid'] . ' SEPARATOR \', \')';
+                            $this->selectString .= ', ' . $this->buildGroupConcat($this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false, $thisListEntry['sqlfunction']));
+                            $this->unionSelectString .= ', ' . $this->buildGroupConcat($thisListEntry['fieldid']);
                         } //2013-03-01 Sort function for Group Concat
                         elseif ($thisListEntry['sqlfunction'] == 'GROUP_CONASC') {
-                            $this->selectString .= ', GROUP_CONCAT(DISTINCT ' . $this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false, $thisListEntry['sqlfunction']) . ' ORDER BY ' . $this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false, $thisListEntry['sqlfunction']) . ' ASC SEPARATOR \', \')';
-                            $this->unionSelectString .= ', GROUP_CONCAT(DISTINCT ' . $thisListEntry['fieldid'] . ' ORDER BY ' . $thisListEntry['fieldid'] . ' ASC SEPARATOR \', \')';
+                            $this->selectString .= ', ' . $this->buildGroupConcat($this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false, $thisListEntry['sqlfunction']), 'ASC');
+                            $this->unionSelectString .= ', ' . $this->buildGroupConcat($thisListEntry['fieldid'], 'ASC');
                         } elseif ($thisListEntry['sqlfunction'] == 'GROUP_CONDSC') {
-                            $this->selectString .= ', GROUP_CONCAT(DISTINCT ' . $this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false, $thisListEntry['sqlfunction']) . ' ORDER BY ' . $this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false, $thisListEntry['sqlfunction']) . ' ASC SEPARATOR \', \')';
-                            $this->unionSelectString .= ', GROUP_CONCAT(DISTINCT ' . $thisListEntry['fieldid'] . ' ORDER BY ' . $thisListEntry['fieldid'] . ' DESC SEPARATOR \', \')';
+                            $this->selectString .= ', ' . $this->buildGroupConcat($this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false, $thisListEntry['sqlfunction']), 'ASC');
+                            $this->unionSelectString .= ', ' . $this->buildGroupConcat($thisListEntry['fieldid'], 'DESC');
                         } // 2012-10-11 add count distinct
                         elseif ($thisListEntry['sqlfunction'] == 'COUNT_DISTINCT') {
                             $this->selectString .= ', COUNT(DISTINCT ' . $this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false, $thisListEntry['sqlfunction']) . ')';
@@ -618,8 +671,16 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                         //if(isset($thisListEntry['customsqlfunction']) && $thisListEntry['customsqlfunction'] != '')
                         //	$this->selectString .= ', ' . str_replace('$', $this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false), $thisListEntry['customsqlfunction']);
                         //else
-                        $this->selectString .= ', ' . $this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false);
-                        $this->unionSelectString .= ', ' . $thisListEntry['fieldid'];
+                        # count queries are built with evalSQLFunctions off, so check_groupby() never assigns
+                        # an aggregate here, which a strict GROUP BY backend rejects
+                        $fieldExpression = $this->get_field_name($pathName, $fieldArray[1], $thisListEntry['fieldid'], ($thisListEntry['link'] == 'yes') ? true : false);
+                        if (($thisListEntry['groupby'] ?? 'no') == 'no') {
+                            $fieldExpression = $this->aggregateWhenGrouped($fieldExpression);
+                        }
+                        $this->selectString .= ', ' . $fieldExpression;
+                        $this->unionSelectString .= ', ' . (($thisListEntry['groupby'] ?? 'no') == 'no'
+                            ? $this->aggregateWhenGrouped($thisListEntry['fieldid'])
+                            : $thisListEntry['fieldid']);
                     }
 
 
@@ -652,7 +713,8 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 if (isset($this->joinSegments[$pathName]) && ($this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['type'] == 'currency' || (isset($this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['kreporttype']) && $this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['kreporttype'] == 'currency')) || $this->rootfieldNameMap[$thisListEntry['fieldid']]['type'] == 'currency' || $atLeast1CurrencyInSelect) {
                     // if we have a currency id and no SQL function select the currency .. if we have an SQL fnction select -99 for the system currency
                     if (isset($this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['currency_id']) && ($thisListEntry['sqlfunction'] == '-' || strtoupper($thisListEntry['sqlfunction']) == 'SUM')){
-                        $this->selectString .= ", " . $this->joinSegments[$pathName]['alias'] . "." . $this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['currency_id'] . " as \"" . $thisListEntry['fieldid'] . "_curid\"";
+                        # the currency companion column is not a list field, so check_groupby() never aggregates it
+                        $this->selectString .= ", " . $this->aggregateWhenGrouped($this->joinSegments[$pathName]['alias'] . "." . $this->joinSegments[$pathName]['object']->field_defs[$fieldArray[1]]['currency_id']) . " as \"" . $thisListEntry['fieldid'] . "_curid\"";
                     }
                     // BEGIN currency id value for kreporter field: field contains a currency conversion.
                     // Currency symbol will not be from record but from conversion
@@ -663,12 +725,12 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                     // END
                     // BEGIN CR1000035 currency field might not be linked to amount field.
                     elseif (isset($this->joinSegments[$pathName]['object']->field_defs['currency_id']) ) {
-                        $this->selectString .= ", " . $this->joinSegments[$pathName]['alias'] . ".currency_id as \"" . $thisListEntry['fieldid'] . "_curid\"";
+                        $this->selectString .= ", " . $this->aggregateWhenGrouped($this->joinSegments[$pathName]['alias'] . ".currency_id") . " as \"" . $thisListEntry['fieldid'] . "_curid\"";
                     }// END
                     else {
                         $this->selectString .= ", '-99' as \"" . $thisListEntry['fieldid'] . "_curid\"";
                     }
-                    $this->unionSelectString .= ', ' . $thisListEntry['fieldid'] . "_curid";
+                    $this->unionSelectString .= ', ' . $this->unionColumnReference($thisListEntry['fieldid'] . '_curid');
 
                     $this->fieldArray[$thisListEntry['fieldid'] . "_curid"] = $thisListEntry['fieldid'] . "_curid";
                 }
@@ -682,15 +744,16 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
         }
     }
 
-    /*
-     * Function to build the where String
+    /**
+     * builds the WHERE clause from the report conditions and the HAVING clause for additional filters on fields without a path
+     * @return void
+     * @throws \Exception when a DateInterval for a month, quarter or year operator cannot be built
      */
-
     function build_where_string()
     {
         global $app_list_strings;
-$current_user = \SpiceCRM\includes\authentication\AuthenticationController::getInstance()->getCurrentUser();
-$db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance();
+$current_user = AuthenticationController::getInstance()->getCurrentUser();
+$db = DBManagerFactory::getInstance();
 
         /*
          * Block to build the Where Clause
@@ -739,7 +802,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                         //2012-11-24 ... changed to fill into temnpWherestring
                         //2013-08-07 .. process fixed value
                         if (!empty($thisWhere['fixedvalue']))
-                            $tempWhereString = $this->getWhereOperatorClause($thisWhere['operator'], $fieldArray[1], '\'' . $thisWhere['fixedvalue'] . '\'', $pathName, $thisWhere['value'], $thisWhere['valuekey'], $thisWhere['valueto'], $thisWhere['valuetokey'], $thisWhere['jointype']);
+                            $tempWhereString = $this->getWhereOperatorClause($thisWhere['operator'], $fieldArray[1], DBManagerFactory::getInstance()->quoted($thisWhere['fixedvalue']), $pathName, $thisWhere['value'], $thisWhere['valuekey'], $thisWhere['valueto'], $thisWhere['valuetokey'], $thisWhere['jointype']);
                         elseif (!empty($pathName))
                             $tempWhereString = $this->getWhereOperatorClause($thisWhere['operator'], $fieldArray[1], $thisWhere['fieldid'], $pathName, $thisWhere['value'], $thisWhere['valuekey'], $thisWhere['valueto'], $thisWhere['valuetokey'], $thisWhere['jointype'], $thisWhere['customSqlQuery']);
                     } else {
@@ -812,8 +875,10 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
             foreach ($this->whereAddtionalFilter as $filterFieldId => $filterFieldValue) {
                 //special treatment for fied values where we do not have a path
                 if ($this->get_fieldname_by_fieldid($filterFieldId) == '') {
+                    # the field id becomes a column alias in the HAVING clause, so it must be one of the report's own fields
+                    if (!in_array((string)$filterFieldId, array_map('strval', array_column($this->listArray, 'fieldid')), true)) continue;
                     ($this->havingString == '') ? $this->havingString = 'HAVING ' : $this->havingString .= ' AND ';
-                    $this->havingString .= $filterFieldId . " = '" . $filterFieldValue . "'";
+                    $this->havingString .= $filterFieldId . " = " . DBManagerFactory::getInstance()->quoted(is_array($filterFieldValue) ? reset($filterFieldValue) : $filterFieldValue);
                 } else {
                     $whereOperatorWhere = $this->getWhereOperatorClause('equals', $this->get_fieldname_by_fieldid($filterFieldId), $filterFieldId, $this->get_fieldpath_by_fieldid($filterFieldId), $filterFieldValue, '', '', '');
                     if ($whereOperatorWhere != '') {
@@ -918,20 +983,31 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
         return $whereClause;
     }
 
-    /*
-     * process the where operator
+    /**
+     * builds the SQL condition for one where operator, escaping or casting every value and returning an empty string for unknown operators
+     * @param string $operator
+     * @param string $fieldname
+     * @param string $fieldid
+     * @param string $path
+     * @param mixed $value
+     * @param mixed $valuekey
+     * @param mixed $valueto
+     * @param mixed $valuetokey
+     * @param string $jointype
+     * @param string $customSql
+     * @return string
+     * @throws \Exception when a DateInterval for a month, quarter or year operator cannot be built
      */
-
     function getWhereOperatorClause($operator, $fieldname, $fieldid, $path, $value, $valuekey, $valueto, $valuetokey = '', $jointype = '', $customSql = '')
     {
-        $current_user = \SpiceCRM\includes\authentication\AuthenticationController::getInstance()->getCurrentUser();
+        $current_user = AuthenticationController::getInstance()->getCurrentUser();
 
         // initialize
         $thisWhereString = '';
 
         // add ignore Operator 2011-01-24
         // in this case we simply jump back out returning an empty string.
-        if ($operator == 'ignore')
+        if ($operator == 'ignore' || !is_string($operator))
             return '';
 
 
@@ -1006,11 +1082,29 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
             }
         }
 
+        # values can come from the request (whereOverride, dynamic options, saved filters): numbers are cast, everything
+        # else is escaped once here; the raw values are kept for the grouping lookups and the varchar between increment
+        $rawValue = $value;
+        $rawValueto = $valueto;
+        $numericOperators = ['lastndays', 'lessthanndays', 'ndaysago', 'lastnfdays', 'lastnweeks', 'notlastnweeks', 'lastnfweeks', 'nextndays', 'nextnweeks', 'notnextnweeks', 'betwndays'];
+        $intervalOperators = ['lastnmonthDaily', 'lastnfmonth', 'nthdayofmonth', 'nextnmonth', 'nextnmonthDaily', 'lastnfquarter', 'nextnfquarter', 'lastnyear', 'lastnyearDaily', 'nextnyear', 'nextnyearDaily'];
+        if (in_array($operator, $numericOperators)) {
+            $value = is_numeric($value) ? $value + 0 : 0;
+            $valueto = is_numeric($valueto) ? $valueto + 0 : 0;
+        } elseif (in_array($operator, $intervalOperators)) {
+            $value = max(0, (int)(is_numeric($value) ? $value : 0));
+        } elseif (in_array($operator, ['lastnddays', 'nextnddays', 'betwnddays']) && is_numeric($value)) {
+            $value = $value + 0;
+            $valueto = is_numeric($valueto) ? $valueto + 0 : 0;
+        } else {
+            $value = $this->escapeWhereValue($value);
+            $valueto = $this->escapeWhereValue($valueto);
+        }
 
         // 2012-11-24 special handling for kreporttype fields that have a select eval set
         if (($this->joinSegments[$path]['object']->field_defs[$fieldname]['type'] == 'kreporter') && is_array($this->joinSegments[$path]['object']->field_defs[$fieldname]['eval'])) {
             //2013-01-22 added {tc}replacement with custom join
-            $selString = preg_replace(array('/{t}/', '/{tc}/', '/{p1}/', '/{p2}/'), array($this->joinSegments[$path]['alias'], $this->joinSegments[$path]['customjoin'], $value, $valueto), $this->joinSegments[$path]['object']->field_defs[$fieldname]['eval']['selection'][$operator]);
+            $selString = str_replace(['{t}', '{tc}', '{p1}', '{p2}'], [$this->joinSegments[$path]['alias'], $this->joinSegments[$path]['customjoin'], is_array($value) ? implode(',', $value) : $value, is_array($valueto) ? implode(',', $valueto) : $valueto], (string)$this->joinSegments[$path]['object']->field_defs[$fieldname]['eval']['selection'][$operator]);
             return $selString;
         }
 
@@ -1022,6 +1116,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 $thisWhereString .= $this->get_field_name($path, $fieldname, $fieldid, false, '',  $customSql);
                 break;
         }
+        $fieldOnlyWhereString = $thisWhereString;
         // process the operator
         switch ($operator) {
             case 'autocomplete':
@@ -1037,6 +1132,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 // 2017/08/14 reset iof we have an array .. might be for multiple values
                 if(is_array($value)){
                     $value = reset($value);
+                    $rawValue = is_array($rawValue) ? reset($rawValue) : $rawValue;
                 }
 
                 if ($this->fieldNameMap[$fieldid]['customFunction'] == '' && $this->fieldNameMap[$fieldid]['sqlFunction'] == '') {
@@ -1061,7 +1157,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                                 if(count($value) > 1 || (count($value) == 1 && !in_array('other', $value))) {
                                     $thisWhereString .= ' IN (\'' . implode("','", $groupingValues) . '\')';
                                 }
-                                $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $value);
+                                $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $rawValue);
                                 if(!empty($groupingValuesOther)){
                                     $thisWhereString .= ' NOT IN (\'' . str_replace(',', '\',\'', (is_array($value) ? implode(',', $groupingValuesOther) : $value)) . '\')';
                                 }
@@ -1069,7 +1165,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                             # handling date equals
                             else if (in_array($this->fieldNameMap[$fieldid]['type'], ['date', 'datetime', 'datetimecombo'])) {
                                 $fieldName = $this->get_field_name($path, $fieldname, $fieldid, false, '', $customSql);
-                                $date = TimeDate::getInstance()->to_db_date($value);
+                                $date = $this->escapeWhereValue(TimeDate::getInstance()->to_db_date($value));
                                 $thisWhereString .= " >= '$date 00:00:00' AND $fieldName <= '$date 23:59:59'";
                             } else {
                                 $thisWhereString .= ' = \'' . $value . '\'';
@@ -1083,7 +1179,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                         if(count($value) > 1 || (count($value) == 1 && !in_array('other', $value))) {
                             $thisWhereString .= ' IN (\'' . implode("','", $groupingValues) . '\')';
                         }
-                        $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $value);
+                        $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $rawValue);
                         if(!empty($groupingValuesOther)){
                             $thisWhereString .= ' NOT IN (\'' . str_replace(',', '\',\'', (is_array($value) ? implode(',', $groupingValuesOther) : $value)) . '\')';
                         }
@@ -1101,21 +1197,22 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 // 2017/08/14 reset iof we have an array .. might be for multiple values
                 if(is_array($value)){
                     $value = reset($value);
+                    $rawValue = is_array($rawValue) ? reset($rawValue) : $rawValue;
                 }
                 //BEGIN ticket 0001025 maretval 2019-11-26 implement grouping in where clause
                 if (isset($this->fieldNameMap[$fieldid]['grouping']) && !empty($this->fieldNameMap[$fieldid]['grouping'])) {
-                    $groupingValues = $this->where_field_grouping($this->fieldNameMap[$fieldid]['grouping'], $value);
+                    $groupingValues = $this->where_field_grouping($this->fieldNameMap[$fieldid]['grouping'], $rawValue);
                     if(count($value) > 1 || (count($value) == 1 && !in_array('other', $value))) {
                         $thisWhereString .= ' NOT IN (\'' . implode("','", $groupingValues) . '\')';
                     }
-                    $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $value);
+                    $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $rawValue);
                     if(!empty($groupingValuesOther)){
                         $thisWhereString .= ' IN (\'' . str_replace(',', '\',\'', (is_array($value) ? implode(',', $groupingValuesOther) : $value)) . '\')';
                     }
                     # handling date not equals
                 } else if (in_array($this->fieldNameMap[$fieldid]['type'], ['date', 'datetime', 'datetimecombo'])) {
                     $fieldName = $this->get_field_name($path, $fieldname, $fieldid, false, '', $customSql);
-                    $date = TimeDate::getInstance()->to_db_date($value);
+                    $date = $this->escapeWhereValue(TimeDate::getInstance()->to_db_date($value));
                     $thisWhereString .= " < '$date 00:00:00' OR $fieldName > '$date 23:59:59'";
                 } else
                     //END
@@ -1162,12 +1259,12 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 // bug date value is not handled above. Do it here.
                 if($operator == 'betweend'){
                     if ($this->fieldNameMap[$fieldid]['type'] == 'date'){
-                        $value = TimeDate::getInstance()->to_db_date($value);
-                        $valueto = TimeDate::getInstance()->to_db_date($valueto);
+                        $value = $this->escapeWhereValue(TimeDate::getInstance()->to_db_date($value));
+                        $valueto = $this->escapeWhereValue(TimeDate::getInstance()->to_db_date($valueto));
                     }
                     if (in_array($this->fieldNameMap[$fieldid]['type'], ['datetime', 'datetimecombo'])){
-                        $value = TimeDate::getInstance()->to_db_date($value).' '.'00:00:00';
-                        $valueto = TimeDate::getInstance()->to_db_date($valueto).' '.'23:59:59';
+                        $value = $this->escapeWhereValue(TimeDate::getInstance()->to_db_date($value)).' '.'00:00:00';
+                        $valueto = $this->escapeWhereValue(TimeDate::getInstance()->to_db_date($valueto)).' '.'23:59:59';
                     }
                 }
                 // bug 2011-03-10 .. fixed date handling
@@ -1178,7 +1275,8 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 elseif ($this->fieldNameMap[$fieldid]['type'] == 'varchar' || $this->fieldNameMap[$fieldid]['type'] == 'name') {
                     //2012-11-24 change so we increae the last char by one ord numkber and change to a smaller than
                     // this is more in the logic of the user
-                    $valueto = substr($valueto, 0, strlen($valueto) - 1) . chr(ord($valueto[strlen($valueto) - 1]) + 1);
+                    $rawValueto = (string)$rawValueto;
+                    $valueto = $this->escapeWhereValue(substr($rawValueto, 0, strlen($rawValueto) - 1) . chr(ord($rawValueto[strlen($rawValueto) - 1]) + 1));
                     $thisWhereString .= ' >= \'' . $value . '\' AND ' . $this->get_field_name($path, $fieldname, $fieldid, false, '',  $customSql) . '<\'' . $valueto . '\'';
                 } else
                     $thisWhereString .= ' >= \'' . $value . '\' AND ' . $this->get_field_name($path, $fieldname, $fieldid, false, '',  $customSql) . '<=\'' . $valueto . '\'';
@@ -1207,7 +1305,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 if ($this->fieldNameMap[$fieldid]['type'] == 'multienum') {
                     //BEGIN ticket 0001025 maretval 2019-03-27 implement grouping in where clause
                     if (isset($this->fieldNameMap[$fieldid]['grouping']) && !empty($this->fieldNameMap[$fieldid]['grouping'])) {
-                        $valueArray = $this->where_field_grouping($this->fieldNameMap[$fieldid]['grouping'], $value);
+                        $valueArray = $this->where_field_grouping($this->fieldNameMap[$fieldid]['grouping'], $rawValue);
                     }
                     else
                         //END
@@ -1225,11 +1323,11 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 } else {
                     //BEGIN ticket 0001025 maretval 2019-03-27 implement grouping in where clause
                     if (isset($this->fieldNameMap[$fieldid]['grouping']) && !empty($this->fieldNameMap[$fieldid]['grouping'])) {
-                        $groupingValues = $this->where_field_grouping($this->fieldNameMap[$fieldid]['grouping'], $value);
+                        $groupingValues = $this->where_field_grouping($this->fieldNameMap[$fieldid]['grouping'], $rawValue);
                         if(count($value) > 1 || (count($value) == 1 && !in_array('other', $value))) {
                             $thisWhereString .= ' IN (\'' . str_replace(',', '\',\'', (is_array($value) ? implode(',', $groupingValues) : $value)) . '\')';
                         }
-                        $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $value);
+                        $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $rawValue);
                         if(!empty($groupingValuesOther)){
                             $thisWhereString .= ' NOT IN (\'' . str_replace(',', '\',\'', (is_array($value) ? implode(',', $groupingValuesOther) : $value)) . '\')';
                         }
@@ -1260,11 +1358,11 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 } else {
                     //BEGIN ticket 0001025 maretval 2019-03-27 implement grouping in where clause
                     if (isset($this->fieldNameMap[$fieldid]['grouping']) && !empty($this->fieldNameMap[$fieldid]['grouping'])) {
-                        $groupingValues = $this->where_field_grouping($this->fieldNameMap[$fieldid]['grouping'], $value);
+                        $groupingValues = $this->where_field_grouping($this->fieldNameMap[$fieldid]['grouping'], $rawValue);
                         if(count($value) > 1 || (count($value) == 1 && !in_array('other', $value))) {
                             $thisWhereString .= ' NOT IN (\'' . str_replace(',', '\',\'', (is_array($value) ? implode(',', $groupingValues) : $value)) . '\')';
                         }
-                        $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $value);
+                        $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $rawValue);
                         if(!empty($groupingValuesOther)){
                             $thisWhereString .= ' IN (\'' . str_replace(',', '\',\'', (is_array($value) ? implode(',', $groupingValuesOther) : $value)) . '\')';
                         }
@@ -1299,7 +1397,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                         if(count($value) > 1 || (count($value) == 1 && !in_array('other', $value))) {
                             $thisWhereString .= ' NOT IN (\'' . str_replace(',', '\',\'', (is_array($value) ? implode(',', $groupingValues) : $value)) . '\')';
                         }
-                        $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $value);
+                        $groupingValuesOther = $this->where_field_grouping_other($this->fieldNameMap[$fieldid]['grouping'], $rawValue);
                         if(!empty($groupingValuesOther)){
                             $thisWhereString .= ' IN (\'' . str_replace(',', '\',\'', (is_array($value) ? implode(',', $groupingValuesOther) : $value)) . '\')';
                         }
@@ -1606,9 +1704,9 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                 // BEGIN SPICEUI-331 fix calculation
 //                $fromDate = (($dateArray['mon'] - 3) < 1) ? date('Y-m-d', mktime(0, 0, 0, $dateArray['mon'] + 8, 1, $dateArray['year'] - 1)) : date('Y-m-d', mktime(0, 0, 0, $dateArray['mon'] - 3, 1, $dateArray['year']));
 //                $toDate = date('Y-m-d', mktime(0, 0, 0, $dateArray['mon'], 1, $dateArray['year']));
-                $dayStartThisMonth = new \DateTime(gmdate('Y-m-01'));
+                $dayStartThisMonth = new DateTime(gmdate('Y-m-01'));
                 $toDate = $dayStartThisMonth->format('Y-m-d');
-                $dayStart3MonthsBefore = $dayStartThisMonth->sub(new \DateInterval("P3M"));
+                $dayStart3MonthsBefore = $dayStartThisMonth->sub(new DateInterval("P3M"));
                 $fromDate = $dayStart3MonthsBefore->format('Y-m-d');
                 $thisWhereString .= ' >= \'' . $fromDate . ' 00:00:00\' AND ' . $this->get_field_name($path, $fieldname, $fieldid, false, '',  $customSql) . ' < \'' . $toDate . ' 00:00:00\'';
                 // END
@@ -1669,6 +1767,18 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
             }
         }
 
+        # an operator neither handled above nor by a custom handler would leave the bare field name as condition
+        $knownOperators = [
+            'autocomplete', 'equals', 'eqgrouped', 'soundslike', 'notequal', 'greater', 'after', 'less', 'before', 'greaterequal',
+            'lessequal', 'starts', 'notstarts', 'contains', 'notcontains', 'between', 'betweend', 'isempty', 'isemptyornull',
+            'isnull', 'isnotempty', 'oneof', 'oneofnot', 'oneofnotornull', 'today', 'yesterday', 'past', 'future',
+            'lastnddays', 'nextnddays', 'betwnddays', 'thisweek', 'firstdayofmonth', 'firstdaynextmonth', 'thismonth',
+            'notthismonth', 'next3month', 'next3monthDaily', 'next6month', 'next6monthDaily', 'last3monthDaily', 'last6month',
+            'last6monthDaily', 'thisyear', 'lastmonth', 'last3month', 'lastyear', 'tyytd', 'lyytd'
+        ];
+        $isKnownOperator = in_array($operator, array_merge($knownOperators, $numericOperators, $intervalOperators), true);
+        if (!$isKnownOperator && $thisWhereString === $fieldOnlyWhereString) return '';
+
         //2011-07-20 handle jointype
         if ($jointype == 'optional' && $operator != 'isnull') {
             $thisWhereString = '( ' . $thisWhereString . ' ) OR ' . $this->get_field_name($path, $fieldname, $fieldid, false, '',  $customSql) . ' IS NULL';
@@ -1695,7 +1805,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
         }
         if ($this->isGrouped)
             foreach ($this->listArray as $listArrayIndex => $thisList) {
-                if ($thisList['groupby'] == 'no' && !\SpiceCRM\includes\SugarObjects\SpiceConfig::getInstance()->config['KReports']['olderMySqlVersion'] && /*(\SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'mssql' || \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'oci8') &&*/ $this->evalSQLFunctions && ($thisList['sqlfunction'] == '' || $thisList['sqlfunction'] == '-'))
+                if ($thisList['groupby'] == 'no' && !SpiceConfig::getInstance()->config['KReports']['olderMySqlVersion'] && /*(\SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'mssql' || \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'oci8') &&*/ $this->evalSQLFunctions && ($thisList['sqlfunction'] == '' || $thisList['sqlfunction'] == '-'))
                     $this->listArray[$listArrayIndex]['sqlfunction'] = 'MIN';
             }
     }
@@ -1703,7 +1813,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
     function build_groupby_string($additionalGroupBy = array())
     {
         global $app_list_strings;
-$db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance();
+$db = DBManagerFactory::getInstance();
 
         /*
          * Block to build the Group By Clause
@@ -1764,10 +1874,27 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
         //	$this->selectString =  str_replace($this->rootGuid . '.id', 'MAX(' . $this->rootGuid . '.id)', $this->selectString);
     }
 
+    /**
+     * whether the requested sort override names one of the report's fields and a direction of ASC or DESC
+     * @return bool
+     */
+    private function isValidSortOverride(): bool
+    {
+        if (empty($this->sortOverride) || !is_scalar($this->sortOverride['sortid']) || !is_string($this->sortOverride['sortseq'])) {
+            return false;
+        }
+        if (!in_array(strtoupper($this->sortOverride['sortseq']), ['ASC', 'DESC'], true)) return false;
+        return in_array((string)$this->sortOverride['sortid'], array_map('strval', array_column($this->listArray, 'fieldid')), true);
+    }
+
+    /**
+     * builds the ORDER BY clause from the report's sort settings or the validated sort override
+     * @return void
+     */
     function build_orderby_string()
     {
         global $app_list_strings;
-$db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance();
+$db = DBManagerFactory::getInstance();
 
         /*
          * Block to Build the Order by Clause
@@ -1782,7 +1909,7 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
 
         if (is_array($this->listArray)) {
 
-            if (count($this->sortOverride) > 0) {
+            if ($this->isValidSortOverride()) {
                 if ($this->orderByFieldID)
                     $sortArray['1'][] = $this->sortOverride['sortid'] . ' ' . strtoupper($this->sortOverride['sortseq']);
                 else {
@@ -1863,18 +1990,18 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
 //            else {
 //                if ($this->isGrouped && (\SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'mssql' || \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance()->dbType == 'oci8') ) {
 //                    if ($this->orderByFieldID)
-//                        $this->orderbyString .= 'ORDER BY MIN(sugarRecordId) ASC';
+//                        $this->orderbyString .= 'ORDER BY MIN(sugarrecordid) ASC';
 //                    else
 //                        $this->orderbyString .= 'ORDER BY MIN(' . $this->rootGuid . '.id) ASC';
 //                } else {
 //                    if ($this->orderByFieldID)
-//                        $this->orderbyString .= 'ORDER BY sugarRecordId ASC';
+//                        $this->orderbyString .= 'ORDER BY sugarrecordid ASC';
 //                    else
 //                        $this->orderbyString .= 'ORDER BY ' . $this->rootGuid . '.id ASC';
 //                }
 //            }
             //else
-            //    $this->orderbyString .= 'ORDER BY sugarRecordId';
+            //    $this->orderbyString .= 'ORDER BY sugarrecordid';
         }
     }
 
@@ -1890,18 +2017,17 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
 
 
     /**
-     * ticket 0001025
-     * Helper to  parse values corresponding to content bucket contents
-     * @param $grouping
+     * the mapped values of the selected buckets of a grouping, escaped for use inside a quoted SQL literal
+     * @param string $grouping
      * @param array $selectedMappings
      * @return array
      */
     private function where_field_grouping($grouping, $selectedMappings = array())
     {
-        $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance();
+        $db = DBManagerFactory::getInstance();
 
         $groupingValues = [];
-        $groupingDetail = $db->fetchByAssoc($db->query("SELECT * FROM kreportgroupings WHERE id = '$grouping'"));
+        $groupingDetail = $db->fetchByAssoc($db->query("SELECT * FROM kreportgroupings WHERE id = " . $db->quoted($grouping)));
         $groupingMapping = json_decode(html_entity_decode($groupingDetail['mapping']), true);
         foreach ($groupingMapping['mappings'] as $mappingDetail) {
             if(!empty($selectedMappings) && !in_array($mappingDetail['mappingvalue'], $selectedMappings)){
@@ -1910,22 +2036,21 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
             foreach ($mappingDetail['children'] as $mappedValue)
                 $groupingValues[] =  $mappedValue;
         }
-        return $groupingValues;
+        return $this->escapeWhereValue($groupingValues);
     }
 
     /**
-     * ticket 0001025
-     * Helper to  parse values corresponding to content bucket contents
-     * @param $grouping
+     * all mapped values of a grouping when the "other" bucket is selected, escaped for use inside a quoted SQL literal
+     * @param string $grouping
      * @param array $selectedMappings
      * @return array
      */
     private function where_field_grouping_other($grouping, $selectedMappings = array())
     {
-        $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance();
+        $db = DBManagerFactory::getInstance();
 
         $groupingValues = [];
-        $groupingDetail = $db->fetchByAssoc($db->query("SELECT * FROM kreportgroupings WHERE id = '$grouping'"));
+        $groupingDetail = $db->fetchByAssoc($db->query("SELECT * FROM kreportgroupings WHERE id = " . $db->quoted($grouping)));
         $groupingMapping = json_decode(html_entity_decode($groupingDetail['mapping']), true);
 
         // check if "other" is selected. If so send back all mapped values and parse as NOT IN
@@ -1935,7 +2060,20 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
                     $groupingValues[] =  $mappedValue;
             }
         }
-        return $groupingValues;
+        return $this->escapeWhereValue($groupingValues);
+    }
+
+    /**
+     * escapes a where value, or every entry of an array of values, for use inside a quoted SQL literal
+     * @param mixed $value
+     * @return string|array
+     */
+    private function escapeWhereValue($value)
+    {
+        if (is_array($value)) {
+            return array_map(fn($entry) => $this->escapeWhereValue($entry), $value);
+        }
+        return DBManagerFactory::getInstance()->quote($value);
     }
 
     /*
@@ -2023,9 +2161,16 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
             return $fieldid;
     }
 
+    /**
+     * wraps a field into a CASE statement that maps its values to the buckets of the given grouping
+     * @param string $alias
+     * @param string $field
+     * @param string $grouping
+     * @return string
+     */
     private function wrap_field_grouping($alias, $field, $grouping = '')
     {
-        $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance();
+        $db = DBManagerFactory::getInstance();
 
         $fieldVal = $alias . '.' . $field;
 
@@ -2033,11 +2178,11 @@ $db = \SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory::getInstance(
             return $fieldVal;
 
         $groupingString = '';
-        $groupingDetail = $db->fetchByAssoc($db->query("SELECT * FROM kreportgroupings WHERE id = '$grouping'"));
+        $groupingDetail = $db->fetchByAssoc($db->query("SELECT * FROM kreportgroupings WHERE id = " . $db->quoted($grouping)));
         $groupingMapping = json_decode(html_entity_decode($groupingDetail['mapping']), true);
         foreach ($groupingMapping['mappings'] as $mappingDetail) {
             foreach ($mappingDetail['children'] as $mappedValue)
-                $groupingString .= "WHEN '$mappedValue' THEN '" . $mappingDetail['mappingvalue'] . "' ";
+                $groupingString .= "WHEN " . $db->quoted($mappedValue) . " THEN " . $db->quoted($mappingDetail['mappingvalue']) . " ";
         }
 
         if ($groupingString != '') {

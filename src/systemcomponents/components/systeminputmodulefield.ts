@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {AfterViewInit, Component, forwardRef, Input, OnDestroy, OnInit} from '@angular/core';
+import {AfterViewInit, Component, forwardRef, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 import {language} from "../../services/language.service";
 import {metadata} from "../../services/metadata.service";
@@ -21,6 +21,7 @@ import {Subscription} from "rxjs";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputModuleField implements ControlValueAccessor, OnInit, OnDestroy {

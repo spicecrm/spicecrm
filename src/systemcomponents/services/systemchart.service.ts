@@ -4,7 +4,6 @@ import {
     GoogleChartSelectedObject,
     GoogleChartDataI,
     GoogleChartOptionsI,
-    GoogleChartTypeMultiDimensional,
     GoogleChartTypeOneDimensional
 } from "../interfaces/systemcomponents.interfaces";
 import {Subject} from "rxjs";
@@ -34,7 +33,7 @@ export class SystemChartService {
     /**
      * google chart type
      */
-    private chartType: GoogleChartTypeOneDimensional | GoogleChartTypeMultiDimensional;
+    private chartType: GoogleChartTypeOneDimensional;
     /**
      * holds the chart container
      * @private
@@ -53,7 +52,7 @@ export class SystemChartService {
     /**
      * load the Google chart library
      */
-    public loadChart(chartContainer: HTMLElement, chartType: GoogleChartTypeOneDimensional | GoogleChartTypeMultiDimensional, options: GoogleChartOptionsI, data: GoogleChartDataI) {
+    public loadChart(chartContainer: HTMLElement, chartType: GoogleChartTypeOneDimensional, options: GoogleChartOptionsI, data: GoogleChartDataI) {
 
         this.chartContainer = chartContainer;
         switch(chartType){

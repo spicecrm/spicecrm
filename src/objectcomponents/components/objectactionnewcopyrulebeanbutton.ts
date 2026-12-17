@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Directive, Inject, OnInit, Optional, ViewChild} from "@angular/core";
+import {Component, Directive, Inject, OnInit, Optional, ViewChild, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {model} from "../../services/model.service";
 import {language} from "../../services/language.service";
@@ -30,6 +30,7 @@ export class ObjectActionNewCopyRuleBeanButtonModelHelper {
 @Component({
     selector: "object-action-new-copy-rule-bean-button",
     templateUrl: "../templates/objectactionnewcopyrulebeanbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionNewCopyRuleBeanButton implements OnInit {

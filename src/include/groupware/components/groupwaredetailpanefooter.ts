@@ -1,7 +1,7 @@
 /**
  * @module Outlook
  */
-import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 
 import {metadata} from "../../../services/metadata.service";
@@ -15,6 +15,7 @@ import {footer} from "../../../services/footer.service";
 @Component({
     selector: 'groupware-detail-pane-footer',
     templateUrl: '../templates/groupwaredetailpanefooter.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GroupwareDetailPanefooter implements AfterViewInit, OnDestroy {

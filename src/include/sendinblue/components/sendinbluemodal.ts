@@ -2,7 +2,7 @@
  * @module EvalancheModule
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -16,6 +16,7 @@ declare var _: any;
 @Component({
     selector: 'sendinblue-modal',
     templateUrl: '../templates/sendinbluemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SendinBlueModal {

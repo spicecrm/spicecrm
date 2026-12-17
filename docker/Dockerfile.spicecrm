@@ -1,0 +1,119 @@
+# SpiceCRM core application image (Apache + PHP 8.4)
+#
+# Expects a database and Elasticsearch as separate services, reachable via the
+# DB_*/ES_* environment variables consumed by docker/spicecrm/entrypoint.sh.
+# The entrypoint writes api/config.php only when the database is described
+# completely (DB_HOST, DB_NAME, DB_USER and DB_PASSWORD all set - DB_PORT
+# defaults per DB_TYPE); with an incomplete or empty set it leaves
+# api/config.php alone and SpiceCRM comes up with its installer, which asks for
+# the connection details interactively.
+#
+# DB_TYPE selects the DBManagerFactory driver: mysql (default), pgsql and oci8
+# work out of the box, mssql additionally needs the Microsoft ODBC driver plus
+# the sqlsrv PHP extension in this image.
+#
+# The Angular frontend is expected to be pre-built into ./app (outputPath
+# "app" in angular.json) — the ./src sources are not needed and are not
+# copied into the image.
+
+# Pinned to bookworm: Debian trixie dropped libc-client-dev, which ext-imap
+# needs to build against.
+FROM php:8.4-apache-bookworm
+
+
+# ---- system packages & PHP extensions ---------------------------------
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libc-client2007e-dev libkrb5-dev \
+        libcurl4-openssl-dev \
+        libpq-dev \
+        libonig-dev \
+        libzip-dev \
+        libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev \
+        libmagickwand-dev \
+        libldap2-dev \
+        libicu-dev \
+        chromium \
+        cron \
+        unzip \
+        libaio1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-configure ldap \
+    && docker-php-ext-install -j"$(nproc)" \
+        bcmath \
+        curl \
+        mbstring \
+        zip \
+        gd \
+        ldap \
+        intl \
+        soap \
+        mysqli \
+        pgsql \
+        opcache \
+    && pecl install mailparse imagick imap \
+    && docker-php-ext-enable mailparse imagick imap \
+    && a2enmod rewrite headers
+
+# ---- Oracle Instant Client & oci8 (DB_TYPE=oci8) -------------------------
+# oci8 is not bundled with PHP since 8.0, so it comes from PECL and has to be
+# built against the Instant Client SDK headers. Basiclite is the small variant
+# (Unicode plus English error messages) - swap it for "basic" if a non-Unicode
+# database character set is needed. The zips are Oracle's "latest" permalinks,
+# the same ones for every release, so there is no version to bump here.
+# unzip needs -o because both zips carry their own META-INF/MANIFEST.MF and
+# would otherwise stop at an overwrite prompt.
+RUN set -eux \
+    && case "$(dpkg --print-architecture)" in \
+        amd64) icArch='linuxx64' ;; \
+        arm64) icArch='linux-arm64' ;; \
+        *) echo "no Oracle Instant Client for $(dpkg --print-architecture)" >&2; exit 1 ;; \
+       esac \
+    && mkdir -p /opt/oracle \
+    && curl -fsSL -o /tmp/ic-basic.zip "https://download.oracle.com/otn_software/linux/instantclient/instantclient-basiclite-${icArch}.zip" \
+    && curl -fsSL -o /tmp/ic-sdk.zip "https://download.oracle.com/otn_software/linux/instantclient/instantclient-sdk-${icArch}.zip" \
+    && unzip -qo /tmp/ic-basic.zip -d /opt/oracle \
+    && unzip -qo /tmp/ic-sdk.zip -d /opt/oracle \
+    && rm /tmp/ic-basic.zip /tmp/ic-sdk.zip \
+    && mv /opt/oracle/instantclient_* /opt/oracle/instantclient \
+    && echo /opt/oracle/instantclient > /etc/ld.so.conf.d/oracle-instantclient.conf \
+    && ldconfig \
+    && echo 'instantclient,/opt/oracle/instantclient' | pecl install oci8-3.4.1 \
+    && docker-php-ext-enable oci8
+
+COPY docker/spicecrm/php.ini /usr/local/etc/php/conf.d/zz-spicecrm.ini
+COPY docker/spicecrm/000-default.conf /etc/apache2/sites-available/000-default.conf
+
+# api/cron.php every minute, as documented by api/cron.bat
+COPY docker/spicecrm/crontab /etc/cron.d/spicecrm-cron
+# strip Windows line endings from the files copied out of docker/: a CRLF crontab silently disables every cron job.
+# .gitattributes keeps them LF in the checkout; this is the safety net for checkouts made before it or with other tools
+RUN sed -i 's/\r$//' /etc/cron.d/spicecrm-cron /usr/local/etc/php/conf.d/zz-spicecrm.ini /etc/apache2/sites-available/000-default.conf \
+    && chmod 0644 /etc/cron.d/spicecrm-cron \
+    && touch /var/log/spicecrm-cron.log \
+    && chown www-data:www-data /var/log/spicecrm-cron.log
+
+# ---- application code ---------------------------------------------------
+WORKDIR /var/www/html
+
+COPY index.html index-dev.html app-service-worker.js styles.css .htaccess ./
+COPY gsuite.html* opener.html outlook.html* outlook-dev.html* outlookcrm.html* ./
+COPY config/ ./config/
+COPY assets/ ./assets/
+COPY vendor/ ./vendor/
+COPY app/ ./app/
+COPY api/ ./api/
+
+RUN mkdir -p api/cache api/upload api/media api/custom \
+    && chown -R www-data:www-data /var/www/html
+
+VOLUME ["/var/www/html/api/cache", "/var/www/html/api/upload", "/var/www/html/api/media"]
+
+COPY docker/spicecrm/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
+    && chmod +x /usr/local/bin/entrypoint.sh
+
+EXPOSE 80
+
+ENTRYPOINT ["entrypoint.sh"]
+CMD ["apache2-foreground"]

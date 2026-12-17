@@ -1,12 +1,13 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 
 @Component({
     selector: 'system-action-icon',
     templateUrl: '../templates/systemactionicon.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemActionIcon {

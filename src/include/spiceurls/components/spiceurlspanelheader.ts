@@ -2,7 +2,8 @@
  * @module ModuleSpiceUrls
  * */
 import {
-    Component, OnDestroy, OnInit
+  Component, OnDestroy, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {broadcast} from '../../../services/broadcast.service';
@@ -16,6 +17,7 @@ import {modelurls} from '../../../services/modelurls.service';
     selector: 'spice-urls-panel-header',
     templateUrl: '../templates/spiceurlspanelheader.html',
     providers: [modelurls],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceUrlsPanelHeader implements OnInit, OnDestroy {

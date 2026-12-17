@@ -5,6 +5,7 @@ import {Injectable} from '@angular/core';
 import {HttpHeaders} from "@angular/common/http";
 import {loggerService} from './logger.service';
 import {broadcast} from './broadcast.service';
+import {AssignedOrgunitI} from '../objectcomponents/interfaces/objectcomponents.interfaces';
 
 declare var moment: any;
 
@@ -15,6 +16,11 @@ interface authDataIf {
     userName: string;
     email: string;
     admin: boolean;
+    can_be_admin?: boolean;
+    impersonated?: boolean;
+    impersonating_user_name?: string;
+    can_impersonate?: boolean;
+    issuer?: string;
     dev: boolean;
     portalOnly: boolean;
     googleToken: string;
@@ -28,6 +34,10 @@ interface authDataIf {
     expiringPasswordValidityDays: boolean | number;
     renewPass?: boolean;
     user: any,
+    parent_id?: string,
+    parent_type?: string,
+    parent?: any,
+    orgunit?: AssignedOrgunitI | null,
     is_api_user: boolean;
 }
 
@@ -58,6 +68,8 @@ export class session {
         canchangepassword: false,
         expiringPasswordValidityDays: false,
         user: {},
+        parent_id: '',
+        parent_type: '',
         is_api_user: false,
     };
 
@@ -256,6 +268,7 @@ export class session {
         this.authData.canchangepassword = false;
         this.authData.expiringPasswordValidityDays = false;
         this.authData.user = {};
+        this.authData.orgunit = null;
         this.authData.is_api_user = false;
 
         this.sessionData = {};
@@ -269,6 +282,13 @@ export class session {
      */
     get isAdmin() {
         return this.authData.admin;
+    }
+
+    /**
+     * true when the logged on user is impersonated by another user, credentials can not be changed then
+     */
+    get isImpersonated(): boolean {
+        return !!this.authData.impersonated;
     }
 
     /*

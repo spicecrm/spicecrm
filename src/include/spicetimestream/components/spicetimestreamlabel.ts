@@ -2,10 +2,11 @@
  * @module AddComponentsModule
  */
 import {
-    Component,
-    Input,
-    ElementRef,
-    OnInit
+  Component,
+  Input,
+  ElementRef,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -16,6 +17,7 @@ import {footer} from '../../../services/footer.service';
     selector: '[spice-timestream-label]',
     templateUrl: '../templates/spicetimestreamlabel.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceTimestreamLabel implements OnInit {

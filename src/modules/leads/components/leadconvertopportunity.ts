@@ -2,14 +2,15 @@
  * @module ModuleLeads
  */
 import {
-    Component,
-    Input,
-    Output,
-    EventEmitter,
-    AfterViewInit,
-    ViewChild,
-    ViewContainerRef,
-    SkipSelf
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  AfterViewInit,
+  ViewChild,
+  ViewContainerRef,
+  SkipSelf,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -23,6 +24,7 @@ import {language} from '../../../services/language.service';
     selector: 'lead-convert-opportunity',
     templateUrl: '../templates/leadconvertopportunity.html',
     providers: [view, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadConvertOpportunity implements AfterViewInit {

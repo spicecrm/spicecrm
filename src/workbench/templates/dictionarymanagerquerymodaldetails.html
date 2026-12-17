@@ -1,0 +1,38 @@
+<system-modal size="small">
+    <system-modal-header (close)="close()">
+        <system-label label="LBL_DETAILS"/>
+    </system-modal-header>
+    <system-modal-content margin="none">
+        <div class="slds-scrollable_y" style="height: 75vh">
+            <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_header-fixed">
+                <thead>
+                    <tr class="slds-line-height_reset">
+                        <th scope="col" style="width: 30%">
+                            <div class="slds-truncate"><system-label label="LBL_FIELD"/></div>
+                        </th>
+                        <th scope="col" style="width: 70%">
+                            <div class="slds-truncate"><system-label label="LBL_VALUE"/></div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (col of recordColumns; track col) {
+                        <tr>
+                            <td style="width: 30%">
+                                <div class="slds-truncate slds-text-title_bold">{{ col }}</div>
+                            </td>
+                            <td style="width: 70%">
+                                <div class="slds-truncate">{{ record[col] }}</div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </system-modal-content>
+    <system-modal-footer>
+        <button class="slds-button slds-button_neutral" (click)="close()">
+            <system-label label="LBL_CLOSE"/>
+        </button>
+    </system-modal-footer>
+</system-modal>

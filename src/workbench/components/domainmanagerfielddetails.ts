@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component,OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -13,6 +13,7 @@ import {domainmanager} from '../services/domainmanager.service';
 @Component({
     selector: 'domain-manager-field-details',
     templateUrl: '../templates/domainmanagerfielddetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManagerFieldDetails implements OnInit{

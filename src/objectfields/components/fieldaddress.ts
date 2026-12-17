@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ComponentRef, Injector} from '@angular/core';
+import {Component, ComponentRef, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from "@angular/router";
 
 import {AddressRefMetadataI, model} from "../../services/model.service";
@@ -23,6 +23,7 @@ declare var _;
 @Component({
     selector: 'field-address',
     templateUrl: '../templates/fieldaddress.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldAddress extends fieldGeneric {
@@ -57,9 +58,10 @@ export class fieldAddress extends fieldGeneric {
         super(model, view, language, metadata, router);
 
         // load the ui config and set the config properly
-        let uiconfig = this.configuration.data.backendextensions.spiceui.config.format;
+        // optional chaining: a landing page renders the field without the system info of a logged in user
+        let uiconfig = this.configuration.data.backendextensions?.spiceui?.config?.format;
         if (uiconfig == 'strict') this.strict = true;
-        if (uiconfig.addressformat) this.addressFormat = uiconfig.addressformat;
+        if (uiconfig?.addressformat) this.addressFormat = uiconfig.addressformat;
         this.getAddressConfig();
     }
 
@@ -236,42 +238,21 @@ export class fieldAddress extends fieldGeneric {
     }
 
     /**
-     * returns the country name if the mode is set to strict
+     * the flag and translated name of the country when the value is a known country code, otherwise the value as entered
      */
     get countryname() {
-        if (this.strict) {
-            let country = this.country;
-            if (country) {
-                let countries = this.configuration.getData('countries');
-                if (countries) {
-                    let countryrecod = countries.countries.find(c => c.cc == country);
-                    if (countryrecod) country = this.language.getLabel(countryrecod.label);
-                }
-            }
-            return country;
-        } else {
-            return this.country;
-        }
+        const countryRecord = this.country ? this.configuration.getData('countries')?.countries?.find(c => c.cc == this.country) : undefined;
+        if (!countryRecord) return this.country;
+
+        return [this.language.getFlag(countryRecord.cc), this.language.getLabel(countryRecord.label)].filter(part => !!part).join(' ');
     }
 
     /**
-     * returns the country name if the mode is set to strict
+     * the translated name of the state when the value is a known state code of the country, otherwise the value as entered
      */
     get statename() {
-        if (this.strict) {
-            let country = this.country;
-            let state = this.state;
-            if (state) {
-                let states = this.configuration.getData('countries');
-                if (states) {
-                    let staterecod = states.states.find(s => s.cc == country && s.sc == state);
-                    if (staterecod) state = this.language.getLabel(staterecod.label);
-                }
-            }
-            return state;
-        } else {
-            return this.state;
-        }
+        const stateRecord = this.state ? this.configuration.getData('countries')?.states?.find(s => s.cc == this.country && s.sc == this.state) : undefined;
+        return stateRecord ? this.language.getLabel(stateRecord.label) : this.state;
     }
 
     /**

@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component, Input, OnChanges, OnDestroy, ViewChild} from '@angular/core';
+import {Component, Input, OnChanges, OnDestroy, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
 import {CdkDragDrop} from "@angular/cdk/drag-drop";
@@ -13,6 +13,7 @@ import {model} from "../../../services/model.service";
     selector: 'reports-designer-manipulate-union',
     templateUrl: '../templates/reportsdesignermanipulateunion.html',
     styles: ['.cdk-drop-list-dragging {background-color: #ddd !important}'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerManipulateUnion {

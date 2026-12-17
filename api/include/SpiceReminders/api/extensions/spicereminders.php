@@ -14,7 +14,6 @@ $routes = [
     [
         'method' => 'get',
         'route' => '/common/spicereminders',
-        'oldroute' => '/SpiceReminders',
         'class' => SpiceRemindersController::class,
         'function' => 'getReminders',
         'description' => '',
@@ -23,16 +22,15 @@ $routes = [
     [
         'method' => 'post',
         'route' => '/common/spicereminders/{module}/{id}/{date}',
-        'oldroute' => '/SpiceReminders/{module}/{id}/{date}',
         'class' => SpiceRemindersController::class,
         'function' => 'addReminder',
         'description' => '',
-        'options' => ['noAuth' => false, 'adminOnly' => false],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'validate' => true],
         'parameters' => [
             'module' => [
                 'in' => 'path',
                 'description' => 'the name of the module related to the reminder',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'example' => 'Calls',
             ],
             'id' => [
@@ -52,16 +50,15 @@ $routes = [
     [
         'method' => 'delete',
         'route' => '/common/spicereminders/{module}/{id}',
-        'oldroute' => '/SpiceReminders/{module}/{id}',
         'class' => SpiceRemindersController::class,
         'function' => 'deleteReminder',
         'description' => '',
-        'options' => ['noAuth' => false, 'adminOnly' => false],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'validate' => true],
         'parameters' => [
             'module' => [
                 'in' => 'path',
                 'description' => 'the name of the module related to the reminder',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'example' => 'Calls',
             ],
             'id' => [

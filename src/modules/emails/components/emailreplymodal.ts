@@ -1,20 +1,21 @@
 /**
  * @module ModuleEmails
  */
-import {Component, EventEmitter, Input, OnInit, Output, SkipSelf} from '@angular/core';
-import {metadata} from '../../../services/metadata.service';
+import {Component, ComponentRef, inject, OnInit, output, signal, viewChild, WritableSignal} from '@angular/core';
+import {Observable} from 'rxjs';
+import {map, take} from 'rxjs/operators';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
-import {language} from '../../../services/language.service';
-import {modal} from '../../../services/modal.service';
-import {userpreferences} from '../../../services/userpreferences.service';
-import {session} from "../../../services/session.service";
-import {dockedComposer} from "../../../services/dockedcomposer.service";
-import {emailsService} from "../services/emails.service";
-import {modelattachments} from "../../../services/modelattachments.service";
+import {dockedComposer} from '../../../services/dockedcomposer.service';
+import {modelattachments} from '../../../services/modelattachments.service';
+import {EmailRecipientI} from '../../../services/interfaces.service';
+import {emailsService} from '../services/emails.service';
+import {EmailComposerPanel} from './emailcomposerpanel';
+import {EmailComposerActionT, EmailReplyModeT, EmailReplyTextsI} from '../interfaces/emails.interfaces';
 
-declare var moment: any;
-
+/**
+ * modal to reply to an email in the email composer, with the sender as recipient, the others in cc for reply all, and the quoted history
+ */
 @Component({
     selector: 'email-reply-modal',
     templateUrl: '../templates/emailreplymodal.html',
@@ -24,178 +25,114 @@ declare var moment: any;
 export class EmailReplyModal implements OnInit {
 
     /**
-     * reference to the modal window self instance
+     * emits true once the email has been sent, the modal closes then
      */
-    public self: any = null;
+    public mailsent = output<boolean>();
 
     /**
-     * inidcates that we are sending
+     * reference to the modal window
      */
-    public sending: boolean = false;
+    public self: ComponentRef<this>;
 
     /**
-     * the title for the modal window to be displayed
+     * the title of the modal
      */
     public titlelabel: string = 'LBL_EMAIL_REPLY';
 
     /**
-     * the reply mode
-     *
-     * @private
+     * reply to the sender only or to all recipients, set by the opening action
      */
-    public mode: 'reply'|'replyall' = 'reply';
+    public mode: EmailReplyModeT = 'reply';
 
     /**
-     * an event emitter when the email ahs been sent and the modal window will destroy itself
+     * true once the email is prepared, the composer is shown then
      */
-    @Output() public mailsent: EventEmitter<boolean> = new EventEmitter<boolean>();
+    public isReady: WritableSignal<boolean> = signal<boolean>(false);
 
     /**
-     * the component config
-     *
-     * @private
+     * the composer, its footer is shown in the modal footer
      */
-    public componentconfig: any = {};
+    public composer = viewChild(EmailComposerPanel);
 
-    constructor(public language: language,
-                public metadata: metadata,
-                public model: model,
-                @SkipSelf() public parent: model,
-                public view: view,
-                public modelattachments: modelattachments,
-                public prefs: userpreferences,
-                public modal: modal,
-                public session: session,
-                public userpreferences: userpreferences,
-                public dockedcomposer: dockedComposer,
-                public emailsService: emailsService
-    ) {
+    /**
+     * the new email
+     */
+    protected model = inject(model, {self: true});
 
-        // initialize the model and the view
-        this.model.module = 'Emails';
+    /**
+     * the email replied to or forwarded
+     */
+    protected parent = inject(model, {skipSelf: true});
 
+    /**
+     * composes the quoted history and clones attachments
+     */
+    protected emailsService = inject(emailsService, {self: true});
+
+    /**
+     * the edit mode of the email fields
+     */
+    private view = inject(view, {self: true});
+
+    /**
+     * takes the email to the docked composer
+     */
+    private dockedcomposer = inject(dockedComposer);
+
+    /**
+     * sets up the new email from the original one in edit mode and shows the composer once it is prepared
+     */
+    public ngOnInit(): void {
         this.view.isEditable = true;
         this.view.setEditMode();
-
-        // get the config of the EmailReplyModal-Component
-        this.componentconfig = this.metadata.getComponentConfig("EmailReplyModal", this.model.module);
-    }
-
-    /**
-     * initialize the model and try to get the parent data
-     */
-    public ngOnInit() {
+        this.model.module = 'Emails';
         this.model.initializeModel(this.parent);
         this.model.startEdit(false);
-        // set the from-addresses to to-addresses and vice versa
-
-        // build the receipient addresses
-        let recipient_addresses = [];
-        for (let address of this.parent.getField('recipient_addresses')) {
-            if (address.address_type == "from") {
-                let toaddress = {...address};
-                toaddress.address_type = "to";
-                toaddress.id = this.model.generateGuid();
-                recipient_addresses.push(toaddress);
-            } else if (this.mode == 'replyall') {
-                if(address.address_type == "cc" || address.address_type == "to") {
-                    let addaddress = {...address};
-                    addaddress.address_type = "cc";
-                    addaddress.id = this.model.generateGuid();
-                    recipient_addresses.push(addaddress);
-                }
-            }
-        }
-
-        // set the email-history into the body
-        this.emailsService.composeReplyContent(this.parent, 'reply').subscribe({
-            next: (emailTexts) => {
-                this.model.setFields({
-                    recipient_addresses: recipient_addresses,
-                    reference_id: this.parent.id,
-                    name: emailTexts.name,
-                    body: emailTexts.body,
-                    from_addr: '' // will be set by mailbox data on send
-                });
-            }
-        });
-
-        this.emailsService.loadParentAttachments(this.parent, this.model);
-    }
-
-
-    /**
-     * check if the send button is disabled
-     */
-    get isDisabled() {
-        let recipientAddresses = this.model.getFieldValue('recipient_addresses');
-        let mailbox = this.model.getFieldValue('mailbox_id');
-        let name = this.model.getFieldValue('name');
-        let body = this.model.getFieldValue('body');
-        let recipientTo = recipientAddresses ? recipientAddresses.find(re => re.address_type == 'to') : undefined;
-
-        return (!name || !body || !mailbox || !recipientAddresses || !recipientTo) ? true : this.sending;
+        this.prepareEmail().subscribe(() => this.isReady.set(true));
     }
 
     /**
-     * close the modal
+     * closes the modal
      */
-    public close() {
+    public close(): void {
         this.self.destroy();
     }
 
     /**
-     * docks teh reply modal to the composer
-     *
-     * @private
+     * takes the email to the docked composer and closes the modal
      */
-    public dock() {
+    public dock(): void {
         this.dockedcomposer.addComposer(this.model.module, this.model);
         this.close();
-
     }
 
     /**
-     * send the email
-     */
-    public sendEmail() {
-        this.modal.openModal('SystemLoadingModal', false).subscribe(modalRef => {
-            modalRef.instance.messagelabel = 'LBL_SENDING';
-
-            this.sending = true;
-            this.model.setFields({
-                type: 'outbound',
-                to_be_sent: '1',
-                from_addr: this.model.getField('from_addr_name'),
-                to_addrs: this.model.getField('to_addrs_names'),
-                cc_addrs: this.model.getField('cc_addrs_names'),
-            });
-
-            this.model.save().subscribe(
-                success => {
-                    modalRef.instance.self.destroy();
-                    // emit that the email has been sent
-                    this.mailsent.emit(true);
-                    this.close();
-                },
-                error => {
-                    modalRef.instance.self.destroy();
-                    this.sending = false;
-                }
-            );
-        });
-    }
-
-    /**
-     * handles the action from the actionset
-     *
+     * closes the modal when the composer is done, reporting a sent email
      * @param action
-     * @private
      */
-    public handleaction(action) {
-        switch (action) {
-            default:
-                this.close();
-        }
+    public handleComposerAction(action: EmailComposerActionT): void {
+        if (action == 'emailsent') this.mailsent.emit(true);
+        this.close();
+    }
+
+    /**
+     * sets the recipients and then subject and text with the quoted history
+     */
+    protected prepareEmail(): Observable<void> {
+        this.model.setFields({recipient_addresses: this.buildReplyRecipients(), reference_id: this.parent.id});
+        return this.emailsService.composeReplyContent(this.parent, 'reply').pipe(
+            take(1),
+            map((texts: EmailReplyTextsI) => this.model.setFields({name: texts.name, body: texts.body, from_addr: ''}))
+        );
+    }
+
+    /**
+     * the sender of the original email as to, and for reply all its to and cc recipients as cc
+     */
+    private buildReplyRecipients(): EmailRecipientI[] {
+        const addresses: EmailRecipientI[] = this.parent.getField('recipient_addresses') ?? [];
+        return addresses
+            .filter(address => address.address_type == 'from' || (this.mode == 'replyall' && ['to', 'cc'].includes(address.address_type)))
+            .map(address => ({...address, address_type: address.address_type == 'from' ? 'to' : 'cc', id: this.model.generateGuid()}));
     }
 }

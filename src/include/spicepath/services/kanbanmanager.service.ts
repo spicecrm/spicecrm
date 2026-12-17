@@ -1,6 +1,6 @@
-import {Injectable} from '@angular/core';
+import {computed, inject, Injectable, signal} from '@angular/core';
 
-import {forkJoin, Observable, Subject} from "rxjs";
+import {forkJoin, Observable} from "rxjs";
 import {map} from "rxjs/operators";
 
 import {backend} from "../../../services/backend.service";
@@ -10,85 +10,130 @@ import {
     SpiceBeanGuideStageI, SpiceTextsI
 } from "../interfaces/kanbanmanager.interfaces";
 import {toast} from "../../../services/toast.service";
-import _ from "underscore";
-import {ChangeHistoryService} from "../../../workbench/services/changehistory.service";
+import {ChangeTrackerService} from "../../../workbench/services/changetracker.service";
 import {modal} from "../../../services/modal.service";
 import {configurationService} from "../../../services/configuration.service";
 import {metadata} from "../../../services/metadata.service";
 import {modelutilities} from "../../../services/modelutilities.service";
 
-
+/**
+ * manages the kanban workbench data: the stages, checks and stage texts of all bean guides live in a per-view
+ * ChangeTrackerService, so every edit through the records handed out by the computeds below is tracked
+ * automatically and drives the change report, undo/redo and the save payloads
+ */
 @Injectable()
 export class KanbanManagerService {
-    public currentStages: SpiceBeanGuideStageI[] = [];
-
-    public currentChecks:SpiceBeanGuideCheckI[] = [];
-
-    public stages: SpiceBeanGuideStageI[] = [];
-
-    public checks: SpiceBeanGuideCheckI[] = [];
 
     /**
-     * holds all SpiceTexts from backend for all SpiceBeanGuides
+     * change tracker holding the stages/checks/spiceTexts datasets, including undo/redo and the change report
      */
-    public spiceTexts: SpiceTextsI[] = [];
+    public tracker = inject(ChangeTrackerService);
 
     /**
-     * holds current SpiceText for selected SpiceBeanGuide
+     * backend service for REST requests
      */
-    public currentStageTexts: SpiceTextsI[] = [];
+    private backend = inject(backend);
 
-    public minimized: boolean = false;
+    /**
+     * toast service for notifications
+     */
+    private toast = inject(toast);
 
-    public selectedStage: SpiceBeanGuideStageI;
+    /**
+     * modal service for confirmation dialogs
+     */
+    private modal = inject(modal);
+
+    /**
+     * configuration service for capability configs and task data reload
+     */
+    private configurationService = inject(configurationService);
+
+    /**
+     * metadata service for field and domain definitions
+     */
+    private metadata = inject(metadata);
+
+    /**
+     * model utilities for guid generation
+     */
+    private modelUtilities = inject(modelutilities);
+
+    /**
+     * true when the stages list panel is minimized
+     */
+    public minimized = signal(false);
+
+    /**
+     * the currently selected stage
+     */
+    public selectedStage = signal<SpiceBeanGuideStageI>(undefined);
+
     /**
      * workbench edit mode
      */
     public editMode: 'all' | 'custom' | 'none';
-    /**
-     * emit on refresh selected kanban stages
-     */
-    public newAddedStages$ = new Subject<{newStages: SpiceBeanGuideStageI[], deletedStages: string[]}>();
-    /**
-     * emit on save
-     */
-    public save$ = new Subject<void>();
 
-    public constructor(
-        public backend: backend,
-        public toast: toast,
-        public modal: modal,
-        public changeService: ChangeHistoryService,
-        private configurationService: configurationService,
-        private metadata: metadata,
-        private modelUtilities: modelutilities
-    ) {
+    /**
+     * holds the selected bean guide
+     */
+    private _selectedBeanGuide = signal<SpiceBeanGuidesI>(undefined);
+
+    /**
+     * stages of the selected bean guide
+     */
+    public currentStages = computed<SpiceBeanGuideStageI[]>(() => {
+        const guide = this._selectedBeanGuide();
+        return guide ? this.tracker.data<SpiceBeanGuideStageI>('stages')().filter(s => s.spicebeanguide_id == guide.id) : [];
+    });
+
+    /**
+     * stages of the selected bean guide shown on the kanban board, sorted by sequence
+     */
+    public activeStages = computed<SpiceBeanGuideStageI[]>(() =>
+        this.currentStages().filter(s => s.not_in_kanban == 0).sort((a, b) => +a.stage_sequence - +b.stage_sequence)
+    );
+
+    /**
+     * stages of the selected bean guide not shown on the kanban board, sorted by sequence
+     */
+    public inactiveStages = computed<SpiceBeanGuideStageI[]>(() =>
+        this.currentStages().filter(s => s.not_in_kanban == 1).sort((a, b) => +a.stage_sequence - +b.stage_sequence)
+    );
+
+    /**
+     * checks of the selected bean guide
+     */
+    public currentChecks = computed<SpiceBeanGuideCheckI[]>(() => {
+        const guide = this._selectedBeanGuide();
+        return guide ? this.tracker.data<SpiceBeanGuideCheckI>('checks')().filter(c => c.spicebeanguide_id == guide.id) : [];
+    });
+
+    /**
+     * true if any stage, check or stage text has unsaved changes
+     */
+    public hasChanges = computed<boolean>(() => this.tracker.changes().hasAnyChanges);
+
+    public constructor() {
         this.editMode = this.configurationService.getCapabilityConfig('core').edit_mode;
+
+        this.tracker.init('stages', []);
+        this.tracker.init('checks', []);
+        this.tracker.init('spiceTexts', []);
+
         this.loadItems();
         this.loadChecks();
         this.loadSpiceTexts();
     }
 
-    /**
-     * @return boolean true if the current bean guide has changes
-     */
-    get hasChanges(): boolean {
-        return this.changeService.hasChanges('checks') || this.changeService.hasChanges('stages') || this.changeService.hasChanges('spiceTexts');
-    }
-
-    /**
-     * holds the selected bean guide
-     */
-    private _selectedBeanGuide: SpiceBeanGuidesI;
-
     set selectedBeanGuide(val: SpiceBeanGuidesI) {
 
         new Promise((res) => {
 
-            if (!!this._selectedBeanGuide && this.changeService.hasChanges()) {
+            if (!!this._selectedBeanGuide() && this.hasChanges()) {
                 this.modal.confirm('LBL_ALL_CHANGES_WOULD_BE_DELETED', 'LBL_ARE_YOU_SURE').subscribe(answer => {
                     if (!answer) return;
-                    this.changeService.fullReset();
+                    this.tracker.revert();
                     res(true);
                 });
             } else {
@@ -96,76 +141,32 @@ export class KanbanManagerService {
             }
 
         }).then(() => {
-
-            this._selectedBeanGuide = val;
-            this.selectedStage = undefined;
-
-            if (val) {
-                this.currentStages = this.stages.filter(dis => dis.spicebeanguide_id == this.selectedBeanGuide.id).map(e => ({...e}));
-                this.setCurrentChecks();
-                this.setCurrentStageTexts();
-            }
-
-            this.selectedBeanGuide$.next(val);
+            this._selectedBeanGuide.set(val);
+            this.selectedStage.set(undefined);
         });
     }
 
-    /**
-     * set current spice texts
-     * @private
-     */
-    private setCurrentStageTexts() {
-
-        this.currentStageTexts = [];
-
-        this.currentStages.forEach(stage => {
-            this.currentStageTexts = this.currentStageTexts.concat(this.spiceTexts.filter(t => t.parent_id == stage.id).map(e => ({...e})));
-        })
-    }
-
     get selectedBeanGuide() {
-        return this._selectedBeanGuide;
+        return this._selectedBeanGuide();
     }
 
     /**
-     * filters spice checks for selected spice bean guide
-     * @private
+     * the tracked spice text of a stage in a given language, or undefined if none exists yet
+     * @param stageId parent stage id
+     * @param textLanguage language code of the text
      */
-    private setCurrentChecks() {
-        this.currentChecks = this.checks.filter(check=>check.spicebeanguide_id == this._selectedBeanGuide.id).map(e => ({...e}));
+    public getStageText(stageId: string, textLanguage: string): SpiceTextsI {
+        return this.tracker.data<SpiceTextsI>('spiceTexts')().find(t => t.parent_id == stageId && t.text_language == textLanguage);
     }
 
     /**
-     * to register a bulk change as one record in the history e.g. change sequence for all objects
-     * call the passed callback function and groups all the changes made inside it as one record in the history
+     * removes a stage and clears the stage selection if it was the selected one
+     * @param id the stage id
      */
-    public applyBulkChange(fn: () => void) {
-        this.changeService.applyBulkChange(fn);
+    public removeStage(id: string): void {
+        this.tracker.removeItem('stages', id);
+        if (this.selectedStage()?.id == id) this.selectedStage.set(undefined);
     }
-
-    /**
-     * generate a trackable object by the change service which can be used instead of the original
-     * object to track changes on the given object and register them on change service
-     * @param obj
-     * @param key
-     */
-    public generateTrackableObject(obj: any, key: 'checks' | 'stages' | 'spiceTexts'): any {
-        const dbObject = (this[key] as any[]).find(s => s.id == obj.id);
-        return this.changeService.generateTrackableObject(obj, dbObject, key);
-    }
-
-    /**
-     * generate a trackable object by the change service which can be used instead of the original
-     * object to track changes on the given object and register them on change service
-     * @param obj
-     * @param key
-     * @param validator
-     */
-    public generateTrackableNewObject(obj: any, key: 'checks' | 'stages' | 'spiceTexts', validator?: (obj: any) => boolean): any {
-        return this.changeService.generateTrackableNewObject(obj, key, validator);
-    }
-
-    public selectedBeanGuide$: Subject<any> = new Subject<any>();
 
     public getBeanGuides(): Observable<SpiceBeanGuidesI[]> {
         const custom: Observable<SpiceBeanGuidesI[]> = this.backend.getRequest(`configuration/configurator/entries/spicebeancustomguides`);
@@ -176,6 +177,7 @@ export class KanbanManagerService {
 
     /**
      * load spice bean guide items from backend
+     * @param selected bean guide to select after loading
      */
     public loadItems(selected = null) {
         const stagesCustom = this.backend.getRequest(`configuration/configurator/entries/spicebeancustomguidestages`);
@@ -184,12 +186,7 @@ export class KanbanManagerService {
         forkJoin([stagesCustom, stagesGlobal])
             .pipe(map(([c, g]) => [...c.map(i => ({...i, scope: 'custom'})), ...g.map(i => ({...i, scope: 'global'}))]))
             .subscribe(stages => {
-
-                this.stages = stages.map(s => {
-                    s.not_in_kanban = s.not_in_kanban == 1 ? 1 : 0;
-                    return s;
-                }).sort((a, b) => +a.stage_sequence > +b.stage_sequence ? 1 : -1);
-
+                this.tracker.init('stages', stages.filter(s => s.deleted != 1).map(s => ({...s, not_in_kanban: s.not_in_kanban == 1 ? 1 : 0})));
                 this.selectedBeanGuide = selected;
             })
     }
@@ -201,12 +198,11 @@ export class KanbanManagerService {
         this.backend.getRequest(`module/SpiceTexts/SpiceBeanGuideStages/load`).subscribe({
             next: (resp: SpiceTextsI[]) => {
                 // transform Object to Array
-                this.spiceTexts = _.toArray(resp);
+                this.tracker.init('spiceTexts', window._.toArray(resp));
             }, error: (err) => {
                 this.toast.sendToast('LBL_ERROR' + ': ' + err, 'error');
             }
         })
-
     }
 
     /**
@@ -218,82 +214,82 @@ export class KanbanManagerService {
         forkJoin([custom, global])
             .pipe(map(([c, g]) => [...c.map(i => ({...i, scope: 'custom'})), ...g.map(i => ({...i, scope: 'global'}))]))
             .subscribe(checks => {
-                this.checks = checks;
+                this.tracker.init('checks', checks);
             });
     }
 
     /**
-     *
+     * saves all pending changes from the tracker report to the configurator endpoints and commits the tracker,
+     * so the saved state becomes the new baseline while undo/redo history stays available
      */
     public save() {
 
+        const changes = this.tracker.changes();
         const requests: Observable<any>[] = [];
 
-        if (this.changeService.hasChanges('stages')) {
-            const changes = this.prepareSaveRequest('stages');
-            if (changes.custom.length > 0 ) {
-                requests.push(this.backend.postRequest(`configuration/configurator/spicebeancustomguidestages`, null, {config: changes.custom}));
+        const stageReport = changes['stages'];
+
+        if (stageReport.hasChanges) {
+            const upserts = this.splitByScope([...stageReport.added, ...stageReport.modified.map(m => m.current)]);
+
+            if (upserts.custom.length > 0) {
+                requests.push(this.backend.postRequest(`configuration/configurator/spicebeancustomguidestages`, null, {config: upserts.custom}));
             }
-            if (changes.global.length > 0 ) {
-                requests.push(this.backend.postRequest(`configuration/configurator/spicebeanguidestages`, null, {config: changes.global}));
+            if (upserts.global.length > 0) {
+                requests.push(this.backend.postRequest(`configuration/configurator/spicebeanguidestages`, null, {config: upserts.global}));
             }
 
-            const deleted = this.changeService.getDeletedChanges('stages');
+            stageReport.removed.forEach(stage => {
+                const table = stage.scope == 'custom' ? 'spicebeancustomguidestages' : 'spicebeanguidestages';
+                requests.push(this.backend.deleteRequest(`configuration/configurator/${table}/${stage.id}`));
+            });
+        }
 
-            if (deleted.length > 0) {
-                deleted.forEach(d => {
-                    const table = d.scope == 'custom' ? 'spicebeancustomguidestages' : 'spicebeanguidestages';
-                    requests.push(this.backend.deleteRequest(`configuration/configurator/${table}/${d.id}`));
-                });
+        const checkReport = changes['checks'];
+
+        if (checkReport.hasChanges) {
+            // a brand-new check without method and label is not complete yet and not posted
+            const validAdded = checkReport.added.filter(c => !!c.check_method && !!c.check_label);
+            const upserts = this.splitByScope([...validAdded, ...checkReport.modified.map(m => m.current)]);
+
+            if (upserts.custom.length > 0) {
+                requests.push(this.backend.postRequest(`configuration/configurator/spicebeancustomguidestages_checks`, null, {config: upserts.custom}));
+            }
+            if (upserts.global.length > 0) {
+                requests.push(this.backend.postRequest(`configuration/configurator/spicebeanguidestages_checks`, null, {config: upserts.global}));
             }
         }
 
-        if (this.changeService.hasChanges('checks')) {
-            const changes = this.prepareSaveRequest('checks');
-            if (changes.custom.length > 0) {
-                requests.push(this.backend.postRequest(`configuration/configurator/spicebeancustomguidestages_checks`, null, {config: changes.custom}));
-            }
+        const textReport = changes['spiceTexts'];
 
-            if (changes.global.length > 0) {
-                requests.push(this.backend.postRequest(`configuration/configurator/spicebeanguidestages_checks`, null, {config: changes.global}));
+        if (textReport.hasChanges) {
+            // a brand-new text without description is an empty draft and not posted
+            const upserts = [...textReport.added.filter(t => !!t.description), ...textReport.modified.map(m => m.current)].map(t => ({...t}));
+
+            if (upserts.length > 0) {
+                requests.push(this.backend.postRequest(`configuration/configurator/spicetexts`, null, {config: upserts}));
             }
         }
 
-        if (this.changeService.hasChanges('spiceTexts')) {
-            const changes = this.changeService.getAllChanges('spiceTexts');
-            requests.push(this.backend.postRequest(`configuration/configurator/spicetexts`, null, {config: changes}));
-        }
+        if (requests.length == 0) return;
 
         forkJoin(requests).subscribe(() => {
             this.toast.sendToast('LBL_DATA_SAVED', 'success');
-            if (this.changeService.hasChanges('stages')) {
-                this.changeService.applyChangesForDbArray(this.stages, 'stages');
-            }
-            if (this.changeService.hasChanges('checks')) {
-                this.changeService.applyChangesForDbArray(this.checks, 'checks');
-                this.setCurrentChecks();
-            }
-            if (this.changeService.hasChanges('spiceTexts')) {
-                this.changeService.applyChangesForDbArray(this.spiceTexts, 'spiceTexts');
-            }
-
-            this.save$.next();
-
+            this.tracker.commit();
             this.configurationService.reloadTaskData('spicebeanguides');
         });
     }
 
     /**
-     * prepare save request
-     * @private
-     * @param key
+     * splits records into custom and global save payloads, stripping the frontend-only fields
+     * @param records the records to split by their scope field
      */
-    private prepareSaveRequest(key: 'checks' | 'stages' | 'spiceTexts') {
-        const changes = this.changeService.getAllChanges(key);
+    private splitByScope(records: any[]): { custom: any[], global: any[] } {
+        const payload = records.map(record => window._.omit({...record}, ['scope', 'deleted']));
 
         return {
-            custom: changes.filter(c => c.scope == 'custom').map(c => window._.omit(c, ['scope', 'deleted'])),
-            global: changes.filter(c => c.scope == 'global').map(c => window._.omit(c, ['scope', 'deleted']))
+            custom: payload.filter((p, index) => records[index].scope == 'custom'),
+            global: payload.filter((p, index) => records[index].scope != 'custom')
         };
     }
 
@@ -301,51 +297,44 @@ export class KanbanManagerService {
      * toggles the minimized flag
      */
     public toggleMinimized() {
-        this.minimized = !this.minimized;
+        this.minimized.update(minimized => !minimized);
     }
 
     /**
-     * refresh kanban stages add new ones
+     * refresh kanban stages: adds stages for new domain values and removes stages whose value no longer exists,
+     * grouped as one undo step
      */
     public refreshSelectedKanbanStages() {
 
-        const latestStages = this.generateKanbanStages(this.selectedBeanGuide);
+        const guide = this._selectedBeanGuide();
+        const latestStages = this.generateKanbanStages(guide);
+        const current = this.currentStages();
 
-        const deletedStages = this.currentStages
-            .filter(s => !latestStages.some(latestStage => latestStage.stage == s.stage))
-            .map(s => s.id);
-        this.currentStages = this.currentStages.filter(s => latestStages.some(latestStage => latestStage.stage == s.stage));
+        const obsolete = current.filter(s => !latestStages.some(latestStage => latestStage.stage == s.stage));
+        const missing = latestStages.filter(s => !current.some(currentStage => currentStage.stage == s.stage));
 
-        let newStages = latestStages
-            .filter(s => !this.currentStages.some(currentStage => currentStage.stage == s.stage && currentStage.deleted != 1));
-
-
-        if (newStages.length == 0 && deletedStages.length == 0) {
+        if (missing.length == 0 && obsolete.length == 0) {
             this.toast.sendToast('LBL_COMPLETED', "success");
             return;
         }
 
-        let sequence = Math.max(...this.currentStages.map(s => s.stage_sequence));
+        let sequence = Math.max(0, ...current.map(s => +s.stage_sequence));
 
-        newStages = newStages.map(stage => {
-            stage.stage_sequence = sequence + 1;
-            stage.not_in_kanban = 1;
-            stage.scope = this.selectedBeanGuide.scope;
-            return stage;
+        this.tracker.batch(() => {
+            obsolete.forEach(stage => this.removeStage(stage.id));
+            missing.forEach(stage => this.tracker.addItem('stages', {...stage, stage_sequence: ++sequence, not_in_kanban: 1, scope: guide.scope}));
         });
 
-        this.currentStages = this.currentStages.concat(newStages);
-        this.newAddedStages$.next({newStages, deletedStages});
         this.toast.sendToast('LBL_COMPLETED', "success");
     }
 
     /**
      * generate the current kanban stages for the selected bean guide from the domain field validations
-     * @return SpiceBeanGuideStageI[]
+     * @param guide the bean guide to generate the stages for
      */
     public generateKanbanStages(guide: SpiceBeanGuidesI): SpiceBeanGuideStageI[] {
-        const options = this.metadata.getFieldOptions(guide.module, guide.status_field);
-        const validation = this.metadata.getDomainValidationByName(options).validationvalues;
+        const validationId = this.metadata.getFieldValidationId(guide.module, guide.status_field);
+        const validation = this.metadata.getDomainValidationById(validationId).validationvalues;
 
         return Object.values(validation).map(res => {
             return {

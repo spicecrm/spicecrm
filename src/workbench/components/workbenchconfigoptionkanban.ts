@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {configurationService} from "../../services/configuration.service";
 import {view} from "../../services/view.service";
 import {language} from "../../services/language.service";
@@ -6,6 +6,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: 'workbench-config-option-kanban',
     templateUrl: '../templates/workbenchconfigoptionkanban.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

@@ -1,12 +1,17 @@
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass + ' spice-field-page-builder-display-container'" [fieldconfig]="fieldconfig" [editable]="isEditable()">
-    <div class="slds-size--1-of-1 slds-height_full" [style.min-height.px]="iframeHeight">
-        <iframe *ngIf="parsedHtml" [src]="parsedHtml" style="border: 0; resize: vertical" class="slds-size--1-of-1 slds-height_full" sandbox></iframe>
-    </div>
-</field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control slds-height_full" [ngClass]="getFieldClass()">
-    @if (stylesheet?.content) {
-        <link rel="stylesheet" type="text/css" [href]="stylesheet.contentSafeResourceUrl">
+@if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass + ' spice-field-page-builder-display-container'" [fieldconfig]="fieldconfig" [editable]="isEditable()">
+  <div class="slds-size_1-of-1 slds-height_full" [style.min-height.px]="iframeHeight">
+    @if (parsedHtml) {
+    <iframe [src]="parsedHtml" style="border: 0; resize: vertical" class="slds-size_1-of-1 slds-height_full" sandbox></iframe>
     }
-    <spice-page-builder [pageContent]="model.data[bodySPBFieldName]" [stylesheet]="stylesheet" (pageBuilderChange$)="onPageBuilderChange($event)" class="spice-display-block slds-height_full"></spice-page-builder>
-    <field-messages [fieldname]="fieldname"></field-messages>
+  </div>
+</field-generic-display>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control slds-height_full" [ngClass]="getFieldClass()">
+  @if (stylesheet?.content) {
+  <link rel="stylesheet" type="text/css" [href]="stylesheet.contentSafeResourceUrl" />
+  }
+  <spice-page-builder [pageContent]="model.data[bodySPBFieldName]" [stylesheet]="stylesheet" [allowDynamicForms]="!!fieldconfig.dynamicForms" (pageBuilderChange$)="onPageBuilderChange($event)" class="spice-display-block slds-height_full"></spice-page-builder>
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

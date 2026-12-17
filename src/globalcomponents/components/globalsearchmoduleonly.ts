@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {ElementRef, Component, Input, ViewChild, ViewContainerRef, OnInit, OnChanges} from '@angular/core';
+import {ElementRef, Component, Input, ViewChild, ViewContainerRef, OnInit, OnChanges, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {fts} from '../../services/fts.service';
 import {language} from '../../services/language.service';
@@ -17,6 +17,7 @@ declare var _;
 @Component({
     selector: 'global-search-module-only',
     templateUrl: '../templates/globalsearchmoduleonly.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalSearchModuleOnly implements OnChanges {

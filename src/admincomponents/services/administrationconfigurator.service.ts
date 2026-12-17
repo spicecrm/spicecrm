@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import { EventEmitter, Injectable } from '@angular/core';
+import { EventEmitter, inject, Injectable } from '@angular/core';
 import { Subject, Observable, BehaviorSubject } from 'rxjs';
 
 import {backend} from '../../services/backend.service';
@@ -10,6 +10,7 @@ import {configurationService} from "../../services/configuration.service";
 import {modal} from "../../services/modal.service";
 import {toast} from "../../services/toast.service";
 import {administration} from "./administration.service";
+import {ChangeTrackerService} from "../../workbench/services/changetracker.service";
 
 @Injectable()
 /**
@@ -55,6 +56,11 @@ export class administrationconfigurator {
 
     public foreignkeys: any = {};
 
+    /**
+     * injected change tracker service
+     */
+    private tracker = inject(ChangeTrackerService);
+
     constructor(public backend: backend,
                 public modelutilities: modelutilities,
                 private configurationService: configurationService,
@@ -83,14 +89,16 @@ export class administrationconfigurator {
                     this.fielddefobj[fielddef.name] = fielddef.type ? fielddef.type : '';
                 }
 
-                this.entries = data.entries.map(entry=> {
+                const mappedRecords = data.entries.map(entry => this.mapData(entry));
+                this.tracker.init('entries', mappedRecords);
+
+                this.entries = this.tracker.data<any>('entries')().map(record => {
                     return {
-                        id: entry.id,
+                        id: record.id,
                         mode: '',
-                        data: this.mapData(entry)
+                        data: record
                     }
                 })
-
 
                 this.loading = false;
             },
@@ -115,11 +123,12 @@ export class administrationconfigurator {
     }
 
     /**
+     * remaps a record's own fields (only the keys present on it, so this works for a partial diff too)
      * @param record
      */
     public remapData(record) {
         let newRecord = {};
-        for (let field in this.fielddefobj) {
+        for (let field in record) {
             switch (this.fielddefobj[field]) {
                 case 'bool':
                 case 'boolean':
@@ -134,15 +143,25 @@ export class administrationconfigurator {
     }
 
     /**
+     * builds a minimal save payload containing only the record's id plus the given changed properties
+     * @param record
+     * @param properties
+     */
+    private pickProperties(record: any, properties: string[]): any {
+        let picked: any = {id: record.id};
+        properties.forEach(key => picked[key] = record[key]);
+        return picked;
+    }
+
+    /**
      */
     public addEntry() {
         let newId = this.modelutilities.generateGuid();
+        let record = this.tracker.addItem('entries', {id: newId});
         this.entries.unshift({
             id: newId,
             mode: 'new',
-            data: {
-                id: newId
-            }
+            data: record
         });
         this.editing = this.isEditModeGeneral();
     }
@@ -163,21 +182,43 @@ export class administrationconfigurator {
      * @param id
      */
     public canSave(id){
-        let entry = this.entries.find(e => e.id == id);
-        return JSON.stringify(entry.data) != JSON.stringify(entry.backup);
+        let report = this.tracker.changes()['entries'];
+        if (!report) return false;
+        return report.added.some((r: any) => r.id === id) || report.modified.some(m => (m.current as any).id === id);
     }
 
     /**
+     * saves only the fields that actually changed since the record's baseline (or the whole record if it is
+     * brand-new) - a sensitive field the read endpoint masked for display is never resubmitted unless the
+     * user actually replaced it, so it can never overwrite the real stored value
      * @param id
      */
     public saveEntry(id) {
         let retSubject = new Subject();
         let entry = this.entries.find(e => e.id == id);
         let saveModal = this.modal.await('LBL_SAVING');
-        delete (entry.backup);
-        this.backend.postRequest('configuration/configurator/' + this.dictionary + '/' + id, {}, {config: this.remapData(entry.data)}).subscribe({
+
+        let report = this.tracker.changes()['entries'];
+        let addedRecord: any = report?.added.find((r: any) => r.id === id);
+        let modifiedRecord = report?.modified.find(m => (m.current as any).id === id);
+
+        let payload = addedRecord
+            ? this.remapData(addedRecord)
+            : modifiedRecord
+                ? this.pickProperties(modifiedRecord.current, modifiedRecord.properties)
+                : null;
+
+        if (!payload) {
+            entry.mode = '';
+            this.editing = this.isEditModeGeneral();
+            retSubject.next(true);
+            return retSubject.asObservable();
+        }
+
+        this.backend.postRequest('configuration/configurator/' + this.dictionary + '/' + id, {}, {config: payload}).subscribe({
             next: (status) => {
                 entry.mode = '';
+                this.tracker.commit('entries');
                 this.reloadCache();
                 saveModal.emit(true);
                 retSubject.next(true);
@@ -201,8 +242,9 @@ export class administrationconfigurator {
     public deleteEntry(id) {
         this.entries.some((entry, index) => {
             if (entry.id === id) {
-                delete(entry.backup);
                 this.backend.deleteRequest('configuration/configurator/' + this.dictionary + '/' + id).subscribe(status => {
+                    this.tracker.removeItem('entries', id);
+                    this.tracker.commit('entries');
                     this.entries.splice(index, 1);
                     this.reloadCache();
                     this.dataChanged$.emit();
@@ -219,7 +261,6 @@ export class administrationconfigurator {
         this.entries.some(entry => {
             if (entry.id === id) {
                 entry.mode = 'edit';
-                entry.backup = JSON.parse(JSON.stringify(entry.data));
                 this.editing = true;
                 return true;
             }
@@ -233,10 +274,18 @@ export class administrationconfigurator {
         this.entries.some((entry, index) => {
             if (entry.id === id) {
                 if (entry.mode === 'new') {
+                    this.tracker.removeItem('entries', id);
                     this.entries.splice(index, 1);
                 } else {
-                    entry.data = JSON.parse(JSON.stringify(entry.backup));
-                    delete(entry.backup);
+                    let report = this.tracker.changes()['entries'];
+                    let modifiedRecord = report?.modified.find(m => (m.current as any).id === id);
+                    if (modifiedRecord) {
+                        this.tracker.batch(() => {
+                            Object.keys(modifiedRecord.original).forEach(key => {
+                                entry.data[key] = modifiedRecord.original[key];
+                            });
+                        });
+                    }
                     entry.mode = '';
                 }
                 this.editing = this.isEditModeGeneral();
@@ -266,18 +315,20 @@ export class administrationconfigurator {
         this.entries.some(
             entry => {
                 if (entry.id === id) {
-                    let new_entry: any = {};
-                    new_entry.data = JSON.parse(JSON.stringify(entry.data)); //  {...entry.data};
-                    new_entry.mode = 'new';
-                    new_entry.id = this.modelutilities.generateGuid();
-                    new_entry.data.id = new_entry.id;
-                    this.entries.unshift(new_entry);
+                    let newId = this.modelutilities.generateGuid();
+                    let clonedData = JSON.parse(JSON.stringify(entry.data));
+                    clonedData.id = newId;
+                    let record = this.tracker.addItem('entries', clonedData);
+                    this.entries.unshift({
+                        id: newId,
+                        mode: 'new',
+                        data: record
+                    });
                     this.editing = true;
                     return true;
                 }
             }
         );
-        // console.log(this.entries);
     }
 
     /**

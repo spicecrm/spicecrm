@@ -1,0 +1,24 @@
+<system-modal size="large">
+  <system-modal-header [hiddenCloseButton]="packageLoader.isBusy()" (close)="close()">
+    <div class="slds-media slds-media_center">
+      <div class="slds-media__figure">
+        <system-icon icon="custom19" sprite="custom" size="small"/>
+      </div>
+      <div class="slds-media__body slds-text-align_left">
+        <h2 class="slds-text-heading_medium"><system-label label="LBL_PACKAGE_LOADER"/></h2>
+      </div>
+    </div>
+  </system-modal-header>
+  <system-modal-content [grow]="true" margin="none">
+    <div class="slds-grid slds-grid_vertical slds-height_full">
+      <package-loader-content [isCompact]="true" class="slds-grid slds-grid_vertical slds-grow" [style.min-height]="0"/>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid">
+      <div class="slds-col_bump-left">
+        <button class="slds-button slds-button_neutral" [disabled]="packageLoader.isBusy()" (click)="close()"><system-label label="LBL_CLOSE"/></button>
+      </div>
+    </div>
+  </system-modal-footer>
+</system-modal>

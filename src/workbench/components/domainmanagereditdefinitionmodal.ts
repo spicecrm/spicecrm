@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modelutilities} from '../../services/modelutilities.service';
 import {DomainDefinition} from "../interfaces/domainmanager.interfaces";
@@ -11,6 +11,7 @@ import {domainmanager} from "../services/domainmanager.service";
 
 @Component({
     templateUrl: '../templates/domainmanagereditdefinitionmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManagerEditDefinitionModal{

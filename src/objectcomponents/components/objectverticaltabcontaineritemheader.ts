@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input
+  Component,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 
@@ -13,6 +14,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'object-vertical-tab-container-item-header',
     templateUrl: '../templates/objectverticaltabcontaineritemheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectVerticalTabContainerItemHeader {

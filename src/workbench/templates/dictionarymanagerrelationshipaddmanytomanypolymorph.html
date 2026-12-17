@@ -1,0 +1,10 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()"><system-label label="LBL_N_TO_M_POLYMORPHIC"/></system-modal-header>
+  <system-modal-content margin="none">
+    <dictionary-manager-relationship-container-manytomanypolymorph [relationship]="relationship" [(relationshipPolymorphs)]="relationshipPolymorphs"/>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CANCEL"/></button>
+    <button class="slds-button slds-button_brand" [disabled]="!canAdd() || !isComplete()" (click)="add()"><system-label label="LBL_ADD"/></button>
+  </system-modal-footer>
+</system-modal>

@@ -1,8 +1,12 @@
 <?php
+/***** SPICE-HEADER-SPACEHOLDER *****/
 /**
  * get the config and set optiona min and max ngram
  */
-$spiceConfig = \SpiceCRM\includes\SugarObjects\SpiceConfig::getInstance()->config;
+
+use SpiceCRM\includes\SugarObjects\SpiceConfig;
+
+$spiceConfig = SpiceConfig::getInstance()->config;
 $minNgram = $spiceConfig['fts']['min_ngram'] ?: '3';
 $maxNgram = $spiceConfig['fts']['max_ngram'] ?: '20';
 

@@ -2,10 +2,11 @@
  * @module GlobalComponents
  */
 import {
-    Component,
-    Renderer2,
-    ElementRef,
-    OnDestroy
+  Component,
+  Renderer2,
+  ElementRef,
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {dockedComposer} from '../../services/dockedcomposer.service';
 import {language} from '../../services/language.service';
@@ -14,6 +15,7 @@ import {telephony} from '../../services/telephony.service';
 @Component({
     selector: 'global-docked-composer-overflow',
     templateUrl: '../templates/globaldockedcomposeroverflow.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalDockedComposerOverflow implements OnDestroy {

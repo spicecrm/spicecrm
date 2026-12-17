@@ -1,0 +1,42 @@
+<div #container class="spice-toolbar-groups">
+  @for (group of groups(); track group.id) {
+  <ul #group class="slds-button-group-list slds-shrink-none" [class.slds-hide]="$index >= visibleGroupCount()">
+    @for (item of group.items; track item.label + item.icon) {
+    <li>
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" tabindex="-1" [system-title]="item.label" [disabled]="disabled()" [class.slds-active]="!!activeCommands()[item.activeCommand]" [attr.aria-pressed]="!!activeCommands()[item.activeCommand]" (click)="item.execute()">
+        <system-button-icon [icon]="item.icon"/>
+      </button>
+    </li>
+    }
+  </ul>
+  }
+  <ul #extras class="slds-button-group-list slds-shrink-none" [class.slds-col_bump-left]="overflowGroups().length > 0">
+    <li #overflow [class.slds-hidden]="isMeasuring()" [class.slds-hide]="!isMeasuring() && overflowGroups().length == 0">
+      <div system-dropdown-trigger class="slds-dropdown-trigger slds-dropdown-trigger_click">
+        <button system-dropdown-trigger-button class="slds-button slds-button_icon slds-button_icon-border-filled" tabindex="-1" system-title="LBL_MORE" [disabled]="disabled()">
+          <system-button-icon icon="down"/>
+        </button>
+        <div class="slds-dropdown slds-dropdown_right slds-dropdown_small">
+          @for (group of overflowGroups(); track group.id) {
+          @if (!$first) {
+          <div class="slds-has-divider_top-space" role="separator"></div>
+          }
+          <ul class="slds-dropdown__list" role="menu">
+            @for (item of group.items; track item.label + item.icon) {
+            <li class="slds-dropdown__item" role="presentation" [class.slds-is-selected]="!!activeCommands()[item.activeCommand]">
+              <a href="javascript:void(0);" role="menuitem" (click)="item.execute()">
+                <span class="slds-truncate">
+                  <system-utility-icon [icon]="item.icon" size="x-small" addclasses="slds-icon-text-default slds-m-right_x-small"/>
+                  <system-label [label]="item.label"/>
+                </span>
+              </a>
+            </li>
+            }
+          </ul>
+          }
+        </div>
+      </div>
+    </li>
+    <ng-content/>
+  </ul>
+</div>

@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {environment} from "../../../environments/environment";
 
@@ -12,6 +13,7 @@ import {environment} from "../../../environments/environment";
 @Component({
     selector: 'global-copyright',
     templateUrl: '../templates/globalcopyright.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalCopyright {
@@ -25,7 +27,7 @@ export class GlobalCopyright {
     public copyright: string = '';
 
     constructor() {
-        this.buildNumber = environment.buildNumber;
+        // this.buildNumber = environment.buildNumber;
         this.copyright = environment.copyright;
     }
 }

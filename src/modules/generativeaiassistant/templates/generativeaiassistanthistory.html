@@ -1,0 +1,66 @@
+<nav class="slds-nav-vertical slds-nav-vertical_compact">
+  @if (loading()) {
+  <div class="slds-nav-vertical__section">
+    <h2 class="slds-nav-vertical__title"><system-label label="LBL_HISTORY"/></h2>
+    @for (row of stencilRows; track row) {
+    <div class="slds-p-horizontal_medium slds-p-vertical_x-small">
+      <system-stencil/>
+      <system-stencil class="slds-show slds-size_1-of-2 slds-m-top_xx-small"/>
+    </div>
+    }
+  </div>
+  } @else {
+  @for (group of groups(); track group.label) {
+  <div class="slds-nav-vertical__section">
+    <h2 class="slds-nav-vertical__title"><system-label [label]="group.label"/></h2>
+    <ul class="slds-p-horizontal_x-small">
+      @for (row of group.rows; track row.id) {
+      <li class="slds-box_border slds-is-relative slds-grid slds-grid_vertical-align-center slds-m-bottom_xx-small spice-hover-display-children" [class.slds-theme_shade]="row.id === activeSessionId()" [class.slds-theme_default]="row.id !== activeSessionId()" style="border-radius: var(--slds-s-input-radius-border, 0.25rem);">
+        @if (row.id === editingId()) {
+        <div class="slds-grow slds-grid slds-grid_vertical-align-center slds-p-horizontal_x-small slds-p-vertical_xx-small" style="min-width: 0;">
+          <system-input-text
+              #renameinput
+              class="slds-grow"
+              [ngModel]="editName()"
+              (ngModelChange)="editName.set($event)"
+              (keydown.enter)="saveRename(row)"
+              (keydown.escape)="cancelRename()"
+          />
+          <button class="slds-button slds-button_icon slds-button_icon-border slds-m-left_xx-small slds-shrink-none" system-title="LBL_CANCEL" (click)="cancelRename()">
+            <system-button-icon icon="close"/>
+          </button>
+          <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-m-left_xx-small slds-shrink-none" system-title="LBL_SAVE" (click)="saveRename(row)">
+            <system-button-icon icon="check"/>
+          </button>
+        </div>
+        } @else {
+        <a href="javascript:void(0);" class="slds-text-link_reset slds-grow slds-grid slds-grid_vertical-align-center slds-p-around_x-small" style="min-width: 0;" [title]="row.title" (click)="select(row.id)">
+          <system-icon module="GenerativeAIAssistantSessions" size="x-small" divClass="slds-p-right_x-small slds-shrink-none"/>
+          <span class="slds-grid slds-grid_vertical" style="min-width: 0;">
+            <span class="slds-truncate">{{row.title}}</span>
+            <system-display-datetime class="slds-text-body_small slds-text-color_weak" [date]="row.date_modified"/>
+          </span>
+        </a>
+        <div class="slds-grid spice-hover-child" style="position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%);">
+          <button class="slds-button slds-button_icon slds-button_icon-border-filled" [system-title]="row.pinned ? 'LBL_UNPIN' : 'LBL_PIN'" (click)="pin$.emit({id: row.id, pinned: !row.pinned})">
+            <system-button-icon [icon]="row.pinned ? 'pinned' : 'pin'"/>
+          </button>
+          <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-m-left_xxx-small" system-title="LBL_RENAME" (click)="startRename(row)">
+            <system-button-icon icon="edit"/>
+          </button>
+          <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-m-left_xxx-small" system-title="LBL_DELETE" [disabled]="disabled()" (click)="delete$.emit(row.id)">
+            <system-button-icon icon="delete"/>
+          </button>
+        </div>
+        }
+      </li>
+      }
+    </ul>
+  </div>
+  } @empty {
+  <div class="slds-p-around_small slds-text-color_weak">
+    <system-label label="LBL_AI_ASSISTANT_NO_HISTORY"/>
+  </div>
+  }
+  }
+</nav>

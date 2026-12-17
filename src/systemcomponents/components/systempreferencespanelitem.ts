@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component, Input} from "@angular/core";
+import {Component, Input, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 import {view} from "../../services/view.service";
 
@@ -13,6 +13,7 @@ declare var _: any;
 @Component({
     selector: "system-preferences-panel-item",
     templateUrl: "../templates/systempreferencespanelitem.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemPreferencesPanelItem {

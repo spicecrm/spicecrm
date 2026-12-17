@@ -1,0 +1,4 @@
+import{m as init_chunk_7KMPTWXF}from"./chunk-D4F7D326.js?ipVKWbZL";import{Yn as dT}from"./chunk-D56C99AF.js?B1nrdAIq";import"./chunk-8DFFD520.js?CXU-wZoV";import"./chunk-A8BEE7E1.js?BbF91EMc";import"./chunk-955BDD0B.js?MUw3XgOk";import{a as dt,c as mt,d as rt,f as st,i as ct,l as nt,m as yn,n as Je,o as it,p as tt,r as Jn,s as lt,t as $e,u as pt}from"./chunk-D9826C89.js?BTi-5cVj";
+/*! ©SpiceCRM FlexCo All rights reserved.
+release: 2026.02.001 */
+init_chunk_7KMPTWXF();var w={SpiceInstaller:dT,SpiceInstallerProgressIndicator:Je,SpiceInstallerDetailContainer:pt,SpiceInstallerSetBackEnd:$e,SpiceInstallerSystemCheck:tt,SpiceInstallerDatabase:st,SpiceinstallerMySQLi:it,SpiceinstallerPostgreSQL:nt,SpiceinstallerOCI8:rt,SpiceInstallerFTS:lt,SpiceInstallerSetPreferences:ct,SpiceInstallerReview:dt,SpiceInstallerFirstStartup:yn,SpiceInstallerFirstStartupModal:mt};export{Jn as SpiceInstallerModule,w as spiceComponents};

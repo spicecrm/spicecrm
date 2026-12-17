@@ -1,0 +1,39 @@
+<system-modal size="small">
+     <system-modal-header (close)="close()">
+          <system-label label="LBL_ADD_CHARACTERISTIC" />
+     </system-modal-header>
+     <system-modal-content>
+          <div class="slds-form_stacked">
+               <div class="slds-form-element">
+                    <label class="slds-form-element__label">
+                         <abbr class="slds-required">*</abbr>
+                         <system-label label="LBL_NAME" />
+                    </label>
+                    <div class="slds-form-element__control">
+                         <system-input-text [ngModel]="name()" (ngModelChange)="name.set($event)" />
+                    </div>
+               </div>
+               <div class="slds-form-element slds-p-vertical_small">
+                    <label class="slds-form-element__label">
+                         <abbr class="slds-required">*</abbr>
+                         <system-label label="LBL_TYPE" />
+                    </label>
+                    <div class="slds-form-element__control">
+                         <system-select [ngModel]="sysjsonschemaId()" (ngModelChange)="sysjsonschemaId.set($event)" [idOnly]="true">
+                              @for (option of schemaOptions(); track option.id) {
+                              <system-select-option [value]="option.id" [display]="option.display | systemtranslate" />
+                              }
+                         </system-select>
+                    </div>
+               </div>
+          </div>
+     </system-modal-content>
+     <system-modal-footer>
+          <button class="slds-button slds-button_neutral" (click)="close()">
+               <system-label label="LBL_CANCEL" />
+          </button>
+          <button class="slds-button slds-button_brand" [disabled]="!canSave()" (click)="save()">
+               <system-label label="LBL_ADD" />
+          </button>
+     </system-modal-footer>
+</system-modal>

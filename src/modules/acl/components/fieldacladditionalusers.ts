@@ -1,7 +1,7 @@
 /**
  * @module ModuleACLTerritories
  */
-import {Component, Renderer2, ElementRef} from '@angular/core';
+import {Component, Renderer2, ElementRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 import {language} from '../../../services/language.service';
@@ -16,6 +16,7 @@ import {fieldGeneric} from "../../../objectfields/components/fieldgeneric";
 @Component({
     templateUrl: '../templates/fieldacladditionalusers.html',
     styles: ['input, input:focus { border: none; outline: none;}'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldACLAdditionalUsers extends fieldGeneric {

@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {model} from '../../../services/model.service';
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
@@ -10,6 +10,7 @@ import {ReportsDesignerVisualizeItemChartDataPanel} from "./reportsdesignervisua
 @Component({
     selector: 'reports-designer-visualize-item-chart-data-panel-single-series',
     templateUrl: '../templates/reportsdesignervisualizeitemchartdatapanelsingleseries.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerVisualizeItemChartDataPanelSingleSeries extends ReportsDesignerVisualizeItemChartDataPanel {

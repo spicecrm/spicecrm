@@ -1,0 +1,10 @@
+<system-modal>
+  <system-modal-header (close)="close()"><system-label label="LBL_VALIDATION" /></system-modal-header>
+  <system-modal-content margin="none" system-modal-content-grow="">
+    <domain-validation-foreign #editor [validationId]="validationId" [hasSaveBar]="false" (saved)="close()" />
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CLOSE" /></button>
+    <button class="slds-button slds-button_neutral" [disabled]="!editor.canSave()" (click)="editor.save()"><system-label label="LBL_SAVE" /></button>
+  </system-modal-footer>
+</system-modal>

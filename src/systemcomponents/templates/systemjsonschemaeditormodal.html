@@ -1,0 +1,16 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_JSON_SCHEMA_EDITOR"/>
+  </system-modal-header>
+  <system-modal-content [grow]="true" margin="xx-small">
+    <div class="slds-grid slds-grid_vertical slds-height_full">
+      <div class="slds-grow" style="min-height: 0">
+        <system-json-schema-editor [ngModel]="schemaDefinition()" (ngModelChange)="schemaDefinition.set($event)"/>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CANCEL"/></button>
+    <button class="slds-button slds-button_brand" (click)="confirm()"><system-label label="LBL_OK"/></button>
+  </system-modal-footer>
+</system-modal>

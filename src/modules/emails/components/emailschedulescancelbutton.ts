@@ -1,7 +1,7 @@
 /**
  * @module ModuleEmails
  */
-import {Component, EventEmitter, Output} from '@angular/core';
+import {Component, EventEmitter, Output, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modal} from '../../../services/modal.service';
 import {backend} from '../../../services/backend.service';
@@ -12,6 +12,7 @@ import {backend} from '../../../services/backend.service';
 @Component({
     selector: "email-schedules-cancel-button",
     templateUrl: "../templates/emailschedulescancelbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailSchedulesCancelButton {

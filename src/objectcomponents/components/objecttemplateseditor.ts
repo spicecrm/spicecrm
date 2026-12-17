@@ -14,6 +14,7 @@ import {model} from "../../services/model.service";
 import {Subscription} from "rxjs";
 import {view} from "../../services/view.service";
 import {modal} from "../../services/modal.service";
+import {metadata} from "../../services/metadata.service";
 
 
 /**
@@ -49,9 +50,9 @@ export class ObjectTemplatesEditor implements OnInit, AfterViewInit, OnDestroy {
     } = {bodyHtmlField: 'body_html', bodySPBField: 'body_spb'};
 
     /**
-     * holds expanded side
+     * holds expanded side, starting on the editor with the preview collapsed
      */
-    public expanded: 'left' | 'right';
+    public expanded: 'left' | 'right' = 'left';
 
     /**
      * holds the component config load from parent
@@ -68,9 +69,17 @@ export class ObjectTemplatesEditor implements OnInit, AfterViewInit, OnDestroy {
      */
     public useDynamicModule: boolean = false;
 
+    /**
+     * attributes for the dynamically rendered SpicePageBuilderEmailImport that replaces the plain
+     * "page builder" button: it renders as that button and additionally accepts an email file
+     * being dropped on it
+     */
+    public emailImportAttributes = {label: 'LBL_PAGE_BUILDER'};
+
     constructor(public model: model,
                 public cdRef: ChangeDetectorRef,
                 public modal: modal,
+                public metadata: metadata,
                 public injector: Injector,
                 public view: view) {
     }
@@ -80,6 +89,14 @@ export class ObjectTemplatesEditor implements OnInit, AfterViewInit, OnDestroy {
      */
     get activeEditor(): 'richText' | 'pageBuilder' | 'html' {
         return this.model.data.editor_type;
+    }
+
+    /**
+     * true when the page builder email import is registered in the object repository, since it is
+     * rendered dynamically and would otherwise render as a missing component
+     */
+    get hasEmailImportComponent(): boolean {
+        return this.metadata.checkComponent('SpicePageBuilderEmailImport');
     }
 
     /**
@@ -217,9 +234,69 @@ export class ObjectTemplatesEditor implements OnInit, AfterViewInit, OnDestroy {
     }
 
     /**
+     * subscribe to the email import component that replaces the plain page builder button: clicking
+     * it opens an empty page builder, dropping an email on it opens the page builder with the
+     * structure the AI generated from that email
+     * @param componentRef
+     */
+    public onEmailImportRendered(componentRef) {
+
+        if (!componentRef?.instance) return;
+
+        this.subscription.add(
+            componentRef.instance.open$.subscribe(() => this.updateModelEditor('pageBuilder'))
+        );
+        this.subscription.add(
+            componentRef.instance.import$.subscribe(res => this.applyImportedEmail(res))
+        );
+    }
+
+    /**
+     * write the page builder structure generated from a dropped email into the body fields and open
+     * the page builder on it - the subject is only taken over when the template has none yet, so a
+     * subject the user already entered is never overwritten
+     * @param res
+     */
+    public applyImportedEmail(res: {page: any, html: string, name?: string, subject?: string, stylesheet?: {id: string}}) {
+
+        if (!res?.page) return;
+
+        const fields = {
+            [this.fieldsNames.bodySPBField]: res.page,
+            [this.fieldsNames.bodyHtmlField]: res.html ?? '',
+            editor_type: 'pageBuilder'
+        };
+
+        if (!!this.fieldsNames.subjectField && !!res.subject && !this.model.getField(this.fieldsNames.subjectField)) {
+            fields[this.fieldsNames.subjectField] = res.subject;
+        }
+
+        // the css the email carried was stored as an html stylesheet - point the record at it, the
+        // same way the page builder field does when the email is dropped inside the builder itself
+        const stylesheetField = Object.values(this.model.fields).find((f: any) => f.name == 'style' || f.name.endsWith('stylesheet_id')) as any;
+
+        if (!!res.stylesheet?.id && !!stylesheetField) {
+            fields[stylesheetField.name] = res.stylesheet.id;
+        }
+
+        this.model.setFields(fields);
+        this.cdRef.detectChanges();
+    }
+
+    /**
      * set expanded side
      * @param side
      */
+    /**
+     * enter edit mode when the header is double clicked, the way the body below it does
+     */
+    public onHeaderDoubleClick(): void {
+
+        if (this.view.isEditMode()) return;
+
+        this.setEditMode();
+    }
+
     public expand(side: 'left' | 'right') {
         if (!!this.expanded && this.expanded != side) {
             this.expanded = undefined;

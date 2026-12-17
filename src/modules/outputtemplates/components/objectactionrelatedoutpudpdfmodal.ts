@@ -1,4 +1,4 @@
-import {Component, ChangeDetectorRef, Optional} from "@angular/core";
+import {Component, ChangeDetectorRef, Optional, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
 import {modal} from '../../../services/modal.service';
@@ -13,6 +13,7 @@ import {tap} from "rxjs/operators";
 @Component({
     selector: 'object-action-related-outputpdf-modal',
     templateUrl: '../templates/objectactionrelatedoutpudpdfmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

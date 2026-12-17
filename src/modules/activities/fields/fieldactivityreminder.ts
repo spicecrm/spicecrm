@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, ElementRef, Renderer2} from '@angular/core';
+import {Component, ElementRef, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
@@ -21,6 +21,7 @@ declare var moment;
 @Component({
     selector: 'field-activity-reminder',
     templateUrl: '../templates/fieldactivityreminder.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldActivityReminder extends fieldGeneric {

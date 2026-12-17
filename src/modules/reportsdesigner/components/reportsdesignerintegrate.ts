@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
 import {metadata} from "../../../services/metadata.service";
@@ -10,6 +10,7 @@ import {model} from "../../../services/model.service";
 @Component({
     selector: 'reports-designer-integrate',
     templateUrl: '../templates/reportsdesignerintegrate.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerIntegrate {

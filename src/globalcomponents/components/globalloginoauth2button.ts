@@ -2,9 +2,9 @@
  * @module GlobalComponents
  */
 import {HttpClient} from "@angular/common/http";
-import {Component, Host, Input} from "@angular/core";
+import {Component, Host, Input, ChangeDetectionStrategy} from "@angular/core";
 import {toast} from "../../services/toast.service";
-import {Auth2ServiceConfigI, AuthServiceI, TokenObjectI} from "../interfaces/globalcomponents.interfaces";
+import {AuthServiceI, TokenObjectI} from "../interfaces/globalcomponents.interfaces";
 import {GlobalLoginOAuth2} from "./globalloginoauth2";
 import {configurationService} from "../../services/configuration.service";
 import {OAuth2Service} from "../../services/oauth2.service";
@@ -18,6 +18,7 @@ import {asapScheduler} from "rxjs";
     selector: "global-login-oauth2-button",
     templateUrl: "../templates/globalloginoauth2button.html",
     providers: [OAuth2Service],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalLoginOAuth2Button {
@@ -63,13 +64,13 @@ export class GlobalLoginOAuth2Button {
     @Input('service') set service(value: AuthServiceI) {
         if (!value) return;
         this._service = value;
-        this.initialize(value.config);
+        this.initialize(value);
     }
 
     /**
      * initialize and load the oauth libraries
      */
-    public initialize(config: Auth2ServiceConfigI) {
+    public initialize(config: AuthServiceI) {
 
         if (!config?.client_id || !config.login_url || !config.userinfo_endpoint || !config.token_endpoint) return this.disabled = true;
 
@@ -82,7 +83,6 @@ export class GlobalLoginOAuth2Button {
             userinfo_endpoint: config.userinfo_endpoint,
             login_url: config.login_url,
             redirect_uri: config.redirect_uri,
-            client_secret: config.client_secret,
             with_login_hint: config.with_login_hint,
         };
 

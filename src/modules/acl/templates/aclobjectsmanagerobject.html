@@ -1,11 +1,35 @@
-<div *ngIf="loaded" class="slds-tabs_scoped" system-to-bottom-noscroll>
-    <ul class="slds-tabs_scoped__nav" role="tablist">
-        <li *ngFor="let tab of tabs" class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': tab.tab == activeTab}" (click)="switchTab(tab.tab)"><a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab"><system-label [label]="tab.label"></system-label></a></li>
-    </ul>
-    <div *ngFor="let tab of tabs"  class="slds-tabs_scoped__content slds-p-around--x-small" [ngClass]="{'slds-show': tab.tab == activeTab,'slds-hide': tab.tab != activeTab}" role="tabpanel">
-        <system-dynamic-component *ngIf="tab.component" [component]="tab.component"></system-dynamic-component>
-    </div>
-    <div class="slds-grid slds-grid--align-center slds-p-around--xx-small" *ngIf="view.isEditMode()">
-        <button class="slds-button slds-button--brand" (click)="save()"><system-label label="LBL_SAVE"></system-label></button>
-    </div>
+@if (loaded) {
+<div class="slds-tabs_scoped" system-to-bottom-noscroll>
+  <ul class="slds-tabs_scoped__nav" role="tablist">
+    @for (tab of tabs; track tab) {
+    <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': tab.tab == activeTab}" (click)="switchTab(tab.tab)">
+      <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab"><system-label [label]="tab.label"></system-label></a>
+    </li>
+    }
+    @for (referenceTab of referenceTabs; track referenceTab.tab) {
+    <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': referenceTab.tab == activeTab}" (click)="switchTab(referenceTab.tab)">
+      <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" [title]="referenceTab.reference.fieldname">{{referenceTab.title}}</a>
+    </li>
+    }
+  </ul>
+  @for (tab of tabs; track tab) {
+  <div class="slds-tabs_scoped__content slds-p-around_x-small" [ngClass]="{'slds-show': tab.tab == activeTab,'slds-hide': tab.tab != activeTab}" role="tabpanel">
+    @if (tab.component) {
+    <system-dynamic-component [component]="tab.component"></system-dynamic-component>
+    }
+  </div>
+  }
+  @for (referenceTab of referenceTabs; track referenceTab.tab) {
+  <div class="slds-tabs_scoped__content slds-p-around_x-small" [ngClass]="{'slds-show': referenceTab.tab == activeTab,'slds-hide': referenceTab.tab != activeTab}" role="tabpanel">
+    <aclobjects-manager-object-reference [reference]="referenceTab.reference"/>
+  </div>
+  }
+  @if (view.isEditMode()) {
+  <div class="slds-grid slds-grid_align-center slds-p-around_xx-small">
+    <button class="slds-button slds-button_brand" (click)="save()">
+      <system-label label="LBL_SAVE"></system-label>
+    </button>
+  </div>
+  }
 </div>
+}

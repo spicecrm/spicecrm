@@ -45,7 +45,7 @@ class SpiceSubscriptionsLoader
     }
 
     /**
-     * Adds a subscription on a given bean for the current user.
+     * Adds a subscription on a given bean for the current user, an existing subscription is kept as it is.
      *
      * @param SpiceBean $bean
      * @throws \Exception
@@ -54,6 +54,9 @@ class SpiceSubscriptionsLoader
         $currentUser = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
 
+        $existing = $db->fetchOne("SELECT bean_id FROM spicesubscriptions WHERE user_id='{$currentUser->id}' AND bean_id='{$bean->id}'");
+        if (!empty($existing)) return;
+
         $sql = "INSERT INTO spicesubscriptions (user_id, bean_id, bean_module) VALUES ('{$currentUser->id}', '{$bean->id}', '{$bean->_module}')";
         $db->query($sql, true);
     }
@@ -61,14 +64,16 @@ class SpiceSubscriptionsLoader
     /**
      * Permanently deletes a subscription on a bean for the current user.
      *
+     * @param string $beanModule
      * @param string $beanId
+     * @return void
      * @throws \Exception
      */
     public function deleteSubscription(string $beanModule, string $beanId): void {
         $currentUser = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
 
-        $sql = "DELETE FROM spicesubscriptions WHERE user_id='{$currentUser->id}' AND bean_module='{$beanModule}' AND bean_id='{$beanId}'";
+        $sql = "DELETE FROM spicesubscriptions WHERE user_id={$db->quoted($currentUser->id)} AND bean_module={$db->quoted($beanModule)} AND bean_id={$db->quoted($beanId)}";
         $db->query($sql, true);
     }
 
@@ -83,7 +88,7 @@ class SpiceSubscriptionsLoader
         $currentUser = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
 
-        $sql = "SELECT COUNT(*) AS cnt FROM spicesubscriptions WHERE user_id!='{$currentUser->id}' AND bean_id='{$beanId}'";
+        $sql = "SELECT COUNT(*) AS cnt FROM spicesubscriptions WHERE user_id!={$db->quoted($currentUser->id)} AND bean_id={$db->quoted($beanId)}";
         $query = $db->query($sql, true);
         $cnt = $db->fetchRow($query)['cnt'];
 
@@ -106,7 +111,7 @@ class SpiceSubscriptionsLoader
         $currentUser = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
 
-        $sql = "SELECT * FROM spicesubscriptions WHERE user_id!='{$currentUser->id}' AND bean_id='{$beanId}'";
+        $sql = "SELECT * FROM spicesubscriptions WHERE user_id!={$db->quoted($currentUser->id)} AND bean_id={$db->quoted($beanId)}";
         $query = $db->query($sql, true);
 
         while ($row = $db->fetchRow($query)) {

@@ -1,0 +1,18 @@
+<div class="slds-tile slds-box_border slds-theme_default">
+  <div class="slds-grid">
+    <div class="slds-p-around_x-small">
+      <div style="height: 150px; width: 150px; border-radius: 5px; overflow: hidden; background-color: #e4e9f3"></div>
+    </div>
+    <div class="slds-grow slds-p-around_x-small">
+      <h3 class="slds-truncate slds-text-heading_small slds-m-bottom_xx-small">
+        <system-stencil />
+      </h3>
+      @for (componentField of componentFields; track componentField.id) {
+      <div class="slds-grid">
+        <field-label class="slds-truncate slds-size_2-of-5" [fieldname]="componentField.field" [fieldconfig]="componentField.fieldconfig" />
+        <system-stencil />
+      </div>
+      }
+    </div>
+  </div>
+</div>

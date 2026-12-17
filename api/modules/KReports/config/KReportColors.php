@@ -96,5 +96,13 @@ $kreportColors = [
     ]
 ];
 
+# the chart colors maintained in the CI Manager, the same ones the spice charts use, listed first as the default of new charts
+$kreportColors = [
+    'cimanager' => [
+        'name' => 'CI Manager',
+        'colors' => \SpiceCRM\modules\KReports\KReportChartColors::getCIManagerColors()
+    ]
+] + $kreportColors;
+
 if(file_exists('custom/modules/KReports/config/KReportColors.php'))
     include('custom/modules/KReports/config/KReportColors.php');

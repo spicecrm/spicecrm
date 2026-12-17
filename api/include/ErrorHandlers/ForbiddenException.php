@@ -2,6 +2,7 @@
 namespace SpiceCRM\includes\ErrorHandlers;
 
 use SpiceCRM\includes\authentication\AuthenticationController;
+use SpiceCRM\includes\Middleware\TransactionMiddleware;
 
 class ForbiddenException extends Exception {
 
@@ -22,6 +23,8 @@ class ForbiddenException extends Exception {
     }
 
     protected function extendResponseData() {
+        # a read only request runs for an anonymous visitor as the public user, whose name the visitor must not learn
+        if (TransactionMiddleware::isReadOnly()) return;
         $this->responseData['currentUser'] = @AuthenticationController::getInstance()->getCurrentUser()->user_name;
     }
 

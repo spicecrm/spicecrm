@@ -19,7 +19,6 @@ $routes = [
     [
         'method' => 'get',
         'route' => '/module/EmailAddresses/search/{searchterm}',
-        'oldroute' => '/EmailAddresses/{searchterm}',
         'class' => EmailAddressesController::class,
         'function' => 'searchMailAddress',
         'description' => 'searches for emails ',
@@ -36,7 +35,6 @@ $routes = [
     [
         'method' => 'post',
         'route' => '/module/EmailAddress/searchbeans',
-        'oldroute' => '/EmailAddress/searchBeans',
         'class' => EmailAddressesController::class,
         'function' => 'searchBeansFts',
         'description' => 'get and parse the body of an email',
@@ -81,8 +79,8 @@ $routes = [
         'method' => 'post',
         'route' => '/module/EmailAddresses/validate',
         'class' => EmailAddressesController::class,
-        'function' => 'validateEmailAddressDomain',
-        'description' => 'validate email address domain',
+        'function' => 'validateEmailAddress',
+        'description' => 'validate email address',
         'options' => ['noAuth' => false, 'adminOnly' => false, 'validate' => true],
         'parameters' => [
             'text' => [

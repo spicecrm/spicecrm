@@ -1,0 +1,16 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()">
+    <system-label [label]="title()"/>
+  </system-modal-header>
+  <system-modal-content [grow]="true" margin="none">
+    <system-markdown-editor class="slds-height_full" [ngModel]="markdown()"/>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CANCEL"/>
+    </button>
+    <button class="slds-button slds-button_brand" (click)="save()">
+      <system-label label="LBL_SAVE"/>
+    </button>
+  </system-modal-footer>
+</system-modal>

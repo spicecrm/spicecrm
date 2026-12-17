@@ -1,4 +1,4 @@
-import {Component, ComponentRef, Injector, OnInit, Optional, SkipSelf} from '@angular/core';
+import {Component, ComponentRef, Injector, OnInit, Optional, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
 import {toast} from "../../../services/toast.service";
@@ -10,6 +10,7 @@ import {modelattachments} from "../../../services/modelattachments.service";
 @Component({
     selector: 'email-clone-attachments-button',
     templateUrl: '../templates/emailcloneattachmentsbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

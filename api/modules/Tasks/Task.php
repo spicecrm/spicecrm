@@ -31,6 +31,7 @@ class Task extends SpiceBean
      * @param bool $check_notify
      * @param bool $fts_index_bean
      * @return string
+     * @throws \Exception when the configured task.default_start_date_interval is not a valid interval
      */
     public function save($check_notify = false, $fts_index_bean = true)
     {
@@ -38,20 +39,30 @@ class Task extends SpiceBean
             $this->status = $this->getDefaultStatus();
         }
 
-        // set the date_start from the default config if it was not set
-        if (empty($this->date_start)) {
-
-            $config = SpiceConfig::getInstance()->config;
-            $timeDate = TimeDate::getInstance();
-            $dueDate = $timeDate->fromDb($this->date_due);
-
-            $interval = new DateInterval(($config['task']['default_start_date_interval'] ?: 'PT30M'));
-            $dueDate->sub($interval);
-
-            $this->date_start = $timeDate->asDb($dueDate);
-        }
+        if (empty($this->date_start)) $this->setDefaultStartDate();
 
         return parent::save($check_notify, $fts_index_bean);
+    }
+
+    /**
+     * derives date_start from date_due minus the configured default interval; a date-only date_due is completed to midnight, an empty or unparsable one leaves date_start empty
+     * @return void
+     * @throws \Exception when the configured task.default_start_date_interval is not a valid interval
+     */
+    private function setDefaultStartDate(): void
+    {
+        if (empty($this->date_due)) return;
+
+        $timeDate = TimeDate::getInstance();
+        $dueDate = $timeDate->fromDb($this->date_due) ?: $timeDate->fromDbFormat($this->date_due, '!' . TimeDate::DB_DATE_FORMAT);
+        if (!$dueDate) return;
+
+        # a date-only value (e.g. from the AI assistant) is stored as a full datetime so all databases accept it
+        $this->date_due = $timeDate->asDb($dueDate);
+
+        $config = SpiceConfig::getInstance()->config;
+        $dueDate->sub(new DateInterval($config['task']['default_start_date_interval'] ?: 'PT30M'));
+        $this->date_start = $timeDate->asDb($dueDate);
     }
 
     public function getDefaultStatus()

@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, ViewChild, ViewContainerRef, AfterViewInit, OnInit} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, AfterViewInit, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router}   from '@angular/router';
 
 import {metadata} from '../../services/metadata.service';
@@ -9,6 +9,7 @@ import {metadata} from '../../services/metadata.service';
 @Component({
     selector: 'system-dynamicroute-container',
     templateUrl: '../templates/systemdynamicroutecontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemDynamicRouteInterceptor implements OnInit{

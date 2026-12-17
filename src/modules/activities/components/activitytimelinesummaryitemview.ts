@@ -2,8 +2,9 @@
  * @module ModuleActivities
  */
 import {
-    Component, ViewChild, ViewContainerRef,
-    Input, OnChanges
+  Component, ViewChild, ViewContainerRef,
+  Input, OnChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {metadata} from '../../../services/metadata.service';
@@ -15,6 +16,7 @@ import {activitiytimeline} from '../../../services/activitiytimeline.service';
     selector: 'activity-timeline-summary-item-view',
     templateUrl: '../templates/activitytimelinesummaryitemview.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineSummaryItemView implements OnChanges{

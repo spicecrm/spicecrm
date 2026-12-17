@@ -2,15 +2,19 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    OnInit,
-    EventEmitter,
-    Output,
-    ViewChild,
-    ViewContainerRef,
-    OnDestroy,
-    Input,
-    SkipSelf
+  Component,
+  OnInit,
+  EventEmitter,
+  Output,
+  ViewChild,
+  ViewContainerRef,
+  OnDestroy,
+  Input,
+  input,
+  signal,
+  SkipSelf,
+  WritableSignal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {model} from '../../services/model.service';
@@ -22,6 +26,7 @@ import {metadata} from '../../services/metadata.service';
 import {Subject, Subscription} from "rxjs";
 import {ObjectModalModuleLookupHeader} from "./objectmodalmodulelookupheader";
 import {listDataI, relateFilter} from "../../services/interfaces.service";
+import {ObjectListFilterI, ObjectModalLookupSwitchableFilterI} from "../interfaces/objectcomponents.interfaces";
 import {indexOf} from "underscore";
 
 /**
@@ -31,9 +36,15 @@ import {indexOf} from "underscore";
     selector: 'object-modal-module-lookup',
     templateUrl: '../templates/objectmodalmodulelookup.html',
     providers: [view, modellist, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectModalModuleLookup implements OnInit, OnDestroy {
+
+    /**
+     * false hides the button that creates a new record from the lookup
+     */
+    public hasNewButton = input<boolean>(true);
 
     @ViewChild('tablecontent', {read: ViewContainerRef, static: true}) public tablecontent: ViewContainerRef;
     @ViewChild(ObjectModalModuleLookupHeader) public headercontent: ObjectModalModuleLookupHeader;
@@ -85,6 +96,22 @@ export class ObjectModalModuleLookup implements OnInit, OnDestroy {
      * a module filter id to be applied to the search
      */
     public modulefilter: string = '';
+
+    /**
+     * an optional inline filter to be applied alongside modulefilter - use this for a fixed filter
+     * that doesn't warrant a saved sysmodulefilters record
+     */
+    public filter: WritableSignal<ObjectListFilterI> = signal(undefined);
+
+    /**
+     * an optional filter applied alongside filter that the user can switch off in the header, on when the modal opens
+     */
+    public switchableFilter: WritableSignal<ObjectModalLookupSwitchableFilterI> = signal<ObjectModalLookupSwitchableFilterI>(undefined);
+
+    /**
+     * true while the switchable filter is applied
+     */
+    public isSwitchableFilterActive: WritableSignal<boolean> = signal<boolean>(true);
 
     /**
      * an optional bean for modulefilter (parent-bean over the list)
@@ -153,10 +180,13 @@ export class ObjectModalModuleLookup implements OnInit, OnDestroy {
     public ngOnInit() {
         // this.model.module = this.module;
         this.modellist.modulefilter = this.modulefilter;
+        this.modellist.filter.set(this.buildListFilter());
         this.modellist.relatefilter = this.relatefilter;
         this.modellist.filtercontext = this.filtercontext;
         this.modellist.useCache = false;
         this.modellist.initialize(this.module);
+        // the aggregates pinned in the list view slide over the modal instead of being docked
+        this.modellist.aggregatesPinned = false;
         this.modellist.getListData();
 
         // get component config for add button
@@ -254,10 +284,10 @@ export class ObjectModalModuleLookup implements OnInit, OnDestroy {
     }
 
     /**
-     *
+     * true when the new button is shown and the user may create records of the module
      */
-    get canAdd() {
-        return this.metadata.checkModuleAcl(this.model.module, 'create');
+    get canAdd(): boolean {
+        return this.hasNewButton() && this.metadata.checkModuleAcl(this.model.module, 'create');
     }
 
     /**
@@ -324,5 +354,31 @@ export class ObjectModalModuleLookup implements OnInit, OnDestroy {
             this.usedSearchTerm.emit(this.searchTerm);
             this.self.destroy();
         }
+    }
+
+    /**
+     * switches the switchable filter on or off and reloads the list
+     * @param isActive
+     */
+    public toggleSwitchableFilter(isActive: boolean): void {
+        this.isSwitchableFilterActive.set(isActive);
+        this.modellist.filter.set(this.buildListFilter());
+        this.modellist.reLoadList();
+    }
+
+    /**
+     * the filter of the list: filter, together with the switchable filter while it is on
+     */
+    private buildListFilter(): ObjectListFilterI {
+        const switchableFilter: ObjectListFilterI = this.isSwitchableFilterActive() ? this.switchableFilter()?.filter : undefined;
+        if (!switchableFilter) return this.filter();
+
+        const fixedFilter: ObjectListFilterI = this.filter();
+        return {
+            ...fixedFilter,
+            logicaloperator: 'and',
+            groupscope: fixedFilter?.groupscope ?? 'all',
+            conditions: [...(fixedFilter ? [{logicaloperator: fixedFilter.logicaloperator, conditions: fixedFilter.conditions}] : []), {logicaloperator: switchableFilter.logicaloperator, conditions: switchableFilter.conditions}]
+        };
     }
 }

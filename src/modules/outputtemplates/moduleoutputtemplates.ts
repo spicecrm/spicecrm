@@ -26,6 +26,7 @@ import {OutputRevisionsPDFTabContainerEmail} from "./components/outputrevisionsp
 import {OutputRevisionsPDFTabContainerPreview} from "./components/outputrevisionspdftabcontainerpreview";
 import {ObjectActionOutputPdfModal} from "./components/objectactionoutputpdfmodal";
 import {ObjectActionRelatedOutputPdfModal} from "./components/objectactionrelatedoutpudpdfmodal";
+import {fieldOutputTemplateProcessors} from "./fields/fieldoutputtemplateprocessors";
 
 @NgModule({
     imports: [
@@ -45,6 +46,7 @@ import {ObjectActionRelatedOutputPdfModal} from "./components/objectactionrelate
         ObjectActionOutputBeanModalEmailContent,
         ObjectActionOutputBeanModal,
         fieldOutputTemplates,
+        fieldOutputTemplateProcessors,
         OutputTemplatesVariableHelper,
         ObjectActionLiveCompileBeanButton,
         ObjectActionMarkSentBeanButton,

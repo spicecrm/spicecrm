@@ -1,0 +1,50 @@
+<system-modal>
+    <system-modal-header (close)="closeDialog()">
+        <system-label label="LBL_ADD"/>
+    </system-modal-header>
+    <system-modal-content>
+        <div class="slds-grid slds-size_1-of-1">
+            <div class="slds-form-element slds-size_1-of-2">
+                <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_NAME"/></label>
+                <div class="slds-form-element__control">
+                    <input type="text" class="slds-input" [(ngModel)]="fieldset.name"/>
+                </div>
+            </div>
+            <div class="slds-form-element slds-p-left_x-small slds-grow">
+                <label class="slds-form-element__label"><system-label label="LBL_SCOPE"/></label>
+                <div class="slds-form-element__control">
+                    <div class="slds-select_container">
+                        <select class="slds-select" [(ngModel)]="fieldset.scope">
+                            @if (fieldsetManager.editMode == 'all') {
+                                <option value="global"><system-label label="LBL_GLOBAL"/></option>
+                            }
+                            <option value="custom"><system-label label="LBL_CUSTOM"/></option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="slds-grid slds-size_1-of-1">
+            <div class="slds-form-element slds-m-top_small slds-size_1-of-2">
+                <label class="slds-form-element__label">@if (fieldset.scope == 'global') {<abbr class="slds-required">*</abbr>}<system-label label="LBL_PACKAGE"/></label>
+                <div class="slds-form-element__control">
+                    <system-input-package [(ngModel)]="fieldset.package"/>
+                </div>
+            </div>
+            <div class="slds-form-element slds-m-top_small slds-grow slds-p-left_x-small">
+                <label class="slds-form-element__label">@if (fieldset.scope == 'global') {<abbr class="slds-required">*</abbr>}<system-label label="LBL_VERSION"/></label>
+                <div class="slds-form-element__control">
+                    <system-input-version [(ngModel)]="fieldset.version"/>
+                </div>
+            </div>
+        </div>
+    </system-modal-content>
+    <system-modal-footer>
+        <button class="slds-button slds-button_neutral" (click)="closeDialog()">
+            <system-label label="LBL_CANCEL"/>
+        </button>
+        <button class="slds-button slds-button_brand" [disabled]="!fieldset.name || (fieldset.scope == 'global' && (!fieldset.version || !fieldset.package))" (click)="add()">
+            <system-label label="LBL_SAVE"/>
+        </button>
+    </system-modal-footer>
+</system-modal>

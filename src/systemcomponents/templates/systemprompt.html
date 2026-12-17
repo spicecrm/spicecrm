@@ -1,77 +1,72 @@
 <section role="alertdialog" class="slds-modal slds-fade-in-open slds-modal_prompt">
-    <div class="slds-modal__container">
-        <header class="slds-modal__header slds-theme_{{theme}}" [style.height]="headertext ? 'auto':'1rem'">
-            <h2 *ngIf="headertext" class="slds-text-heading_medium slds-hyphenate"><system-label [label]="headertext"></system-label></h2>
-        </header>
-        <div *ngIf="text || type.startsWith('input')" class="slds-modal__content slds-text-align_center ">
-            <div *ngIf="text" class="slds-m-vertical_medium">
-                <div *ngFor="let line of splitText">{{line}}</div>
-            </div>
-            <div *ngIf="type.startsWith('input')" class="slds-form-element slds-m-vertical_medium slds-align--absolute-center">
-                <div class="slds-form-element__control slds-text-align--left slds-size--1-of-1">
-                    @if (!options) {
-                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_right">
-                            @switch (type) {
-                                @case ('input_password') {
-                                    <system-input-password [(ngModel)]="value"></system-input-password>
-                                }
-                                @case ('input_date') {
-                                    <system-input-date [(ngModel)]="value"></system-input-date>
-                                }
-                                @case ('input_text') {
-                                    <div class="slds-form-element">
-                                        <div class="slds-form-element__control">
-                                            <textarea class="slds-textarea" style="height: 200px"
-                                                      [(ngModel)]="value"></textarea>
-                                        </div>
-                                    </div>
-                                }
-                                @case ('input_module') {
-                                    <system-input-module [(ngModel)]="value"></system-input-module>
-                                }
-                                @default {
-                                    <input #inputField class="slds-input" type="text" [(ngModel)]="value"/>
-                                    <button class="slds-input__icon slds-input__icon_right slds-button slds-button--icon"
-                                            [disabled]="!value" (click)="value=''">
-                                        <system-button-icon icon="clear"></system-button-icon>
-                                    </button>
-                                }
-                            }
-                        </div>
-                    } @else if (options && optionsAs !== 'button') {
-                            @if (optionsAs !== 'radio') {
-                                <div class="slds-select_container">
-                                    <select #selectField class="slds-select" [(ngModel)]="value">
-                                        <option *ngFor="let option of options" [value]="option.value" [disabled]="option.disabled">
-                                            <system-label [label]="option.display"/>
-                                        </option>
-                                    </select>
-                                </div>
-                            } @else {
-                                <system-input-radio *ngFor="let option of options" [name]="radioGroupName" [value]="option.value" [(ngModel)]="value" [disabled]="option.disabled" style="display: block">
-                                    <system-label [label]="option.display"/>
-                                </system-input-radio>
-                            }
-                    }
-                </div>
-            </div>
+  <div class="slds-modal__container">
+    <header class="slds-modal__header slds-theme_{{theme}}" [style.height]="headertext ? 'auto':'1rem'">
+      @if (headertext) {
+      <h2 class="slds-text-heading_medium slds-hyphenate">
+        <system-label [label]="headertext"></system-label>
+      </h2>
+      }
+    </header>
+    @if (text || type.startsWith('input')) {
+    <div class="slds-modal__content slds-text-align_center" [style.padding]="type == 'input_text' ? '0.5rem' : null">
+      @if (text) {
+      <div class="slds-m-vertical_medium">
+        @for (line of splitText; track line) {
+        <div>{{line}}</div>
+        }
+      </div>
+      } @if (type.startsWith('input')) {
+      <div class="slds-form-element slds-align_absolute-center" [class.slds-m-vertical_medium]="type != 'input_text'">
+        <div class="slds-form-element__control slds-text-align_left slds-size_1-of-1">
+          @if (!options) {
+          <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_right">
+            @switch (type) { @case ('input_password') {
+            <system-input-password [(ngModel)]="value"></system-input-password>
+            } @case ('input_date') {
+            <system-input-date [(ngModel)]="value"></system-input-date>
+            } @case ('input_text') {
+            <system-input-textarea class="slds-show slds-size_1-of-1" [rows]="8" [(ngModel)]="value"/>
+            } @case ('input_module') {
+            <system-input-module [(ngModel)]="value"></system-input-module>
+            } @default {
+            <input #inputField class="slds-input" type="text" [(ngModel)]="value" />
+            <button class="slds-input__icon slds-input__icon_right slds-button slds-button_icon" [disabled]="!value" (click)="value=''">
+              <system-button-icon icon="clear"></system-button-icon>
+            </button>
+            } }
+          </div>
+          } @else if (options && optionsAs !== 'button') { @if (optionsAs !== 'radio') {
+          <div class="slds-select_container">
+            <select #selectField class="slds-select" [(ngModel)]="value">
+              @for (option of options; track option) {
+              <option [value]="option.value" [disabled]="option.disabled">
+                <system-label [label]="option.display" />
+              </option>
+              }
+            </select>
+          </div>
+          } @else { @for (option of options; track option) {
+          <system-input-radio [name]="radioGroupName" [value]="option.value" [(ngModel)]="value" [disabled]="option.disabled" style="display: block">
+            <system-label [label]="option.display" />
+          </system-input-radio>
+          } } }
         </div>
-        <footer class="slds-modal__footer">
-            @if(optionsAs !== 'button') {
-                <button *ngIf="type !== 'info'" #cancelButton class="slds-button slds-button--neutral"
-                        (click)="clickCancel()">
-                    <system-label label="LBL_CANCEL"></system-label>
-                </button>
-                <button #okButton [disabled]="!canSubmit" class="slds-button slds-button--brand"
-                        (click)="clickOK()">OK
-                </button>
-            } @else {
-                <button *ngFor="let option of options" class="slds-button slds-button--brand"
-                        (click)="clickButtonGroup(option.value)">
-                    <system-label [label]="option.display"></system-label>
-                </button>
-            }
-        </footer>
+      </div>
+      }
     </div>
+    }
+    <footer class="slds-modal__footer">
+      @if(optionsAs !== 'button') { @if (type !== 'info') {
+      <button #cancelButton class="slds-button slds-button_neutral" (click)="clickCancel()">
+        <system-label label="LBL_CANCEL"></system-label>
+      </button>
+      }
+      <button #okButton [disabled]="!canSubmit" class="slds-button slds-button_brand" (click)="clickOK()">OK</button>
+      } @else { @for (option of options; track option) {
+      <button class="slds-button slds-button_brand" (click)="clickButtonGroup(option.value)">
+        <system-label [label]="option.display"></system-label>
+      </button>
+      } }
+    </footer>
+  </div>
 </section>
-

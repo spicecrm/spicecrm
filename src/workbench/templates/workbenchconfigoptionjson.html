@@ -1,0 +1,9 @@
+<div class="slds-form-element slds-m-vertical_xxx-small">
+  <workbench-config-label [option]="option.option" [description]="option.description" />
+  <div class="slds-grid">
+    <system-input-text [(ngModel)]="configValues[option.option]" class="slds-grow" />
+    <button (click)="openSourceCodeEditModal()" class="slds-m-left_xx-small">
+      <system-button-icon icon="new_window" />
+    </button>
+  </div>
+</div>

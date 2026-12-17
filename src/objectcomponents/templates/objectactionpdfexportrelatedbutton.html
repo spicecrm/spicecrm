@@ -1,2 +1,5 @@
-<system-button-icon *ngIf="displayasicon" icon="add"></system-button-icon>
-<span *ngIf="!displayasicon"><system-label label="LBL_PDF"></system-label></span>
+@if (displayasicon) {
+<system-button-icon icon="add"></system-button-icon>
+} @if (!displayasicon) {
+<span><system-label label="LBL_PDF"></system-label></span>
+}

@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {ElementRef, Component, NgModule, ViewChild, ViewContainerRef, OnDestroy, OnInit} from '@angular/core';
+import {ElementRef, Component, NgModule, ViewChild, ViewContainerRef, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router, ActivatedRoute} from '@angular/router';
 import {fts} from '../../services/fts.service';
 import {language} from '../../services/language.service';
@@ -14,6 +14,7 @@ declare var _: any;
     selector: 'global-search',
     templateUrl: '../templates/globalsearch.html',
     providers: [fts],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalSearch implements OnDestroy, OnInit {

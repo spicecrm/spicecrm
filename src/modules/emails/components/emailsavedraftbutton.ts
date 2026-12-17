@@ -2,17 +2,21 @@
  * @module ModuleEmails
  */
 
-import {Component, EventEmitter, Output} from "@angular/core";
+import {Component, EventEmitter, inject, Output, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
 import {modal} from "../../../services/modal.service";
 import {toast} from "../../../services/toast.service";
 import {language} from "../../../services/language.service";
 import {configurationService} from "../../../services/configuration.service";
+import {modelattachments} from "../../../services/modelattachments.service";
+import {emailsService} from "../services/emails.service";
 
 @Component({
     selector: "email-save-draft-button",
     templateUrl: "../templates/emailsavedraftbutton.html",
+    providers: [emailsService, modelattachments],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailSaveDraftButton {
@@ -20,6 +24,11 @@ export class EmailSaveDraftButton {
     @Output() public actionemitter = new EventEmitter();
 
     public saving: boolean = false;
+
+    /**
+     * saves the email as draft
+     */
+    private emails = inject(emailsService);
 
     constructor(
         public model: model,
@@ -30,32 +39,19 @@ export class EmailSaveDraftButton {
     ) {
     }
 
+    /**
+     * hidden unless a draft is edited
+     */
+    get hidden(): boolean {
+        const isDraft: boolean = ['draft', 'created'].includes(this.model.getField('status'));
+        return !isDraft || !this.model.isEditing;
+    }
+
     public execute() {
-        this.modal.openModal('SystemLoadingModal', false).subscribe(modalRef => {
-            modalRef.instance.messagelabel = 'LBL_SAVING';
-
-            this.saving = true;
-            this.model.setFields({
-                type: 'draft',
-                status: 'draft',
-                to_be_sent: false,
-                from_addr: this.model.getField('from_addr_name'),
-                to_addrs: this.model.getField('to_addrs_names'),
-                cc_addrs: this.model.getField('cc_addrs_names')
-            });
-
-            this.model.save().subscribe({
-                next: () => {
-                    modalRef.instance.self.destroy();
-                    this.actionemitter.emit('emaildraftsaved');
-                    this.toast.sendToast(this.language.getLabel('LBL_EMAIL_SAVED'), 'success');
-                },
-                error: err => {
-                    modalRef.instance.self.destroy();
-                    this.toast.sendToast(this.language.getLabel('LBL_ERROR_SAVING_EMAIL'), 'error');
-                    this.saving = false;
-                }
-            })
-        })
+        this.saving = true;
+        this.emails.saveDraft(this.model, !this.actionconfig?.noLoadingModal).subscribe({
+            next: () => this.actionemitter.emit('emaildraftsaved'),
+            error: () => this.saving = false
+        });
     }
 }

@@ -1,9 +1,10 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {fieldGeneric} from "../../../objectfields/components/fieldgeneric";
 
 @Component({
     selector: 'field-user-roles',
     templateUrl: '../templates/fielduserroles.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

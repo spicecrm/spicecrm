@@ -1,28 +1,92 @@
-<div class="slds-form-element slds-is-relative">
-    <div class="slds-color-picker">
-        <div class="slds-form-element__control slds-grid slds-grid--vertical-align-center">
-            <button class="slds-button slds-color-picker__summary-button slds-button_icon slds-button_icon-more" (click)="isOpen = !isOpen">
-                <span class="slds-swatch" [ngStyle]="colorStyle('brandprimary')"></span>
-                <system-button-icon class="slds-button__icon slds-button__icon_small slds-m-left_xx-small" icon="down"></system-button-icon>
-            </button>
-            <input type="text" class="slds-grow slds-input" [ngClass]="{'slds-is-edited': isedited}" [(ngModel)]="value" />
-        </div>
-        <section *ngIf="isOpen" class="slds-popover slds-color-picker__selector slds-is-absolute" role="dialog">
-            <div id="dialog-body-id-37">
-                <div class="slds-color-picker slds-color-picker_swatches-only slds-grid slds-grid--vertical-align-center slds-grow">
-                    <div class="slds-color-picker__selector">
-                        <ul class="slds-color-picker__swatches" role="menu">
-                            <li *ngFor="let color of colorPalette; trackBy: trackByFnIndex" class="slds-color-picker__swatch" (click)="setColor(color)" role="presentation">
-                                <span class="slds-color-picker__swatch-trigger slds-is-selected" role="menuitem">
-                                    <span class="slds-swatch" [style.background-color]="'#'+color" [style.cursor]="'pointer'">
-                                        <span class="slds-assistive-text">{{color}}</span>
-                                    </span>
-                                </span>
-                            </li>
-                        </ul>
+<div class="slds-color-picker">
+  <div class="slds-form-element slds-color-picker__summary">
+    <div class="slds-form-element__control slds-grid slds-grid_vertical-align-center">
+      <!-- the selector is rendered outside of the field so a table or a scrollable panel around it cannot clip it -->
+      <div [system-dropdown-trigger]="disabled()" [autoClose]="false" dropdownSelectorClass="slds-color-picker__selector">
+        <button class="slds-button slds-color-picker__summary-button slds-button_icon slds-button_icon-more" [disabled]="disabled()" system-title="LBL_CHOOSE_COLOR" (click)="startSelection()">
+          <span class="slds-swatch" [style.background]="value()"></span>
+          <system-button-icon class="slds-button__icon slds-button__icon_small slds-m-left_xx-small" icon="down"/>
+        </button>
+        <section class="slds-popover slds-color-picker__selector slds-is-absolute" role="dialog">
+          <div class="slds-popover__body">
+            <div class="slds-tabs_default">
+              <ul class="slds-tabs_default__nav" role="tablist">
+                <li class="slds-tabs_default__item" [class.slds-is-active]="activeTab() == 'default'" role="presentation">
+                  <a class="slds-tabs_default__link" role="tab" [attr.aria-selected]="activeTab() == 'default'" (click)="activeTab.set('default')"><system-label label="LBL_STANDARD"/></a>
+                </li>
+                <li class="slds-tabs_default__item" [class.slds-is-active]="activeTab() == 'custom'" role="presentation">
+                  <a class="slds-tabs_default__link" role="tab" [attr.aria-selected]="activeTab() == 'custom'" (click)="activeTab.set('custom')"><system-label label="LBL_CUSTOM_COLOR"/></a>
+                </li>
+              </ul>
+
+              @if (activeTab() == 'default') {
+              <div class="slds-tabs_default__content" role="tabpanel">
+                <!-- pulled into the popover padding so the palette fits as rows of seven, light to dark -->
+                <ul class="slds-color-picker__swatches slds-grid_pull-padded-xx-small" role="listbox">
+                  @for (color of colorPalette; track $index) {
+                  <li class="slds-color-picker__swatch" role="presentation">
+                    <a class="slds-color-picker__swatch-trigger" role="option" [attr.aria-selected]="color == workingColor()" (click)="selectSwatch(color)">
+                      <span class="slds-swatch" [style.background]="color">
+                        <span class="slds-assistive-text">{{color}}</span>
+                      </span>
+                    </a>
+                  </li>
+                  }
+                </ul>
+              </div>
+              } @else {
+              <div class="slds-tabs_default__content" role="tabpanel">
+                <div class="slds-color-picker__custom">
+                  <div #range class="slds-color-picker__custom-range" [style.background]="hueColor()" (pointerdown)="startRangePick($event)" (pointermove)="moveRangePick($event)">
+                    <button class="slds-color-picker__range-indicator" [style.bottom.%]="hsb().brightness" [style.left.%]="hsb().saturation" (keydown)="moveRangeByKey($event)"></button>
+                  </div>
+                  <div class="slds-color-picker__hue-and-preview">
+                    <label class="slds-assistive-text"><system-label label="LBL_COLOR_HUE"/></label>
+                    <input class="slds-color-picker__hue-slider" type="range" min="0" max="360" [value]="hsb().hue" (input)="setHue($any($event.target).value)"/>
+                    <span class="slds-swatch" [style.background]="workingColor()"></span>
+                  </div>
+                  <div class="slds-color-picker__custom-inputs">
+                    <div class="slds-form-element slds-color-picker__input-custom-hex">
+                      <label class="slds-form-element__label"><system-label label="LBL_COLOR_HEX"/></label>
+                      <div class="slds-form-element__control">
+                        <input class="slds-input" type="text" [value]="workingColor()" (change)="setHex($any($event.target).value)"/>
+                      </div>
                     </div>
+                    <div class="slds-form-element">
+                      <label class="slds-form-element__label"><abbr system-title="LBL_COLOR_RED"><system-label label="LBL_COLOR_RED" length="short"/></abbr></label>
+                      <div class="slds-form-element__control">
+                        <input class="slds-input" type="text" [value]="rgb().red" (change)="setChannel('red', $any($event.target).value)"/>
+                      </div>
+                    </div>
+                    <div class="slds-form-element">
+                      <label class="slds-form-element__label"><abbr system-title="LBL_COLOR_GREEN"><system-label label="LBL_COLOR_GREEN" length="short"/></abbr></label>
+                      <div class="slds-form-element__control">
+                        <input class="slds-input" type="text" [value]="rgb().green" (change)="setChannel('green', $any($event.target).value)"/>
+                      </div>
+                    </div>
+                    <div class="slds-form-element">
+                      <label class="slds-form-element__label"><abbr system-title="LBL_COLOR_BLUE"><system-label label="LBL_COLOR_BLUE" length="short"/></abbr></label>
+                      <div class="slds-form-element__control">
+                        <input class="slds-input" type="text" [value]="rgb().blue" (change)="setChannel('blue', $any($event.target).value)"/>
+                      </div>
+                    </div>
+                  </div>
                 </div>
+              </div>
+              }
             </div>
+          </div>
+          <footer class="slds-popover__footer">
+            <div class="slds-color-picker__selector-footer">
+              <button class="slds-button slds-button_neutral" (click)="cancel()"><system-label label="LBL_CANCEL"/></button>
+              <button class="slds-button slds-button_brand" (click)="done()"><system-label label="LBL_DONE"/></button>
+            </div>
+          </footer>
         </section>
+      </div>
+      <div class="slds-color-picker__summary-input">
+        <input #input class="slds-input" type="text" [ngClass]="{'slds-is-edited': isedited()}" [disabled]="disabled()" [ngModel]="value()" (ngModelChange)="setValue($event)"/>
+      </div>
     </div>
+  </div>
 </div>

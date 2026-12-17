@@ -1,7 +1,7 @@
 <?php
 /*********************************************************************************
  * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
- * and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+ * and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
  * You can contact us at info@spicecrm.io
  *
  * SpiceCRM is free software: you can redistribute it and/or modify
@@ -31,17 +31,18 @@ use SpiceCRM\includes\RESTManager;
 use SpiceCRM\modules\Users\api\controllers\UsersController;
 use SpiceCRM\modules\Users\api\controllers\ACLforPortalUserController;
 use SpiceCRM\includes\Middleware\ValidationMiddleware;
+use SpiceCRM\includes\SpiceSwagger\OpenApiResponse;
 
 /**
  * get a Rest Manager Instance
  */
 $RESTManager = RESTManager::getInstance();
+$openAPI = new OpenApiResponse();
 
 $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Users/{id}',
-        'oldroute'    => '/module/Users/{userId}',
         'class'       => UsersController::class,
         'function'    => 'saveUser',
         'description' => '',
@@ -112,7 +113,6 @@ $routes = [
     [
         'method'      => 'delete',
         'route'       => '/module/Users/{id}',
-        'oldroute'    => '/module/Users/{userId}',
         'class'       => UsersController::class,
         'function'    => 'setUserInactive',
         'description' => '',
@@ -130,6 +130,16 @@ $routes = [
                 'required' => true,
             ],
         ]
+    ],
+    [
+        'method'      => 'get',
+        'route'       => '/module/Users/parentmodules',
+        'class'       => UsersController::class,
+        'function'    => 'getUsedParentModules',
+        'description' => 'the distinct parent types of the active users the current user may list that have a parent, plus Users when there are such users without parent',
+        'options'     => ['noAuth' => false, 'adminOnly' => false],
+        'parameters'  => [],
+        'responses'   => $openAPI->arrayAsJson('the module names, e.g. ["Employees", "Consumers", "Users"]', 'string')
     ],
     [
         'method'      => 'get',
@@ -156,7 +166,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Users/{id}/deactivate',
-        'oldroute'    => '/module/Users/{id}/deactivate',
         'class'       => UsersController::class,
         'function'    => 'getDeactivateUserStats',
         'description' => '',
@@ -173,7 +182,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Users/{id}/deactivate',
-        'oldroute'    => '/module/Users/{id}/deactivate',
         'class'       => UsersController::class,
         'function'    => 'deactivateUser',
         'description' => '',
@@ -190,7 +198,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Users/{id}/activate',
-        'oldroute'    => '/module/Users/{id}/activate',
         'class'       => UsersController::class,
         'function'    => 'activateUser',
         'description' => '',
@@ -235,6 +242,26 @@ $routes = [
                 'required' => true
             ],
         ]
+    ],
+    [
+        'method'      => 'post',
+        'route'       => '/module/Users/session/admin',
+        'class'       => UsersController::class,
+        'function'    => 'switchSessionToAdmin',
+        'description' => 'switch the session of an admin user from regular user to admin after re-authentication with the spice-reauth-password (base64) or spice-reauth-token header, responds 204 without body on success, 401 if the re-authentication failed and 403 if the user is not defined as admin',
+        'options'     => ['noAuth' => false, 'adminOnly' => false, 'requireReAuth' => true],
+        'parameters'  => [],
+        'responses'   => $openAPI->empty('the session was switched to admin')
+    ],
+    [
+        'method'      => 'delete',
+        'route'       => '/module/Users/session/admin',
+        'class'       => UsersController::class,
+        'function'    => 'switchSessionToRegularUser',
+        'description' => 'switch the session of an admin user back to regular user, responds 204 without body on success',
+        'options'     => ['noAuth' => false, 'adminOnly' => false],
+        'parameters'  => [],
+        'responses'   => $openAPI->empty('the session was switched to regular user')
     ]
 ];
 

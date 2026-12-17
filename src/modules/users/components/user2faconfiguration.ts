@@ -1,4 +1,5 @@
-import {Component, ComponentRef, Injector, OnInit} from '@angular/core';
+import {Component, ComponentRef, Injector, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {session} from "../../../services/session.service";
 import {model} from "../../../services/model.service";
 import {view} from "../../../services/view.service";
 import {backend} from "../../../services/backend.service";
@@ -13,6 +14,7 @@ import {
     selector: 'user-2fa-configuration',
     templateUrl: '../templates/user-2fa-configuration.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
@@ -27,6 +29,18 @@ export class User2FAConfiguration implements OnInit {
     public methods: {label: string, value: string}[] = [{label: 'LBL_TOTP_AUTHENTICATION', value: 'one_time_password'}];
 
     public system2FAConfig: { method: 'sms' | 'one_time_password' | 'email', require_on: 'always' | 'device_change' | '', mailbox_id: string };
+
+    /**
+     * session service
+     */
+    private session = inject(session);
+
+    /**
+     * true while impersonated, the 2FA method can not be changed then
+     */
+    get isImpersonated(): boolean {
+        return this.session.isImpersonated;
+    }
 
     constructor(public model: model,
                 private backend: backend,
@@ -53,7 +67,7 @@ export class User2FAConfiguration implements OnInit {
 
         this.isLoading = true;
 
-        this.backend.getRequest('configuration/configurator/editor/user_login_2fa')
+        this.backend.getRequest('configuration/configurator/editor/bycategory/user_login_2fa')
             .subscribe(
                 (response) => {
 

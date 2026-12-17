@@ -2,12 +2,13 @@
  * @module SpiceInstallerModule
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import { spiceinstaller, stepObject } from "../services/spiceinstaller.service";
 
 @Component({
     selector: 'spice-installer-pgsql',
     templateUrl: '../templates/spiceinstallerpgsql.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceinstallerPostgreSQL {

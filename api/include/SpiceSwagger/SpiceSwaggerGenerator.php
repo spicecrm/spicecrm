@@ -72,7 +72,7 @@ class SpiceSwaggerGenerator
         $this->generateTags();
 //        $this->generateSchemes();
         $this->generatePaths();
-//        $this->generateSecurityDefinitions();
+        $this->generateSecuritySchemes();
 //        $this->generateDefinitions();
         $this->generateExternalDocs();
         return $this->convertToYaml();
@@ -84,6 +84,7 @@ class SpiceSwaggerGenerator
     private function generateStructure(): void {
         $this->structureArray['openapi']  = '3.0.0';
         $this->structureArray['info']     = [];
+        $this->structureArray['security'] = [];
 //        $this->structureArray['host']     = 'slim4.local'; SpiceConfig::getInstance()->get('site_url'); // todo fix it
 //        $this->structureArray['basePath'] = SpiceUtils::determineAppBasePath();
         $this->structureArray['tags']     = [];
@@ -175,15 +176,68 @@ class SpiceSwaggerGenerator
     }
 
     /**
-     * Generates security definitions.
+     * Generates the security schemes, one per way the rest layer accepts a credential, and requires them
+     * globally - any one of them authenticates a request, a route flagged noAuth requires none of them
+     *
+     * @return void
      */
-    private function generateSecurityDefinitions(): void {
-        $secDefsArray = [];
-        $secDefsArray['basicAuth'] = [
-            'type' => 'basic',
-        ];
+    private function generateSecuritySchemes(): void {
+        $this->structureArray['components']['securitySchemes'] = self::getSecuritySchemes();
+        $this->structureArray['security'] = self::getSecurityRequirement();
+    }
 
-        $this->structureArray['securityDefinitions'] = $secDefsArray;
+    /**
+     * The ways the rest layer accepts a credential, as OpenAPI security schemes
+     *
+     * Any document describing routes this installation serves authenticates them the same way, so
+     * this is what the generator writes and what anything else generating a document asks for
+     * rather than describing the same three schemes again.
+     *
+     * @return array the securitySchemes section of an OpenAPI document
+     */
+    public static function getSecuritySchemes(): array {
+        return [
+            'sessionToken' => [
+                'type'        => 'apiKey',
+                'in'          => 'header',
+                'name'        => 'OAuth-Token',
+                'description' => 'The session token of a logged in user, obtained by calling GET /authentication/login once with basicAuth. '
+                    . 'Send the header OAuth-Issuer alongside it to name the authenticator the token was issued by, it defaults to SpiceCRM '
+                    . '(or to the configured system.defaultAuthenticator, and to LDAP while ldap is enabled); the issuer resolves to an '
+                    . 'authenticator registered in the authentication_services table, the shipped ones being SpiceCRM, LDAP, OAuth2, Google, '
+                    . 'APIKey, Passkey, SpiceAPI and DeploymentTrustedToken. An externally issued token is sent with OAuth-Refresh-Token and '
+                    . 'OAuth-Token-Valid-Until next to it.',
+            ],
+            'basicAuth' => [
+                'type'        => 'http',
+                'scheme'      => 'basic',
+                'description' => 'The username and password of a user, used to log in and obtain a session token. '
+                    . 'A second factor is passed in the header code2fa, together with device-id and remember-device to trust the device. '
+                    . 'An admin logs in as another user by sending the credentials of the admin and the query parameter impersonationuser, '
+                    . 'as long as system.impersonation_enabled is set.',
+            ],
+            'apiKey' => [
+                'type'        => 'http',
+                'scheme'      => 'bearer',
+                'description' => 'An api key of a user, sent as "Authorization: Bearer <key>" and authenticated against the active, '
+                    . 'not yet expired keys of the api_keys table. The same key is accepted in the OAuth-Token header with OAuth-Issuer: APIKey. '
+                    . 'Keys are managed under /authentication/apiKeys, and the scope of the key limits the routes it may call.',
+            ],
+        ];
+    }
+
+    /**
+     * The global security requirement: every scheme is its own requirement object, so they read as
+     * alternatives and not as a combination
+     *
+     * @return array the security section of an OpenAPI document
+     */
+    public static function getSecurityRequirement(): array {
+        return [
+            ['sessionToken' => []],
+            ['basicAuth' => []],
+            ['apiKey' => []],
+        ];
     }
 
     /**
@@ -208,6 +262,22 @@ class SpiceSwaggerGenerator
         ];
 
         $this->generateBeanSchemas();
+        $this->generateRouteSchemas();
+    }
+
+    /**
+     * generates the schemas the filtered routes declare in their "schemas" key, resolved like a response schema,
+     * so a route references one of them with {"$ref": "#/components/schemas/<name>"} rather than repeating it
+     * @return void
+     */
+    private function generateRouteSchemas(): void
+    {
+        foreach ($this->routes as $route) {
+            foreach ($route['schemas'] ?? [] as $name => $schema) {
+                $currentParameter = new SpiceSwaggerParameter($name, $schema, $this->beanSchemas);
+                $this->structureArray['components']['schemas'][$name] = $currentParameter->generateSwaggerSchemaParameter()['properties'][$name];
+            }
+        }
     }
 
     /**
@@ -265,6 +335,15 @@ class SpiceSwaggerGenerator
             function($matches) {
                 return $matches[1] . "'" . $matches[2] . "':";
             },
+            $yaml
+        );
+
+        # an empty scope list and an empty security requirement are sequences in openapi, while the dumper
+        # writes every empty array as a mapping - the keys carrying one are the security schemes plus security itself
+        $emptySequenceKeys = array_merge(['security'], array_keys($this->structureArray['components']['securitySchemes'] ?? []));
+        $yaml = preg_replace(
+            '/^(\s*)(' . implode('|', array_map('preg_quote', $emptySequenceKeys)) . '): \{\s*\}$/m',
+            '$1$2: []',
             $yaml
         );
 

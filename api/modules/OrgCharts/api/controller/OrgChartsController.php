@@ -3,10 +3,12 @@
 namespace SpiceCRM\modules\OrgCharts\api\controller;
 
 use Psr\Http\Message\ServerRequestInterface as Request;
+use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\ErrorHandlers\NotFoundException;
-use SpiceCRM\includes\SpiceBeans\api\handlers\SpiceBeanHandler;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
+use SpiceCRM\modules\OrgCharts\OrgChart;
+use SpiceCRM\modules\SpiceACL\SpiceACL;
 
 class OrgChartsController
 {
@@ -22,39 +24,14 @@ class OrgChartsController
      */
     public function getOrgUnits(Request $req, Response $res, array $args): Response {
 
+        /** @var OrgChart $seed */
         $seed = BeanFactory::getBean('OrgCharts', $args['id']);
 
         if(!$seed){
             throw new NotFoundException('Org Chart with the given ID not found');
         }
 
-        return $res->withJson($this->getOrgUnitDetails($seed));
-    }
-
-    /**
-     * gets the complete orgunit data
-     *
-     * @param $seed
-     * @return array|array[]
-     */
-    private function getOrgUnitDetails($seed){
-        // get the related units and load the reponse
-        $result = [
-            'orgunits' => [],
-            'orgcharts' => []
-        ];
-
-        $modHandler = new SpiceBeanHandler();
-        $units = $seed->get_linked_beans('orgunits', 'OrgUnit', [], 0, -99);
-        foreach($units as $unit){
-            $result['orgunits'][] = $modHandler->mapBean($unit);
-        }
-
-        $charts = $seed->get_linked_beans('orgcharts', 'OrgChart', [], 0, -99);
-        foreach($charts as $chart){
-            $result['orgcharts'][] = $modHandler->mapBean($chart);
-        }
-        return $result;
+        return $res->withJson($seed->getUnits());
     }
 
     /**
@@ -68,6 +45,7 @@ class OrgChartsController
      */
     public function addExistingOrgUnit(Request $req, Response $res, array $args): Response {
 
+        /** @var OrgChart $seed */
         $seed = BeanFactory::getBean('OrgCharts', $args['id']);
 
         if(!$seed){
@@ -79,6 +57,31 @@ class OrgChartsController
         $unit->orgchart_id = $seed->id;
         $unit->save();
 
-        return $res->withJson($this->getOrgUnitDetails($seed));
+        return $res->withJson($seed->getUnits());
+    }
+
+    /**
+     * renders the org chart into a png image
+     * @param Request $req
+     * @param Response $res
+     * @param array{id: string} $args
+     * @return Response
+     * @throws ForbiddenException when the user may not export org charts
+     * @throws NotFoundException when the org chart does not exist
+     * @throws \Exception when the units cannot be loaded or chrome cannot render the chart
+     */
+    public function export(Request $req, Response $res, array $args): Response
+    {
+        if (!SpiceACL::getInstance()->checkAccess('OrgCharts', 'export')) {
+            throw new ForbiddenException('No export access to org charts.');
+        }
+
+        /** @var OrgChart $seed */
+        $seed = BeanFactory::getBean('OrgCharts', $args['id']);
+        if (!$seed) {
+            throw new NotFoundException('Org Chart with the given ID not found');
+        }
+
+        return $res->withJson($seed->exportPng());
     }
 }

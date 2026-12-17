@@ -1,13 +1,14 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {AfterViewInit, Component, Input, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, Input, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {metadata} from "../../../services/metadata.service";
 
 @Component({
     selector: 'reports-designer-present-item',
     templateUrl: '../templates/reportsdesignerpresentitem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerPresentItem implements AfterViewInit {

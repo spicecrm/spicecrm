@@ -63,15 +63,20 @@ class LogViewer {
 
     public function getEntries( $queryParams ) {
         $db = DBManagerFactory::getInstance();
-        $response = ['entries'=>[]];
+
+        // Workaround in case not all log entries have hash values.
+        // This workaround can get removed in a future crm version.
+        self::writeHashValues();
+
+        $response = [ 'entries'=>[] ];
 
         $loglevels = ( isset( $queryParams['loglevels'][0] ) ? json_decode( $queryParams['loglevels'] ) : [] );
 
         $whereClauseParts = [];
         if ( isset( $queryParams['end'][0] )) $whereClauseParts[] = "l.date_entered <= '{$db->quote($queryParams['end'])}'";
         if ( isset( $queryParams['user_id'][0])) $whereClauseParts[] = "l.created_by = '".$db->quote($queryParams['user_id'])."'";
-        if ( isset( $queryParams['loglevel'][0])) $whereClauseParts[] = "l.log_level = '".$db->quote($queryParams['loglevel'])."'";;
-        if ( isset( $queryParams['subloglevel'][0])) $whereClauseParts[] = "l.log_sublevel = '".$db->quote($queryParams['subloglevel'])."'";;
+        if ( isset( $queryParams['loglevel'][0])) $whereClauseParts[] = "l.log_level = '".$db->quote($queryParams['loglevel'])."'";
+        if ( isset( $queryParams['subloglevel'][0])) $whereClauseParts[] = "l.log_sublevel = '".$db->quote($queryParams['subloglevel'])."'";
         if ( isset( $queryParams['pid'][0])) $whereClauseParts[] = "l.pid = ".( $queryParams['pid']*1 );
         if ( isset( $queryParams['text'][0])) $whereClauseParts[] = "l.description like '%".$db->quote($queryParams['text'])."%'";
         if ( isset( $queryParams['transaction_id'][0])) $whereClauseParts[] = "l.transaction_id = '".$db->quote($queryParams['transaction_id'])."'";
@@ -80,20 +85,24 @@ class LogViewer {
         if ( isset( $queryParams['limit'][0] )) $limit = ( @$queryParams['limit'] * 1 );
         else $limit = 250;
 
-        switch($db->dbType) {
-            case 'oci8':
-                $sql = 'SELECT u.id as user_id, l.date_entered, l.id, l.pid, l.log_level, l.log_sublevel, l.transaction_id, pinned, SUBSTR( l.description, 1, ' . $this->maxLength . ' ) AS description, l.created_by, u.user_name, CASE WHEN  LENGTH(l.description) > 500 THEN 1 ELSE 0 END descriptionTruncated FROM syslogs l LEFT JOIN users u ON u.id = l.created_by ' . $whereClause . ' ORDER BY l.date_entered DESC';
-                break;
-            default:
-                $sql = 'SELECT u.id as user_id, l.date_entered, l.id, l.pid, l.log_level, l.log_sublevel, l.transaction_id, pinned, SUBSTR( l.description, 1, ' . $this->maxLength . ' ) AS description, l.created_by, u.user_name, if ( LENGTH( l.description ) <> LENGTH( SUBSTR( l.description, 1, ' . $this->maxLength . ' )), 1, 0 ) AS descriptionTruncated FROM syslogs l LEFT JOIN users u ON u.id = l.created_by ' . $whereClause . ' ORDER BY l.date_entered DESC';
-                break;
-        }
+        # mysql's IF() does not exist in postgres, CASE WHEN is portable across all supported backends
+        $truncatedExpression = $db->dbType == 'oci8'
+            ? 'CASE WHEN LENGTH( l.description ) > 500 THEN 1 ELSE 0 END'
+            : 'CASE WHEN LENGTH( l.description ) <> LENGTH( SUBSTR( l.description, 1, ' . $this->maxLength . ' )) THEN 1 ELSE 0 END';
+
+        $sql = 'SELECT u.id as user_id, l.hash_of_description, l.date_entered, l.id, l.pid, l.log_level, l.log_sublevel, l.transaction_id, pinned, SUBSTR( l.description, 1, ' . $this->maxLength . ' ) AS description, l.created_by, u.user_name, ' . $truncatedExpression . ' AS descriptiontruncated FROM syslogs l LEFT JOIN users u ON u.id = l.created_by ' . $whereClause . ' ORDER BY l.date_entered DESC';
         $sqlResult = $db->limitQuery( $sql, 0, $limit );
 
         while ( $row = $db->fetchByAssoc( $sqlResult )) {
-            $row['descriptionTruncated'] = (bool)$row['descriptionTruncated'];
+            # postgres lower cases unquoted column aliases, so the row key is always the lower case one
+            $row['descriptionTruncated'] = (bool)$row['descriptiontruncated'];
+            unset($row['descriptiontruncated']);
             $row['pid'] = isset( $row['pid'][0]) ? (int)$row['pid']:null;
             $response['entries'][] = $row;
+        }
+
+        foreach ( $response['entries'] as $k => $entry ) {
+            if ( empty( $entry['hash_of_description'] )) $response['entries'][$k]['hash_of_description'] = self::getHashValue( $entry['description'] );
         }
 
         $response['count'] = (int)$db->getOne('SELECT COUNT(*) FROM syslogs l LEFT JOIN users u ON l.created_by = u.id '.$whereClause );
@@ -113,6 +122,19 @@ class LogViewer {
 
         return $entry;
 
+    }
+
+    static function writeHashValues() {
+        $db = DBManagerFactory::getInstance();
+        $sql = 'SELECT id, description FROM syslogs WHERE hash_of_description IS NULL ORDER BY date_entered DESC';
+        $sqlResult = $db->limitQuery( $sql, 0, 10000 );
+        while ( $row = $db->fetchByAssoc( $sqlResult )) {
+            $db->query("UPDATE syslogs SET hash_of_description = '".self::getHashValue( $row['description'] )."' WHERE id = '".$row['id']."'" );
+        }
+    }
+
+    static function getHashValue( $description ) {
+        return hash('sha256', $description );
     }
 
 }

@@ -1,4 +1,4 @@
-import {Component, ComponentRef, Injector, OnInit, Optional, SkipSelf} from '@angular/core';
+import {Component, ComponentRef, Injector, OnInit, Optional, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
 import {toast} from "../../../services/toast.service";
@@ -13,6 +13,7 @@ import {configurationService} from "../../../services/configuration.service";
     selector: 'email-create-contactbutton',
     templateUrl: '../templates/emailcreatecontactbutton.html',
     standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager,
     providers: [model]
 })
 

@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, ElementRef, EventEmitter, forwardRef, Input, OnInit, Output
+  Component, ElementRef, EventEmitter, forwardRef, Input, OnInit, Output, viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
@@ -19,6 +20,7 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputInteger implements ControlValueAccessor {
@@ -37,7 +39,19 @@ export class SystemInputInteger implements ControlValueAccessor {
      */
     @Input() public disabled: boolean = false;
 
+    /**
+     * reference to the native input element, used to move keyboard focus into it imperatively
+     */
+    private integerInput = viewChild<ElementRef>('integerInput');
+
     constructor( private elementRef: ElementRef ) { }
+
+    /**
+     * focuses the native input element
+     */
+    public focus(): void {
+        this.integerInput()?.nativeElement.focus();
+    }
 
     get value() {
         return this._value;

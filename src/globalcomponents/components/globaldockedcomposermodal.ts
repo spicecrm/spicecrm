@@ -2,14 +2,20 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit,
-    ComponentFactoryResolver,
-    Component,
-    Input,
-    NgModule,
-    ViewChild,
-    ViewContainerRef,
-    OnInit
+  AfterViewInit,
+  Component,
+  Input,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  OnInit,
+  ChangeDetectionStrategy,
+  OutputRef,
+  viewChild,
+  signal,
+  Signal,
+  TemplateRef,
+  WritableSignal
 } from '@angular/core';
 import {HttpClient, HttpHeaders, HttpResponse} from "@angular/common/http";
 import {dockedComposer} from '../../services/dockedcomposer.service';
@@ -23,9 +29,10 @@ import {telephony} from "../../services/telephony.service";
 @Component({
     selector: 'global-docked-composer-modal',
     templateUrl: '../templates/globaldockedcomposermodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class GlobalDockedComposerModal implements OnInit {
+export class GlobalDockedComposerModal implements OnInit, AfterViewInit {
 
     /**
      * reference to the modal itself to close it
@@ -42,6 +49,16 @@ export class GlobalDockedComposerModal implements OnInit {
      */
    public componentconfig: any;
 
+    /**
+     * the container the component from the config is rendered into
+     */
+    private containerContent = viewChild('containercontent', {read: ViewContainerRef});
+
+    /**
+     * the footer template of the component from the config, shown in the modal footer when the component offers one
+     */
+    public componentFooter: WritableSignal<Signal<TemplateRef<unknown>>> = signal<Signal<TemplateRef<unknown>>>(undefined);
+
     constructor(public metadata: metadata,public dockedComposer: dockedComposer,public language: language, public modal: modal, public model: model,public view: view, public telephony:telephony) {
         this.view.isEditable = true;
         this.view.setEditMode();
@@ -50,6 +67,29 @@ export class GlobalDockedComposerModal implements OnInit {
     public ngOnInit() {
         // get the config
         this.loadConfig();
+    }
+
+    /**
+     * renders the component from the config, if one is set, in place of the componentset and the footer
+     */
+    public ngAfterViewInit(): void {
+        if (this.componentconfig.component) this.renderComponent();
+    }
+
+    /**
+     * renders the component from the config and handles the actions it emits on its action$ output like the actions of the actionset;
+     * a component with a footerTemplate gets its footer shown in the modal footer and is told so through its hasExternalFooter input
+     */
+    private renderComponent(): void {
+        this.metadata.addComponent(this.componentconfig.component, this.containerContent()).subscribe(componentRef => {
+            const action$: OutputRef<string> = componentRef.instance.action$;
+            action$?.subscribe(action => this.handleaction(action));
+
+            if (componentRef.instance.footerTemplate) {
+                componentRef.setInput('hasExternalFooter', true);
+                this.componentFooter.set(componentRef.instance.footerTemplate);
+            }
+        });
     }
 
     /**

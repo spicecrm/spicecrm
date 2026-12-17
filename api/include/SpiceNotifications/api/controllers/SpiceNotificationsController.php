@@ -29,17 +29,18 @@ class SpiceNotificationsController
         return $res->withJson(['success' => !$query ? 0 : 1]);
     }
     /**
-     * mark the notification as read in the database
+     * mark one of the current user's notifications as read in the database
      * @param Request $req
      * @param Response $res
      * @param array $args
-     * @return false
+     * @return Response
      * @throws \Exception
      */
-    public function markAsRead(Request $req, Response $res, array $args)
+    public function markAsRead(Request $req, Response $res, array $args): Response
     {
+        $currentUser = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
-        $query = $db->query("UPDATE spicenotifications SET notification_read = 1 WHERE id = '{$args['id']}'");
+        $query = $db->query("UPDATE spicenotifications SET notification_read = 1 WHERE id = {$db->quoted($args['id'])} AND user_id = {$db->quoted($currentUser->id)}");
         return $res->withJson(['success' => !$query ? 0 : 1]);
     }
 
@@ -48,6 +49,7 @@ class SpiceNotificationsController
      * @param Request $req
      * @param Response $res
      * @param array $args
+     * @return void
      * @throws \Exception
      */
     public function save(Request $req, Response $res, array $args)
@@ -57,7 +59,7 @@ class SpiceNotificationsController
         $params = $req->getParsedBody();
 
         $db->query("INSERT INTO spicenotifications (id, bean_module, bean_id, created_by, user_id, notification_date, notification_type)
-                VALUES ('{$args['id']}', '{$params['beanModule']}', '{$params['beanId']}', '{$current_user->id}', '{$params['userId']}', '{$params['notificationDate']}', '{$params['notificationType']}')");
+                VALUES ({$db->quoted($args['id'])}, {$db->quoted($params['beanModule'])}, {$db->quoted($params['beanId'])}, {$db->quoted($current_user->id)}, {$db->quoted($params['userId'])}, {$db->quoted($params['notificationDate'])}, {$db->quoted($params['notificationType'])})");
     }
 
     /**

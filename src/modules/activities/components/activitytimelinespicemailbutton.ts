@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from "../../../services/backend.service";
 import {toast} from "../../../services/toast.service";
 import {model} from "../../../services/model.service";
@@ -15,6 +15,7 @@ import {Clipboard} from '@angular/cdk/clipboard';
 @Component({
     selector: 'activitytimeline-spice-mail-button',
     templateUrl: '../templates/activitytimelinespicemailbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineSpiceMailButton implements OnInit {

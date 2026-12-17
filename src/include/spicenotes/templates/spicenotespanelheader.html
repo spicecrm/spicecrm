@@ -1,4 +1,8 @@
-<div class="slds-grid slds-grid--vertical-align-center">
-    <span><system-label label="LBL_QUICKNOTES"></system-label></span>
-    <span *ngIf="hasNotes" class="slds-badge slds-theme_info slds-m-horizontal--xx-small">{{notecount}}</span>
+<div class="slds-grid slds-grid_vertical-align-center">
+  <span><system-label label="LBL_QUICKNOTES"></system-label></span>
+  @if (hasNotes) {
+  <span class="slds-badge slds-theme_info slds-m-horizontal_xx-small"
+    >{{notecount}}</span
+  >
+  }
 </div>

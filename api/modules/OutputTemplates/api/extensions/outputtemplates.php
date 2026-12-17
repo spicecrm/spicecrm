@@ -196,7 +196,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/OutputTemplates/previewhtml',
-        'oldroute'    => '/OutputTemplates/previewhtml',
         'class'       => OutputTemplatesController::class,
         'function'    => 'previewhtml',
         'description' => 'get the html prieview of the given parent',
@@ -292,7 +291,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/OutputTemplates/previewpdf',
-        'oldroute'    => '/OutputTemplates/previewpdf',
         'class'       => OutputTemplatesController::class,
         'function'    => 'previewpdf',
         'description' => 'get the pdf prieview of the given parent',
@@ -376,7 +374,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/OutputTemplates/{id}/compile/{bean_id}',
-        'oldroute'    => '/OutputTemplates/{id}/compile/{bean_id}',
         'class'       => OutputTemplatesController::class,
         'function'    => 'compile',
         'description' => '',
@@ -399,7 +396,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/OutputTemplates/{id}/convert/{bean_id}/to/{format}',
-        'oldroute'    => '/OutputTemplates/{id}/convert/{bean_id}/to/{format}',
         'class'       => OutputTemplatesController::class,
         'function'    => 'convertToFormat',
         'description' => '',
@@ -428,7 +424,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/OutputTemplates/{id}/convert/{bean_id}/to/{format}/base64',
-        'oldroute'    => '/OutputTemplates/{id}/convert/{bean_id}/to/{format}/base64',
         'class'       => OutputTemplatesController::class,
         'function'    => 'convertToBase64',
         'description' => '',
@@ -478,7 +473,7 @@ $routes = [
         'parameters'  => [
             'parentmodule' => [
                 'in' => 'path',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'description' => 'name of parent module',
                 'example' => 'Accounts',
                 'required' => true
@@ -528,7 +523,7 @@ $routes = [
             ],
             'parentmodule' => [
                 'in' => 'path',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'description' => 'name of parent module',
                 'example' => 'Accounts',
                 'required' => true
@@ -567,7 +562,38 @@ $routes = [
                 'required' => false
             ]
         ]
-    ],
+    ],[
+        'method'      => 'post',
+        'route'       => '/module/OutputTemplates/fromhtml/{parentmodule}',
+        'class'       => OutputTemplatesController::class,
+        'function'    => 'generateFrontendOutput',
+        'description' => '',
+        'options'     => ['validate' => true],
+        'parameters'  => [
+            'parentmodule' => [
+                'in' => 'path',
+                'type' => ValidationMiddleware::TYPE_MODULE,
+                'description' => 'name of parent module',
+                'example' => 'Accounts',
+                'required' => true
+            ],
+            'html' => [
+                'in' => 'body',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'description' => 'html string',
+                'example' => '',
+                'required' => true
+            ]
+        ]
+    ],[
+        'method'      => 'get',
+        'route'       => '/module/OutputTemplates/postprocessors/all',
+        'class'       => OutputTemplatesController::class,
+        'function'    => 'getPostProcessors',
+        'description' => '',
+        'options'     => ['validate' => true],
+        'parameters'  => []
+    ]
 ];
 
 $RESTManager->registerRoutes($routes);

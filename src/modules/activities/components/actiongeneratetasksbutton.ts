@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, Injector, OnDestroy, OnInit, SkipSelf, ViewContainerRef} from '@angular/core';
+import {Component, Injector, OnDestroy, OnInit, SkipSelf, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -15,6 +15,7 @@ import {configurationService} from "../../../services/configuration.service";
 @Component({
     selector: 'action-generate-tasks-button',
     templateUrl: '../templates/actiongeneratetasksbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActionGenerateTasksButton {

@@ -20,7 +20,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/channels/groupware/gsuite/email',
-        'oldroute'    => '/module/Emails/groupware/saveGSuiteEmailWithBeans',
         'class'       => EmailsController::class,
         'function'    => 'saveGSuiteEmailWithBeans',
         'description' => '',
@@ -117,7 +116,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/channels/groupware/outlook/email',
-        'oldroute'    => '/module/Emails/groupware/saveOutlookEmailWithBeans',
         'class'       => EmailsController::class,
         'function'    => 'saveOutlookEmailWithBeans',
         'description' => '',
@@ -234,7 +232,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/channels/groupware/email',
-        'oldroute'    => '/module/Emails/groupware/getemail',
         'class'       => EmailsController::class,
         'function'    => 'getEmail',
         'description' => '',
@@ -257,7 +254,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/channels/groupware/outlook/attachments',
-        'oldroute'    => '/module/Emails/groupware/saveOutlookAttachments',
         'class'       => EmailsController::class,
         'function'    => 'saveOutlookAttachments',
         'description' => '',
@@ -326,7 +322,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/channels/groupware/gsuite/attachments',
-        'oldroute'    => '/module/Emails/groupware/saveGSuiteAttachments',
         'class'       => EmailsController::class,
         'function'    => 'saveGSuiteAttachments',
         'description' => '',
@@ -379,7 +374,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Emails/{id}/status',
-        'oldroute'    => '/module/Emails/{id}/setstatus/{status}',
         'class'       => EmailsController::class,
         'function'    => 'setStatus',
         'description' => 'Sets the status of the email',
@@ -403,7 +397,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Emails/{id}/openness',
-        'oldroute'    => '/module/Emails/{id}/setopenness/{openness}',
         'class'       => EmailsController::class,
         'function'    => 'setOpenness',
         'description' => 'Sets the openness of the email',
@@ -427,7 +420,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Emails/msg',
-        'oldroute'    => '/module/Emails/msg',
         'class'       => EmailsController::class,
         'function'    => 'createEmailFromMSGFile',
         'description' => '',
@@ -470,6 +462,8 @@ $routes = [
         'route'       => '/module/Emails/eml',
         'class'       => EmailsController::class,
         'function'    => 'createEmailFromEMLFile',
+        'scope' => 'parse',
+        'mcpToolName' => 'parse_eml_email',
         'description' => '',
         'options'     => ['noAuth' => false, 'adminOnly' => false, 'validate' => true],
         'parameters'  => [
@@ -508,7 +502,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Emails/msg/{attachmentId}',
-        'oldroute'    => '/module/Emails/msg/{attachmentId}/preview',
         'class'       => EmailsController::class,
         'function'    => 'previewMsgFromAttachment',
         'description' => '',
@@ -590,4 +583,4 @@ $routes = [
     ]
 ];
 
-$RESTManager->registerRoutes($routes);
+$RESTManager->registerRoutes($routes, 'emails');

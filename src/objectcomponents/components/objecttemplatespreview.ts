@@ -1,7 +1,7 @@
 /**
  * @module ModuleEmails
  */
-import {AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Injector, Input} from "@angular/core";
+import {AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, Injector, Input, input, signal} from "@angular/core";
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {backend} from "../../services/backend.service";
 import {model} from "../../services/model.service";
@@ -21,6 +21,11 @@ import {toast} from "../../services/toast.service";
     standalone: false
 })
 export class ObjectTemplatesPreview implements AfterViewInit {
+    /**
+     * the module the template is written for, a value that is no module (e.g. * for all modules) lets the user pick the preview module
+     */
+    public previewForBean = input<string>();
+
     /**
      * view type radio options
      */
@@ -91,10 +96,19 @@ export class ObjectTemplatesPreview implements AfterViewInit {
      */
     @Input() public bodyHtmlField: string = 'body_html';
     /**
-     * holds the preview for bean module name from parent
-     * @private
+     * the module picked for the preview while the template is not bound to a single module
      */
-    @Input() public previewForBean: string;
+    public selectedModule = signal<string>(undefined);
+
+    /**
+     * true while the template is written for all modules and the preview module has to be picked
+     */
+    public isModuleSelectable = computed(() => !!this.previewForBean() && !this.metadata.getModuleDefs(this.previewForBean()));
+
+    /**
+     * the module the preview record is looked up in
+     */
+    public lookupModule = computed(() => this.isModuleSelectable() ? this.selectedModule() : this.previewForBean());
 
     constructor(public language: language,
                 public backend: backend,
@@ -143,7 +157,7 @@ export class ObjectTemplatesPreview implements AfterViewInit {
         this.subscription.add(
             this.model.data$.subscribe(() => {
                 this.setPlaceholder();
-                if (!this.selectedItem || this.selectedItem.module != this.previewForBean) {
+                if (!this.selectedItem || this.selectedItem.module != this.lookupModule()) {
                     this.clearSelectedItem();
                 }
             })
@@ -155,17 +169,28 @@ export class ObjectTemplatesPreview implements AfterViewInit {
      * set the search placeholder
      */
     public setPlaceholder() {
-        this.placeholder = !!this.previewForBean ? this.language.getModuleCombinedLabel('LBL_SEARCH', this.previewForBean) : this.language.getLabel('LBL_SEARCH');
+        this.placeholder = !!this.lookupModule() ? this.language.getModuleCombinedLabel('LBL_SEARCH', this.lookupModule()) : this.language.getLabel('LBL_SEARCH');
         this.cdRef.detectChanges();
+    }
+
+    /**
+     * sets the module the preview record is looked up in and drops the record picked for the previous module
+     * @param module
+     */
+    public selectModule(module: string): void {
+        this.selectedModule.set(module);
+        this.clearSelectedItem();
+        this.setPlaceholder();
     }
 
     /**
      * opens a model search modal
      */
     public searchWithModal() {
-        if (!this.previewForBean) return;
+        const lookupModule = this.lookupModule();
+        if (!lookupModule) return;
         this.modal.openModal('ObjectModalModuleLookup').subscribe(selectModal => {
-            selectModal.instance.module = this.previewForBean;
+            selectModal.instance.module = lookupModule;
             selectModal.instance.multiselect = false;
             this.subscription.add(
                 selectModal.instance.selectedItems.subscribe(items => {
@@ -173,7 +198,7 @@ export class ObjectTemplatesPreview implements AfterViewInit {
                     this.selectedItem = {
                         id: items[0].id,
                         text: items[0].summary_text,
-                        module: this.previewForBean
+                        module: lookupModule
                     };
                     this.compileBody();
                 })
@@ -203,10 +228,10 @@ export class ObjectTemplatesPreview implements AfterViewInit {
         const body = {
             html: this.model.getField(this.bodyHtmlField),
             field: this.bodyHtmlField,
-            stylesheet_id: !this.mailboxId ? null: this.mailboxes.find(m => m.value == this.mailboxId).stylesheet,
+            stylesheet_id: this.getStylesheetId(),
             language: this.language.currentFieldTranslationLanguage()
         };
-        this.backend.postRequest(`module/${this.model.module}/${this.model.id}/livecompile/${this.previewForBean}/${this.selectedItem.id}`, {}, body)
+        this.backend.postRequest(`module/${this.model.module}/${this.model.id}/livecompile/${this.selectedItem.module}/${this.selectedItem.id}`, {}, body)
             .subscribe({
                 next: (data: any) => {
                     if (!data || !data.html) {
@@ -225,6 +250,21 @@ export class ObjectTemplatesPreview implements AfterViewInit {
             loadingModal.unsubscribe();
         }
             });
+    }
+
+    /**
+     * the stylesheet the preview is compiled with, the selected mailbox's one taking precedence over
+     * the stylesheet the record itself carries
+     */
+    public getStylesheetId(): string {
+
+        const mailboxStylesheetId = !this.mailboxId ? undefined : this.mailboxes.find(mailbox => mailbox.value == this.mailboxId)?.stylesheet;
+
+        if (!!mailboxStylesheetId) return mailboxStylesheetId;
+
+        const stylesheetField = Object.values(this.model.fields).find((field: any) => field.name == 'style' || field.name.endsWith('stylesheet_id')) as {name: string};
+
+        return !stylesheetField ? null : this.model.getField(stylesheetField.name) ?? null;
     }
 
     /**

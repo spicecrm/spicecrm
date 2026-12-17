@@ -1,7 +1,7 @@
 /**
  * @module ModuleScrum
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {modellist} from '../../../services/modellist.service';
 import {scrum} from "../services/scrum.service";
 import {language} from "../../../services/language.service";
@@ -10,6 +10,7 @@ import {language} from "../../../services/language.service";
     selector: 'scrum-main',
     templateUrl: '../templates/scrummain.html',
     providers: [scrum],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ScrumMain {

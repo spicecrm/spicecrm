@@ -1,11 +1,16 @@
-import {ChangeDetectorRef, Component, ComponentRef, Injector, OnInit, QueryList,
-    ViewChildren} from "@angular/core";
+import {
+  ChangeDetectorRef, Component, ComponentRef, Injector, OnInit, QueryList,
+  ViewChildren,
+  ChangeDetectionStrategy, inject
+} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {AdminGroupI, AdminComponentI} from "../interfaces/systemui.interfaces";
 import {toast} from "../../services/toast.service";
 import {modal} from "../../services/modal.service";
 import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
-import {forkJoin} from "rxjs";
+import {forkJoin, Observable} from "rxjs";
+import {map} from "rxjs/operators";
+import {language} from "../../services/language.service";
 import {AdminMenuManagerEditGroupModal} from "./adminmenumanagereditgroupmodal";
 import {AdminMenuManagerEditComponentModal} from "./adminmenumanagereditcomponentmodal";
 import {configurationService} from "../../services/configuration.service";
@@ -14,10 +19,27 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'admin-menu-manager',
     templateUrl: '../templates/adminmenumanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdminMenuManager implements OnInit { 
     public adminGroups: AdminGroupI[] = [];
+    /**
+     * the term the admin groups list is filtered by
+     */
+    public searchTerm: string = '';
+    /**
+     * true while the groups list renders a filtered subset instead of all groups
+     */
+    public isGroupFilterActive: boolean = false;
+    /**
+     * the lower case text the search term is matched against per admin group name: admin action, component name and label of all its admin components
+     */
+    public componentSearchTexts: Record<string, string> = {};
+    /**
+     * language service
+     */
+    private language = inject(language);
     public selectedAdminGroup: string;
     public adminComponents: AdminComponentI[] = [];
     /**
@@ -53,6 +75,7 @@ export class AdminMenuManager implements OnInit {
 
                     this.backend.deleteRequest(`configuration/configurator/${table}/${adminComponent.id}`).subscribe(() => {
                         this.toast.sendToast('MSG_SUCCESSFULLY_DELETED', 'success');
+                        this.loadComponentSearchTexts();
                     });
                     this.adminComponents = this.adminComponents.filter(id => id.id != adminComponent.id);
                     this.adminComponents = [...this.adminComponents];
@@ -98,6 +121,7 @@ export class AdminMenuManager implements OnInit {
                     } else {
                         this.adminComponents.push(savedComponent);
                     }
+                    this.loadComponentSearchTexts();
                     this.cdRef.detectChanges();
                 }
             })
@@ -110,6 +134,7 @@ export class AdminMenuManager implements OnInit {
 
     public ngOnInit(): void {
         this.loadAdminGroups();
+        this.loadComponentSearchTexts();
     }
 
     public handleSelectedItemChange(groupName: string) {
@@ -130,24 +155,13 @@ export class AdminMenuManager implements OnInit {
         this.isLoading = true;
         this.cdRef.detectChanges();
 
-        forkJoin({
-            globalComponents: this.backend.getRequest(`configuration/configurator/entries/sysuiadmincomponents`),
-            customComponents: this.backend.getRequest(`configuration/configurator/entries/sysuicustomadmincomponents`)
-        }).subscribe({
-            next: ({ globalComponents, customComponents }) => {
+        this.loadAllAdminComponents().subscribe({
+            next: (allComponents: AdminComponentI[]) => {
                 this.isLoading = false;
 
-                const globalComponentsWithScope = (globalComponents || []).map(component => ({
-                    ...component,
-                    scope: 'global'
-                }));
+                this.setComponentSearchTexts(allComponents);
 
-                const customComponentsWithScope = (customComponents || []).map(component => ({
-                    ...component,
-                    scope: 'custom'
-                }));
-
-                this.adminComponents = [...globalComponentsWithScope, ...customComponentsWithScope]
+                this.adminComponents = allComponents
                     .filter(component => component.admingroup === this.selectedAdminGroup)
                     .sort((a, b) => a.sequence - b.sequence);
 
@@ -158,6 +172,45 @@ export class AdminMenuManager implements OnInit {
                 this.toast.sendToast('Failed to load components!', 'error');
             }
         });
+    }
+
+    /**
+     * loads the global and custom admin components of all groups, each marked with its scope
+     */
+    private loadAllAdminComponents(): Observable<AdminComponentI[]> {
+        return forkJoin({
+            globalComponents: this.backend.getRequest(`configuration/configurator/entries/sysuiadmincomponents`),
+            customComponents: this.backend.getRequest(`configuration/configurator/entries/sysuicustomadmincomponents`)
+        }).pipe(
+            map(({globalComponents, customComponents}) => [
+                ...(globalComponents || []).map((component: AdminComponentI) => ({...component, scope: 'global'})),
+                ...(customComponents || []).map((component: AdminComponentI) => ({...component, scope: 'custom'}))
+            ])
+        );
+    }
+
+    /**
+     * loads all admin components and rebuilds the search texts of the groups from them
+     */
+    private loadComponentSearchTexts(): void {
+        this.loadAllAdminComponents().subscribe(components => {
+            this.setComponentSearchTexts(components);
+            this.cdRef.detectChanges();
+        });
+    }
+
+    /**
+     * builds the search text per admin group from the admin action, component name and label of its admin components
+     * @param components
+     */
+    private setComponentSearchTexts(components: AdminComponentI[]): void {
+        const searchTexts: Record<string, string> = {};
+        for (const component of components) {
+            const label: string = component.admin_label ? this.language.getLabel(component.admin_label) : '';
+            const text: string = [component.adminaction, component.component, component.admin_label, label].join(' ').toLowerCase();
+            searchTexts[component.admingroup] = `${searchTexts[component.admingroup] ?? ''} ${text}`;
+        }
+        this.componentSearchTexts = searchTexts;
     }
 
     public deleteAdminGroup(id: string) {
@@ -275,6 +328,16 @@ export class AdminMenuManager implements OnInit {
             }
         });
     }
+    /**
+     * set the search term and filter the admin groups list
+     * @param searchTerm
+     */
+    public setSearchTerm(searchTerm: string) {
+        this.searchTerm = searchTerm;
+        this.isGroupFilterActive = !!searchTerm?.trim();
+        this.cdRef.detectChanges();
+    }
+
     public onScopeChange(scope: string) {
         this.selectedScope = scope;
         this.selectedAdminGroup = null;
@@ -282,12 +345,19 @@ export class AdminMenuManager implements OnInit {
         this.loadAdminGroups();
     }
 
+    /**
+     * reorder the dropped entry and save the new sequence, ignoring group drops while the groups list is filtered
+     * @param event
+     * @param type
+     */
     public drop(event: CdkDragDrop<any[]>, type: 'components' | 'groups') {
         let dataArray: any[];
 
         if (type === 'components') {
             dataArray = this.adminComponents;
         } else {
+            // the rendered list is a filtered subset, so its indexes do not map to the full array
+            if (this.isGroupFilterActive) return;
             dataArray = this.adminGroups;
         }
 

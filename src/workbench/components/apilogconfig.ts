@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, ViewChild, ElementRef} from '@angular/core';
+import {Component, ViewChild, ElementRef, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {modal} from '../../services/modal.service';
 import {toast} from '../../services/toast.service';
@@ -18,6 +18,7 @@ declare var moment: any;
 @Component({
     selector: 'apilog-config',
     templateUrl: '../templates/apilogconfig.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class APIlogConfig {

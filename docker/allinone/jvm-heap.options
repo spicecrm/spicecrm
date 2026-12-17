@@ -1,0 +1,5 @@
+# Conservative fixed heap for a single-container dev/demo image sharing RAM
+# with MariaDB and Apache/PHP. Override by setting ES_JAVA_OPTS at `docker run`
+# time (e.g. -e ES_JAVA_OPTS="-Xms2g -Xmx2g") for heavier workloads.
+-Xms512m
+-Xmx512m

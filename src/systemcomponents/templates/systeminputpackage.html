@@ -1,6 +1,9 @@
-<system-select *ngIf="packages.length > 0" [(ngModel)]="value" [disabled]="_disabled">
-    @for (option of packages; track option.enumvalue) {
-        <system-select-option [value]="option.enumvalue" [display]="option.enumvalue"/>
-    }
+@if (packages.length > 0) {
+<system-select [(ngModel)]="value" [disabled]="_disabled">
+  @for (option of packages; track option.enumvalue) {
+  <system-select-option [value]="option.enumvalue" [display]="option.enumvalue" />
+  }
 </system-select>
-<system-input-text *ngIf="packages.length == 0"/>
+} @if (packages.length == 0) {
+<system-input-text [ngModel]="_value" (ngModelChange)="setTextValue($event)" [disabled]="_disabled"/>
+}

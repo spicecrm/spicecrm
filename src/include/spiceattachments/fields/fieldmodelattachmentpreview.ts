@@ -2,7 +2,8 @@
  * @module ModuleSpiceAttachments
  */
 import {
-    Component, Injector, OnInit, ViewChild, ViewContainerRef
+  Component, Injector, OnInit, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from "@angular/router";
 import {model} from "../../../services/model.service";
@@ -18,12 +19,18 @@ import {Observable, Subject} from "rxjs";
 
 
 /**
+ * the mime type rendered in the PDF viewer rather than as a plain embedded object
+ */
+const PDF_MIME_TYPE: string = 'application/pdf';
+
+/**
  * renders a field to upload files in a model itself
  */
 @Component({
     selector: 'field-model-attachment-preview',
     templateUrl: '../templates/fieldmodelattachmentpreview.html',
     providers: [modelattachments],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldModelAttachmentPreview extends fieldGeneric implements OnInit{
@@ -73,6 +80,8 @@ export class fieldModelAttachmentPreview extends fieldGeneric implements OnInit{
 
     get fileType() {
         if (!this.mimeType) return '';
+
+        if (this.mimeType == PDF_MIME_TYPE) return 'pdf';
 
         let typeArray = this.mimeType.split("/");
         switch (typeArray[0]) {

@@ -11,6 +11,7 @@ use SpiceCRM\includes\ErrorHandlers\UnauthorizedException;
 use SpiceCRM\includes\Logger\APILogEntryHandler;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use SpiceCRM\includes\utils\SecurityUtils;
 use SpiceCRM\modules\UserAliases\UserAlias;
 use SpiceCRM\modules\Users\User;
 
@@ -19,15 +20,7 @@ class OAuth2Authenticate implements AuthenticatorI
     private $ssl_verifyhost = false;
     private $ssl_verifypeer = false;
     /**
-     * based on oauth2 pattern
-     * issuer
-     * client_id
-     * scope
-     * redirect_uri
-     * token_endpoint
-     * userinfo_endpoint
-     * login_url
-     * client_secret
+     * holds the client_id, client_secret, redirect_uri, token_endpoint and userinfo_endpoint columns loaded from sysauthconfig for the current issuer
      */
     private $config;
     /**
@@ -41,16 +34,26 @@ class OAuth2Authenticate implements AuthenticatorI
         $this->loadConfig($issuer);
     }
 
+    /**
+     * loads the oauth config columns for the given issuer from sysauthconfig, decrypting client_secret
+     * @param string|null $issuer
+     * @return void
+     * @throws Exception
+     */
     private function loadConfig($issuer) {
 
         if (empty($issuer)) return;
 
         $db = DBManagerFactory::getInstance();
-        $service = $db->fetchOne("SELECT config FROM sysauthconfig WHERE issuer = '$issuer'");
+        $service = $db->fetchOne("SELECT client_id, client_secret, redirect_uri, token_endpoint, userinfo_endpoint FROM sysauthconfig WHERE issuer = " . $db->quoted($issuer));
 
         if (empty($service)) return;
 
-        $this->config = json_decode($service['config']);
+        if (!empty($service['client_secret'])) {
+            $service['client_secret'] = SecurityUtils::decrypt($service['client_secret']);
+        }
+
+        $this->config = (object) $service;
     }
 
     /**
@@ -74,9 +77,9 @@ class OAuth2Authenticate implements AuthenticatorI
     }
 
     /**
-     * Fetches the OAuth access token using the authorization code.
-     *
+     * refresh the oauth token in the session, the current token is kept if the refresh fails
      * @param string $refreshToken
+     * @return void
      * @throws Exception
      */
     public function refreshToken(string $refreshToken)
@@ -90,6 +93,14 @@ class OAuth2Authenticate implements AuthenticatorI
         ]);
 
         $token = $this->tokenPostRequest($payload);
+
+        # keep the current token if the refresh failed, so the refresh token is not lost
+        if (empty($token->access_token)) return;
+
+        # the refresh token is only returned when it was rotated
+        if (empty($token->refresh_token)) {
+            $token->refresh_token = $refreshToken;
+        }
 
         $_SESSION['OAuth2TokenObject'] = $token;
     }

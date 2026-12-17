@@ -69,7 +69,7 @@ export class SystemDropUrl {
         this.renderer.setStyle(this.overlayElement, 'color', '#fff');
         this.renderer.setStyle(this.overlayElement, 'border', 'dashed 2px #fff');
         this.renderer.setProperty(this.overlayElement, 'textContent', this.language.getLabel('LBL_DROP_URLS'));
-        this.renderer.addClass(this.overlayElement, 'slds-align--absolute-center');
+        this.renderer.addClass(this.overlayElement, 'slds-align_absolute-center');
 
         // set relative position to the reference
         this.renderer.addClass(this.elementRef.nativeElement, 'slds-is-relative');

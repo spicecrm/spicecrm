@@ -1,26 +1,24 @@
 <workbench-header titlelabel="LBL_HOOKS_MANAGER">
-    <workbench-header-controls>
-        <div class="slds-form-element__control slds-grid slds-p-left--small">
-            <div class="slds-p-right--small">
-                <div class="slds-form-element slds-grid slds-grid--vertical-align-center slds-size--4-of-4">
-                    <label for="moduleselect" class="slds-form-element__label">
-                        <system-label label="LBL_MODULE"></system-label>
-                    </label>
-                    <system-input-module style="min-width: 200px" system-input-module-display_asterisk [(ngModel)]="_module"/>
-                </div>
-            </div>
-            <system-input-radio-button-group [(ngModel)]="activeTab" [inputOptions]="hooksManager">
-            </system-input-radio-button-group>
+  <workbench-header-controls>
+    <div class="slds-form-element__control slds-grid slds-p-left_small">
+      <div class="slds-p-right_small">
+        <div class="slds-form-element slds-grid slds-grid_vertical-align-center slds-size_4-of-4">
+          <label for="moduleselect" class="slds-form-element__label">
+            <system-label label="LBL_MODULE"></system-label>
+          </label>
+          <system-input-module style="min-width: 200px" system-input-module-display_asterisk [(ngModel)]="_module" />
         </div>
-    </workbench-header-controls>
+      </div>
+      <system-input-radio-button-group [(ngModel)]="activeTab" [inputOptions]="hooksManager"></system-input-radio-button-group>
+    </div>
+  </workbench-header-controls>
 </workbench-header>
 
 <div class="slds-tabs_default" style="background-color: transparent">
-
-    <div class="slds-grid"  [ngClass]="activeTab == 'logic' ? 'slds-show' : 'slds-hide'">
-        <hooks-manager-hooks class="slds-size--1-of-1"></hooks-manager-hooks>
-    </div>
-    <div [ngClass]="activeTab == 'web' ? 'slds-show' : 'slds-hide'">
-        <web-hooks-manager class="slds-size--1-of-1"></web-hooks-manager>
-    </div>
+  <div class="slds-grid" [ngClass]="activeTab == 'logic' ? 'slds-show' : 'slds-hide'">
+    <hooks-manager-hooks class="slds-size_1-of-1"></hooks-manager-hooks>
+  </div>
+  <div [ngClass]="activeTab == 'web' ? 'slds-show' : 'slds-hide'">
+    <web-hooks-manager class="slds-size_1-of-1"></web-hooks-manager>
+  </div>
 </div>

@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 /**
@@ -11,6 +12,7 @@ import {
 @Component({
     selector: 'workbench-header-controls',
     templateUrl: '../templates/workbenchheadercontrols.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class WorkbenchHeaderControls {

@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, ElementRef, Injector, QueryList, ViewChild, ViewChildren} from '@angular/core';
+import {Component, ElementRef, Injector, QueryList, ViewChild, ViewChildren, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modal} from '../../services/modal.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -14,6 +14,7 @@ import {DictionaryManagerFixDBFieldsMismatchModal} from "./dictionarymanagerfixd
 @Component({
     selector: 'dictionary-manager-repair-all',
     templateUrl: '../templates/dictionarymanagerrepairall.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRepairAll {

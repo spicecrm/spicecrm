@@ -1,15 +1,15 @@
 /**
  * @module ObjectComponents
  */
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
-import {metadata} from '../../services/metadata.service';
+import {Component, ComponentRef, DestroyRef, inject, OnInit, output, Signal, signal, TemplateRef, WritableSignal} from '@angular/core';
+import {outputToObservable, takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
-import {language} from '../../services/language.service';
-import {backend} from '../../services/backend.service';
-import {modal} from '../../services/modal.service';
-import {userpreferences} from '../../services/userpreferences.service';
+import {ObjectEmailComposerI} from '../interfaces/objectcomponents.interfaces';
 
+/**
+ * modal to send a record by email in the email composer, related to the record and opening with the template list
+ */
 @Component({
     selector: 'object-action-mail-modal',
     templateUrl: '../templates/objectactionmailmodal.html',
@@ -19,115 +19,78 @@ import {userpreferences} from '../../services/userpreferences.service';
 export class ObjectActionMailModal implements OnInit {
 
     /**
-     * the parent
+     * emits true once the email has been sent, the modal closes then
      */
-    @Input() public parent: any = null;
+    public mailsent = output<boolean>();
 
     /**
-     * reference to the modal window self instance
+     * the record sent by email, set by the opening action
      */
-    public self: any = null;
+    public parent: model = null;
 
     /**
-     * inidcates that we are sending
+     * the title of the modal
      */
-    public sending: boolean = false;
+    public titlelabel: string = 'LBL_BEANTOMAIL';
 
     /**
-     * the title for the modal window to be displayed
+     * reference to the modal window
      */
-    @Input() public titlelabel: string = 'LBL_BEANTOMAIL';
+    public self: ComponentRef<this>;
 
     /**
-     * an event emitter when the email ahs been sent and the modal window will destroy itself
+     * the footer of the composer, shown in the modal footer once the composer is rendered
      */
-    @Output() public mailsent: EventEmitter<boolean> = new EventEmitter<boolean>();
+    public composerFooter: WritableSignal<Signal<TemplateRef<unknown>>> = signal<Signal<TemplateRef<unknown>>>(undefined);
 
-    public fieldset: string;
+    /**
+     * the email being composed
+     */
+    private model = inject(model, {self: true});
 
-    constructor(public language: language,
-                public metadata: metadata,
-                public model: model,
-                public view: view,
-                public backend: backend,
-                public prefs: userpreferences,
-                public modal: modal) {
+    /**
+     * the edit mode of the email fields
+     */
+    private view = inject(view, {self: true});
 
-        // initialize the model and the view
+    /**
+     * ends the subscriptions with the modal
+     */
+    private destroyRef = inject(DestroyRef);
+
+    /**
+     * sets up the new email related to the record in edit mode
+     */
+    public ngOnInit(): void {
         this.model.module = 'Emails';
+        this.model.initializeModel(this.parent);
+        this.model.setFields({
+            parent_type: this.parent.module,
+            parent_id: this.parent.id,
+            parent_name: this.parent.data.summary_text
+        });
         this.view.isEditable = true;
         this.view.setEditMode();
-
-        // get the fieldset
-        let componentconfig = this.metadata.getComponentConfig('ObjectActionMailModal');
-        this.fieldset = componentconfig.fieldset;
     }
 
     /**
-     * initialize the model and try to get the parent data
+     * opens the composer with the template list, shows its footer in the modal footer and closes the modal when the composer is done
+     * @param composerRef
      */
-    public ngOnInit() {
-        this.model.initializeModel(this.parent);
-        this.setParentData();
-    }
-
-    /**
-     * check if the send button is disabled
-     */
-    get isDisabled() {
-        let recipientAddresses = this.model.getFieldValue('recipient_addresses');
-        let mailbox = this.model.getFieldValue('mailbox_id');
-        let name = this.model.getFieldValue('name');
-        let body = this.model.getFieldValue('body');
-        let recipientTo = recipientAddresses ? recipientAddresses.find(re => re.address_type == 'to') : undefined;
-
-        return (!name || !body || !mailbox || !recipientAddresses || !recipientTo) ? true : this.sending;
-    }
-
-    /**
-     * sets the data from the parent
-     */
-    public setParentData() {
-        this.model.setField('parent_type', this.parent.module);
-        this.model.setField('parent_id', this.parent.id);
-        this.model.setField('parent_name', this.parent.data.summary_text);
-    }
-
-    /**
-     * close the modal
-     */
-    public close() {
-        this.self.destroy();
-    }
-
-    /**
-     * send the email
-     */
-    public sendEmail() {
-        this.modal.openModal('SystemLoadingModal', false).subscribe(modalRef => {
-            modalRef.instance.messagelabel = 'LBL_SENDING';
-
-            this.sending = true;
-
-            this.model.setFields({
-                type: 'out',
-                to_be_sent: '1',
-                from_addr: this.model.getField('from_addr_name'),
-                to_addrs: this.model.getField('to_addrs_names')
-            });
-
-            this.model.save().subscribe(
-                success => {
-                    modalRef.instance.self.destroy();
-                    // emit that the email has been sent
-                    this.mailsent.emit(true);
-                    this.close();
-                },
-                error => {
-                    modalRef.instance.self.destroy();
-                    this.sending = false;
-                }
-            );
+    public onComposerCreated(composerRef: ComponentRef<ObjectEmailComposerI>): void {
+        composerRef.setInput('hasExternalFooter', true);
+        composerRef.setInput('focusTemplates', true);
+        this.composerFooter.set(composerRef.instance.footerTemplate);
+        outputToObservable(composerRef.instance.action$).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(action => {
+            if (action == 'emailsent') this.mailsent.emit(true);
+            this.close();
         });
+    }
+
+    /**
+     * closes the modal
+     */
+    public close(): void {
+        this.self.destroy();
     }
 }

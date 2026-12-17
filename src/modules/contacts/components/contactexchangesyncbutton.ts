@@ -1,7 +1,7 @@
 /**
  * @module ModuleContacts
  */
-import {Component, ViewContainerRef, OnInit, OnDestroy} from "@angular/core";
+import {Component, ViewContainerRef, OnInit, OnDestroy, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {language} from "../../../services/language.service";
 import {modal} from "../../../services/modal.service";
@@ -17,6 +17,7 @@ import {userpreferences} from "../../../services/userpreferences.service";
  */
 @Component({
     templateUrl: "../templates/contactexchangesyncbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ContactExchangeSyncButton implements OnDestroy {

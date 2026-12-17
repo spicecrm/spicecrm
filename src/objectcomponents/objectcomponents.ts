@@ -136,9 +136,12 @@ import {ObjectRelatedCardFooter} from './components/objectrelatedcardfooter';
 import {ObjectRelatedCard} from './components/objectrelatedcard';
 import {ObjectRelatedList} from './components/objectrelatedlist';
 import {ObjectRelatedlistList} from './components/objectrelatedlistlist';
+import {ObjectRelatedlistListMultiple} from './components/objectrelatedlistlistmultiple';
 import {ObjectRelatedlistCards} from './components/objectrelatedlistcards';
 import {ObjectRelatedListItem} from './components/objectrelatedlistitem';
 import {ObjectRelatedlistTiles} from './components/objectrelatedlisttiles';
+import {ObjectRelatedlistFlow} from './components/objectrelatedlistflow';
+import {ObjectRelatedlistFlowItem} from './components/objectrelatedlistflowitem';
 import {ObjectRelatedCardTile} from './components/objectrelatedcardtile';
 import {ObjectRelatedlistFiles} from './components/objectrelatedlistfiles';
 import {ObjectRelatedCardFile} from './components/objectrelatedcardfile';
@@ -176,6 +179,8 @@ import {ObjectRecordDetailsRelatedListTab} from './components/objectrecorddetail
 import {ObjectModalModuleLookupHeader} from './components/objectmodalmodulelookupheader';
 import {ObjectModalModuleLookupAggregates} from './components/objectmodalmodulelookupaggregates';
 import {ObjectModalModuleLookup} from './components/objectmodalmodulelookup';
+import {ObjectModalUserLookup} from './components/objectmodaluserlookup';
+import {ObjectTextSnippetPickerModal} from './components/objecttextsnippetpickermodal';
 import {ObjectSelectButton} from './components/objectselectbutton';
 
 import {ObjectMergeButton} from './components/objectmergebutton';
@@ -240,6 +245,12 @@ import {ObjectListHeaderActionsBulkSetStatusButton} from "./actions/objectlisthe
 import {ObjectActionDownloadIcsButton} from "./components/objectactiondownloadicsbutton";
 import {ObjectRouteRedirect} from "./components/objectrouteredirect";
 import {ObjectFieldTranslationsModal} from "./components/objectfieldtranslationsmodal";
+import {ObjectPageHeaderQuickActions} from "./components/objectpageheaderquickactions";
+import {ObjectModuleCharacteristicsPanel} from "./components/objectmodulecharacteristicspanel";
+import {ObjectModuleCharacteristicsPanelItem} from "./components/objectmodulecharacteristicspanelitem";
+import {ObjectModuleCharacteristicsPanelAddModal} from "./components/objectmodulecharacteristicspaneladdmodal";
+import {SystemTranslatePipe} from "../systemcomponents/pipes/systemtranslate.pipe";
+import {ObjectPdfCompareModal} from "./components/objectpdfcomparemodal";
 
 /**
  * This module encapsulates various components that are used related to an object or the handling of multiple objects
@@ -253,7 +264,9 @@ import {ObjectFieldTranslationsModal} from "./components/objectfieldtranslations
         SystemComponents,
         DirectivesModule,
         ScrollingModule,
-        RouterModule],
+        RouterModule,
+        SystemTranslatePipe
+    ],
     declarations: [
         ObjectSelectBeanListModal,
         ObjectListViewContainer,
@@ -350,6 +363,7 @@ import {ObjectFieldTranslationsModal} from "./components/objectfieldtranslations
         ObjectPageHeaderDetails,
         ObjectPageHeaderDetailRow,
         ObjectPageHeaderDetailRowField,
+        ObjectPageHeaderQuickActions,
         ObjectTabContainer,
         ObjectTabContainerItem,
         ObjectTabContainerItemHeader,
@@ -362,9 +376,12 @@ import {ObjectFieldTranslationsModal} from "./components/objectfieldtranslations
         ObjectRelatedCardFooter,
         ObjectRelatedList,
         ObjectRelatedlistList,
+        ObjectRelatedlistListMultiple,
         ObjectRelatedlistCards,
         ObjectRelatedListItem,
         ObjectRelatedlistTiles,
+        ObjectRelatedlistFlow,
+        ObjectRelatedlistFlowItem,
         ObjectRelatedCardTile,
         ObjectRelatedlistFiles,
         ObjectRelatedCardFile,
@@ -389,6 +406,8 @@ import {ObjectFieldTranslationsModal} from "./components/objectfieldtranslations
         ObjectRecordTabbedDetailsTab,
         ObjectRecordDetailsRelatedListTab,
         ObjectModalModuleLookup,
+        ObjectModalUserLookup,
+        ObjectTextSnippetPickerModal,
         ObjectModalModuleLookupHeader,
         ObjectModalModuleLookupAggregates,
         ObjectSelectButton,
@@ -455,7 +474,11 @@ import {ObjectFieldTranslationsModal} from "./components/objectfieldtranslations
         ObjectListHeaderActionsBulkSetStatusButton,
         ObjectActionDownloadIcsButton,
         ObjectRouteRedirect,
-        ObjectFieldTranslationsModal
+        ObjectFieldTranslationsModal,
+        ObjectModuleCharacteristicsPanel,
+        ObjectModuleCharacteristicsPanelItem,
+        ObjectModuleCharacteristicsPanelAddModal,
+        ObjectPdfCompareModal
     ],
     exports: [
         ObjectListViewHeader,
@@ -470,6 +493,7 @@ import {ObjectFieldTranslationsModal} from "./components/objectfieldtranslations
         ObjectSelectButton,
         ObjectRelatedList,
         ObjectRelatedlistTable,
+        ObjectRelatedlistFlow,
         ObjectActionPdfExportRelatedButton,
         ObjectRelatedListItem,
         ObjectRecordFieldset,
@@ -491,6 +515,7 @@ import {ObjectFieldTranslationsModal} from "./components/objectfieldtranslations
         ObjectRecordMessagesBadge,
         ObjectRelatedlistFiles,
         ObjectListTypes,
+        ObjectStatusNetworkButton,
         ObjectListViewAggregate,
         ObjectListViewAggregatesButton,
         ObjectListViewHeaderDetails,
@@ -510,7 +535,9 @@ import {ObjectFieldTranslationsModal} from "./components/objectfieldtranslations
         ObjectActionContainerItem,
         ObjectActionDownloadEmailButton,
         ObjectTemplateSendTestEmailModal,
-        ObjectActionDownloadIcsButton
+        ObjectActionDownloadIcsButton,
+        ObjectPageHeaderQuickActions,
+        ObjectPageHeaderIcon
     ]
 })
 export class ObjectComponents {}

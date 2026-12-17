@@ -1,7 +1,7 @@
 /**
  * @module ModuleLeads
  */
-import {Component, Optional, Injector} from '@angular/core';
+import {Component, Optional, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {model} from '../../../services/model.service';
 import {toast} from '../../../services/toast.service';
@@ -17,6 +17,7 @@ import {navigationtab} from '../../../services/navigationtab.service';
 @Component({
     selector: 'lead-convert-button',
     templateUrl: '../templates/leadconvertbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadConvertButton {

@@ -1,15 +1,13 @@
 /**
  * @module ObjectFields
  */
-import {Component, EventEmitter, Host, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
+import {Component, Input, OnChanges, output, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {configurationService} from "../../services/configuration.service";
-import {backend} from "../../services/backend.service";
-import {tap} from "rxjs/operators";
-import {fieldEmailAddresses} from "./fieldemailaddresses";
 
 @Component({
     selector: 'field-email-emailaddress',
     templateUrl: '../templates/fieldemailemailaddress.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldEmailEmailAddress implements OnChanges
@@ -17,7 +15,7 @@ export class fieldEmailEmailAddress implements OnChanges
     /*
     * emit after typing
     */
-    @Output() public onBlur = new EventEmitter<void>();
+    public onBlur = output();
     /*
     * @input email address data
     */
@@ -27,27 +25,16 @@ export class fieldEmailEmailAddress implements OnChanges
     */
     @Input() public hasFocus: boolean = false;
     /**
-     * invalid domain boolean
-     */
-    public invalid_domain: boolean = false;
-    /**
-     * checking domain flag
-     */
-    public checkingDomain: boolean = false;
-    /**
      * true if the email regex match
      */
     public validInput: boolean = true;
-
     /**
      * backup the email address input field value
      */
     public backup: string;
 
 
-    constructor(private backend: backend,
-                @Host() private parentCmp: fieldEmailAddresses,
-                private configurationService: configurationService) {
+    constructor(private configurationService: configurationService) {
     }
 
     /**
@@ -65,7 +52,6 @@ export class fieldEmailEmailAddress implements OnChanges
 
         this.emailAddress.email_address = value;
         this.emailAddress.email_address_caps = value.toUpperCase();
-        this.invalid_domain = false;
         this.emailAddress.invalid_email = false;
     }
 
@@ -78,12 +64,10 @@ export class fieldEmailEmailAddress implements OnChanges
     public emitChanges() {
 
         if (this.backup == this.emailAddress.email_address) return;
-
-        this.parentCmp.setFieldError('checking');
         this.validateEmailAddress();
-        this.validateDomain().then((() => this.onBlur.emit()));
-
+        this.onBlur.emit();
     }
+
 
     /**
      * validate the email address by regex
@@ -99,29 +83,5 @@ export class fieldEmailEmailAddress implements OnChanges
         }
 
         this.validInput = validation.test(this.emailAddress.email_address);
-    }
-
-    /**
-     * validate email address domain
-     */
-    private validateDomain(): Promise<boolean> {
-
-        if (!this.emailAddress.email_address || this.emailAddress.invalid_email == 1) return Promise.resolve(true);
-
-        this.checkingDomain = true;
-
-        return new Promise((emitChange) => {
-            this.backend.postRequest('module/EmailAddresses/validate', null, {text: this.emailAddress.email_address})
-                .subscribe({
-                    next: res => {
-                        this.checkingDomain = false;
-                        this.emailAddress.invalid_email = res.invalid_email || res.invalid_domain ? 1 : 0;
-                        this.invalid_domain = res.invalid_domain;
-                        this.parentCmp.clearFieldError();
-
-                        emitChange(true);
-                    }
-                })
-        });
     }
 }

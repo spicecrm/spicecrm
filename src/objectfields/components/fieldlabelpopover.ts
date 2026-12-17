@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input, OnInit, Optional, ElementRef, Renderer2, OnDestroy} from '@angular/core';
+import {Component, Input, OnInit, Optional, ElementRef, Renderer2, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {model} from '../../services/model.service';
 
@@ -10,6 +10,7 @@ import {model} from '../../services/model.service';
  */
 @Component({
     templateUrl: '../templates/fieldlabelpopover.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldLabelPopover implements OnInit, OnDestroy {

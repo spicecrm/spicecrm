@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Optional, Injector, OnInit} from '@angular/core';
+import {Component, Optional, Injector, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {modal} from "../../services/modal.service";
@@ -15,6 +15,7 @@ import {modellist} from "../../services/modellist.service";
 @Component({
     selector: 'object-action-deactivate-beans-button',
     templateUrl: '../templates/objectactiondeactivatebeansbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionDeactivateBeansButton {

@@ -9,8 +9,8 @@ class UOMLoader{
         $db = DBManagerFactory::getInstance();
 
         $retArray = [];
-        $types = $db->query("SELECT id, iso, label, dimensions, main_unit, nominator, denominator  FROM uomunits WHERE deleted = 0");
-        while ($type = $db->fetchByAssoc($types)){
+        $types = $db->fetchAll("SELECT id, iso, label, dimensions, main_unit, nominator, denominator  FROM uomunits WHERE deleted = 0");
+        foreach ($types as $type) {
             $retArray[] = $type;
         }
         return $retArray;

@@ -1,0 +1,43 @@
+# Token gate in front of the Office Editor (Collabora Online)
+#
+# nginx with an njs script (docker/collaboragate/gate.js) that lets a request
+# through to Collabora only with an access token SpiceCRM signed for the
+# document - HMAC-SHA256 with the secret shared through GATE_SECRET and the
+# SpiceCRM setting CollaboraEditor.accessSecret:
+#
+#   /browser/<hash>/cool.html   the editor page            access token
+#   /cool/...                   document websocket, files  access token (in the WOPI source of the path)
+#   /cool/clipboard             copy and paste             Collabora's per view tag
+#   /browser/...                static editor code         open
+#   /hosting/discovery          editor urls, proof keys    X-SpiceCRM-Gate: <secret>
+#   /cool/convert-to, admin...  -                          always 403
+#   anything else               -                          403
+#
+# Without GATE_SECRET every guarded request is refused.
+#
+#   GATE_SECRET          the shared secret (required)
+#   COLLABORA_UPSTREAM   host:port of Collabora, 127.0.0.1:9980 as Cloud Run sidecar
+#   PORT                 port the gate listens on (Cloud Run sets 8080)
+#
+# See the "Office Editor" section in docker/readme.md.
+
+FROM nginx:1.27.5-alpine
+
+COPY docker/collaboragate/nginx.conf /etc/nginx/nginx.conf
+COPY docker/collaboragate/gate.conf.template /etc/nginx/templates/gate.conf.template
+COPY docker/collaboragate/gate.js /etc/nginx/njs/gate.js
+
+# the template is rendered into conf.d at start, so that directory has to be writable for the unprivileged user
+RUN rm -f /etc/nginx/conf.d/default.conf \
+    && chown -R nginx:nginx /etc/nginx/conf.d
+
+USER nginx
+
+ENV PORT=8080 \
+    COLLABORA_UPSTREAM=127.0.0.1:9980 \
+    GATE_SECRET=""
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/healthz" || exit 1

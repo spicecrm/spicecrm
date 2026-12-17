@@ -31,7 +31,7 @@ $routes = [
         'class' => SpiceNotificationsController::class,
         'function' => 'markAsRead',
         'description' => 'mark a notification as read',
-        'options' => ['noAuth' => false, 'adminOnly' => false],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'validate' => true],
         'parameters' => [
             'id' => [
                 'in' => 'path',

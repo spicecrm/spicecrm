@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, ElementRef, OnDestroy} from '@angular/core';
+import {Component, ElementRef, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modellist} from '../../../services/modellist.service';
 import {broadcast} from '../../../services/broadcast.service';
@@ -13,6 +13,7 @@ import {ListTypeI} from "../../../services/interfaces.service";
  */
 @Component({
     templateUrl: '../templates/tasksmanagerview.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TasksManagerView implements OnDestroy {

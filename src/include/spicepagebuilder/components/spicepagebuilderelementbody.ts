@@ -1,19 +1,13 @@
 /**
  * @module ModuleSpicePageBuilder
  */
-import {
-    AfterViewInit,
-    ChangeDetectionStrategy,
-    ChangeDetectorRef,
-    Component, HostBinding, Injector,
-    Input,
-    OnInit,
-    ViewChild
-} from '@angular/core';
+import {AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostBinding, Injector, Input, OnInit, ViewChild, inject} from '@angular/core';
 import {SpicePageBuilderService} from "../services/spicepagebuilder.service";
 import {CdkDrag, CdkDragDrop, CdkDropList, moveItemInArray} from "@angular/cdk/drag-drop";
-import {AttributeObjectI, BodyI} from "../interfaces/spicepagebuilder.interfaces";
+import {AttributeObjectI, BodyI, SectionI} from "../interfaces/spicepagebuilder.interfaces";
 import {SpicePageBuilderMediaArticleService} from "../services/spicepagebuildermediaarticle.service";
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {filter} from "rxjs/operators";
 
 /**
  * Parse and renders renderer body
@@ -62,7 +56,28 @@ export class SpicePageBuilderElementBody implements OnInit, AfterViewInit {
     /**
      * call to generate body style from attributes
      */
+    /**
+     * the injector this block sits in, handed to the inspector when it is selected from the outline
+     */
+    private blockInjector = inject(Injector);
+    /**
+     * reference used to unregister the block when it stops being rendered
+     */
+    private blockDestroyRef = inject(DestroyRef);
+
     public ngOnInit() {
+
+        if (!this.isEditMode) {
+
+            this.spicePageBuilderService.registerBlock(this.body, this.blockInjector);
+            this.blockDestroyRef.onDestroy(() => this.spicePageBuilderService.unregisterBlock(this.body));
+
+            this.spicePageBuilderService.elementChange$.pipe(
+                filter(element => element === this.body),
+                takeUntilDestroyed(this.blockDestroyRef)
+            ).subscribe(() => this.applyExternalChange());
+        }
+
         this.generateStyle();
     }
 
@@ -108,6 +123,25 @@ export class SpicePageBuilderElementBody implements OnInit, AfterViewInit {
         this.spicePageBuilderService.emitData();
     }
 
+    /**
+     * insert a copy of the given section right below it in the body
+     * @param section
+     */
+    public onSectionDuplicate(section: SectionI): void {
+
+        const index = this.body.children.indexOf(section);
+
+        if (index < 0) return;
+
+        const copy: SectionI = JSON.parse(JSON.stringify(section));
+
+        this.spicePageBuilderService.setElementIdAttribute(copy);
+
+        this.body.children.splice(index + 1, 0, copy);
+        this.spicePageBuilderService.emitData();
+        this.cdRef.detectChanges();
+    }
+
 
     /**
      * push the dropped item to the container array
@@ -150,15 +184,31 @@ export class SpicePageBuilderElementBody implements OnInit, AfterViewInit {
      */
     public handleEditResponse(res) {
         this.body.attributes = res.attributes;
-        this.generateStyle();
-        if(!!this.body.attributes.trackinglinkall){
-            this.spicePageBuilderService.appendElementCustomAttribute(this.body, 'trackinglinkall', this.body.attributes.trackinglinkall);
-            this.body.attributes['css-class'] = this.body.attributes['css-class'] === `element-id-${this.body.id}` ? this.body.attributes['css-class'] : `element-id-${this.body.id}`;
-        }
-        else{
-            this.spicePageBuilderService.removeElementCustomAttribute(this.body, 'trackinglinkall');
-        }
-        this.cdRef.markForCheck();
+        this.applyExternalChange();
         this.spicePageBuilderService.emitData();
+    }
+
+    /**
+     * re-render the body after the inspector changed it, keeping the link tracking attribute in sync
+     */
+    public applyExternalChange(): void {
+
+        this.generateStyle();
+        this.applyLinkTracking();
+        this.cdRef.markForCheck();
+    }
+
+    /**
+     * write or remove the attribute that has every link in the page tracked
+     */
+    private applyLinkTracking(): void {
+
+        if (!this.body.attributes.trackinglinkall) {
+            this.spicePageBuilderService.removeElementCustomAttribute(this.body, 'trackinglinkall');
+            return;
+        }
+
+        this.spicePageBuilderService.appendElementCustomAttribute(this.body, 'trackinglinkall', this.body.attributes.trackinglinkall);
+        this.body.attributes['css-class'] = this.body.attributes['css-class'] === `element-id-${this.body.id}` ? this.body.attributes['css-class'] : `element-id-${this.body.id}`;
     }
 }

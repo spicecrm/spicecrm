@@ -26,6 +26,33 @@ use SpiceCRM\modules\Users\User;
 class UsersController
 {
     /**
+     * switch the current session to admin, the re-authentication is handled by the RequireReAuthenticationMiddleware
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws ForbiddenException
+     */
+    public function switchSessionToAdmin(Request $req, Response $res, array $args): Response
+    {
+        AuthenticationController::getInstance()->switchSessionToAdmin();
+        return $res->withStatus(204);
+    }
+
+    /**
+     * switch the current session back to regular user
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     */
+    public function switchSessionToRegularUser(Request $req, Response $res, array $args): Response
+    {
+        AuthenticationController::getInstance()->switchSessionToRegularUser();
+        return $res->withStatus(204);
+    }
+
+    /**
      * @param Request $req
      * @param Response $res
      * @param array $args
@@ -40,9 +67,6 @@ class UsersController
 
         $email1 = $params['user_email'];
         if (!empty($email1)) {
-            $q = "select id from users where id in ( SELECT  er.bean_id AS id FROM email_addr_bean_rel er,
-                email_addresses ea WHERE ea.id = er.email_address_id
-                AND ea.deleted = 0 AND er.deleted = 0 AND er.bean_module = 'Users' AND email_address_caps IN ('{$db->quote(strtoupper($email1))}') )";
 
             $row = $db->fetchOne("SELECT id FROM users WHERE UPPER(user_email) = '{$db->quote(strtoupper($email1))}' AND deleted = 0");
 
@@ -229,6 +253,18 @@ class UsersController
         return $res->withJson($list);
     }
 
+
+    /**
+     * the distinct parent types of the active users the current user may list that have a parent, plus Users when there are such users without parent
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     */
+    public function getUsedParentModules(Request $req, Response $res, array $args): Response
+    {
+        return $res->withJson(User::getUsedParentModules());
+    }
 
     /**
      * gets a user based on the parent type & id

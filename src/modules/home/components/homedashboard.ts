@@ -2,8 +2,9 @@
  * @module ModuleHome
  */
 import {
-    AfterViewInit, Component, ViewChild, ViewContainerRef,
-    OnDestroy
+  AfterViewInit, Component, ViewChild, ViewContainerRef,
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {broadcast} from '../../../services/broadcast.service';
@@ -13,6 +14,7 @@ import {language} from "../../../services/language.service";
 @Component({
     selector: 'home-dashboard',
     templateUrl: '../templates/homedashboard.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HomeDashboard implements AfterViewInit, OnDestroy {

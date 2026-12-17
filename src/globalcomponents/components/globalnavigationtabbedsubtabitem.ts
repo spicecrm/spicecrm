@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component, ElementRef, Input
+  Component, ElementRef, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -11,6 +12,7 @@ import {navigation, objectTab} from '../../services/navigation.service';
 @Component({
     selector: 'global-navigation-tabbed-subtab-item',
     templateUrl: '../templates/globalnavigationtabbedsubtabitem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationTabbedSubtabItem {
@@ -87,7 +89,7 @@ export class GlobalNavigationTabbedSubtabItem {
      * close the tab
      */
    public pintab() {
-        this.object.pinned = !this.object.pinned;
+        this.navigation.togglePinnedTab(this.object);
     }
 
     /**

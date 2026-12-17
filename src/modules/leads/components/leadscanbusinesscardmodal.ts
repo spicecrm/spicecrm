@@ -2,13 +2,11 @@
  * @module ModuleLeads
  */
 import {
-    AfterContentChecked,
-    AfterRenderPhase,
-    AfterRenderRef,
-    AfterViewInit,
-    Component,
-    ElementRef, EventEmitter, Optional,
-    ViewChild
+  AfterViewInit,
+  Component,
+  ElementRef, EventEmitter, Optional,
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modal} from '../../../services/modal.service';
 import {model} from '../../../services/model.service';
@@ -22,6 +20,7 @@ import {configurationService} from "../../../services/configuration.service";
     selector: 'lead-scan-business-card-modal',
     templateUrl: '../templates/leadscanbusinesscardmodal.html',
     standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager,
     providers: [model]
 })
 export class LeadScanBusinessCardModal implements AfterViewInit{

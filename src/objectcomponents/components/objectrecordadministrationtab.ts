@@ -2,129 +2,130 @@
  * @module ObjectComponents
  */
 
-import {Component, OnInit} from '@angular/core';
-import {ActivatedRoute} from '@angular/router';
+import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
-import {language} from '../../services/language.service';
 import {territories} from '../../services/territories.service';
+import {AdministrationTabConfigI} from '../interfaces/objectcomponents.interfaces';
 
+/**
+ * administration panel of a record: territories, additional users, the assigned user and org unit, created and modified by
+ */
 @Component({
     selector: 'object-record-administration-tab',
     templateUrl: '../templates/objectrecordadministrationtab.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordAdministrationTab implements OnInit {
 
-    public componentconfig: any = {};
-    public expanded: boolean = true;
-    public hasFieldAssignedUser = false;
-    public hasFieldAssignedOrgunit = false;
-    public linkOrgunitToAssignedUser = true;
+    /**
+     * the componentconfig, set by the dynamic component that renders the tab
+     */
+    public componentconfig: AdministrationTabConfigI = {};
 
-    public fields: any = {
-        spiceacl_primary_territory: {
-            field: 'spiceacl_primary_territory',
-            fieldconfig: {}
-        },
-        spiceacl_territories_hash: {
-            field: 'spiceacl_territories_hash',
-            fieldconfig: {}
-        },
-        spiceacl_users_hash: {
-            field: 'spiceacl_users_hash',
-            fieldconfig: {}
-        },
-        assigned_user: {
-            field: 'assigned_user',
-            fieldconfig: {fieldtype:'linked', modulefilter: ''}
-        },
-        assigned_orgunit: {
-            field: 'assigned_orgunit',
-            fieldconfig: {fieldtype:'linked', modulefilter: ''}
-        },
-        created_by_user: {
-            field: 'created_by_user',
-            fieldconfig: {fieldtype: 'modifiedby', field_date: 'date_entered'}
-        },
-        modified_by_user: {
-            field: 'modified_by_user',
-            fieldconfig: {fieldtype: 'modifiedby', field_date: 'date_modified'}
-        }
+    /**
+     * whether the tab is expanded
+     */
+    public expanded = signal<boolean>(true);
+
+    /**
+     * whether the module has an assigned user
+     */
+    public hasFieldAssignedUser = signal<boolean>(false);
+
+    /**
+     * whether the module has an assigned org unit
+     */
+    public hasFieldAssignedOrgunit = signal<boolean>(false);
+
+    /**
+     * whether the module is territory managed
+     */
+    public isTerritoryManaged = signal<boolean>(false);
+
+    /**
+     * whether the module manages multiple territories per record
+     */
+    public hasMultipleTerritories = signal<boolean>(false);
+
+    /**
+     * whether the module manages additional users per record
+     */
+    public hasMultipleUsers = signal<boolean>(false);
+
+    /**
+     * the fields the tab renders
+     */
+    public fields = {
+        spiceacl_primary_territory: {field: 'spiceacl_primary_territory', fieldconfig: {}},
+        spiceacl_territories_hash: {field: 'spiceacl_territories_hash', fieldconfig: {}},
+        spiceacl_users_hash: {field: 'spiceacl_users_hash', fieldconfig: {}},
+        assigned_user: {field: 'assigned_user', fieldconfig: {linkorgunit: false}},
+        assigned_orgunit: {field: 'assigned_orgunit', fieldconfig: {fieldtype: 'linked', modulefilter: ''}},
+        created_by_user: {field: 'created_by_user', fieldconfig: {fieldtype: 'modifiedby', field_date: 'date_entered'}},
+        modified_by_user: {field: 'modified_by_user', fieldconfig: {fieldtype: 'modifiedby', field_date: 'date_modified'}}
     };
 
-    constructor(public metadata: metadata, public model: model, public territories: territories) {
+    /**
+     * the metadata service
+     */
+    public metadata = inject(metadata);
 
-    }
+    /**
+     * the model of the record
+     */
+    public model = inject(model);
 
-    public ngOnInit() {
-        if (this.componentconfig.collapsed) {
-            this.expanded = false;
-        }
+    /**
+     * the territories service
+     */
+    public territories = inject(territories);
 
-        if (this.componentconfig.unlinkorgunit) {
-            this.linkOrgunitToAssignedUser = !this.componentconfig.unlinkorgunit;
-        }
+    /**
+     * ends the subscription on the model data when the tab is destroyed
+     */
+    private destroyRef = inject(DestroyRef);
 
-        if (this.componentconfig.moduleFilterAssignedUser) {
-            this.fields.assigned_user.fieldconfig.modulefilter = this.componentconfig.moduleFilterAssignedUser;
-        }
+    /**
+     * reads the module settings and links the assigned org unit to the assigned user
+     */
+    public ngOnInit(): void {
+        this.expanded.set(!this.componentconfig.collapsed);
 
-        // get what we have in terms of assignment
-        this.hasFieldAssignedUser = this.metadata.hasField(this.model.module, 'assigned_user_id');
-        this.hasFieldAssignedOrgunit = this.metadata.hasField(this.model.module, 'assigned_orgunit_id');
+        this.hasFieldAssignedUser.set(!!this.metadata.hasField(this.model.module, 'assigned_user_id'));
+        this.hasFieldAssignedOrgunit.set(!!this.metadata.hasField(this.model.module, 'assigned_orgunit_id'));
+        this.isTerritoryManaged.set(!!this.territories.checkModuleManaged(this.model.module));
+        this.hasMultipleTerritories.set(this.isTerritoryManaged() && this.territories.getModuleParamaters(this.model.module)?.multipleobjects == 1);
+        this.hasMultipleUsers.set(this.metadata.getModuleDefs(this.model.module)?.acl_multipleusers == 1);
 
-        // if we have an orgunit subscribe to the changes of the assigned user
-        if(this.hasFieldAssignedOrgunit && this.linkOrgunitToAssignedUser) {
-            this.model.data$.subscribe({
-                next: (modeldata) => {
-                    if (!!this.model.getField('assigned_user_id')) {
-                        this.model.fieldStates.assigned_orgunit.readonly = true;
-                        // check if we have another orgunit and if there is a change update it
-                        if(this.model.getField('assigned_orgunit_id') != this.model.getField('assigned_user').orgunit_id){
-                            this.model.setFields({
-                                'assigned_orgunit_id': this.model.getField('assigned_user').orgunit_id,
-                                'assigned_orgunit': this.model.getField('assigned_user').orgunit.id ? this.model.getField('assigned_user').orgunit : {id:this.model.getField('assigned_user').orgunit_id, name: this.model.getField('assigned_user').orgunit_name}
-                            }, true)
-                        }
-                    } else {
-                        this.model.fieldStates.assigned_orgunit.readonly = false;
-                    }
-                }
-            })
+        if (this.hasFieldAssignedOrgunit() && !this.componentconfig.unlinkorgunit) {
+            this.linkOrgunitToAssignedUser();
         }
     }
 
     /**
-     * get the type settings for the territory from the territories service for the module
+     * true when the componentconfig requires a model state the record is not in
      */
-    public getTypeParameters() {
-        return this.territories.getModuleParamaters(this.model.module);
+    get hidden(): boolean {
+        return !!this.componentconfig.requiredmodelstate && !this.model.checkModelState(this.componentconfig.requiredmodelstate);
     }
 
     /**
-     * a simple getter that returns true if the module is territory managed
+     * keeps the assigned org unit read only while a user is assigned, the assigned user field sets it from the user's employee
      */
-    get territorymanaged() {
-        return this.territories.checkModuleManaged(this.model.module);
+    private linkOrgunitToAssignedUser(): void {
+        this.fields.assigned_user.fieldconfig.linkorgunit = true;
+        this.updateOrgunitReadonly();
+        this.model.data$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateOrgunitReadonly());
     }
 
     /**
-     * simple getter to return if the current module manages multiple territories
+     * makes the assigned org unit read only while a user is assigned
      */
-    get multipleterritories(){
-        return this.getTypeParameters().multipleobjects == 1 ? true : false;
+    private updateOrgunitReadonly(): void {
+        const orgunitState = this.model.fieldStates?.assigned_orgunit;
+        if (orgunitState) orgunitState.readonly = !!this.model.getField('assigned_user_id');
     }
-
-    /**
-     * simple getter to return if the current module manages multiple users
-     */
-    get multipleusers() {
-        return this.metadata.getModuleDefs(this.model.module)?.acl_multipleusers == 1 ? true : false;
-    }
-
-    get hidden() {
-        return (this.componentconfig.requiredmodelstate && !this.model.checkModelState(this.componentconfig.requiredmodelstate));
-    }
-
 }

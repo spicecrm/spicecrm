@@ -1,0 +1,20 @@
+<div class="slds-p-horizontal_small slds-p-bottom_small">
+  <div class="slds-text-title_caps slds-p-vertical_x-small"><system-label label="LBL_EMPLOYEES"/>@if (!isLoading()) { ({{members().length}})}</div>
+  @if (isLoading()) {
+  <system-stencil class="slds-show slds-p-vertical_xx-small"/>
+  <system-stencil class="slds-show slds-p-vertical_xx-small"/>
+  } @else {
+  <ul>
+    @for (member of members(); track $index) {
+    <li class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small slds-border_bottom">
+      <div class="slds-col slds-truncate"><orgunits-chart-view-head [employee]="member"/></div>
+      <div class="slds-shrink-none slds-truncate slds-text-body_small slds-text-color_weak slds-p-left_small" style="max-width: 50%">
+        {{member.hcmjobposition_name}}@if (member.is_head) { · <system-label label="LBL_HEAD_OF_UNIT"/>}
+      </div>
+    </li>
+    } @empty {
+    <li class="slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND"/></li>
+    }
+  </ul>
+  }
+</div>

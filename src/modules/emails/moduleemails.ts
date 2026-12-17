@@ -41,14 +41,27 @@ import {EmailToLeadEmailText} from "./components/emailtoleademailtext";
 import {EmailToLeadButton} from "./components/emailtoleadbutton";
 import {EmailCloneAttachmentsButton} from "./components/emailcloneattachmentsbutton";
 import {EmailCloneAttachmentsModal} from "./components/emailcloneattachmentsmodal";
-import {ModuleSpiceAttachments} from "../../include/spiceattachments/spiceattachments";
 import {fieldZipCompress} from "./fields/fieldzipcompress";
 import {fieldReadReceipt} from "./fields/fieldreadreceipt";
+import {fieldEmailBody} from "./fields/fieldemailbody";
 import {EmailForwardToTargetListButton} from "./components/emailforwardtotargetlistbutton";
 import {EmailsDetailsContainer} from "./components/emailsdetailscontainer";
 import {EmailPlanButton} from "./components/emailplanbutton";
 import {EmailPlanModal} from "./components/emailplanmodal";
 import {EmailCreateContactButton} from "./components/emailcreatecontactbutton";
+import {EmailComposerPanel} from "./components/emailcomposerpanel";
+import {EmailComposerAttachments} from "./components/emailcomposerattachments";
+import {EmailComposerHeader} from "./components/emailcomposerheader";
+import {EmailViewHeader} from "./components/emailviewheader";
+import {EmailViewBody} from "./components/emailviewbody";
+import {EmailTrackingTimeline} from "./components/emailtrackingtimeline";
+import {EmailAssignmentItem} from "./components/emailassignmentitem";
+import {EmailAssignmentList} from "./components/emailassignmentlist";
+import {EmailView} from "./components/emailview";
+import {EmailComposerRecipientRow} from "./components/emailcomposerrecipientrow";
+import {EmailComposerTemplatePicker} from "./components/emailcomposertemplatepicker";
+import {EmailComposerTemplatePickerModal} from "./components/emailcomposertemplatepickermodal";
+import {EmailComposerOptionsMenu} from "./components/emailcomposeroptionsmenu";
 
 @NgModule({
     imports: [
@@ -59,7 +72,6 @@ import {EmailCreateContactButton} from "./components/emailcreatecontactbutton";
         ObjectComponents,
         SystemComponents,
         DirectivesModule,
-        ModuleSpiceAttachments,
     ],
     declarations: [
         EmailToObjectButton,
@@ -96,8 +108,22 @@ import {EmailCreateContactButton} from "./components/emailcreatecontactbutton";
         EmailCloneAttachmentsModal,
         fieldZipCompress,
         fieldReadReceipt,
+        fieldEmailBody,
         EmailsDetailsContainer,
-        EmailCreateContactButton
+        EmailCreateContactButton,
+        EmailComposerPanel,
+        EmailComposerAttachments,
+        EmailComposerHeader,
+        EmailViewHeader,
+        EmailViewBody,
+        EmailTrackingTimeline,
+        EmailAssignmentItem,
+        EmailAssignmentList,
+        EmailView,
+        EmailComposerRecipientRow,
+        EmailComposerTemplatePicker,
+        EmailComposerTemplatePickerModal,
+        EmailComposerOptionsMenu
     ]
 })
 export class ModuleEmails {}

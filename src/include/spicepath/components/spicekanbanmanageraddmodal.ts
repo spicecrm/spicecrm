@@ -1,4 +1,4 @@
-import {Component, Output, EventEmitter, OnInit} from '@angular/core';
+import {Component, Output, EventEmitter, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {modal} from '../../../services/modal.service';
 import {metadata} from '../../../services/metadata.service';
@@ -13,6 +13,7 @@ import {modelutilities} from "../../../services/modelutilities.service";
 @Component({
     selector: 'spice-kanban-manager-add-modal',
     templateUrl: '../templates/spicekanbanmanageraddmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

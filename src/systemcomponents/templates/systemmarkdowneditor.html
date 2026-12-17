@@ -1,0 +1,36 @@
+<div role="toolbar" class="slds-rich-text-editor__toolbar spice-richtext-editor__toolbar slds-shrink-none">
+  <ng-content select="[toolbar-start]"/>
+  <div class="slds-grid slds-rich-text-editor__spacing-wrapper" role="group">
+    <div class="slds-rich-text-editor__select slds-rich-text-editor__select_x-small">
+      <div class="slds-form-element">
+        <div class="slds-form-element__control">
+          <div class="slds-select_container">
+            <select class="slds-select" style="min-width: 9rem" [disabled]="!isReady() || disabled() || isSourceMode()" [ngModel]="currentHeading()" (ngModelChange)="applyHeading($event)">
+              @for (heading of headings; track heading.model) {
+              <option [value]="heading.model">{{heading.title}}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <system-toolbar-groups [groups]="toolbarGroups" [activeCommands]="activeCommands()" [disabled]="isToolbarDisabled()"/>
+  <ul class="slds-button-group-list slds-shrink-none">
+    <li>
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" [class.slds-is-selected]="isSourceMode()" [attr.aria-pressed]="isSourceMode()" system-title="LBL_SOURCE_EDITOR" [disabled]="!isReady() || disabled()" (click)="toggleSourceMode()">
+        <system-button-icon icon="apex"/>
+      </button>
+    </li>
+  </ul>
+</div>
+<div class="slds-grow slds-scrollable_y slds-rich-text-editor__textarea spice-richtext-editor" style="min-height: 0" [class.slds-hide]="isSourceMode()">
+  <system-richtext-editor-content class="slds-show slds-height_full">
+    <div #editorElement></div>
+  </system-richtext-editor-content>
+</div>
+@if (isSourceMode()) {
+<div class="slds-grow" style="min-height: 0">
+  <system-source-editor class="slds-height_full" language="markdown" [showToolbar]="false" [autoFormat]="false" [canOpenInModal]="false" [ngModel]="sourceMarkdown()" (ngModelChange)="updateSourceMarkdown($event)"/>
+</div>
+}

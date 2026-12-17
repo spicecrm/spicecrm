@@ -1,4 +1,4 @@
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {view} from "../../../services/view.service";
 import {language} from "../../../services/language.service";
 import {backend} from "../../../services/backend.service";
@@ -9,6 +9,7 @@ import {modal} from "../../../services/modal.service";
     selector: 'system-text-configurator-modal',
     templateUrl: '../templates/systemtextconfiguratormodal.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

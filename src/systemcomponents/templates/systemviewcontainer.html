@@ -1,7 +1,14 @@
 <div [system-view-provider]="{editable: editable}">
-    <system-componentset *ngIf="componentset" [componentset]="componentset"></system-componentset>
-    <div class="slds-text-align--center slds-p-bottom--small" *ngIf="view.isEditMode()">
-        <button class="slds-button slds-button--neutral" (click)="cancel()"><system-label label="LBL_CANCEL"></system-label></button>
-        <button class="slds-button slds-button--brand slds-button-space-left" (click)="save()"><system-label label="LBL_SAVE"></system-label></button>
-    </div>
+  @if (componentset) {
+  <system-componentset [componentset]="componentset"></system-componentset>
+  } @if (view.isEditMode()) {
+  <div class="slds-text-align_center slds-p-bottom_small">
+    <button class="slds-button slds-button_neutral" (click)="cancel()">
+      <system-label label="LBL_CANCEL"></system-label>
+    </button>
+    <button class="slds-button slds-button_brand slds-button-space-left" (click)="save()">
+      <system-label label="LBL_SAVE"></system-label>
+    </button>
+  </div>
+  }
 </div>

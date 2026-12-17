@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceImports
  */
-import {Component, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {modal} from '../../../services/modal.service';
 import {backend} from '../../../services/backend.service';
@@ -12,6 +12,7 @@ import {spiceimportsservice} from '../services/spiceimports.service';
 @Component({
     selector: 'spice-imports-logs',
     templateUrl: '../templates/spiceimportslogs.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class Spiceimportslogs {

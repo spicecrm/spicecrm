@@ -2,7 +2,7 @@
  * @module ModuleEmails
  */
 
-import {Component, EventEmitter, inject, OnDestroy, Optional, Output} from "@angular/core";
+import {Component, EventEmitter, inject, OnDestroy, Optional, Output, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {language} from "../../../services/language.service";
 import {modal} from "../../../services/modal.service";
@@ -19,6 +19,7 @@ import {mailboxesEmails} from "../../mailboxes/services/mailboxesemail.service";
     selector: "email-to-object-button",
     templateUrl: "../templates/emailtoobjectbutton.html",
     providers: [relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailToObjectButton implements OnDestroy {

@@ -2,13 +2,14 @@
  * @module ModuleOpportunities
  */
 import {
-    Component,
-    AfterViewInit,
-    OnInit,
-    OnDestroy,
-    OnChanges,
-    ChangeDetectorRef,
-    ViewContainerRef
+  Component,
+  AfterViewInit,
+  OnInit,
+  OnDestroy,
+  OnChanges,
+  ChangeDetectorRef,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
@@ -24,6 +25,7 @@ declare var moment: any;
 @Component({
     selector: 'opportunity-revenue-lines',
     templateUrl: "../templates/opportunityrevenuelines.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OpportunityRevenueLines implements OnInit {

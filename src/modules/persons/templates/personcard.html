@@ -1,0 +1,37 @@
+<div class="slds-tile slds-box_border slds-theme_default">
+  <div class="slds-grid">
+    <div class="slds-p-around_x-small">
+      <div style="width: 150px; height: 150px" class="slds-align_absolute-center">
+        @if (!image) {
+        <system-icon icon="avatar_loading" divClass="" pixelsize="150" />
+        } @if (image) {
+        <img style="height: 150px; width: 150px; border-radius: 5px; overflow: hidden" [src]="image" />
+        }
+      </div>
+    </div>
+    <div class="slds-grow slds-p-around_x-small">
+      <div class="slds-grid slds-grid_align-spread slds-has-flexi-truncate slds-m-bottom_xx-small">
+        <div class="slds-text-heading_small slds-truncate">
+          @if (headerFieldset) {
+          <object-record-fieldset-horizontal-list [system-view-provider]="{editable: false, displayLabels: false}" [fieldset]="headerFieldset" class="slds-truncate" />
+          } @else {
+          <h3 class="slds-truncate" (click)="goDetail()">
+            <a href="javascript:void(0);">{{model.getField('summary_text')}}</a>
+          </h3>
+          }
+        </div>
+        @if (actionset) {
+        <div class="slds-shrink-none">
+          <object-action-menu buttonsize="small" [actionset]="actionset" />
+        </div>
+        }
+      </div>
+      @for (componentField of componentFields; track componentField) {
+      <div class="slds-grid">
+        <field-label class="slds-truncate slds-align-middle slds-size_2-of-5" [fieldname]="componentField.field" [fieldconfig]="componentField.fieldconfig" />
+        <field-container class="slds-grow slds-col_bump-left slds-truncate" [field]="componentField.field" [fieldconfig]="componentField.fieldconfig" fielddisplayclass="slds-truncate slds-p-top_xx-small" />
+      </div>
+      }
+    </div>
+  </div>
+</div>

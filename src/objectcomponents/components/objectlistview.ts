@@ -11,6 +11,7 @@ import {navigationtab} from '../../services/navigationtab.service';
 import {navigation} from '../../services/navigation.service';
 import {userpreferences} from '../../services/userpreferences.service';
 import {Subscription} from "rxjs";
+import {animate, style, transition, trigger} from '@angular/animations';
 
 /**
  * the default route set to display the list view
@@ -18,7 +19,21 @@ import {Subscription} from "rxjs";
 @Component({
     selector: 'object-listview',
     templateUrl: '../templates/objectlistview.html',
+    animations: [
+        trigger('animatepanel', [
+            transition(':enter', [
+                style({right: '-320px', overflow: 'hidden'}),
+                animate('.5s', style({right: '0px'})),
+                style({overflow: 'unset'})
+            ]),
+            transition(':leave', [
+                style({overflow: 'hidden'}),
+                animate('.5s', style({right: '-320px'}))
+            ])
+        ])
+    ],
     providers: [modellist, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListView implements AfterViewInit, OnDestroy {
@@ -43,6 +58,13 @@ export class ObjectListView implements AfterViewInit, OnDestroy {
      * the subscription to the list view changes since the component is rendered here
      */
     public modellistSubscription = new Subscription();
+
+    /**
+     * true when the aggregates panel shows: pinned beside the list, or opened as overlay; it stays rendered when it is pinned or unpinned
+     */
+    get isAggregatesShown(): boolean {
+        return (this.modellist.aggregatesPinned || this.modellist.displayAggregates) && this.modellist.aggregatesEnabled();
+    }
 
     constructor(public navigation: navigation,
                 public navigationtab: navigationtab,

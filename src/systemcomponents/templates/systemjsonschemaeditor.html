@@ -1,0 +1,304 @@
+<div class="slds-grid slds-wrap slds-height_full">
+  <div class="slds-size_1-of-1 slds-large-size_4-of-12 slds-grid slds-grid_vertical slds-border_right slds-height_full">
+    <div class="slds-p-around_x-small slds-border_bottom slds-shrink-none slds-grid slds-grid_vertical-align-center">
+      <h2 class="slds-text-heading_small slds-grow"><system-label label="LBL_STRUCTURE"/></h2>
+      <button class="slds-button slds-button_icon" system-title="LBL_ADD_ELEMENT" [disabled]="disabled()" (click)="promptAddField()">
+        <system-button-icon icon="add"/>
+      </button>
+    </div>
+    <div class="slds-scrollable_y slds-grow slds-p-vertical_xx-small" style="min-height: 0">
+      @if (nodes().length) {
+      <ul role="tree" cdkDropList [cdkDropListDisabled]="disabled()" (cdkDropListDropped)="dropField($event)">
+        @for (node of nodes(); track node.path.join('.')) {
+        <li role="treeitem" cdkDrag class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xxx-small slds-p-right_xx-small spice-hover-display-children" [class.slds-theme_shade]="node.path.join('.') == selectedPath().join('.')" [style.padding-left.rem]="0.25 + node.depth">
+          <span cdkDragHandle class="slds-m-right_xx-small" style="cursor: move"><system-utility-icon icon="drag_and_drop" size="xx-small"/></span>
+          <div class="slds-grow slds-truncate" style="cursor: pointer" (click)="select(node.path)">
+            <system-utility-icon [icon]="node.icon" size="xx-small" class="slds-m-right_xx-small"/>
+            @if (node.title) {
+            <system-label [label]="node.title"/>
+            } @else {
+            <span class="slds-text-color_weak">{{node.name}}</span>
+            }
+          </div>
+          @if (!disabled()) {
+          @if (node.isContainer) {
+          <button class="slds-button slds-button_icon spice-hover-child" system-title="LBL_ADD_ELEMENT" (click)="promptAddField(node)">
+            <system-button-icon icon="add"/>
+          </button>
+          }
+          <button class="slds-button slds-button_icon spice-hover-child" system-title="LBL_DELETE" (click)="removeField(node.path)">
+            <system-button-icon icon="delete"/>
+          </button>
+          }
+        </li>
+        }
+      </ul>
+      } @else {
+      <div class="slds-p-around_small slds-grid slds-grid_vertical slds-grid_vertical-align-center">
+        <system-illustration-no-records/>
+        <div class="slds-text-color_weak slds-p-top_x-small"><system-label label="MSG_NO_RECORDS_FOUND"/></div>
+      </div>
+      }
+    </div>
+  </div>
+
+  <div class="slds-size_1-of-1 slds-large-size_8-of-12 slds-height_full">
+    <div class="slds-tabs_scoped spice-tabs_scoped-borderless slds-grid slds-grid_vertical slds-height_full">
+      <ul class="slds-tabs_scoped__nav slds-shrink-none" role="tablist">
+        <li class="slds-tabs_scoped__item" [class.slds-is-active]="pane() == 'field'" role="presentation">
+          <a class="slds-tabs_scoped__link" role="tab" href="javascript:void(0);" [attr.aria-selected]="pane() == 'field'" (click)="pane.set('field')"><system-label label="LBL_FIELD"/></a>
+        </li>
+        <li class="slds-tabs_scoped__item" [class.slds-is-active]="pane() == 'preview'" role="presentation">
+          <a class="slds-tabs_scoped__link" role="tab" href="javascript:void(0);" [attr.aria-selected]="pane() == 'preview'" (click)="pane.set('preview')"><system-label label="LBL_PREVIEW"/></a>
+        </li>
+        <li class="slds-tabs_scoped__item" [class.slds-is-active]="pane() == 'source'" role="presentation">
+          <a class="slds-tabs_scoped__link" role="tab" href="javascript:void(0);" [attr.aria-selected]="pane() == 'source'" (click)="pane.set('source')"><system-label label="LBL_SOURCE"/></a>
+        </li>
+        <li class="slds-tabs_scoped__item" [class.slds-is-active]="pane() == 'details'" role="presentation">
+          <a class="slds-tabs_scoped__link" role="tab" href="javascript:void(0);" [attr.aria-selected]="pane() == 'details'" (click)="pane.set('details')"><system-label label="LBL_DETAILS"/></a>
+        </li>
+      </ul>
+      <div class="slds-tabs_scoped__content slds-grow slds-grid slds-grid_vertical" style="min-height: 0" role="tabpanel">
+        @if (pane() == 'preview') {
+        <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-theme_shade slds-border_bottom slds-p-horizontal_medium slds-p-vertical_x-small slds-m-bottom_small" style="margin: -1rem -1rem 0 -1rem">
+          <system-checkbox-toggle class="slds-p-right_medium" label="LBL_EDIT_MODE" [ngModel]="isPreviewEditMode()" (ngModelChange)="isPreviewEditMode.set($event)"/>
+          <system-checkbox-toggle class="slds-p-right_medium" label="LBL_VALIDATION" [ngModel]="isPreviewValidated()" (ngModelChange)="isPreviewValidated.set($event)"/>
+          <system-checkbox-toggle label="LBL_JSON" [ngModel]="isPreviewJsonShown()" (ngModelChange)="isPreviewJsonShown.set($event)"/>
+        </div>
+        <div class="slds-scrollable_y slds-grow slds-p-horizontal_xx-small" style="min-height: 0; margin: 0 -1rem -1rem -1rem">
+          <div class="slds-grid slds-wrap">
+            <div class="slds-size_1-of-1" [class.slds-large-size_2-of-3]="isPreviewJsonShown()">
+              <system-json-object [schema]="schema()" [disabled]="!isPreviewEditMode()" [showRequiredErrors]="isPreviewValidated()" [ngModel]="previewValues()" (ngModelChange)="previewValues.set($event)"/>
+            </div>
+            @if (isPreviewJsonShown()) {
+            <div class="slds-size_1-of-1 slds-large-size_1-of-3 slds-p-around_xx-small">
+              <pre class="slds-box slds-box_x-small slds-theme_shade slds-text-font_monospace slds-text-body_small slds-m-around_none" style="white-space: pre-wrap; word-break: break-all; position: sticky; top: 0">{{previewJson()}}</pre>
+            </div>
+            }
+          </div>
+        </div>
+        } @else if (pane() == 'details') {
+        <div class="slds-scrollable_y slds-grow" style="min-height: 0">
+          <ng-content/>
+          <div class="slds-form-element">
+            <label class="slds-form-element__label"><system-label label="LBL_DESCRIPTION"/></label>
+            <system-input-textarea [rows]="6" [disabled]="disabled()" [ngModel]="description()" (ngModelChange)="setDescription($event)"/>
+          </div>
+        </div>
+        } @else if (pane() == 'source') {
+        <system-source-editor language="json" [canOpenInModal]="false" [ngModel]="value()" (ngModelChange)="setSource($event)" class="slds-grow" style="min-height: 0"/>
+        } @else {
+    @if (selectedDefinition(); as definition) {
+    <div class="slds-scrollable_y slds-grow" style="min-height: 0">
+      <div class="slds-grid slds-grid_vertical-align-end slds-p-bottom_x-small">
+        <div class="slds-form-element slds-grow">
+          <label class="slds-form-element__label"><system-label label="LBL_KEY"/></label>
+          <system-input-text [disabled]="disabled()" [ngModel]="selectedName()" (ngModelChange)="renameSelected($event)"/>
+        </div>
+        @if (selectedFieldType() != 'section' && selectedFieldType() != 'table') {
+        <div class="slds-form-element slds-p-left_small slds-p-bottom_xx-small">
+          <label class="slds-form-element__label"><system-label label="LBL_REQUIRED"/></label>
+          <div class="slds-form-element__control">
+            <system-checkbox [disabled]="disabled()" [ngModel]="selectedIsRequired()" (ngModelChange)="setRequired($event)"/>
+          </div>
+        </div>
+        }
+      </div>
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_LABEL"/></label>
+        <system-input-label [disabled]="disabled()" [ngModel]="definition.title" (ngModelChange)="setTitle($event)"/>
+      </div>
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_FIELDTYPE"/></label>
+        <system-select listHeight="10" [idOnly]="true" [disabled]="disabled()" [ngModel]="selectedFieldType()" (ngModelChange)="$event && setFieldType($event)">
+          @for (fieldType of fieldTypes; track fieldType.value) {
+          <system-select-option [value]="fieldType.value" [display]="fieldType.display"/>
+          }
+        </system-select>
+      </div>
+      @if (selectedFieldType() == 'table' || selectedFieldType() == 'multiselect') {
+      <div class="slds-grid slds-wrap">
+        <div class="slds-form-element slds-size_1-of-1 slds-medium-size_1-of-2 slds-p-right_xx-small slds-p-bottom_x-small">
+          <label class="slds-form-element__label"><system-label label="LBL_MIN_ENTRIES"/></label>
+          <system-input-integer [disabled]="disabled()" [ngModel]="definition.minItems" (ngModelChange)="setItemLimit('minItems', $event)"/>
+        </div>
+        <div class="slds-form-element slds-size_1-of-1 slds-medium-size_1-of-2 slds-p-left_xx-small slds-p-bottom_x-small">
+          <label class="slds-form-element__label"><system-label label="LBL_MAX_ENTRIES"/></label>
+          <system-input-integer [disabled]="disabled()" [ngModel]="definition.maxItems" (ngModelChange)="setItemLimit('maxItems', $event)"/>
+        </div>
+      </div>
+      }
+      @switch (selectedFieldType()) {
+      @case ('text') {
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_DEFAULT_VALUE"/></label>
+        <system-input-text [disabled]="disabled()" [ngModel]="definition.default" (ngModelChange)="setDefault($event)"/>
+      </div>
+      }
+      @case ('relate') {
+      <div class="slds-form-element">
+        <div class="slds-grid slds-grid_vertical-align-center">
+          <label class="slds-form-element__label slds-grow"><abbr class="slds-required">*</abbr><system-label label="LBL_MODULES"/></label>
+          <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_ADD" [disabled]="disabled()" (click)="addRelateModule()">
+            <system-button-icon icon="add"/>
+          </button>
+        </div>
+        <table class="slds-table slds-table_bordered slds-table_fixed-layout slds-m-top_xx-small">
+          <thead>
+            <tr class="slds-line-height_reset">
+              <th scope="col" style="width: 2rem"></th>
+              <th scope="col"><system-label label="LBL_MODULE"/></th>
+              <th scope="col" style="width: 5rem"><system-label label="LBL_DEFAULT"/></th>
+              <th scope="col" style="width: 2.5rem"></th>
+            </tr>
+          </thead>
+          <tbody cdkDropList [cdkDropListDisabled]="disabled()" (cdkDropListDropped)="dropRelateModule($event)">
+            @for (module of selectedRelateModules(); track $index; let index = $index) {
+            <tr cdkDrag>
+              <td><span cdkDragHandle style="cursor: move"><system-utility-icon icon="drag_and_drop" size="xx-small"/></span></td>
+              <td><system-input-module [technicalNameOnly]="false" [disabled]="disabled()" [ngModel]="module" (ngModelChange)="setRelateModule(index, $event)"/></td>
+              <td>
+                <span class="slds-radio">
+                  <input type="radio" [name]="componentId + '_defaultmodule'" [id]="componentId + '_defaultmodule_' + index" [checked]="module && module == selectedDefaultRelateModule()" [disabled]="disabled() || !module" (change)="setDefaultRelateModule(module)"/>
+                  <label class="slds-radio__label" [for]="componentId + '_defaultmodule_' + index"><span class="slds-radio_faux"></span></label>
+                </span>
+              </td>
+              <td>
+                <button class="slds-button slds-button_icon" system-title="LBL_DELETE" [disabled]="disabled() || selectedRelateModules().length < 2" (click)="removeRelateModule(index)">
+                  <system-button-icon icon="delete"/>
+                </button>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      }
+      @case ('foreignkey') {
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_TABLE"/></label>
+        <system-input-dictionary [useName]="true" [disabled]="disabled()" [ngModel]="definition['x-foreignkey']?.table" (ngModelChange)="setForeignKey('table', $event)"/>
+      </div>
+      <div class="slds-grid slds-wrap">
+        <div class="slds-form-element slds-size_1-of-1 slds-medium-size_1-of-2 slds-p-right_xx-small slds-p-bottom_x-small">
+          <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_VALUE_FIELD"/></label>
+          <system-input-text [disabled]="disabled()" [ngModel]="definition['x-foreignkey']?.value" (ngModelChange)="setForeignKey('value', $event)"/>
+        </div>
+        <div class="slds-form-element slds-size_1-of-1 slds-medium-size_1-of-2 slds-p-left_xx-small slds-p-bottom_x-small">
+          <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_DISPLAY_FIELD"/></label>
+          <system-input-text [disabled]="disabled()" [ngModel]="definition['x-foreignkey']?.display" (ngModelChange)="setForeignKey('display', $event)"/>
+        </div>
+      </div>
+      }
+      @case ('textarea') {
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_DEFAULT_VALUE"/></label>
+        <system-input-textarea [disabled]="disabled()" [ngModel]="definition.default" (ngModelChange)="setDefault($event)"/>
+      </div>
+      }
+      @case ('date') {
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_DEFAULT_VALUE"/></label>
+        <system-input-date system-input-date-formatted [showCalendarButton]="false" [disabled]="disabled()" [ngModel]="definition.default" (ngModelChange)="setDefaultDate($event)"/>
+      </div>
+      }
+      @case ('decimal') {
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_DEFAULT_VALUE"/></label>
+        <system-input-number [asNumber]="true" [disabled]="disabled()" [ngModel]="definition.default" (ngModelChange)="setDefault($event)"/>
+      </div>
+      }
+      @case ('integer') {
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_DEFAULT_VALUE"/></label>
+        <system-input-integer [disabled]="disabled()" [ngModel]="definition.default" (ngModelChange)="setDefault($event)"/>
+      </div>
+      }
+      @case ('checkbox') {
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_DEFAULT_VALUE"/></label>
+        <system-checkbox [disabled]="disabled()" [ngModel]="definition.default" (ngModelChange)="setDefault($event)"/>
+      </div>
+      }
+      @case ('dropdown') {
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_DEFAULT_VALUE"/></label>
+        <system-select [idOnly]="true" [disabled]="disabled()" [ngModel]="definition.default" (ngModelChange)="setDefault($event)">
+          @for (option of selectedOptionDisplays(); track option.value) {
+          <system-select-option [value]="option.value" [display]="option.display"/>
+          }
+        </system-select>
+      </div>
+      }
+      }
+      @if (selectedFieldType() == 'dropdown' || selectedFieldType() == 'multiselect') {
+      <fieldset class="slds-form-element slds-p-bottom_x-small">
+        <legend class="slds-form-element__legend slds-form-element__label"><system-label label="LBL_VALUES"/></legend>
+        <div class="slds-form-element__control">
+          <span class="slds-radio">
+            <input type="radio" [name]="componentId + '_source'" [id]="componentId + '_manual'" [checked]="selectedOptionSource() == 'manual'" [disabled]="disabled()" (change)="setOptionSource('manual')"/>
+            <label class="slds-radio__label" [for]="componentId + '_manual'"><span class="slds-radio_faux"></span><span class="slds-form-element__label"><system-label label="LBL_MANUAL"/></span></label>
+          </span>
+          <span class="slds-radio">
+            <input type="radio" [name]="componentId + '_source'" [id]="componentId + '_domain'" [checked]="selectedOptionSource() == 'domain'" [disabled]="disabled()" (change)="setOptionSource('domain')"/>
+            <label class="slds-radio__label" [for]="componentId + '_domain'"><span class="slds-radio_faux"></span><span class="slds-form-element__label"><system-label label="LBL_DOMAIN_VALIDATION"/></span></label>
+          </span>
+        </div>
+      </fieldset>
+      @if (selectedOptionSource() == 'domain') {
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><system-label label="LBL_DOMAIN_VALIDATION"/></label>
+        <system-select listHeight="10" [idOnly]="true" [disabled]="disabled()" [ngModel]="selectedDomainValidation()" (ngModelChange)="setDomainValidation($event)">
+          @for (name of domainValidationNames; track name) {
+          <system-select-option [value]="name" [display]="name"/>
+          }
+        </system-select>
+      </div>
+      }
+      @if (selectedOptionSource() == 'manual') {
+      <div class="slds-form-element">
+        <div class="slds-grid slds-grid_vertical-align-center">
+          <label class="slds-form-element__label slds-grow"><system-label label="LBL_OPTIONS"/></label>
+          <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_ADD_OPTION" [disabled]="disabled()" (click)="addOption()">
+            <system-button-icon icon="add"/>
+          </button>
+        </div>
+        <table class="slds-table slds-table_bordered slds-table_fixed-layout slds-m-top_xx-small">
+          <thead>
+            <tr class="slds-line-height_reset">
+              <th scope="col"><system-label label="LBL_VALUE"/></th>
+              <th scope="col"><system-label label="LBL_LABEL"/></th>
+              <th scope="col" style="width: 2.5rem"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (option of selectedOptions(); track $index; let index = $index) {
+            <tr>
+              <td><system-input-text [disabled]="disabled()" [ngModel]="option.const" (ngModelChange)="setOption(index, 'const', $event)"/></td>
+              <td><system-input-label [disabled]="disabled()" [ngModel]="option.title" (ngModelChange)="setOption(index, 'title', $event)"/></td>
+              <td>
+                <button class="slds-button slds-button_icon" system-title="LBL_DELETE" [disabled]="disabled()" (click)="removeOption(index)">
+                  <system-button-icon icon="delete"/>
+                </button>
+              </td>
+            </tr>
+            } @empty {
+            <tr><td colspan="3" class="slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND"/></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      }
+      }
+    </div>
+    } @else {
+    <div class="slds-p-around_large slds-grid slds-grid_vertical slds-grid_vertical-align-center">
+      <system-illustration-no-data/>
+      <div class="slds-text-color_weak slds-p-top_x-small"><system-label label="LBL_MAKE_SELECTION"/></div>
+    </div>
+    }
+        }
+      </div>
+    </div>
+  </div>
+</div>

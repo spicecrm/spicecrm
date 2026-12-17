@@ -23,31 +23,39 @@ class SpiceCurlConnector
      * logs the request in the API log (unless it's disabled),
      * executes the request,
      * generates a response object with response, errors and info,
+     * closes the curl handle (unless it's disabled by the flag $closeAtFinish).
      *
+     * @param bool $closeAtFinish
      * @return SpiceCurlResponse
      * @throws \Exception
      */
-    public function process(): SpiceCurlResponse
+    public function process(bool $closeAtFinish = true): SpiceCurlResponse
     {
         $curlOptions = $this->request->getOptions();
 
         if ($this->request->loggingEnabled()) {
             $logEntryHandler = new APILogEntryHandler();
-            $logEntryHandler->generateOutgoingLogEntry($curlOptions, $this->request->getLoggedRoute());
+            $logEntryHandler->generateOutgoingLogEntryByRequest($this->request);
             $logEntryHandler->writeOutogingLogEntry();
         }
 
         curl_setopt_array($this->curl, $curlOptions);
 
-        $response = curl_exec($this->curl);
-        $errors = curl_error($this->curl);
-        $info = curl_getinfo($this->curl);
+        $rawResponse = curl_exec($this->curl);
+        $errors      = curl_error($this->curl);
+        $info        = curl_getinfo($this->curl);
+
+        $response = $this->generateResponse($rawResponse, $errors, $info);
 
         if ($this->request->loggingEnabled()) {
-            $logEntryHandler->updateOutgoingLogEntry($this->curl, $response);
+            $logEntryHandler->updateOutgoingLogEntryByResponse($response);
         }
 
-        return $this->generateResponse($response, $errors, $info);
+        if ($closeAtFinish) {
+            curl_close($this->curl);
+        }
+
+        return $response;
     }
 
     /**

@@ -4,6 +4,7 @@
 namespace SpiceCRM\includes\SpiceBeans;
 
 use SpiceCRM\includes\AddressReferences\AddressReferences;
+use SpiceCRM\includes\SpiceBeanGuides\SpiceBeanGuideTimeTracker;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\ErrorHandlers\ValidationException;
@@ -30,7 +31,6 @@ use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\SysTrashCan\SysTrashCan;
 use SpiceCRM\includes\TimeDate;
 use SpiceCRM\includes\utils\DBUtils;
-use SpiceCRM\includes\utils\EncryptionUtils;
 use SpiceCRM\includes\utils\SpiceUtils;
 use SpiceCRM\includes\WebHook\WebHook;
 use SpiceCRM\modules\SpiceACL\SpiceACL;
@@ -73,12 +73,6 @@ class SpiceBean
     // const BEAN_ACTION_DUPLICATE = 8;
     const BEAN_ACTIONS = [self::BEAN_ACTION_CREATE, self::BEAN_ACTION_UPDATE, self::BEAN_ACTION_DELETE];
     //
-
-    /**
-     * Blowfish encryption key
-     * @var string
-     */
-    static protected $field_key;
 
     /**
      * Cache of fields which can contain files
@@ -648,8 +642,8 @@ class SpiceBean
     {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
 
-        // only if the current user is an admin
-        if (!$current_user->isAdmin()) return [];
+        // only if the current user is an admin - there is none yet during login, when Xdebug traces call arguments
+        if (!$current_user?->isAdmin()) return [];
 
         $ret = [];
         $fields = $this->getFieldDefinitions();
@@ -1088,7 +1082,7 @@ class SpiceBean
                     'relationships' => $relationships
                 ]));
             } else {
-                return array_values($this->$field_name->getBeans(['sort' => $sort_array, 'relationships' => $relationships]));
+                return array_values($this->$field_name->getBeans(array_filter(['sort' => $sort_array, 'relationships' => $relationships])));
             }
         }
         return [];
@@ -1378,6 +1372,10 @@ class SpiceBean
         // call the custom business logic
         $custom_logic_arguments['check_notify'] = $check_notify;
 
+        // record the stage time first: the stage timer domain handler publishes its two due dates to the bean in
+        // beforeSave, and those are db fields, so they have to be on the bean before the write further below
+        SpiceBeanGuideTimeTracker::getInstance()->trackBean($this);
+
         $this->callDomainHandlerMethod('beforeSave');
 
         $this->call_custom_logic("before_save", $custom_logic_arguments);
@@ -1416,10 +1414,27 @@ class SpiceBean
         $notificationLoader->createChangeNotifications($this, $check_notify);
         $notificationLoader->createAssignNotification($this, $check_notify);
 
+        $sensitiveFieldValues = [];
+        foreach ($this->field_defs as $field => $fieldDef) {
+            if (($fieldDef['is_sensitive'] ?? false) == 1 && isset($this->$field)) {
+                $sensitiveFieldValues[$field] = $this->$field;
+            }
+        }
+
+        if ($sensitiveFieldValues) {
+            foreach ($this->encryptSensitiveFields($sensitiveFieldValues) as $field => $encryptedValue) {
+                $this->$field = $encryptedValue;
+            }
+        }
+
         if ($isUpdate) {
             $this->db->update($this);
         } else {
             $this->db->insert($this);
+        }
+
+        foreach ($sensitiveFieldValues as $field => $originalValue) {
+            $this->$field = $originalValue;
         }
 
         if (!empty($auditDataChanges) && is_array($auditDataChanges)) {
@@ -1491,26 +1506,6 @@ class SpiceBean
             }
         }
     }
-
-    /**
-     * Encrpyt and base64 encode an 'encrypt' field type in the bean using Blowfish. The default system key is stored in cache/Blowfish/{keytype}
-     * @param STRING value -plain text value of the bean field.
-     * @return string
-     */
-    function encrpyt_before_save($value)
-    {
-        require_once("include/utils/encryption_utils.php");
-        return EncryptionUtils::blowfishEncode($this->getEncryptKey(), $value);
-    }
-
-    protected function getEncryptKey()
-    {
-        if (empty(self::$field_key)) {
-            self::$field_key = EncryptionUtils::blowfishGetKey('encrypt_field');
-        }
-        return self::$field_key;
-    }
-
 
     /**
      * returns this bean as an array
@@ -1631,6 +1626,16 @@ class SpiceBean
     public function hasEmails(): bool
     {
         return !empty($this->field_defs['email_addresses']) && $this->field_defs['email_addresses']['type'] == 'link';
+    }
+
+    /**
+     * true if the bean notifies its assignees itself, the standard assignment notification on save is then skipped
+     *
+     * @return bool
+     */
+    public function sendsOwnAssignNotification(): bool
+    {
+        return false;
     }
 
     /**
@@ -2065,9 +2070,6 @@ class SpiceBean
         $this->is_updated_dependent_fields = false;
         $this->fill_in_additional_detail_fields();
 
-        // populate the summary text
-        $this->summary_text = $this->get_summary_text();
-
         // call the domain handlers on retrieve
         $this->callDomainHandlerMethod('onRetrieve');
 
@@ -2103,6 +2105,9 @@ class SpiceBean
                 }
             }
         }
+
+        // populate the summary text
+        $this->summary_text = $this->get_summary_text();
 
         // call the custom business logic
         $custom_logic_arguments['id'] = $id;
@@ -2260,7 +2265,7 @@ class SpiceBean
         $target->id = SpiceUtils::createGuid();
 
         foreach($origin->field_defs as $vardef){
-            if(!in_array($vardef['type'], ['link', 'linked']) && isset($target->field_defs[$vardef['name']])){
+            if(!in_array($vardef['type'], ['link', 'linked', 'linkeduser']) && isset($target->field_defs[$vardef['name']])){
                 $target->{$vardef['name']} = $origin->{$vardef['name']};
             }
         }
@@ -2274,16 +2279,40 @@ class SpiceBean
     }
 
     /**
+     * encrypts the given sensitive field values before they are persisted; override to skip specific fields that already carry their own encryption (e.g. envelope-encrypted secrets)
+     * @param array $data
+     * @return array
+     * @throws \Exception
+     */
+    protected function encryptSensitiveFields(array $data): array
+    {
+        return SpiceDictionary::getInstance()->encryptSensitiveFields($this->_tablename, $data);
+    }
+
+    /**
+     * decrypts the given sensitive field values after they are loaded from the database; override to skip specific fields that already carry their own encryption (e.g. envelope-encrypted secrets)
+     * @param array $data
+     * @return array
+     * @throws \Exception
+     */
+    protected function decryptSensitiveFields(array $data): array
+    {
+        return SpiceDictionary::getInstance()->decryptSensitiveFields($this->_tablename, $data);
+    }
+
+    /**
      * Sets value from fetched row into the bean.
      *
      * @param array $row Fetched row
-     * @todo loop through vardefs instead
+     * @throws \Exception
      * @internal runs into an issue when populating from field_defs for users - corrupts user prefs
      *
      * Internal function, do not override.
      */
     function populateFromRow($row)
     {
+        $row = $this->decryptSensitiveFields($row);
+
         $nullvalue = '';
         foreach ($this->field_defs as $field => $fieldDef) {
 
@@ -2358,7 +2387,7 @@ class SpiceBean
             }
 
             // fill in linked as well
-            if (0 == strcmp($field['type'], 'linked') && !empty($this->{$field['id_name']}) && $field['link']) {
+            if (in_array($field['type'], ['linked', 'linkeduser']) && !empty($this->{$field['id_name']}) && $field['link']) {
                 $mod = BeanFactory::getBean($field['module'], $this->{$field['id_name']}, ['relationships' => false]);
                 if($mod){
                     $this->{$field['name']} = $mod;
@@ -3020,8 +3049,9 @@ class SpiceBean
      * Check whether the user has access to a particular view for the current bean/module
      * @param $view string required, the view to determine access for i.e. DetailView, ListView...
      * @param $is_owner bool optional, this is part of the ACL check if the current user is an owner they will receive different access
+     * @param array|null $changes optional the new values per field an edit is about to save, e.g. a status change the user may make without edit right
      */
-    function ACLAccess($view, $is_owner = 'not_set')
+    function ACLAccess($view, $is_owner = 'not_set', ?array $changes = null)
     {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         if ($current_user->isAdmin()) {
@@ -3060,7 +3090,7 @@ class SpiceBean
                 }
             case 'popupeditview':
             case 'editview':
-                return SpiceACL::getInstance()->checkAccess($this, 'edit', $is_owner, $this->acltype);
+                return SpiceACL::getInstance()->checkAccess($this, 'edit', $is_owner, $this->acltype, $changes);
             case 'view':
             case 'detail':
             case 'detailview':
@@ -3349,5 +3379,21 @@ class SpiceBean
             $originalField = str_replace('_translations', '', $fieldDef['name']);
             $this->$originalField = $this->{$fieldDef['name']}->$language->translation_text;
         }
+    }
+
+    /**
+     * Will return if the value of the field changed
+     * @param $fieldname
+     * @return bool
+     */
+    public function changedFieldValue(string $fieldname):bool{
+        if($this->auditDataChanges){
+            foreach($this->auditDataChanges as $auditDataChange){
+                if($auditDataChange['field_name'] == $fieldname){
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

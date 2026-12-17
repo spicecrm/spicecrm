@@ -1,7 +1,7 @@
 /**
  * @module ModuleGoogleAPI
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {backend} from '../../../services/backend.service';
 import {language} from '../../../services/language.service';
@@ -13,9 +13,15 @@ import {toast} from "../../../services/toast.service";
  */
 @Component({
     templateUrl: '../templates/googleapisettings.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GoogleAPISettings implements OnInit {
+
+    /**
+     * the id of the admin component
+     */
+    public admincomponentid: string = null;
 
     public configvalues: any = {};
 
@@ -49,7 +55,7 @@ export class GoogleAPISettings implements OnInit {
      */
     public ngOnInit() {
         this.loading = true;
-        this.backend.getRequest('configuration/configurator/editor/googleapi').subscribe(data => {
+        this.backend.getRequest(`configuration/configurator/editor/${this.admincomponentid}`).subscribe(data => {
             this.configvalues = data;
             this.loadScope();
             this.loading = false;
@@ -62,7 +68,7 @@ export class GoogleAPISettings implements OnInit {
      * @private
      */
     public save() {
-        this.backend.postRequest('configuration/configurator/editor/googleapi', [], {config: this.configvalues}).subscribe({
+        this.backend.postRequest(`configuration/configurator/editor/${this.admincomponentid}`, [], {config: this.configvalues}).subscribe({
             next: () => this.toast.sendToast(this.language.getLabel('LBL_DATA_SAVED'), 'success'),
             error: () => this.toast.sendToast(this.language.getLabel('ERR_FAILED_TO_EXECUTE'), 'error')
         });

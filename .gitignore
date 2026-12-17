@@ -1,12 +1,19 @@
 # Dependency directories
 node_modules
 .idea
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/angular-developer/
+!.claude/skills/metadata-dictionary-specialist/
+!.claude/skills/metadata-module-specialist/
+!.claude/skills/deployment-change-request/
+!.claude/skills/documentation-creator/
 src/**/*.js.map
 src/**/*.js
 environments/*.js.map
 environments/*.js
 config.json
-package-lock.json
 /config/sites_xxx
 /dist
 documentation
@@ -21,3 +28,8 @@ vendor/bpmn-js/spice/node_modules
 /socket/error.log
 /socket/src/*.js
 /socket/src/*.js.map
+/landingpages/sites
+/DevUtils/
+
+# generated package deployment SQL - ships through a Change Request, not git
+tools/networkgraph/sql/spicenetworkgraph.sql

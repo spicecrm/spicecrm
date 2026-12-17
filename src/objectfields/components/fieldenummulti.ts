@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, OnInit, Renderer2} from '@angular/core';
+import {Component, ElementRef, OnInit, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {EnumDisplayOptionObject, language} from '../../services/language.service';
@@ -12,6 +12,7 @@ import {Router} from '@angular/router';
 @Component({
     selector: 'field-enummulti',
     templateUrl: '../templates/fieldenummulti.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldEnumMulti extends fieldGeneric implements OnInit {

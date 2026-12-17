@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ElementRef, Injector, Input} from "@angular/core";
+import {Component, ElementRef, Injector, Input, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 import {modelurls} from "../../services/modelurls.service";
 import {broadcast} from "../../services/broadcast.service";
@@ -14,6 +14,7 @@ import {model} from "../../services/model.service";
 @Component({
     selector: "object-url-action-menu",
     templateUrl: "../templates/objecturlactionmenu.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectUrlActionMenu {
@@ -38,7 +39,7 @@ export class ObjectUrlActionMenu {
     public getDropdownLocationClass() {
         let rect = this.elementRef.nativeElement.getBoundingClientRect();
         if (window.innerHeight - rect.bottom < 100) {
-            return "slds-dropdown--bottom";
+            return "slds-dropdown_bottom";
         }
     }
 
@@ -61,6 +62,7 @@ export class ObjectUrlActionMenu {
                     url: this.url.url,
                     description: this.url.description,
                     url_name: this.url.url_name,
+                    icon: this.url.icon,
                 };
             }
         );

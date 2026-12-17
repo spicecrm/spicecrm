@@ -1,0 +1,21 @@
+@for (block of blocks(); track $index) {
+  @switch (block.type) {
+    @case ('text') {
+    <div [innerHTML]="block.markdown | generativeAIAssistantMarkdown:linkHosts()"></div>
+    }
+    @case ('code') {
+    <generative-ai-assistant-code-block [code]="block.code" [language]="block.language"/>
+    }
+    @case ('diagram') {
+    <generative-ai-assistant-diagram-block [source]="block.source"/>
+    }
+    @case ('chart') {
+    @if (block.chart) {
+    <generative-ai-assistant-chart-block [chart]="block.chart"/>
+    }
+    }
+    @case ('image') {
+    <generative-ai-assistant-image-block [image]="block.image" [images]="images()"/>
+    }
+  }
+}

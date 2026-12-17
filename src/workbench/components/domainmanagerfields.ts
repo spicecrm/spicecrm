@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector
+  Component, Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -17,7 +18,6 @@ import {outputToObservable} from "@angular/core/rxjs-interop";
 import {filter, map, tap} from "rxjs/operators";
 import {DomainField} from "../interfaces/domainmanager.interfaces";
 import {DomainManagerEditValidation} from "./domainmanagereditvalidation";
-import {DomainManagerFieldValidation} from "./domainmanagerfieldvalidation";
 
 /**
  * a table with the field in a domain. Enables also drag and drop to sequence and adding as well as removing fields
@@ -25,6 +25,7 @@ import {DomainManagerFieldValidation} from "./domainmanagerfieldvalidation";
 @Component({
     selector: 'domain-manager-fields',
     templateUrl: '../templates/domainmanagerfields.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManagerFields {
@@ -155,7 +156,9 @@ export class DomainManagerFields {
             return EMPTY;
         }
 
-        return this.modal.openStaticModal(DomainManagerFieldValidation, true, this.injector).pipe(
+        const component = this.domainmanager.getValidationComponent(domainField.sysdomainfieldvalidation_id);
+
+        return this.modal.openStaticModal(component, true, this.injector).pipe(
             tap((modalRef) =>
                 modalRef.instance.validationId = domainField.sysdomainfieldvalidation_id
             )

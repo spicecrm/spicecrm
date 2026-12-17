@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {EnumDisplayOptionObject, language} from '../../services/language.service';
 import {duplicatedmodels} from "../../services/duplicatedmodels.service";
 import {relatedmodels} from "../../services/relatedmodels.service";
@@ -15,6 +15,7 @@ import {relatedmodels} from "../../services/relatedmodels.service";
     selector: 'object-related-duplicates-card-footer',
     templateUrl: '../templates/objectrelatedduplicatescardfooter.html',
     providers: [],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedDuplicatesCardFooter implements OnInit {

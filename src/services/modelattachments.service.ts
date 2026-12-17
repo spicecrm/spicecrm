@@ -54,9 +54,24 @@ export class modelattachments implements OnDestroy {
     public _files: any[] = [];
 
     /**
-     * inidcates that the list of files is being loaded
+     * true while the list of files is being loaded, held in a signal so views reading loading refresh inside OnPush hosts
      */
-    public loading: boolean = false;
+    private loadingState: WritableSignal<boolean> = signal<boolean>(false);
+
+    /**
+     * true while the list of files is being loaded
+     */
+    public get loading(): boolean {
+        return this.loadingState();
+    }
+
+    /**
+     * sets whether the list of files is being loaded
+     * @param isLoading
+     */
+    public set loading(isLoading: boolean) {
+        this.loadingState.set(isLoading);
+    }
 
     /**
      * an emitter that emits when the atatchments are loaded
@@ -104,7 +119,7 @@ export class modelattachments implements OnDestroy {
     public attachmentDeleted$: Subject<boolean> = new Subject<boolean>();
 
     /**
-     * holds the action performed
+     * counter incremented whenever the attachment list or an upload state changes, for components to react to
      */
     public fileActionPerformed: WritableSignal<number> = signal(0);
 
@@ -124,6 +139,13 @@ export class modelattachments implements OnDestroy {
     ) {
         this.loaded$ = new BehaviorSubject<boolean>(false);
         this.folderId$ = new BehaviorSubject<string>(null);
+
+        // listen once for the lifetime of the service, a subscription per load would multiply the handling
+        this.subscriptions.add(
+            this.broadcast.message$.subscribe(message => {
+                this.handleMessage(message);
+            })
+        );
     }
 
     get files() {
@@ -214,19 +236,13 @@ export class modelattachments implements OnDestroy {
      * sends a reload information
      */
     public broadcastAttachmentCount() {
+        this.fileActionPerformed.update(value => value + 1);
         this.broadcast.broadcastMessage('attachments.loaded', {
             module: this.module,
             id: this.id,
             attachmentcount: this.count,
             reload: true
         });
-
-        // subscribe to the broadcast message
-        this.subscriptions.add(
-            this.broadcast.message$.subscribe(message => {
-                this.handleMessage(message);
-            })
-        );
     }
 
     /**
@@ -249,7 +265,7 @@ export class modelattachments implements OnDestroy {
                 this.calculateTotalFileSize();
 
                 // set the count
-                this.count = this._files.length;
+                this.count = this._files.filter(a => a.file_mime_type != 'folder').length;
 
                 // broadcast the count
                 this.broadcastAttachmentCount();
@@ -334,10 +350,41 @@ export class modelattachments implements OnDestroy {
     private calculateTotalFileSize() {
         let sum = 0;
         this._files.forEach((f) => {
-            sum += parseInt(f.filesize);
+            sum += parseInt(f.filesize) || 0;
         });
         this.totalFileSize = sum;
         this.totalHumanFileSize = this.humanFileSize(sum)
+    }
+
+    /**
+     * returns the passages a content search matched in the file, formatted for a help text popover, empty for a file
+     * the search did not match
+     * @param file
+     */
+    public getHighlightText(file: any): string {
+        if (!file.highlight) return '';
+
+        return Object.values(file.highlight)
+            .flat()
+            .map((passage: string) => '\u2022 ' + this.toPlainText(passage))
+            .join('\n\n');
+    }
+
+    /**
+     * turns a passage the search engine highlighted into plain text, keeping the matched words in brackets, as a
+     * popover renders text rather than markup
+     * @param passage
+     */
+    private toPlainText(passage: string): string {
+        return passage
+            .replace(/<em>/g, '[')
+            .replace(/<\/em>/g, ']')
+            .replace(/<[^>]*>/g, '')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'");
     }
 
     /**
@@ -398,6 +445,7 @@ export class modelattachments implements OnDestroy {
                 folder_id: this.folderId ?? ''
             };
             this._files.unshift(newfile);
+            this.calculateTotalFileSize();
 
             // broadcast the count
             this.count++;
@@ -448,6 +496,7 @@ export class modelattachments implements OnDestroy {
                 folder_id: this.folderId
             };
             this._files.unshift(newfile);
+            this.calculateTotalFileSize();
 
             // broadcast the count
             this.count++;
@@ -486,6 +535,7 @@ export class modelattachments implements OnDestroy {
                 folder_id: this.folderId
             };
             this._files.unshift(newfile);
+            this.calculateTotalFileSize();
         }
     }
 
@@ -528,6 +578,7 @@ export class modelattachments implements OnDestroy {
                 newfile.user_id = retVal[0].user_id;
                 newfile.user_name = retVal[0].user_name;
                 delete (newfile.uploadprogress);
+                this.fileActionPerformed.update(value => value + 1);
 
                 retSub.next({files: retVal});
                 retSub.complete();
@@ -572,6 +623,7 @@ export class modelattachments implements OnDestroy {
             folder_id: this.folderId
         };
         this._files.unshift(newfile);
+        this.calculateTotalFileSize();
 
         // broadcast the count
         this.count++;
@@ -606,6 +658,7 @@ export class modelattachments implements OnDestroy {
                 newfile.user_id = retVal[0].user_id;
                 newfile.user_name = retVal[0].user_name;
                 delete (newfile.uploadprogress);
+                this.fileActionPerformed.update(value => value + 1);
 
                 retSub.next({files: retVal});
                 retSub.complete();
@@ -855,15 +908,21 @@ export class modelattachments implements OnDestroy {
 
     public ngOnDestroy() {
         this.backend.cancelPendingRequests([this.httpRequestsRefID]);
+        this.subscriptions.unsubscribe();
     }
 
     /**
-     * handle broadcast message data
+     * handle broadcast message data, attachments.added ({module, id}) makes every loaded list of that record reload
      * @param message
      */
     public handleMessage(message) {
         // reload file list
         switch (message.messagetype) {
+            case 'attachments.added':
+                if (this.loaded && message.messagedata.module == this.module && message.messagedata.id == this.id) {
+                    this.getAttachments().subscribe();
+                }
+                break;
             case 'attachments.uploaded':
                 if (message.messagedata.reload && message.messagedata.module == this.module && message.messagedata.id == this.id) {
                     this._files = message.messagedata.uploadedFiles;
@@ -887,7 +946,7 @@ export class modelattachments implements OnDestroy {
                 if (f.file_mime_type === 'folder') {
                     calcNestedFolderSize(f.id);
                 } else {
-                    sum += parseInt(f.filesize);
+                    sum += parseInt(f.filesize) || 0;
                 }
             });
         };
@@ -896,7 +955,7 @@ export class modelattachments implements OnDestroy {
             if (f.file_mime_type === 'folder') {
                 calcNestedFolderSize(f.id);
             } else {
-                sum += parseInt(f.filesize);
+                sum += parseInt(f.filesize) || 0;
             }
         });
 

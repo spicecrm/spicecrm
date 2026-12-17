@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input, Output, OnInit, EventEmitter, OnChanges, Renderer2, OnDestroy} from '@angular/core';
+import {Component, computed, Input, input, Output, OnInit, EventEmitter, OnChanges, Renderer2, OnDestroy, signal, Signal, WritableSignal, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {recent} from '../../services/recent.service';
 import {language} from '../../services/language.service';
@@ -13,6 +13,7 @@ import {session} from '../../services/session.service';
 @Component({
     selector: 'field-lookup-recent',
     templateUrl: '../templates/fieldlookuprecent.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldLookupRecent implements OnInit, OnChanges , OnDestroy {
@@ -27,6 +28,11 @@ export class fieldLookupRecent implements OnInit, OnChanges , OnDestroy {
      */
     @Input() public inputElement;
 
+    /**
+     * the ids of the records that are already taken, which are left out of the list
+     */
+    public excludeIds = input<string[]>([]);
+
     private listener: any;
 
     /**
@@ -38,7 +44,16 @@ export class fieldLookupRecent implements OnInit, OnChanges , OnDestroy {
      * emits the selectes item
      */
     @Output() public selectedObject: EventEmitter<any> = new EventEmitter<any>();
-    public recentItems: any[] = [];
+
+    /**
+     * the recent items of the module, before the records that are already taken are left out
+     */
+    private foundItems: WritableSignal<any[]> = signal([]);
+
+    /**
+     * the recent items the list renders, without the records that are already taken
+     */
+    public recentItems: Signal<any[]> = computed(() => this.foundItems().filter(item => !this.excludeIds().includes(item.data?.id)));
 
     public loading: boolean = false;
 
@@ -50,10 +65,10 @@ export class fieldLookupRecent implements OnInit, OnChanges , OnDestroy {
     public ngOnInit() {
         if (this.inputElement) {
             this.listener = this.renderer.listen(this.inputElement, 'keyup', (e: KeyboardEvent) => {
-                const index = this.recentItems.findIndex(i => i == this.selectedItem);
+                const index = this.recentItems().findIndex(i => i == this.selectedItem);
                 switch (e.key) {
                     case 'Enter':
-                        if(this.recentItems.length == 1) this.selectedItem = this.recentItems[0];
+                        if(this.recentItems().length == 1) this.selectedItem = this.recentItems()[0];
                         this.selectedObject.emit({
                             id: this.selectedItem.data.id,
                             text: this.selectedItem.data.summary_text,
@@ -61,10 +76,10 @@ export class fieldLookupRecent implements OnInit, OnChanges , OnDestroy {
                         });
                         break;
                     case 'ArrowDown':
-                        this.selectedItem = this.recentItems[index + 1 >= this.recentItems.length ? 0 : index + 1];
+                        this.selectedItem = this.recentItems()[index + 1 >= this.recentItems().length ? 0 : index + 1];
                         break;
                     case 'ArrowUp':
-                        this.selectedItem = this.recentItems[index - 1 < 0 ? this.recentItems.length - 1 : index - 1];
+                        this.selectedItem = this.recentItems()[index - 1 < 0 ? this.recentItems().length - 1 : index - 1];
                         break;
                         case 'Escape':
                         this.selectedItem = {data:{id:'', summary_text:''}};
@@ -109,9 +124,9 @@ export class fieldLookupRecent implements OnInit, OnChanges , OnDestroy {
      */
     public getRecent() {
         this.loading = true;
-        this.recentItems = [];
+        this.foundItems.set([]);
         let recent = this.recent.getModuleRecent(this.module).subscribe(recentItems => {
-            this.recentItems = recentItems;
+            this.foundItems.set(recentItems);
             this.loading = false;
         });
     }

@@ -19,6 +19,7 @@ import {toast} from '../../../services/toast.service';
 import {backend} from '../../../services/backend.service';
 import {reporterconfig} from '../services/reporterconfig';
 import {SystemResizeDirective} from "../../../directives/directives/systemresize";
+import {ReporterListFieldI} from "../interfaces/reports.interfaces";
 import {Subscription} from "rxjs";
 
 /**
@@ -79,6 +80,11 @@ export class ReporterDetailPresentationStandard implements AfterViewInit, OnInit
      * save the display fields for template
      */
     public displayFields: any[] = [];
+
+    /**
+     * the number of stencil rows rendered while records load and none are shown yet
+     */
+    public readonly STENCIL_ROWS: number = 10;
 
     /**
      * holds the resize directive elements - table header
@@ -178,6 +184,7 @@ export class ReporterDetailPresentationStandard implements AfterViewInit, OnInit
     public getPresentation() {
         this.isLoading = true;
         this.reporterconfig.isLoading.presentation = true;
+        this.setPlaceholderFields();
         this.cdRef.detectChanges();
 
         // build where conditions
@@ -278,6 +285,42 @@ export class ReporterDetailPresentationStandard implements AfterViewInit, OnInit
     }
 
     /**
+     * true while records load, the table renders stencil rows below its headers meanwhile
+     */
+    get isShowingStencils(): boolean {
+        return this.isLoading;
+    }
+
+    /**
+     * the number of stencil rows rendered while records load: as many as are shown, so the table keeps its height, otherwise a default number
+     */
+    get stencilRowCount(): number {
+        return this.presData?.records?.length || this.STENCIL_ROWS;
+    }
+
+    /**
+     * the list fields of the report in the order of their sequence, as the report record holds them before its data is loaded
+     */
+    protected getListFieldsInSequence(): ReporterListFieldI[] {
+        const listFields: ReporterListFieldI[] = this.model.getField('listfields') ?? [];
+
+        return [...listFields].sort((first, second) => Number(first.sequence) - Number(second.sequence));
+    }
+
+    /**
+     * renders the headers from the list fields of the report until the data with the field metadata arrived, only before the first load
+     */
+    public setPlaceholderFields(): void {
+        if (this.displayFields.length > 0) return;
+
+        this.displayFields = this.getListFieldsInSequence().filter(field => field.display == 'yes');
+        for (let field of this.displayFields) {
+            this.fieldsData[field.fieldid] = field;
+            this.fieldsDisplayClasses[field.fieldid] = this.generateFieldDisplayClass(field);
+        }
+    }
+
+    /**
      * set presentation fields from report metadata
      */
     public setDisplayFields() {
@@ -316,24 +359,24 @@ export class ReporterDetailPresentationStandard implements AfterViewInit, OnInit
             switch (field.type) {
                 case 'currency':
                 case 'currencyint':
-                    classes.push('slds-grid--align-end');
+                    classes.push('slds-grid_align-end');
                     break;
                 case 'enum':
                 case 'multienum':
                 case 'radioenum':
-                    classes.push('slds-grid--align-center');
+                    classes.push('slds-grid_align-center');
                     break;
             }
         } else {
             switch (field.align) {
                 case 'right':
-                    classes.push('slds-grid--align-end');
+                    classes.push('slds-grid_align-end');
                     break;
                 case 'center':
-                    classes.push('slds-grid--align-center');
+                    classes.push('slds-grid_align-center');
                     break;
                 case 'left':
-                    classes.push('slds-grid--align-start');
+                    // left is the grid default - no alignment class needed
                     break;
             }
         }

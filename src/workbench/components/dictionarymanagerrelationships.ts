@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, effect, Injector
+  Component, effect, Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -20,6 +21,7 @@ import {DictionaryManagerItemDetails} from "./dictionarymanageritemdetails";
 @Component({
     selector: 'dictionary-manager-relationships',
     templateUrl: '../templates/dictionarymanagerrelationships.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationships {

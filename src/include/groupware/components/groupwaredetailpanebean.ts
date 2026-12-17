@@ -1,7 +1,7 @@
 /**
  * @module ModuleGroupware
  */
-import {Component, Input, OnInit, Output, EventEmitter, NgZone} from '@angular/core';
+import {Component, Input, OnInit, Output, EventEmitter, NgZone, ChangeDetectionStrategy} from '@angular/core';
 import {GroupwareService} from '../../../include/groupware/services/groupware.service';
 import {model} from '../../../services/model.service';
 import {Router} from "@angular/router";
@@ -16,6 +16,7 @@ import {metadata} from "../../../services/metadata.service";
     selector: 'groupware-detail-pane-bean',
     templateUrl: '../templates/groupwaredetailpanebean.html',
     providers: [view, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GroupwareDetailPaneBean implements OnInit {

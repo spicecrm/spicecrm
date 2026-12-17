@@ -1,0 +1,6 @@
+<button class="slds-button slds-button_neutral spice-hover-button" [disabled]="isLoading" (click)="openImportModal()">
+  @if (isGenerativeAIActive) {
+    <system-button-icon icon="sparkles" position="left"/>
+  }
+  <system-label [label]="label"></system-label>
+</button>

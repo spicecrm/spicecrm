@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { backend } from '../../services/backend.service';
 import { toast } from '../../services/toast.service';
 import { modal } from '../../services/modal.service';
@@ -9,6 +9,7 @@ import { language } from '../../services/language.service';
     selector: 'administration-ipclients',
     templateUrl: '../templates/administrationipclients.html',
     providers: [administration],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

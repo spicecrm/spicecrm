@@ -1,13 +1,14 @@
 /**
  * @module WorkbenchModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 import {view} from "../../services/view.service";
 
 @Component({
     selector: 'workbench-config-option-boolean',
     templateUrl: '../templates/workbenchconfigoptionboolean.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class WorkbenchConfigOptionBoolean {

@@ -12,7 +12,6 @@ $RESTManager = RESTManager::getInstance();
 $routes = [
     [
         'method' => 'post',
-        'oldroute' => '/passwordtoken/token/{token}',
         'route' => '/authentication/passwordtoken/token/{token}',
         'class' => AuthenticateController::class,
         'function' => 'authResetPasswordByToken',
@@ -37,7 +36,6 @@ $routes = [
     ],
     [
         'method' => 'get',
-        'oldroute' => '/passwordtoken/email/{emailAddress}',
         'route' => '/authentication/passwordtoken/email/{emailAddress}',
         'class' => AuthenticateController::class,
         'function' => 'authSendTokenToUser',
@@ -55,28 +53,12 @@ $routes = [
     ],
     [
         'method' => 'post',
-        'oldroute' => '/changepassword',
         'route' => '/authentication/changepassword',
         'class' => AuthenticateController::class,
         'function' => 'authChangePassword',
-        'description' => '',
-        'options' => ['noAuth' => true, 'adminOnly' => false],
+        'description' => 'change the password of the authenticated user re-authenticated with the spice-reauth-password (base64) and, if 2FA is required, the spice-reauth-code2fa header, responds true on success',
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'requireReAuth' => true, 'denyImpersonation' => true],
         'parameters' => [
-            'username' => [
-                'in' => 'body',
-                'description' => 'The Username',
-                'type' => 'string',
-                'example' => 'admin',
-                'required' => true
-            ],
-
-            'password' => [
-                'in' => 'body',
-                'description' => 'The old Password',
-                'type' => 'string',
-                'example' => 'oldpassword',
-                'required' => true
-            ],
 
             'newPassword' => [
                 'in' => 'body',
@@ -89,11 +71,49 @@ $routes = [
     ],
     [
         'method' => 'post',
+        'route' => '/authentication/expiredpassword',
+        'class' => AuthenticateController::class,
+        'function' => 'authChangeExpiredPassword',
+        'description' => 'change the expired or system generated password of a not logged in user after checking the old password and, if required, the 2FA code, responds true on success, 401 on invalid credentials and 403 with error code 4 if a 2FA code is required',
+        'options' => ['noAuth' => true, 'adminOnly' => false],
+        'parameters' => [
+            'username' => [
+                'in' => 'body',
+                'description' => 'The Username',
+                'type' => 'string',
+                'example' => 'admin',
+                'required' => true
+            ],
+            'password' => [
+                'in' => 'body',
+                'description' => 'The old Password',
+                'type' => 'string',
+                'example' => 'oldpassword',
+                'required' => true
+            ],
+            'newPassword' => [
+                'in' => 'body',
+                'description' => 'The new Password',
+                'type' => 'string',
+                'example' => 'newpassword',
+                'required' => true
+            ],
+            'code2fa' => [
+                'in' => 'body',
+                'description' => 'The 2FA code if 2FA is required for the user',
+                'type' => 'string',
+                'example' => '123456',
+                'required' => false
+            ]
+        ],
+    ],
+    [
+        'method' => 'post',
         'route' => '/module/Users/{id}/password/reset',
         'class' => AuthenticateController::class,
         'function' => 'authSetNewPassword',
         'description' => '',
-        'options' => ['noAuth' => false, 'adminOnly' => false],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'denyImpersonation' => true],
         'parameters' => [
             'id' => [
                 'in' => 'path',
@@ -143,8 +163,58 @@ $routes = [
         ]
     ],
     [
+        'method' => 'delete',
+        'route' => '/module/Users/{id}/externalauthonly',
+        'class' => AuthenticateController::class,
+        'function' => 'authDeleteExternalAuthOnly',
+        'description' => '',
+        'options' => ['adminOnly' => true],
+        'parameters' => [
+            'id' => [
+                'in' => 'path',
+                'description' => 'ID of the user',
+                'type' => ValidationMiddleware::TYPE_GUID,
+                'required' => true,
+                'example' => '40109eab-ddc0-01fb-3a85-b3f3f87cfa1c'
+            ]
+        ]
+    ],
+    [
+        'method' => 'put',
+        'route' => '/module/Users/{id}/canimpersonate',
+        'class' => AuthenticateController::class,
+        'function' => 'authSetCanImpersonate',
+        'description' => '',
+        'options' => ['adminOnly' => true],
+        'parameters' => [
+            'id' => [
+                'in' => 'path',
+                'description' => 'ID of the user',
+                'type' => ValidationMiddleware::TYPE_GUID,
+                'required' => true,
+                'example' => '40109eab-ddc0-01fb-3a85-b3f3f87cfa1c'
+            ]
+        ]
+    ],
+    [
+        'method' => 'delete',
+        'route' => '/module/Users/{id}/canimpersonate',
+        'class' => AuthenticateController::class,
+        'function' => 'authDeleteCanImpersonate',
+        'description' => '',
+        'options' => ['adminOnly' => true],
+        'parameters' => [
+            'id' => [
+                'in' => 'path',
+                'description' => 'ID of the user',
+                'type' => ValidationMiddleware::TYPE_GUID,
+                'required' => true,
+                'example' => '40109eab-ddc0-01fb-3a85-b3f3f87cfa1c'
+            ]
+        ]
+    ],
+    [
         'method' => 'get',
-        'oldroute' => '/user/preferencesformats',
         'route' => '/module/Users/preferencesformats',
         'class' => AuthenticateController::class,
         'function' => 'authGetFormat',
@@ -176,7 +246,7 @@ $routes = [
         'class' => AuthenticateController::class,
         'function' => 'deleteTOTPActive',
         'description' => '',
-        'options' => ['noAuth' => false, 'adminOnly' => false],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'denyImpersonation' => true],
         'parameters' => [
             'onBehalfUserId' => [
                 'in' => 'query',
@@ -192,7 +262,7 @@ $routes = [
         'class' => AuthenticateController::class,
         'function' => 'generateTOTPSecret',
         'description' => '',
-        'options' => ['noAuth' => true, 'adminOnly' => false],
+        'options' => ['noAuth' => true, 'adminOnly' => false, 'denyImpersonation' => true],
         'parameters' => [
             'onBehalfUserId' => [
                 'in' => 'query',
@@ -208,7 +278,7 @@ $routes = [
         'class' => AuthenticateController::class,
         'function' => 'validateTOTPCode',
         'description' => '',
-        'options' => ['noAuth' => true, 'adminOnly' => false],
+        'options' => ['noAuth' => true, 'adminOnly' => false, 'denyImpersonation' => true],
         'parameters' => [
             'code' => [
                 'in' => 'path',
@@ -247,7 +317,7 @@ $routes = [
         'class' => AuthenticateController::class,
         'function' => 'set2FAMethod',
         'description' => '',
-        'options' => ['validate' => true],
+        'options' => ['validate' => true, 'denyImpersonation' => true],
         'parameters' => [
             'method' => [
                 'in' => 'path',
@@ -269,7 +339,7 @@ $routes = [
         'class' => AuthenticateController::class,
         'function' => 'delete2FASettings',
         'description' => '',
-        'options' => ['validate' => true],
+        'options' => ['validate' => true, 'denyImpersonation' => true],
         'parameters' => [
             'code' => [
                 'in' => 'path',

@@ -1,7 +1,7 @@
 /**
  * @module ModuleLeads
  */
-import {Component, OnInit,  ViewChild, ViewContainerRef, ElementRef} from '@angular/core';
+import {Component, OnInit, ViewChild, ViewContainerRef, ElementRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
@@ -11,6 +11,7 @@ import {backend} from '../../../services/backend.service';
     selector: 'lead-openleads-dashlet',
     templateUrl: '../templates/leadopenleadsdashlet.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadOpenLeadsDashlet implements OnInit {

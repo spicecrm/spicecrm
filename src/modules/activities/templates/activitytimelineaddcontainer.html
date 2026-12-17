@@ -1,38 +1,51 @@
-<div class="slds-tabs--scoped" [ngClass]="{'slds-hide': tabs.length == 0}">
-    <ul class="slds-tabs--scoped__nav" role="tablist">
-        <li #maintabs *ngFor="let tab of tabs" class="slds-tabs--scoped__item" [ngClass]="{'slds-active': checkTab(tab.module)}" role="presentation" [attr.data-module]="tab.module">
-            <a class="slds-tabs--scoped__link" href="javascript:void(0);" role="tab" (click)="setTab(tab)">
-                @if (checkTabDirty(tab.module)) {
-                    <span class="slds-indicator-container">
-                        <abbr class="slds-indicator_unsaved" system-title="LBL_RECORD_NOT_SAVED" [@slideIn]>*</abbr>
-                    </span>
-                }
-                @if (tab.label){
-                    <system-label [label]="tab.label"/>
-                } @else {
-                    <system-label-modulename [module]="tab.module" [singular]="true"/>
-                }
+<div class="slds-tabs_scoped" [ngClass]="{'slds-hide': tabs.length == 0}">
+  <ul class="slds-tabs_scoped__nav" role="tablist"
+      [system-tab-overflow]="currenttab" #overflow="systemTabOverflow">
+    @for (tab of tabs; track tab) {
+    <li [system-tab-overflow-item]="tab.module" class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': checkTab(tab.module)}" role="presentation" [attr.data-module]="tab.module">
+      <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="setTab(tab)">
+        @if (checkTabDirty(tab.module)) {
+        <span class="slds-indicator-container">
+          <abbr class="slds-indicator_unsaved" system-title="LBL_RECORD_NOT_SAVED" [@slideIn]>*</abbr>
+        </span>
+        } @if (tab.label){
+        <system-label [label]="tab.label" />
+        } @else {
+        <system-label-modulename [module]="tab.module" [singular]="true" />
+        }
+      </a>
+    </li>
+    }
+    <li system-tab-overflow-more class="slds-tabs_scoped__item slds-tabs_scoped__overflow-button slds-dropdown-trigger slds-dropdown-trigger_click" [ngClass]="{'slds-is-open': moreOpen, 'slds-is-active': overflow.hidden().includes(currenttab)}" (click)="toggleOpen()" role="presentation">
+      <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab">
+        <system-label label="LBL_MORE"></system-label>
+        ({{overflow.hidden().length}})
+        <system-utility-icon class="slds-p-horizontal_xx-small" icon="down" size="x-small"></system-utility-icon>
+      </a>
+      <div class="slds-dropdown slds-dropdown_right">
+        <ul class="slds-dropdown__list slds-dropdown_length-with-icon-10" role="menu">
+          @for (tab of tabs; track tab.module) {
+          @if (overflow.hidden().includes(tab.module)) {
+          <li class="slds-dropdown__item" role="presentation" [attr.data-module]="tab.module" (click)="setTab(tab)">
+            <a href="javascript:void(0);" role="menuitem">
+              <span class="slds-truncate">
+                <system-utility-icon icon="check" size="x-small" class="slds-p-right_xx-small" [ngClass]="{'slds-hidden': !checkTab(tab.module)}"></system-utility-icon>
+                <system-label-modulename [module]="tab.module" [singular]="true"></system-label-modulename>
+              </span>
             </a>
-        </li>
-        <li #moretab class="slds-tabs_scoped__item slds-tabs_scoped__overflow-button slds-dropdown-trigger slds-dropdown-trigger_click" [ngClass]="{'slds-is-open': moreOpen, 'slds-active': moreactive}" (click)="toggleOpen()" role="presentation">
-            <a class="slds-tabs--scoped__link" href="javascript:void(0);" role="tab">
-                <system-label label="LBL_MORE"></system-label><system-utility-icon class="slds-p-horizontal--xx-small" icon="down" size="x-small"></system-utility-icon>
-            </a>
-            <div class="slds-dropdown slds-dropdown_right">
-                <ul class="slds-dropdown__list slds-dropdown_length-with-icon-10" role="menu">
-                    <li #moretabs *ngFor="let tab of tabs" class="slds-dropdown__item" role="presentation" [attr.data-module]="tab.module" (click)="setTab(tab.module)">
-                        <a href="javascript:void(0);" role="menuitem" >
-                            <span class="slds-truncate"><system-utility-icon icon="check" size="x-small" class="slds-p-right--xx-small" [ngClass]="{'slds-hidden': !checkTab(tab.module)}"></system-utility-icon><system-label-modulename [module]="tab.module" [singular]="true"></system-label-modulename></span>
-                        </a>
-                    </li>
-                </ul>
-            </div>
-        </li>
-    </ul>
-    <div *ngFor="let tab of tabs" class="slds-tabs--scoped__content slds-p-around--none" [ngClass]="tabClass(tab)" role="tabpanel" [hidden]="!checkTab(tab.module)">
-       <system-dynamic-component [component]="tab.component" [componentconfig]="tab.componentconfig" (componentref)="pushChildComponentRef(tab, $event)"></system-dynamic-component>
-    </div>
+          </li>
+          }
+          }
+        </ul>
+      </div>
+    </li>
+  </ul>
+  @for (tab of tabs; track tab) {
+  <div class="slds-tabs_scoped__content slds-p-around_none" [ngClass]="tabClass(tab)" role="tabpanel" [hidden]="!checkTab(tab.module)">
+    <system-dynamic-component [component]="tab.component" [componentconfig]="tab.componentconfig" (componentref)="pushChildComponentRef(tab, $event)"></system-dynamic-component>
+  </div>
+  }
 </div>
-<ng-template *ngIf="tabs.length == 0" >
-    <div class="slds-box slds-theme--shade slds-align--absolute-center">no actions configured</div>
-</ng-template>
+@if (tabs.length == 0) {
+<div class="slds-box slds-theme_shade slds-align_absolute-center">no actions configured</div>
+}

@@ -54,6 +54,7 @@ export interface DomainValidation {
     version?: string;
     package?: string;
     validationvalues?: {[key: string]: DomainValidationValue};
+    validation_parameters?: string;
 }
 
 /**

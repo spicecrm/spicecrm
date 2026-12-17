@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input} from "@angular/core";
+import {Component, Input, ChangeDetectionStrategy} from "@angular/core";
 import {toast} from "../../services/toast.service";
 import {modelurls} from "../../services/modelurls.service";
 import {userpreferences} from "../../services/userpreferences.service";
@@ -9,6 +9,7 @@ import {userpreferences} from "../../services/userpreferences.service";
 @Component({
     selector: "[object-related-card-url]",
     templateUrl: "../templates/objectrelatedcardurl.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedCardUrl {

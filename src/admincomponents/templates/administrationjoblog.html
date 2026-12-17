@@ -1,85 +1,104 @@
-<div class="slds-card slds-card_boundary slds-m-bottom--medium">
-    <div class="slds-card__header slds-grid slds-grid--vertical-align-center">
-        <header class="slds-media slds-media--center slds-has-flexi-truncate">
-            <system-icon icon="recent" size="small"></system-icon>
-            <div class="slds-media__body slds-truncate slds-grid slds-grid--vertical-align-center">
-                <h2>
-                    <a href="javascript:void(0);" class="slds-text-link--reset">
-                    <span class="slds-text-heading--small">
-                        <system-label label="LBL_LOG_ENTRIES"></system-label>
-                        ({{jobLogs.length}} <system-label label="LBL_OF"></system-label> {{totalLines}})
-                    </span>
-                    </a>
-                </h2>
-                <system-utility-icon class="slds-m-horizontal--xx-small" icon="up" size="x-small" (click)="toggleExpand($event)" [@animateicon]="expanded ? 'open' : 'closed'"></system-utility-icon>
-            </div>
-        </header>
-        <system-label label="LBL_FROM" class="slds-m-right--xx-small"></system-label>
-        <system-input-date [(ngModel)]="fromDateTime" (ngModelChange)="reloadData()" class="slds-m-right--xx-small"></system-input-date>
-        <system-input-time [(ngModel)]="fromDateTime" (ngModelChange)="reloadData()" class="slds-m-right--xx-small"></system-input-time>
-        <system-checkbox-toggle [(ngModel)]="failedOnly" (ngModelChange)="reloadData()" label="LBL_FAILED" class="slds-m-right--xx-small"></system-checkbox-toggle>
-        <button (click)="reloadData()" [disabled]="!expanded" class="slds-button slds-button--icon">
-            <system-button-icon class="slds-p-horizontal--xxx-small" icon="refresh"></system-button-icon>
-        </button>
+<div class="slds-card slds-card_boundary slds-m-bottom_medium">
+  <div class="slds-card__header slds-grid slds-grid_vertical-align-center">
+    <header class="slds-media slds-media_center slds-has-flexi-truncate">
+      <system-icon icon="recent" size="small"></system-icon>
+      <div class="slds-media__body slds-truncate slds-grid slds-grid_vertical-align-center">
+        <h2>
+          <a href="javascript:void(0);" class="slds-text-link_reset">
+            <span class="slds-text-heading_small">
+              <system-label label="LBL_LOG_ENTRIES"></system-label>
+              ({{jobLogs.length}}
+              <system-label label="LBL_OF"></system-label>
+              {{totalLines}})
+            </span>
+          </a>
+        </h2>
+        <system-utility-icon class="slds-m-horizontal_xx-small" icon="up" size="x-small" (click)="toggleExpand($event)" [@animateicon]="expanded ? 'open' : 'closed'"></system-utility-icon>
+      </div>
+    </header>
+    <system-label label="LBL_FROM" class="slds-m-right_xx-small"></system-label>
+    <system-input-date [(ngModel)]="fromDateTime" (ngModelChange)="reloadData()" class="slds-m-right_xx-small"></system-input-date>
+    <system-input-time [(ngModel)]="fromDateTime" (ngModelChange)="reloadData()" class="slds-m-right_xx-small"></system-input-time>
+    <system-checkbox-toggle [(ngModel)]="failedOnly" (ngModelChange)="reloadData()" label="LBL_FAILED" class="slds-m-right_xx-small"></system-checkbox-toggle>
+    <button (click)="reloadData()" [disabled]="!expanded" class="slds-button slds-button_icon">
+      <system-button-icon class="slds-p-horizontal_xxx-small" icon="refresh"></system-button-icon>
+    </button>
+  </div>
+  @if (expanded) {
+  <div @displaycard>
+    <div class="slds-card__body slds-size_1-of-1 slds-scrollable_y" style="max-height: 350px">
+      <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_fixed-layout" role="grid">
+        <thead>
+          <tr class="slds-line-height_reset">
+            <th scope="col">
+              <div class="slds-truncate">
+                <system-label [label]="model.module == 'SchedulerJobs' ? 'LBL_TASK' : 'LBL_SCHEDULERJOB'"></system-label>
+              </div>
+            </th>
+            <th scope="col" class="slds-is-sortable slds-is-sorted slds-grid">
+              <div class="slds-truncate">
+                <system-label label="LBL_EXECUTE_TIME"></system-label>
+              </div>
+              <button (click)="toggleSort()" class="slds-button slds-button_icon">
+                <system-button-icon [icon]="sortDirection != 'DESC' ? 'arrowdown' : 'arrowup'" addclasses="slds-is-sortable__icon"></system-button-icon>
+              </button>
+            </th>
+            <th scope="col">
+              <div class="slds-truncate">
+                <system-label label="LBL_RESOLUTION"></system-label>
+              </div>
+            </th>
+            <th scope="col">
+              <div class="slds-truncate">
+                <system-label label="LBL_MESSAGE"></system-label>
+              </div>
+            </th>
+            <th class="slds-cell-shrink" scope="col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (log of jobLogs; track trackByFn($index, log)) {
+          <tr [system-model-provider]="{module: log.rel_module, id: log.rel_id, data: {summary_text: log.name}}" class="slds-hint-parent" [ngStyle]="{'opacity':isLoading?0.33:1}">
+            <td [system-model-popover]="!!log.rel_id" [enablelink]="!!log.rel_id">
+              <div class="slds-truncate">{{log.name}}</div>
+            </td>
+            <td>
+              <div class="slds-truncate">{{log.executed_on}}</div>
+            </td>
+            <td>
+              <div class="slds-truncate" [ngClass]="log.resolutionClass">{{log.resolution}}</div>
+            </td>
+            <td>
+              <div class="slds-truncate" [title]="log.message">{{log.message}}&nbsp;</div>
+            </td>
+            <td class="slds-cell-shrink">
+              <button (click)="openMessageInModal(log.message, log.resolution)" class="slds-button slds-button_icon">
+                <system-button-icon icon="info"></system-button-icon>
+              </button>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+      @if (!isLoading && !isReloading && jobLogs.length == 0) {
+      <div class="slds-align_absolute-center slds-p-around_medium">
+        <system-label label="LBL_NO_ENTRIES"></system-label>
+      </div>
+      } @if (isLoading || isReloading) {
+      <div class="slds-align_absolute-center slds-p-around_medium">
+        <system-spinner></system-spinner>
+      </div>
+      }
     </div>
-    <div @displaycard *ngIf="expanded">
-        <div class="slds-card__body slds-size--1-of-1 slds-scrollable--y" style="max-height: 350px">
-            <table class="slds-table slds-table--bordered slds-table--cell-buffer slds-table--fixed-layout" role="grid">
-                <thead>
-                    <tr class="slds-line-height_reset">
-                        <th scope="col">
-                            <div class="slds-truncate"><system-label [label]="model.module == 'SchedulerJobs' ? 'LBL_TASK' : 'LBL_SCHEDULERJOB'"></system-label></div>
-                        </th>
-                        <th scope="col" class="slds-is-sortable slds-is-sorted slds-grid">
-                            <div class="slds-truncate"><system-label label="LBL_EXECUTE_TIME"></system-label></div>
-                            <button (click)="toggleSort()" class="slds-button slds-button--icon">
-                                <system-button-icon [icon]="sortDirection != 'DESC' ? 'arrowdown' : 'arrowup'" addclasses="slds-is-sortable__icon"></system-button-icon>
-                            </button>
-                        </th>
-                        <th scope="col">
-                            <div class="slds-truncate"><system-label label="LBL_RESOLUTION"></system-label></div>
-                        </th>
-                        <th scope="col">
-                            <div class="slds-truncate"><system-label label="LBL_MESSAGE"></system-label></div>
-                        </th>
-                        <th class="slds-cell-shrink" scope="col"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let log of jobLogs; trackBy: trackByFn" [system-model-provider]="{module: log.rel_module, id: log.rel_id, data: {summary_text: log.name}}" class="slds-hint-parent" [ngStyle]="{'opacity':isLoading?0.33:1}">
-                        <td [system-model-popover]="!!log.rel_id" [enablelink]="!!log.rel_id">
-                            <div class="slds-truncate">{{log.name}}</div>
-                        </td>
-                        <td>
-                            <div class="slds-truncate">{{log.executed_on}}</div>
-                        </td>
-                        <td>
-                            <div class="slds-truncate" [ngClass]="log.resolutionClass">{{log.resolution}}</div>
-                        </td>
-                        <td>
-                            <div class="slds-truncate" [title]="log.message">{{log.message}}&nbsp;</div>
-                        </td>
-                        <td class="slds-cell-shrink">
-                            <button (click)="openMessageInModal(log.message, log.resolution)" class="slds-button slds-button--icon">
-                                <system-button-icon icon="info"></system-button-icon>
-                            </button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-            <div *ngIf="!isLoading && !isReloading && jobLogs.length == 0" class="slds-align_absolute-center slds-p-around--medium">
-                <system-label label="LBL_NO_ENTRIES"></system-label>
-            </div>
-            <div *ngIf="isLoading || isReloading" class="slds-align_absolute-center slds-p-around--medium">
-                <system-spinner></system-spinner>
-            </div>
-        </div>
+  </div>
+  }
+  <footer class="slds-card__footer slds-p-around_xx-small">
+    <div class="slds-grid slds-grid_align-center" style="min-height: 32px">
+      @if (expanded) {
+      <button [disabled]="isLoading || jobLogs.length == totalLines" (click)="getMoreData()" class="slds-button">
+        <system-label label="LBL_MORE"></system-label>
+      </button>
+      }
     </div>
-    <footer class="slds-card__footer slds-p-around--xx-small">
-        <div class="slds-grid slds-grid--align-center" style="min-height: 32px">
-            <button *ngIf="expanded" [disabled]="isLoading || jobLogs.length == totalLines" (click)="getMoreData()" class="slds-button">
-                <system-label label="LBL_MORE"></system-label>
-            </button>
-        </div>
-    </footer>
+  </footer>
 </div>

@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {AfterViewInit, Component, EventEmitter, OnDestroy, Output} from '@angular/core';
+import {AfterViewInit, Component, EventEmitter, OnDestroy, Output, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -13,6 +13,7 @@ import {Subscription} from "rxjs";
 @Component({
     selector: 'object-action-remove-button',
     templateUrl: '../templates/objectactionremovebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionRemoveButton implements AfterViewInit, OnDestroy {
@@ -63,15 +64,8 @@ export class ObjectActionRemoveButton implements AfterViewInit, OnDestroy {
         let fieldStatus = this.relatedmodels.model?.getFieldAccess(this.relatedmodels.linkName || this.relatedmodels.relatedModule?.toLowerCase());
         if (fieldStatus && fieldStatus <= 2) return false;
 
-        try {
-            let access = this.model.checkAccess('deleterelated');
-            if (!access) {
-                access = this.model.checkAccess('delete');
-            }
-            return access;
-        } catch (e) {
-            return false;
-        }
+        // both the parent record and the related record have to allow removing the relation
+        return this.relatedmodels.canRemoveRelation(this.model);
     }
 
     /*

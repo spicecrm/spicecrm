@@ -21,9 +21,16 @@ class DashboardManagerController{
     public function getGlobalAndCustomDashlet(Request $req, Response $res, array $args): Response {
         $db = DBManagerFactory::getInstance();
         $dashBoardDashlets = [];
-        $dashlets = "SELECT 'global' dashlettype, dlts.* FROM sysuidashboarddashlets dlts UNION ";
-        $dashlets .= "SELECT 'custom' dashlettype, cdlts.* FROM sysuicustomdashboarddashlets cdlts";
-        $dashlets = $db->query($dashlets);
+        $dashletsQuery = "SELECT 'global' dashlettype, dlts.* FROM sysuidashboarddashlets dlts ";
+        $dashlets = $db->query($dashletsQuery);
+        while ($dashBoardDashlet = $db->fetchByAssoc($dashlets)) {
+            $dashBoardDashlet['type'] = $dashBoardDashlet['dashlettype'];
+            unset($dashBoardDashlet['dashlettype']);
+            $dashBoardDashlets[] = $dashBoardDashlet;
+        }
+
+        $dashletsQuery = "SELECT 'custom' dashlettype, cdlts.* FROM sysuicustomdashboarddashlets cdlts";
+        $dashlets = $db->query($dashletsQuery);
         while ($dashBoardDashlet = $db->fetchByAssoc($dashlets)) {
             $dashBoardDashlet['type'] = $dashBoardDashlet['dashlettype'];
             unset($dashBoardDashlet['dashlettype']);
@@ -111,35 +118,38 @@ class DashboardManagerController{
     }
 
     /**
-     * Saves dashboard components
+     * replaces all components of the dashboard with the posted ones
      *
      * @param Request $req
      * @param Response $res
      * @param array $args
      * @return Response
-     * @throws Exception
+     * @throws Exception when an insert fails
      */
     public function addDashboardComponents(Request $req, Response $res, array $args): Response {
         $db = DBManagerFactory::getInstance();
-        $postbodyitems = $body = $req->getParsedBody();
-        //$postParams = $req->getQueryParams();
+        $postbodyitems = $req->getParsedBody();
+        $dashboardId = $db->quoted($args['dashboardId']);
 
         $status = true;
-        // todo: check if this is right to delete and reinsert all records .. might be nices to check what exists and update ...
-        $db->query("DELETE FROM dashboardcomponents WHERE dashboard_id = '{$args['dashboardId']}'");
+        # todo: check if this is right to delete and reinsert all records .. might be nicer to check what exists and update ...
+        $db->query("DELETE FROM dashboardcomponents WHERE dashboard_id = $dashboardId");
         foreach ($postbodyitems as $postbodyitem) {
-            // $db->query("UPDATE sysuidashboardcomponents SET position='".json_encode($postbodyitem['position'])."', name='".$postbodyitem['name']."', component='".$postbodyitem['component']."' WHERE id = '".$postbodyitem['id']."'");
-            $sql = "INSERT INTO dashboardcomponents (id, dashboard_id, name, component, componentconfig, position, dashlet_id, refresh_interval) values('";
-            $sql .= $postbodyitem['id'] . "', '{$args['dashboardId']}', '" . $postbodyitem['name'] . "', '" . $postbodyitem['component'];
-            $sql .= "', '" . $db->quote(json_encode($postbodyitem['componentconfig']));
-            $sql .= "', '" . $db->quote(json_encode($postbodyitem['position']));
-            $sql .= "', '" . $postbodyitem['dashlet_id'];
-            if (isset($postbodyitem['refresh_interval'])) {
-                $sql .= "', '" . $postbodyitem['refresh_interval'] . "')";
-            } else {
-                $sql .= "', NULL)";
-            };
-            if( !$db->query($sql) ) throw ( new Exception( $db->last_error ))->setFatal(true);
+            $refreshInterval = is_numeric($postbodyitem['refresh_interval'] ?? null) ? (int) $postbodyitem['refresh_interval'] : 'NULL';
+            $values = [
+                $db->quoted($postbodyitem['id']),
+                $dashboardId,
+                $db->quoted($postbodyitem['name']),
+                $db->quoted($postbodyitem['component']),
+                $db->quoted(json_encode($postbodyitem['componentconfig'])),
+                $db->quoted(json_encode($postbodyitem['position'])),
+                $db->quoted($postbodyitem['dashlet_id']),
+                $refreshInterval,
+            ];
+            $sql = "INSERT INTO dashboardcomponents (id, dashboard_id, name, component, componentconfig, position, dashlet_id, refresh_interval) VALUES (" . implode(', ', $values) . ")";
+            if (!$db->query($sql)) {
+                throw (new Exception($db->last_error))->setFatal(true);
+            }
         }
         return $res->withJson(['status' => $status]);
     }

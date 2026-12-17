@@ -1,21 +1,17 @@
 /**
  * @module ModuleSpiceNotes
  */
-import {
-    Component, OnInit, Input, NgZone, Output, EventEmitter
-} from '@angular/core';
-import {DomSanitizer} from "@angular/platform-browser";
-import {session} from "../../../services/session.service";
-import {backend} from "../../../services/backend.service";
-import {model} from "../../../services/model.service";
+import {Component, computed, inject, input, Signal, signal, WritableSignal} from '@angular/core';
+import {filter} from 'rxjs/operators';
+import {modal} from '../../../services/modal.service';
+import {session} from '../../../services/session.service';
+import {SpiceNoteI, SpiceNotePublishI} from '../interfaces/spicenotes.interfaces';
+import {SpiceNotesService} from '../services/spicenotes.service';
 
-/**
- * @ignore
- */
 declare var moment: any;
 
 /**
- * displays a quicknote that is read in teh stream
+ * one note of the feed with its comments, the author can change or delete it and every user who sees it can comment
  */
 @Component({
     selector: 'spice-note',
@@ -25,81 +21,99 @@ declare var moment: any;
 export class SpiceNote {
 
     /**
-     * the note in the for loop
+     * the note with its comments
      */
-    @Input() public note: any = {};
-
-    public isEditing: boolean = false;
-
-    @Output() public deleteNote: EventEmitter<any> = new EventEmitter<any>();
+    public note = input.required<SpiceNoteI>();
 
     /**
-     * @ignore
-     *
-     * @param objectnote
+     * the note feed the note and its comments are saved through
      */
-    constructor(public sanitized: DomSanitizer, public session: session, public backend: backend, public model: model) {
+    private notes = inject(SpiceNotesService);
 
+    /**
+     * asks before the note is deleted
+     */
+    private modal = inject(modal);
+
+    /**
+     * the current user, whose picture the comment publisher shows
+     */
+    private session = inject(session);
+
+    /**
+     * true while the note is changed
+     */
+    public isEditing: WritableSignal<boolean> = signal<boolean>(false);
+
+    /**
+     * true while the comment publisher is open
+     */
+    public isCommenting: WritableSignal<boolean> = signal<boolean>(false);
+
+    /**
+     * true while a change or a comment is saved
+     */
+    public isSaving: WritableSignal<boolean> = signal<boolean>(false);
+
+    /**
+     * the picture of the current user, the one of the record behind them if they have one
+     */
+    public currentUserImage: string = this.session.authData.parent?.image ?? this.session.authData.user?.user_image;
+
+    /**
+     * true when the current user may change the note
+     */
+    public canChange: Signal<boolean> = computed(() => this.note().own == '1');
+
+    /**
+     * how long ago the note was written
+     */
+    public timeFromNow: Signal<string> = computed(() => moment.utc(this.note().date).fromNow());
+
+    /**
+     * the label after the number of comments, singular for one comment
+     */
+    public commentCountLabel: Signal<string> = computed(() => this.note().replies.length == 1 ? 'LBL_COMMENT' : 'LBL_COMMENTS');
+
+    /**
+     * true while the comments area below the note is shown
+     */
+    public showsComments: Signal<boolean> = computed(() => this.note().replies.length > 0 || this.isCommenting());
+
+    /**
+     * saves the changed note
+     * @param publish
+     */
+    public save(publish: SpiceNotePublishI): void {
+        this.isSaving.set(true);
+        this.notes.update(this.note(), publish).subscribe({
+            next: () => {
+                this.isSaving.set(false);
+                this.isEditing.set(false);
+            },
+            error: () => this.isSaving.set(false)
+        });
     }
 
     /**
-     * get the timestamp and vonverts into a relative one
+     * saves a comment on the note
+     * @param publish
      */
-    public getNoteTimeFromNow() {
-        return moment(this.note.date).fromNow();
+    public comment(publish: SpiceNotePublishI): void {
+        this.isSaving.set(true);
+        this.notes.add(publish, this.note()).subscribe({
+            next: () => {
+                this.isSaving.set(false);
+                this.isCommenting.set(false);
+            },
+            error: () => this.isSaving.set(false)
+        });
     }
 
     /**
-     * delete the note
+     * deletes the note with all its comments after the user confirmed it
      */
-    public delete() {
-        this.deleteNote.emit();
-    }
-
-    /**
-     * save the note
-     */
-    public saveNote() {
-        this.isEditing = false;
-        this.backend.postRequest(`module/${this.model.module}/${this.model.id}/note/${this.note.id}`, {}, {text: this.note.text, global: !this.note.global});
-    }
-
-    /**
-     * edit the note
-     */
-    public edit() {
-        this.isEditing = true;
-    }
-
-    /**
-     * sanitizes the value and passes it to the template
-     */
-    get htmlValue() {
-        return this.sanitized.bypassSecurityTrustHtml(this.note.text);
-    }
-
-    public hideDeleteButton() {
-        if (this.note.user_id != this.session.authData.userId && !this.session.authData.admin) {
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * tgggle a note privat or global
-     */
-    public togglePrivate() {
-        this.note.global = !this.note.global;
-    }
-
-    /**
-     * returns the proper icon for a public vs global note
-     */
-    public getPrivateIcon() {
-        if (this.note.global) {
-            return 'unlock';
-        } else {
-            return 'lock';
-        }
+    public delete(): void {
+        this.modal.confirm('MSG_DELETE_CONFIRM', 'MSG_DELETE_RECORD').pipe(filter(Boolean)).subscribe(() => this.notes.delete(this.note()));
     }
 }

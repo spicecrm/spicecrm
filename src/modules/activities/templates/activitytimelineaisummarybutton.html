@@ -1,0 +1,5 @@
+@if (aiEnabled) {
+    <button [disabled]="disabled()" class="slds-button slds-button_icon slds-button_icon-border-filled slds-m-right_xx-small" type="button" system-title="LBL_AI_SUMMARY" (click)="summarize()">
+        <system-button-icon icon="sparkles"/>
+    </button>
+}

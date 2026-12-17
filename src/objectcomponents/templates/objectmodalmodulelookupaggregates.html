@@ -1,8 +1,23 @@
-<div @animatepanel *ngIf="modellist.displayAggregates" class="slds-is-absolute slds-panel slds-panel--filters slds-filters__body slds-nowrap  slds-scrollable--y" style="width: 320px; height: 100%; top:0px; right: 0px;z-index: 99;" [system-model-provider]="{module: modellist.module}">
-    <div class="slds-filters__body slds-grid_vertical">
-        <object-listview-tags-aggregate *ngIf="hasTags"></object-listview-tags-aggregate>
-        <div class="slds-m-vertical--xx-small" *ngFor="let aggregate of getAggregates()">
-            <object-listview-aggregate [aggregate]="aggregate"></object-listview-aggregate>
-        </div>
-    </div>
+@if (modellist.displayAggregates) {
+<div animate.enter="spice-animate-slide-right-enter" animate.leave="spice-animate-slide-right-leave" class="spice-lookup-aggregates slds-is-absolute slds-panel slds-panel_filters slds-grid slds-grid_vertical slds-nowrap slds-border_left" [system-model-provider]="{module: modellist.module}">
+     <div class="slds-filters__header slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-has-divider_bottom slds-shrink-none">
+          <h4 class="slds-text-heading_small">
+               <system-label label="LBL_AGGREGATES"/>
+          </h4>
+          <button [disabled]="!modellist.hasNonSysAggregates" class="slds-button slds-button_brand" (click)="clearAggregates()">
+               <system-label label="LBL_CLEARALL"/>
+          </button>
+     </div>
+     <div class="slds-filters__body slds-grow slds-scrollable_y">
+          @if (hasTags) {
+          <object-listview-tags-aggregate/>
+          } @for (aggregate of getAggregates(); track aggregate) {
+          @if (!aggregate.system) {
+          <div class="slds-m-vertical_xx-small">
+               <object-listview-aggregate [aggregate]="aggregate"/>
+          </div>
+          }
+          }
+     </div>
 </div>
+}

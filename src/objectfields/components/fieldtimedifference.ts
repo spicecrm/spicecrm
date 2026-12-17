@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef} from '@angular/core';
+import {Component, ElementRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -15,6 +15,7 @@ import {Router} from '@angular/router';
 @Component({
     selector: 'field-time-difference',
     templateUrl: '../templates/fieldtimedifference.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldTimeDifference extends fieldGeneric {

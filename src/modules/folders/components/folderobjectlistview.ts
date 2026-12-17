@@ -1,8 +1,9 @@
-import { Component } from "@angular/core";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 
 @Component({
     selector: 'folder-object-listview',
     templateUrl: '../templates/folderobjectlistview.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

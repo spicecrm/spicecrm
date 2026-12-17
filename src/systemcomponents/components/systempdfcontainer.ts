@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input, OnChanges, SimpleChanges} from '@angular/core';
+import {Component, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {DomSanitizer} from "@angular/platform-browser";
 
 /**
@@ -10,6 +10,7 @@ import {DomSanitizer} from "@angular/platform-browser";
 @Component({
     selector: 'system-pdf-container',
     templateUrl: '../templates/systempdfcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemPDFContainer implements OnChanges{

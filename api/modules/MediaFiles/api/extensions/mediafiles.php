@@ -22,7 +22,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/MediaFiles/{id}/file',
-        'oldroute'    => '/module/MediaFiles/{mediaId}/file',
         'class'       => MediaFilesController::class,
         'function'    => 'getMediaFile',
         'description' => 'Get a media file, the original, not a variant in a specific size.',
@@ -55,7 +54,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/MediaFiles/{id}/base64',
-        'oldroute'    => '/module/MediaFiles/{mediaId}/base64',
         'class'       => MediaFilesController::class,
         'function'    => 'getMediaFileBase64',
         'description' => 'Get a media file base64 encoded, the original, not a variant in a specific size.',
@@ -72,7 +70,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/MediaFiles/{id}/file/th/{thumbSize}',
-        'oldroute'    => '/module/MediaFiles/{mediaId}/file/th/{thumbSize}',
         'class'       => MediaFilesController::class,
         'function'    => 'getThumbnail',
         'description' => 'Get the thumbnail of a media file.',
@@ -95,7 +92,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/MediaFiles/{id}/file/mw/{maxWidth}',
-        'oldroute'    => '/module/MediaFiles/{mediaId}/file/mw/{maxWidth}',
         'class'       => MediaFilesController::class,
         'function'    => 'getImageWithMaxWidth',
         'description' => 'Get the thumbnail of a media file, nearly larger than a specific width (the height results from keeping the aspect ratio).',
@@ -118,7 +114,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/MediaFiles/{id}/file/mwh/{maxWidth}/{maxHeight}',
-        'oldroute'    => '/module/MediaFiles/{mediaId}/file/mwh/{maxWidth}/{maxHeight}',
         'class'       => MediaFilesController::class,
         'function'    => 'getImageWithMaxWidthAndHeight',
         'description' => 'Get the thumbnail of a media file, nearly larger than a specific width and height.',

@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, OnInit, SkipSelf} from '@angular/core';
+import {Component, OnInit, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {session} from '../../services/session.service';
@@ -11,6 +11,7 @@ import {language} from '../../services/language.service';
     selector: 'object-action-duplicate-button',
     templateUrl: '../templates/objectactionduplicatebutton.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionDuplicateButton {

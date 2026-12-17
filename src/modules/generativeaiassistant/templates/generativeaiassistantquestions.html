@@ -1,0 +1,45 @@
+<div class="slds-chat-message__file_inbound slds-p-around_small slds-m-top_x-small">
+  @for (row of rows(); track $index; let questionIndex = $index) {
+  <div [class.slds-m-top_small]="questionIndex > 0">
+    @if (row.question.header) {
+    <span class="slds-badge slds-m-bottom_xx-small">{{row.question.header}}</span>
+    }
+    <div class="slds-text-body_regular slds-p-bottom_x-small" style="white-space: pre-wrap;">{{row.question.question}}</div>
+    <ul>
+      @for (option of row.options; track option.label) {
+      <li class="slds-m-bottom_xx-small">
+        <button class="slds-box slds-box_x-small slds-size_1-of-1 slds-grid slds-grid_vertical-align-center slds-text-align_left"
+                [class.slds-button_reset]="!option.selected" [class.slds-button]="option.selected" [class.slds-button_brand]="option.selected"
+                style="border-radius: var(--slds-s-input-radius-border, 0.25rem); line-height: normal;"
+                [disabled]="disabled()" (click)="toggleOption(questionIndex, option.label)">
+          <span class="slds-grid slds-grid_vertical slds-grow">
+            <span class="slds-text-body_regular">{{option.label}}</span>
+            @if (option.description) {
+            <span class="slds-text-body_small slds-p-top_xxx-small">{{option.description}}</span>
+            }
+          </span>
+          <system-button-icon icon="check" class="slds-p-left_x-small slds-shrink-none" [class.slds-hidden]="!option.selected"/>
+        </button>
+      </li>
+      }
+      <li>
+        <div class="slds-grid slds-grid_vertical-align-center" [class.slds-box]="row.otherSelected && row.options.length > 0" [class.slds-box_xx-small]="row.otherSelected && row.options.length > 0">
+          <system-input-text
+              class="slds-grow"
+              placeholder="LBL_AI_ASSISTANT_OTHER_ANSWER"
+              [ngModel]="row.otherText"
+              (ngModelChange)="setOtherText(questionIndex, $event)"
+              [disabled]="disabled()"
+              (keydown.enter)="submit()"
+          />
+        </div>
+      </li>
+    </ul>
+  </div>
+  }
+  <div class="slds-grid slds-grid_align-end slds-m-top_x-small">
+    <button class="slds-button slds-button_brand" [disabled]="!canSubmit()" (click)="submit()">
+      <system-label label="LBL_SUBMIT"/>
+    </button>
+  </div>
+</div>

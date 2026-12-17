@@ -1,0 +1,9 @@
+@if (image()) {
+<span class="slds-avatar slds-avatar_circle" [class.slds-avatar_small]="size() == 'small'" [class.slds-avatar_medium]="size() == 'medium'">
+  <img [src]="image()" alt=""/>
+</span>
+} @else {
+<span class="slds-icon_container slds-icon-standard-empty slds-icon_container_circle">
+  <system-utility-icon icon="user" [size]="size() == 'small' ? 'xx-small' : 'x-small'" addclasses="slds-icon" colorclass=""/>
+</span>
+}

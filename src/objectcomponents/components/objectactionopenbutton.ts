@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -17,6 +17,7 @@ import {navigationtab} from "../../services/navigationtab.service";
     selector: 'object-action-open-button',
     templateUrl: '../templates/objectactionopenbutton.html',
     providers: [helper],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionOpenButton {

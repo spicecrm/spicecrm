@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector
+  Component, Injector,
+  ChangeDetectionStrategy, inject, signal
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -21,43 +22,154 @@ import {DictionaryIndex, DictionaryItem} from "../interfaces/dictionarymanager.i
 @Component({
     selector: 'dictionary-manager-indexes',
     templateUrl: '../templates/dictionarymanagerindexes.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerIndexes {
-
-    constructor(public dictionarymanager: dictionarymanager, public backend: backend, public metadata: metadata, public language: language, public modal: modal, public injector: Injector, public modelutilities: modelutilities) {
-    }
+    /**
+     * the dictionary manager service
+     */
+    public dictionarymanager = inject(dictionarymanager);
+    /**
+     * the backend service
+     */
+    public backend = inject(backend);
+    /**
+     * the metadata service
+     */
+    public metadata = inject(metadata);
+    /**
+     * the language service
+     */
+    public language = inject(language);
+    /**
+     * the modal service
+     */
+    public modal = inject(modal);
+    /**
+     * the injector handed to the modals
+     */
+    public injector = inject(Injector);
+    /**
+     * the model utilities service
+     */
+    public modelutilities = inject(modelutilities);
+    /**
+     * the term filtering the indexes by their name or their fields
+     */
+    public filterTerm = signal<string>('');
+    /**
+     * whether the panel listing the fields is shown
+     */
+    public isFieldPanelOpen = signal<boolean>(false);
+    /**
+     * the dictionary item the indexes are filtered by
+     */
+    public selectedFieldId = signal<string>(null);
+    /**
+     * the term filtering the fields of the field panel by their name
+     */
+    public fieldFilterTerm = signal<string>('');
+    /**
+     * whether the field panel lists only the fields that are part of an index or of a relationship without an index
+     */
+    public isIndexedOnly = signal<boolean>(false);
 
     /**
-     * gets all non deleted entries sorted by name
+     * gets the indexes of the current definition matching the filter, sorted by name
      */
     get dictionaryIndexes(): DictionaryIndex[] {
 
         // return an empty array when no DictionaryDefinition is set
         if (!this.dictionarymanager.currentDictionaryDefinition) return [];
 
-        let objectIndexes =  this.dictionarymanager.dictionaryindexes.filter(d => d.sysdictionarydefinition_id == this.dictionarymanager.currentDictionaryDefinition);
+        let objectIndexes =  this.dictionarymanager.dictionaryindexes.filter(d => d.sysdictionarydefinition_id == this.dictionarymanager.currentDictionaryDefinition && this.matchesFilter(d));
 
         return objectIndexes.sort((a, b) => a.name.localeCompare(b.name) ? 1 : -1);
     }
 
     /**
-     * gets all non deleted entries sorted by name
+     * gets the indexes of the templates of the current definition matching the filter
      */
-    get dictionaryIndexesForTemplates(): any[] {
-        let relatedindexes: any[] = [];
+    get dictionaryIndexesForTemplates(): {relatedTemplateId: string, indexes: DictionaryIndex[]}[] {
+        return this.getTemplateIds()
+            .map(templateId => ({relatedTemplateId: templateId, indexes: this.dictionarymanager.dictionaryindexes.filter(d => d.sysdictionarydefinition_id == templateId && this.matchesFilter(d))}))
+            .filter(related => related.indexes.length > 0);
+    }
 
-        for(let item of this.dictionarymanager.dictionaryitems.filter(d => d.sysdictionary_ref_id && d.sysdictionarydefinition_id == this.dictionarymanager.currentDictionaryDefinition)){
-            let relIndexes = this.dictionarymanager.dictionaryindexes.filter(d => d.sysdictionarydefinition_id == item.sysdictionary_ref_id);
-            if(relIndexes.length > 0) {
-                relatedindexes.push({
-                    relatedTemplateId: item.sysdictionary_ref_id,
-                    indexes: relIndexes
-                });
-            }
-        }
+    /**
+     * gets the fields of the current definition and its templates with the number of indexes and the relationships each one is part of, in the order of the item list, filtered by the field search and the filter keeping only indexed fields and related fields without an index
+     */
+    get indexFields(): {id: string, name: string, indexCount: number, relationships: {name: string, otherName: string}[], isMissingIndex: boolean}[] {
+        if (!this.dictionarymanager.currentDictionaryDefinition) return [];
+        const definitionIds = [this.dictionarymanager.currentDictionaryDefinition, ...this.getTemplateIds()];
+        const indexIds = new Set<string>(this.dictionarymanager.dictionaryindexes.filter(index => definitionIds.includes(index.sysdictionarydefinition_id)).map(index => index.id));
+        const counts = new Map<string, number>();
+        this.dictionarymanager.dictionaryindexitems.filter(indexItem => indexIds.has(indexItem.sysdictionaryindex_id)).forEach(indexItem => counts.set(indexItem.sysdictionaryitem_id, (counts.get(indexItem.sysdictionaryitem_id) ?? 0) + 1));
+        const bySequence = (a: DictionaryItem, b: DictionaryItem): number => a.sequence > b.sequence ? 1 : -1;
+        const itemsOf = (definitionId: string): DictionaryItem[] => this.dictionarymanager.dictionaryitems.filter(item => item.sysdictionarydefinition_id == definitionId).sort(bySequence);
+        return itemsOf(this.dictionarymanager.currentDictionaryDefinition)
+            .flatMap(item => item.sysdictionary_ref_id ? itemsOf(item.sysdictionary_ref_id) : [item])
+            .filter(item => !item.sysdictionary_ref_id && item.non_db != 1)
+            .map(item => {
+                const indexCount = counts.get(item.id) ?? 0;
+                const relationships = this.getFieldRelationships(item.id);
+                return {id: item.id, name: item.name, indexCount, relationships, isMissingIndex: indexCount == 0 && relationships.length > 0};
+            })
+            .filter(field => (!this.isIndexedOnly() || field.indexCount > 0 || field.isMissingIndex) && (!this.fieldFilterTerm() || field.name.toLowerCase().includes(this.fieldFilterTerm().toLowerCase())));
+    }
 
-        return relatedindexes;
+    /**
+     * filters the indexes by the given field, a second click on the same field removes the filter
+     * @param fieldId
+     */
+    public toggleField(fieldId: string): void {
+        this.selectedFieldId.set(this.selectedFieldId() === fieldId ? null : fieldId);
+    }
+
+    /**
+     * shows or hides the field panel, hiding it removes the field filter
+     */
+    public toggleFieldPanel(): void {
+        this.isFieldPanelOpen.set(!this.isFieldPanelOpen());
+        if (!this.isFieldPanelOpen()) this.selectedFieldId.set(null);
+    }
+
+    /**
+     * returns the relationships of the current definition using the given item as key or join table column, with the definition on the other side
+     * @param itemId
+     */
+    private getFieldRelationships(itemId: string): {name: string, otherName: string}[] {
+        const definitionId = this.dictionarymanager.currentDictionaryDefinition;
+        const relationships: {name: string, otherName: string}[] = [];
+        this.dictionarymanager.dictionaryrelationships.filter(relationship => relationship.deleted != 1).forEach(relationship => {
+            let otherId: string;
+            if (relationship.lhs_sysdictionarydefinition_id == definitionId && relationship.lhs_sysdictionaryitem_id == itemId) otherId = relationship.rhs_sysdictionarydefinition_id;
+            else if (relationship.rhs_sysdictionarydefinition_id == definitionId && relationship.rhs_sysdictionaryitem_id == itemId) otherId = relationship.lhs_sysdictionarydefinition_id;
+            else if (relationship.join_sysdictionarydefinition_id == definitionId && relationship.join_lhs_sysdictionaryitem_id == itemId) otherId = relationship.lhs_sysdictionarydefinition_id;
+            else if (relationship.join_sysdictionarydefinition_id == definitionId && relationship.join_rhs_sysdictionaryitem_id == itemId) otherId = relationship.rhs_sysdictionarydefinition_id;
+            else return;
+            relationships.push({name: relationship.relationship_name || relationship.name, otherName: otherId ? this.dictionarymanager.getDictionaryDefinitionName(otherId) : ''});
+        });
+        return relationships.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    /**
+     * returns the ids of the templates the current definition uses
+     */
+    private getTemplateIds(): string[] {
+        return this.dictionarymanager.dictionaryitems.filter(d => d.sysdictionary_ref_id && d.sysdictionarydefinition_id == this.dictionarymanager.currentDictionaryDefinition).map(d => d.sysdictionary_ref_id);
+    }
+
+    /**
+     * whether an index contains the selected field and matches the filter term by its name or one of its fields
+     * @param index
+     */
+    private matchesFilter(index: DictionaryIndex): boolean {
+        const indexItems = this.dictionarymanager.dictionaryindexitems.filter(indexItem => indexItem.sysdictionaryindex_id == index.id);
+        if (this.selectedFieldId() && !indexItems.some(indexItem => indexItem.sysdictionaryitem_id == this.selectedFieldId())) return false;
+        const term = this.filterTerm().toLowerCase();
+        return !term || index.name.toLowerCase().includes(term) || this.getIndexFields(index.id).toLowerCase().includes(term);
     }
 
     /**

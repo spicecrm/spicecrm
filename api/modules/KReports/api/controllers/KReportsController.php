@@ -55,11 +55,12 @@ class KReportsController
 
 
     /**
-     * @param $req
-     * @param $res
-     * @param $args
-     * @return array
-     * @throws ForbiddenException
+     * the reports published for the given dashlet type whose name contains the search key
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws ForbiddenException when the user may not list reports
      */
     public function getPublishedKReports(Request $req, Response $res, array $args): Response{
         if (!SpiceACL::getInstance()->checkAccess('KReports', 'list', true))
@@ -69,8 +70,8 @@ class KReportsController
         $type = $db->quote($args['type']);
         $params = $req->getQueryParams();
         $searchKey = $params['searchKey'] ? $db->quote($params['searchKey']) : '';
-        $offset = $params['offset'] ? $db->quote($params['offset']) : 0;
-        $limit = $params['limit'] ? $db->quote($params['limit']) : 40;
+        $offset = $params['offset'] ? (int)$params['offset'] : 0;
+        $limit = $params['limit'] ? (int)$params['limit'] : 40;
         $where = "deleted=0 AND integration_params LIKE '%\"$type\":\"on\"%' AND (integration_params LIKE '%\"kpublishing\":1%' OR integration_params LIKE '%\"kpublishing\":\"1\"%')";
         if ($searchKey != '') {
             $where .= " AND name LIKE '%$searchKey%'";

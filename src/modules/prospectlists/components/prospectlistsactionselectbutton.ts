@@ -1,4 +1,4 @@
-import {Component, inject, Injector, SkipSelf} from '@angular/core';
+import {Component, inject, Injector, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {ProspectListsSetTargetsEmailAddressModal} from "./prospectlistssettargetsemailaddressmodal";
 import {ObjectActionSelectButton} from "../../../objectcomponents/components/objectactionselectbutton";
 import {model} from "../../../services/model.service";
@@ -7,6 +7,7 @@ import {model} from "../../../services/model.service";
     selector: 'prospect-lists-action-select-button',
     template: '<span><system-label label="LBL_SELECT"></system-label></span>',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ProspectListsActionSelectButton extends ObjectActionSelectButton {
@@ -100,6 +101,7 @@ export class ProspectListsActionSelectButton extends ObjectActionSelectButton {
             modalRef.instance.items = items;
             modalRef.instance.completedItemsIds = completedItemsIds;
             modalRef.instance.emailAddressFieldName = addrField;
+            modalRef.instance.itemsModule = this.model.module;
 
             modalRef.instance.response.subscribe(relData => {
                 this.relatedmodels.addItems(relData);

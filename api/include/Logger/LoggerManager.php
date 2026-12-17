@@ -37,14 +37,17 @@
 namespace SpiceCRM\includes\Logger;
 
 use SpiceCRM\includes\authentication\AuthenticationController;
+use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\utils\SpiceUtils;
+ use Throwable;
 
 /**
  * Log management
  * Modifications introduced in spicecrm 20180900 to support SpiceLogger
  * @api
+ * @method workflow(string $sublevel, string $message)
  */
 class LoggerManager
 {
@@ -232,11 +235,16 @@ class LoggerManager
             $this->_levelCategories[$level] = true;
         }
 
-        if(DBManagerFactory::getInstance('spicelogger')) {
-            $res = DBManagerFactory::getInstance('spicelogger')->queryOnly("SELECT log_level level, user_id FROM syslogusers WHERE logstatus = 1");
-            while ($row = DBManagerFactory::getInstance('spicelogger')->fetchByAssoc($res)) {
-                $this->_userLevelCategories[$row['user_id']][$row['level']] = true;
+        // use a try catch in case the table is not defined this blocks the initial startup
+        try {
+            if (DBManagerFactory::getInstance('spicelogger')) {
+                $res = DBManagerFactory::getInstance('spicelogger')->queryOnly("SELECT log_level level, user_id FROM syslogusers WHERE logstatus = 1");
+                while ($row = DBManagerFactory::getInstance('spicelogger')->fetchByAssoc($res)) {
+                    $this->_userLevelCategories[$row['user_id']][$row['level']] = true;
+                }
             }
+        } catch (Exception|Throwable $e) {
+            return true;
         }
     }
 

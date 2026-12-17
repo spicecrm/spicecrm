@@ -1,4 +1,4 @@
-import {Component, ComponentRef, inject, OnInit} from '@angular/core';
+import {Component, ComponentRef, inject, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ModalComponentI} from "../../objectcomponents/interfaces/objectcomponents.interfaces";
 import {DictionaryItem} from "../interfaces/dictionarymanager.interfaces";
 import {backend} from "../../services/backend.service";
@@ -9,6 +9,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: 'dictionary-manager-field-definition-modal',
     templateUrl: '../templates/dictionarymanagerfielddefinitionmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerFieldDefinitionModal implements ModalComponentI, OnInit {

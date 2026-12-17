@@ -35,7 +35,7 @@ class ProspectListsController
 
         $addJoins = [];
         $listid = $args['listid'];
-        $listDef = $db->fetchByAssoc($db->query("SELECT * FROM sysmodulelists WHERE id = '$listid'"));
+        $listDef = $db->fetchByAssoc($db->query("SELECT * FROM sysmodulelists WHERE id = " . $db->quoted($listid)));
         $seed = BeanFactory::getBean($listDef['module']);
         $filterdefs = json_decode(html_entity_decode(base64_decode($listDef['filterdefs'])), true);
         if ($filterdefs) {
@@ -81,7 +81,7 @@ class ProspectListsController
         $moduleHandler = new SpiceBeanHandler();
         if (!empty($postBody['listid']) && $postBody['listid'] != 'owner' && $postBody['listid'] != 'all') {
             // get the list defs
-            $listDef = $db->fetchByAssoc($db->query("SELECT * FROM sysmodulelists WHERE id = '{$postBody['listid']}'"));
+            $listDef = $db->fetchByAssoc($db->query("SELECT * FROM sysmodulelists WHERE id = " . $db->quoted($postBody['listid'])));
         }
 
         $idList = [];
@@ -247,12 +247,20 @@ class ProspectListsController
         return $res->withJson($list->get_entry_count($params['detailed']));
     }
 
+    /**
+     * names of the prospect lists that contain the given email address relation, or any member when isPrimary is set
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws \Exception
+     */
     public function checkExistingBeanEmailAddressInItems(Request $req, Response $res, $args): Response
     {
         $params = $req->getQueryParams();
-        $relIdWhere = $params['isPrimary'] ? "" : "and plp.email_addr_bean_rel_id = '{$args['relId']}'";
-
         $db = DBManagerFactory::getInstance();
+        $relIdWhere = $params['isPrimary'] ? "" : "and plp.email_addr_bean_rel_id = {$db->quoted($args['relId'])}";
+
         $prospects = [];
         $query = $db->query("SELECT pl.name FROM prospect_lists_prospects plp, prospect_lists pl where pl.id = plp.prospect_list_id $relIdWhere and plp.deleted = 0");
         while($row = $db->fetchByAssoc($query) ){
@@ -274,11 +282,15 @@ class ProspectListsController
     {
         $db = DBManagerFactory::getInstance();
 
-        $modificationInfo = $db->fetchOne("SELECT date_modified, modified_user_id FROM prospect_lists_prospects WHERE prospect_list_id = '{$args['id']}' AND date_modified = (SELECT MAX(date_modified) FROM prospect_lists_prospects WHERE prospect_list_id = '{$args['id']}')");
+        $modificationInfo = $db->fetchOne("SELECT date_modified, modified_user_id FROM prospect_lists_prospects WHERE prospect_list_id = {$db->quoted($args['id'])} AND date_modified = (SELECT MAX(date_modified) FROM prospect_lists_prospects WHERE prospect_list_id = {$db->quoted($args['id'])})");
 
-        $modifiedBy = BeanFactory::getBean('Users', $modificationInfo['modified_user_id']);
+        # only id and name of the user, the bean itself would serialize its database connection including the credentials
+        $modifiedBy = !empty($modificationInfo['modified_user_id']) ? BeanFactory::getBean('Users', $modificationInfo['modified_user_id']) : null;
 
-        return $res->withJson(['date_modified' => $modificationInfo['date_modified'], 'modified_by' => $modifiedBy]);
+        return $res->withJson([
+            'date_modified' => $modificationInfo['date_modified'] ?? null,
+            'modified_by' => $modifiedBy ? ['id' => $modifiedBy->id, 'name' => $modifiedBy->get_summary_text()] : null
+        ]);
     }
 }
 

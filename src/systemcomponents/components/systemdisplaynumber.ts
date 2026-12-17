@@ -101,10 +101,14 @@ export class SystemDisplayNumber implements OnChanges {
         return this.currency.getCurrencySymbol(this.currency_id)
     }
 
-    private roundedLargeNumber(number){
-        if(number > 100) return Math.round(number);
-        if(number > 10) return Math.round(number * 10) / 10;
-        return Math.round(number * 100) / 100;
+    /**
+     * rounds a shortened number and formats it with the decimal and group separators of the user
+     * @param number
+     */
+    private roundedLargeNumber(number: number): string {
+        if (number > 100) return this.userpreferences.formatMoney(number, 0);
+        if (number > 10) return this.userpreferences.formatMoney(number, 1);
+        return this.userpreferences.formatMoney(number, 2);
     }
 
     get largeValue(){

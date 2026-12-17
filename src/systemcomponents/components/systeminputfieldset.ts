@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, forwardRef, Input} from '@angular/core';
+import {Component, forwardRef, Input, ChangeDetectionStrategy} from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 import {language} from "../../services/language.service";
 import {metadata} from "../../services/metadata.service";
@@ -19,6 +19,7 @@ import {metadata} from "../../services/metadata.service";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputFieldset implements ControlValueAccessor {
@@ -92,9 +93,9 @@ export class SystemInputFieldset implements ControlValueAccessor {
      * sets the module from a selected fieldset
      */
     public detectModule() {
-        // set the module if a fieldset is set
+        // set the module if a fieldset is set and can be found in the metadata
         if (this._fieldset) {
-            this._module = this.metadata.getFieldset(this._fieldset).module;
+            this._module = this.metadata.getFieldset(this._fieldset)?.module ?? '';
         }
     }
 

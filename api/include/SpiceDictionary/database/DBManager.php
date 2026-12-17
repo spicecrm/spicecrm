@@ -307,8 +307,14 @@ abstract class DBManager
      */
     public $helper;
 
+    /**
+     * default collation of the manager - overridden by the concrete managers of databases that do not use MySQL collations
+     */
     public const DEFAULT_COLLATION = "utf8mb4_unicode_ci";
 
+    /**
+     * default character set of the manager - overridden by the concrete managers of databases that do not use MySQL charset names
+     */
     public const DEFAULT_CHARSET = "utf8mb4";
 
 
@@ -367,7 +373,24 @@ abstract class DBManager
         $dbCount = 0;
         $statsArray = [];
 
-        return ['size' => $dbSize, 'count' => $dbCount, 'table' => $statsArray];
+        return ['size' => $dbSize, 'count' => $dbCount, 'tables' => $statsArray];
+    }
+
+    /**
+     * returns key facts about the database server the manager is connected to
+     * to be if supported implemented in the DB driver
+     *
+     * @return array{engine: string, version: string, name: string, host: string, charset: string}
+     */
+    public function getDetails(): array
+    {
+        return [
+            'engine' => $this->dbName ?? '',
+            'version' => '',
+            'name' => $this->connectOptions['db_name'] ?? '',
+            'host' => $this->connectOptions['db_host_name'] ?? '',
+            'charset' => ''
+        ];
     }
 
     /**
@@ -413,12 +436,14 @@ abstract class DBManager
                 $message = "Database error";
             }
 
+            # log before the throw - a thrown error would otherwise never reach the log at all
+            LoggerManager::getLogger()->fatal('sqlerror',$message);
+
             if ($dieOnError || $this->dieOnError) {
                 throw new DatabaseException($message);
             } else {
                 $this->last_error = $message;
             }
-            LoggerManager::getLogger()->fatal('sqlerror',$message);
         }
     }
 
@@ -531,6 +556,16 @@ abstract class DBManager
      * @return bool query result
      * @throws Exception
      */
+    /**
+     * quote a column or table name so a reserved word can be used safely
+     * @param string $name
+     */
+    public function quoteIdentifier(string $name): string
+    {
+        # ansi double quotes, mysql overrides this with backticks
+        return '"' . str_replace('"', '""', $name) . '"';
+    }
+
     public function updateQuery($table, array $pks, array $data, $execute = true)
     {
         $def = SpiceDictionary::getInstance()->getDefsByTableName($table);
@@ -544,11 +579,11 @@ abstract class DBManager
 
         foreach ($data as $key => $val) {
             if(isset($pks[$key])) continue;
-            $sets[] = "`$key` = $val";
+            $sets[] = $this->quoteIdentifier($key) . " = $val";
         }
 
         foreach ($pks as $key => $val) {
-            $wheres[] = "`$key` = '{$this->quote($val)}'";
+            $wheres[] = $this->quoteIdentifier($key) . " = '{$this->quote($val)}'";
         }
 
         $query = "UPDATE $table SET " . implode(',', $sets) . " WHERE " . implode(' AND ', $wheres);
@@ -830,6 +865,30 @@ abstract class DBManager
     }
 
     /**
+     * prepares field definitions for creating a table the same way repairTableParams prepares them for altering one, so a required field is created NOT NULL
+     * @param string $tablename
+     * @param array $fielddefs
+     * @return array
+     */
+    protected function normalizeFieldDefsForCreate(string $tablename, array $fielddefs): array
+    {
+        foreach ($fielddefs as $key => $fielddef) {
+            if (!is_array($fielddef) || empty($fielddef['name']) || empty($fielddef['type'])) continue;
+            if (isset($fielddef['source']) && $fielddef['source'] != 'db') continue;
+
+            $this->massageFieldDef($fielddef, $tablename);
+
+            if ($this->isNullable($fielddef)) {
+                $fielddef['required'] = 'false';
+            }
+
+            $fielddefs[$key] = $fielddef;
+        }
+
+        return $fielddefs;
+    }
+
+    /**
      * Implements repair of a db table for a bean.
      *
      * @param SpiceBean $bean SpiceBean instance
@@ -922,6 +981,7 @@ abstract class DBManager
         //if the table does not exist create it and we are done
         if($commented) $sql = "/* Table : $tablename */\n";
         if (!$this->tableExists($tablename)) {
+            $fielddefs = $this->normalizeFieldDefsForCreate($tablename, $fielddefs);
             $createtablesql = $this->createTableSQLParams($tablename, $fielddefs, $indices, $engine);
             if ($execute && $createtablesql) {
                 $this->createTableParams($tablename, $fielddefs, $indices, $engine);
@@ -1447,6 +1507,27 @@ abstract class DBManager
     }
 
     /**
+     * generates the sql to rename a table
+     * @param string $oldName
+     * @param string $newName
+     */
+    public function renameTableSQL(string $oldName, string $newName): string
+    {
+        # mssql needs sp_rename and has to override this
+        return "ALTER TABLE {$oldName} RENAME TO {$newName}";
+    }
+
+    /**
+     * renames a table
+     * @param string $oldName
+     * @param string $newName
+     */
+    public function renameTable(string $oldName, string $newName)
+    {
+        return $this->query($this->renameTableSQL($oldName, $newName), false, "Error renaming table {$oldName} to {$newName}:");
+    }
+
+    /**
      * Deletes a column identified by fieldDef.
      *
      * @param SpiceBean $bean SpiceBean containing the field
@@ -1748,7 +1829,6 @@ abstract class DBManager
      * @abstract
      * @param resource $result
      * @return int
-     * @deprecated
      */
     public function getRowCount($result)
     {
@@ -1979,10 +2059,8 @@ abstract class DBManager
      * @param $fields an array of strings with field names
      * @return true or false
      */
-    public function reshuffleFields($tablename, $fields): bool
-    {
-        return false;
-    }
+    # reshuffleFields() is deliberately not declared here: only a driver that can reposition a column
+    # in place implements it, so callers can test for it with method_exists()
 
     /**
      * Generates SQL for insert statement.
@@ -2011,9 +2089,43 @@ abstract class DBManager
      */
     public function updateSQL(SpiceBean $bean, array $where = [])
     {
-        $primaryField = $bean->getPrimaryFieldDefinition();
         $columns = [];
         $fields = $bean->getFieldDefinitions();
+
+        foreach ($this->updateColumnDecisions($bean) as $decision) {
+            $columns[] = match ($decision['mode']) {
+                'null' => "{$decision['column']}=NULL",
+                'empty' => "{$decision['column']}=" . $this->emptyValue($decision['fieldDef']['type']),
+                default => "{$decision['column']}=" . $this->massageValue($decision['value'], $decision['fieldDef']),
+            };
+        }
+
+        if (sizeof($columns) == 0)
+            return ""; // no columns set
+
+        // build where clause
+        $where = $this->getWhereClause($bean, $this->updateWhereArray($bean, $where));
+        if (isset($fields['deleted'])) {
+            $where .= " AND deleted=0";
+        }
+
+        return "UPDATE " . $bean->getTableName() . " SET " . implode(",", $columns) . "	$where";
+    }
+
+    /**
+     * decides which columns an update writes and with which value, without rendering any sql
+     *
+     * mode says how the value has to be written: 'value' through massageValue(), 'null' as a literal NULL,
+     * 'empty' through emptyValue(). a driver that binds parameters needs the decision rather than the literal
+     * @param SpiceBean $bean
+     * @return array entries of ['column', 'value', 'fieldDef', 'mode']
+     */
+    protected function updateColumnDecisions(SpiceBean $bean): array
+    {
+        $primaryField = $bean->getPrimaryFieldDefinition();
+        $decisions = [];
+        $fields = $bean->getFieldDefinitions();
+
         // get column names and values
         foreach ($fields as $field => $fieldDef) {
             if (isset($fieldDef['source']) && $fieldDef['source'] != 'db') continue;
@@ -2031,11 +2143,12 @@ abstract class DBManager
             // no need to clear deleted since we only update not deleted records anyway
             if ($fieldDef['name'] == 'deleted' && empty($bean->deleted)) continue;
 
-    		if(isset($bean->$field)) {
-    			$val = $bean->$field;
-    		} else {
-    			continue;
-    		}
+            # isset() is false for null, so assigning null to a bean field leaves that column untouched
+            if(isset($bean->$field)) {
+                $val = $bean->$field;
+            } else {
+                continue;
+            }
 
             if (!empty($fieldDef['type']) && $fieldDef['type'] == 'bool') {
                 $val = $bean->getFieldValue($field);
@@ -2054,24 +2167,17 @@ abstract class DBManager
             }
 
             if (!is_null($val) || !empty($fieldDef['required'])) {
-                $columns[] = "{$fieldDef['name']}=" . $this->massageValue($val, $fieldDef);
+                $mode = 'value';
             } elseif ($this->isNullable($fieldDef)) {
-                $columns[] = "{$fieldDef['name']}=NULL";
+                $mode = 'null';
             } else {
-                $columns[] = "{$fieldDef['name']}=" . $this->emptyValue($fieldDef['type']);
+                $mode = 'empty';
             }
+
+            $decisions[] = ['column' => $fieldDef['name'], 'value' => $val, 'fieldDef' => $fieldDef, 'mode' => $mode];
         }
 
-        if (sizeof($columns) == 0)
-            return ""; // no columns set
-
-        // build where clause
-        $where = $this->getWhereClause($bean, $this->updateWhereArray($bean, $where));
-        if (isset($fields['deleted'])) {
-            $where .= " AND deleted=0";
-        }
-
-        return "UPDATE " . $bean->getTableName() . " SET " . implode(",", $columns) . "	$where";
+        return $decisions;
     }
 
     /**
@@ -2900,12 +3006,13 @@ abstract class DBManager
         $values['transaction_id'] = $this->massageValue(LoggerManager::getLogger()->getTransactionId(), $fieldDefs['transaction_id']);
         $values['field_name'] = $this->massageValue($changes['field_name'], $fieldDefs['field_name']);
         $values['data_type'] = $this->massageValue($changes['data_type'], $fieldDefs['data_type']);
-        if (in_array($changes['data_type'], ['text', 'longtext', 'json']) or strlen( $changes['before'] ) > 255 ) {
+        # a value changed from or to empty comes in as null, strlen() no longer takes null
+        if (in_array($changes['data_type'], ['text', 'longtext', 'json']) or strlen((string) $changes['before']) > 255 ) {
             $values['before_value_text'] = $this->massageValue($changes['before'], $fieldDefs['before_value_text']);
         } else {
             $values['before_value_string'] = $this->massageValue($changes['before'], $fieldDefs['before_value_string']);
         }
-        if (in_array($changes['data_type'], ['text', 'longtext', 'json']) or strlen( $changes['after'] ) > 255 ) {
+        if (in_array($changes['data_type'], ['text', 'longtext', 'json']) or strlen((string) $changes['after']) > 255 ) {
             $values['after_value_text'] = $this->massageValue($changes['after'], $fieldDefs['after_value_text']);
         } else {
             $values['after_value_string'] = $this->massageValue($changes['after'], $fieldDefs['after_value_string']);
@@ -2985,7 +3092,8 @@ abstract class DBManager
                 //if the type and values match, do nothing.
                 if (!($this->_emptyValue($before_value, $field_type) && $this->_emptyValue($after_value, $field_type))) {
                     $change = false;
-                    if (trim($before_value) !== trim($after_value)) {
+                    # an empty column comes in as null, trim() no longer takes null
+                    if (trim((string) $before_value) !== trim((string) $after_value)) {
                         // Bug #42475: Don't directly compare numeric values, instead do the subtract and see if the comparison comes out to be "close enough", it is necessary for floating point numbers.
                         // Manual merge of fix 95727f2eed44852f1b6bce9a9eccbe065fe6249f from DBHelper
                         // This fix also fixes Bug #44624 in a more generic way and therefore eliminates the need for fix 0a55125b281c4bee87eb347709af462715f33d2d in DBHelper
@@ -3061,7 +3169,8 @@ abstract class DBManager
                     }
                     //if the type and values match, do nothing.
                     if (!($this->_emptyValue($before_value, $field_type) && $this->_emptyValue($after_value, $field_type))) {
-                        if (trim($before_value) !== trim($after_value)) {
+                        # an empty column comes in as null, trim() no longer takes null
+                        if (trim((string) $before_value) !== trim((string) $after_value)) {
                             // Bug #42475: Don't directly compare numeric values, instead do the subtract and see if the comparison comes out to be "close enough", it is necessary for floating point numbers.
                             // Manual merge of fix 95727f2eed44852f1b6bce9a9eccbe065fe6249f from DBHelper
                             // This fix also fixes Bug #44624 in a more generic way and therefore eliminates the need for fix 0a55125b281c4bee87eb347709af462715f33d2d in DBHelper
@@ -3327,6 +3436,15 @@ abstract class DBManager
     public function limitQuerySql($sql, $start, $count, $dieOnError = false, $msg = '')
     {
         return $this->limitQuery($sql, $start, $count, $dieOnError, $msg, false);
+    }
+
+    /**
+     * relax the strict GROUP BY mode so a statement may select columns it does not group by
+     */
+    public function relaxGroupByMode(): void
+    {
+        # no-op by default: only MySQL exposes this as a session setting. PostgreSQL always enforces full
+        # GROUP BY, though it does allow selecting columns functionally dependent on a grouped primary key
     }
 
     /**
@@ -3606,14 +3724,15 @@ abstract class DBManager
     }
 
     /**
-     * Get DB option by name
+     * Get DB option by name, falling back to the collation and charset defaults of the concrete manager
      * @param string $option Option name
      * @return mixed Option value or null if doesn't exist
      */
     public function getOption(string $option): mixed {
+        # an empty collation or charset counts as not set - the installer and the docker entrypoint both ship the keys with an empty value
         return match ($option) {
-            'collation' => $this->options['collation'] ?? self::DEFAULT_COLLATION,
-            'charset'   => $this->options['charset'] ?? self::DEFAULT_CHARSET,
+            'collation' => !empty($this->options['collation']) ? $this->options['collation'] : static::DEFAULT_COLLATION,
+            'charset'   => !empty($this->options['charset']) ? $this->options['charset'] : static::DEFAULT_CHARSET,
             default     => $this->options[$option] ?? null,
         };
     }
@@ -3745,9 +3864,9 @@ abstract class DBManager
      * - datetimecombo
      * - timestamp
      *
-     * @param string $string database string to convert
+     * @param string|null $string database string to convert, null (an empty column) is returned as null
      * @param string $type type of conversion to do
-     * @return string
+     * @return string|null
      */
     abstract public function fromConvert($string, $type);
 
@@ -3769,7 +3888,13 @@ abstract class DBManager
      * @param string $sql SQL Statement to execute
      * @param bool $suppress Flag to suppress all error output unless in debug logging mode.
      */
-    abstract public function queryOnly($sql, $suppress = false);
+    public function queryOnly($sql, $suppress = true)
+    {
+        # drivers that can skip the logging and error handling of query() override this.
+        # the fallback still has to execute the statement, a driver without its own
+        # implementation must not silently do nothing
+        return $this->query($sql, false, '', $suppress);
+    }
 
 
     /**

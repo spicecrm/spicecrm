@@ -1,96 +1,117 @@
-<div class="slds-border--bottom">
-    <label class="slds-form-element__label slds-text-heading--small slds-p-horizontal--small"><system-label label="LBL_OTHER_CALENDARS"></system-label>
-    <button (click)="addCalendar()" class="slds-button slds-button--icon slds-m-left--xx-small slds-m-bottom--xx-small">
-        <system-button-icon icon="add"/>
+<div class="slds-border_bottom">
+  <label class="slds-form-element__label slds-text-heading_small slds-p-horizontal_small">
+    <system-label label="LBL_OTHER_CALENDARS"></system-label>
+    <button (click)="addCalendar()" class="slds-button slds-button_icon slds-m-left_xx-small slds-m-bottom_xx-small">
+      <system-button-icon icon="add" />
     </button>
-    </label>
-    <div class="slds-p-vertical--xx-small">
-        <div *ngFor="let availableCalendar of availableCalendars; trackBy: trackByFn" class="slds-form-element slds-grid slds-grid--align-spread slds-p-horizontal--small slds-p-vertical--xxx-small"
-             (mouseenter)="hovered = availableCalendar.id" (mouseleave)="hovered = ''" [class.slds-theme--shade]="hovered == availableCalendar.id">
-            <div class="slds-grid" (click)="toggleVisible(availableCalendar.id, 'Available')" style="cursor: pointer">
-                <div class="slds-m-right--xx-small" [style.color]="availableCalendar.visible ? availableCalendar.color : '#dddbda'">
-                    <system-icon [icon]="availableCalendar.icon" divClass="" size="x-small"></system-icon>
-                </div>
-                <a class="slds-text-body--regular slds-truncate" [style.color]="availableCalendar.visible ? availableCalendar.color : '#dddbda'">
-                    <system-label [label]="availableCalendar.name"/>
-                </a>
-            </div>
-            <div>
-                <calendar-color-picker *ngIf="hovered == availableCalendar.id" (colorChange)="calendar.setCalendarColor(availableCalendar.id, $event)"></calendar-color-picker>
-                <button *ngIf="availableCalendar.id != 'owner'" class="slds-button slds-button--icon" (click)="calendar.removeAvailableCalendar(availableCalendar.id)">
-                    <system-button-icon icon="clear" size="small"></system-button-icon>
-                </button>
-            </div>
+  </label>
+  <div class="slds-p-vertical_xx-small">
+    @for (availableCalendar of availableCalendars; track trackByFn($index, availableCalendar)) {
+    <div class="slds-form-element slds-grid slds-grid_align-spread slds-p-horizontal_small slds-p-vertical_xxx-small" (mouseenter)="hovered = availableCalendar.id" (mouseleave)="hovered = ''" [class.slds-theme_shade]="hovered == availableCalendar.id">
+      <div class="slds-grid" (click)="toggleVisible(availableCalendar.id, 'Available')" style="cursor: pointer">
+        <div class="slds-m-right_xx-small" [style.color]="availableCalendar.visible ? availableCalendar.color : '#dddbda'">
+          <system-icon [icon]="availableCalendar.icon" divClass="" size="x-small"></system-icon>
         </div>
-        <div *ngIf="calendar.activeGroupware == 'google'" class="slds-form-element slds-grid slds-grid--align-spread slds-p-horizontal--small slds-p-vertical--xxx-small"
-             (mouseenter)="hovered = 'google'" (mouseleave)="hovered = ''" [ngClass]="hovered == 'google' ? 'slds-theme--shade' : ''">
-            <div class="slds-grid" (click)="toggleVisible(null, 'Google')" style="cursor: pointer">
-                <img src="https://developers.google.com/identity/images/g-logo.png" style="height: 13px;width:13px;margin-right: 2px; margin-top: 2px" alt="G"
-                     [ngStyle]="!groupwareVisible ? {'-webkit-filter': 'grayscale(1)','filter': 'grayscale(1)'} : {}">
-                <a class="slds-text-body--regular slds-truncate" [style.color]="!groupwareVisible ? '#dddbda' : calendar.groupwareColor"><system-label label="MY_GOOGLE_CALENDAR"></system-label></a>
-            </div>
-        </div>
-        <div *ngIf="calendar.activeGroupware == 'microsoft'" class="slds-form-element slds-grid slds-grid--align-spread slds-p-horizontal--small slds-p-vertical--xxx-small"
-             (mouseenter)="hovered = 'microsoft'" (mouseleave)="hovered = ''" [ngClass]="hovered == 'microsoft' ? 'slds-theme--shade' : ''">
-            <div class="slds-grid" (click)="toggleVisible(null, 'Google')" style="cursor: pointer">
-                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAVCAYAAACpF6WWAAAACXBIWXMAAAsSAAALEgHS3X78AAAAVElEQVQ4jWP8//8/A7UBC8i8z4HKBE3mXX+XsWE3I0F1Da7/GZmo7kwGBoZRQ0cNpTKgXY5iXPqBoMn/owUYGXYRzlEMbqM5atTQoWEo9XMUAwMDAGSOGCOVddy/AAAAAElFTkSuQmCC" style="height: 13px;width:13px;margin-right: 2px; margin-top: 2px" alt="G"
-                     [ngStyle]="!groupwareVisible ? {'-webkit-filter': 'grayscale(1)','filter': 'grayscale(1)'} : {}">
-                <a class="slds-text-body--regular slds-truncate" [style.color]="!groupwareVisible ? '#dddbda' : calendar.groupwareColor"><system-label label="LBL_MY_MICROSOFT_CALENDAR"></system-label></a>
-            </div>
-        </div>
-        <div *ngFor="let usersCalendar of usersCalendars; trackBy: trackByFn"  class="slds-form-element slds-grid slds-grid--align-spread slds-p-horizontal--small slds-p-vertical--xxx-small"
-             (mouseenter)="hovered = usersCalendar.id" (mouseleave)="hovered = ''" [class.slds-theme--shade]="hovered == usersCalendar.id">
-            <div class="slds-grid" (click)="toggleVisible(usersCalendar.id, 'Users')" style="cursor: pointer">
-                <div class="slds-button slds-button--icon slds-m-right--xx-small slds-p-top--xxx-small" [style.color]="usersCalendar.visible ? usersCalendar.color : '#dddbda'">
-                    <system-button-icon icon="user" size="small"></system-button-icon>
-                </div>
-                <a class="slds-text-body--regular slds-truncate" [style.color]="usersCalendar.visible ? usersCalendar.color : '#dddbda'">{{usersCalendar.name}}</a>
-            </div>
-            <div>
-                <calendar-color-picker *ngIf="hovered == usersCalendar.id" (colorChange)="setUserColor(usersCalendar.id, $event)"></calendar-color-picker>
-                <button  class="slds-button slds-button--icon" (click)="removeUserCalendar(usersCalendar.id)">
-                    <system-button-icon icon="clear" size="small"></system-button-icon>
-                </button>
-            </div>
-        </div>
+        <a class="slds-text-body_regular slds-truncate" [style.color]="availableCalendar.visible ? availableCalendar.color : '#dddbda'">
+          <system-label [label]="availableCalendar.name" />
+        </a>
+      </div>
+      <div>
+        @if (hovered == availableCalendar.id) {
+        <calendar-color-picker (colorChange)="calendar.setCalendarColor(availableCalendar.id, $event)"></calendar-color-picker>
+        } @if (availableCalendar.id != 'owner') {
+        <button class="slds-button slds-button_icon" (click)="calendar.removeAvailableCalendar(availableCalendar.id)">
+          <system-button-icon icon="clear" size="small"></system-button-icon>
+        </button>
+        }
+      </div>
     </div>
+    } @if (calendar.activeGroupware == 'google') {
+    <div class="slds-form-element slds-grid slds-grid_align-spread slds-p-horizontal_small slds-p-vertical_xxx-small" (mouseenter)="hovered = 'google'" (mouseleave)="hovered = ''" [ngClass]="hovered == 'google' ? 'slds-theme_shade' : ''">
+      <div class="slds-grid" (click)="toggleVisible(null, 'Google')" style="cursor: pointer">
+        <img src="https://developers.google.com/identity/images/g-logo.png" style="height: 13px; width: 13px; margin-right: 2px; margin-top: 2px" alt="G" [ngStyle]="!groupwareVisible ? {'-webkit-filter': 'grayscale(1)','filter': 'grayscale(1)'} : {}" />
+        <a class="slds-text-body_regular slds-truncate" [style.color]="!groupwareVisible ? '#dddbda' : calendar.groupwareColor"><system-label label="MY_GOOGLE_CALENDAR"></system-label></a>
+      </div>
+    </div>
+    } @if (calendar.activeGroupware == 'microsoft') {
+    <div class="slds-form-element slds-grid slds-grid_align-spread slds-p-horizontal_small slds-p-vertical_xxx-small" (mouseenter)="hovered = 'microsoft'" (mouseleave)="hovered = ''" [ngClass]="hovered == 'microsoft' ? 'slds-theme_shade' : ''">
+      <div class="slds-grid" (click)="toggleVisible(null, 'Google')" style="cursor: pointer">
+        <img
+          src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAVCAYAAACpF6WWAAAACXBIWXMAAAsSAAALEgHS3X78AAAAVElEQVQ4jWP8//8/A7UBC8i8z4HKBE3mXX+XsWE3I0F1Da7/GZmo7kwGBoZRQ0cNpTKgXY5iXPqBoMn/owUYGXYRzlEMbqM5atTQoWEo9XMUAwMDAGSOGCOVddy/AAAAAElFTkSuQmCC"
+          style="height: 13px; width: 13px; margin-right: 2px; margin-top: 2px"
+          alt="G"
+          [ngStyle]="!groupwareVisible ? {'-webkit-filter': 'grayscale(1)','filter': 'grayscale(1)'} : {}"
+        />
+        <a class="slds-text-body_regular slds-truncate" [style.color]="!groupwareVisible ? '#dddbda' : calendar.groupwareColor"><system-label label="LBL_MY_MICROSOFT_CALENDAR"></system-label></a>
+      </div>
+    </div>
+    } @for (usersCalendar of usersCalendars; track trackByFn($index, usersCalendar)) {
+    <div class="slds-form-element slds-grid slds-grid_align-spread slds-p-horizontal_small slds-p-vertical_xxx-small" (mouseenter)="hovered = usersCalendar.id" (mouseleave)="hovered = ''" [class.slds-theme_shade]="hovered == usersCalendar.id">
+      <div class="slds-grid" (click)="toggleVisible(usersCalendar.id, 'Users')" style="cursor: pointer">
+        <div class="slds-button slds-button_icon slds-m-right_xx-small slds-p-top_xxx-small" [style.color]="usersCalendar.visible ? usersCalendar.color : '#dddbda'">
+          <system-button-icon icon="user" size="small"></system-button-icon>
+        </div>
+        <a class="slds-text-body_regular slds-truncate" [style.color]="usersCalendar.visible ? usersCalendar.color : '#dddbda'">{{usersCalendar.name}}</a>
+      </div>
+      <div>
+        @if (hovered == usersCalendar.id) {
+        <calendar-color-picker (colorChange)="setUserColor(usersCalendar.id, $event)"></calendar-color-picker>
+        }
+        <button class="slds-button slds-button_icon" (click)="removeUserCalendar(usersCalendar.id)">
+          <system-button-icon icon="clear" size="small"></system-button-icon>
+        </button>
+      </div>
+    </div>
+    }
+  </div>
 </div>
-<div class="slds-form-element__control slds-p-around--x-small slds-border--bottom slds-theme--default" style="height: 52px">
-    <div #inputcontainer class="slds-form-element slds-lookup">
-        <div class="slds-form-element__control slds-grid slds-box--border slds-m-vertical--xxx-small">
-            <div class="slds-input-has-icon slds-input-has-icon--right slds-grow">
-                <system-utility-icon [icon]="'search'" [addclasses]="'slds-input__icon'"></system-utility-icon>
-                <input type="search" class="slds-lookup__search-input slds-input--bare" [(ngModel)]="searchTerm"
-                       (focus)="searchOpen = true"
-                       (blur)="searchOpen = false"
-                       [system-placeholder]="language.getLabel('LBL_ADD') + ' ' + language.getLabel('LBL_USER') + ' ' + language.getLabel('LBL_CALENDAR')" role="combobox">
-            </div>
-        </div>
+<div class="slds-form-element__control slds-p-around_x-small slds-border_bottom slds-theme_default" style="height: 52px">
+  <div #inputcontainer class="slds-form-element slds-lookup">
+    <div class="slds-form-element__control slds-grid slds-box_border slds-m-vertical_xxx-small">
+      <div class="slds-input-has-icon slds-input-has-icon_right slds-grow">
+        <system-utility-icon [icon]="'search'" [addclasses]="'slds-input__icon'"></system-utility-icon>
+        <input
+          type="search"
+          class="slds-lookup__search-input slds-input_bare"
+          [(ngModel)]="searchTerm"
+          (focus)="searchOpen = true"
+          (blur)="searchOpen = false"
+          [system-placeholder]="language.getLabel('LBL_ADD') + ' ' + language.getLabel('LBL_USER') + ' ' + language.getLabel('LBL_CALENDAR')"
+          role="combobox"
+        />
+      </div>
     </div>
-    <div *ngIf="searchopen" class="slds-lookup__menu slds-size--1-of-4 slds-p-vertical--none" [ngStyle]="lookupMenuStyle">
-        <div *ngIf="searchterm.length > 0" class="slds-theme--shade slds-p-around--xx-small slds-text-body--small slds-text-title--caps slds-border--bottom">
-            {{resultsList.length}} <system-label label="LBL_USERS"></system-label> <system-label label="LBL_FOUND"></system-label>
-        </div>
-        <div *ngIf="searchterm.length == 0" class="slds-theme--shade slds-p-around--xx-small slds-text-body--small slds-text-title--caps slds-border--bottom">
-            <system-label label="LBL_RECENTLYVIEWED"></system-label>
-        </div>
-        <ul [system-overlay-loading-spinner]="isLoading && resultsList.length == 0" class="slds-lookup__list" style="height: 175px" role="listbox">
-            <ng-container *ngIf="searchterm.length > 0">
-                <li *ngFor="let user of resultsList; trackBy: trackByFn" role="presentation" (mousedown)="addUserCalendar(user.id, user.summary_text)">
-                    <div class="slds-lookup__item-action slds-media" role="option">
-                        <system-icon icon="user" size="x-small" divClass="slds-p-around--xxx-small slds-m-right--xxx-small"></system-icon>
-                        <span class="slds-lookup__result-text">{{user.summary_text}}</span>
-                    </div>
-                </li>
-            </ng-container>
-            <ng-container *ngIf="searchterm.length == 0">
-                <li *ngFor="let user of recentUsers; trackBy: trackByFn" role="presentation" (mousedown)="addUserCalendar(user.item_id, user.summary_text)">
-                    <div class="slds-lookup__item-action slds-media" role="option">
-                        <system-icon icon="user" size="x-small" divClass="slds-p-around--xxx-small slds-m-right--xxx-small"></system-icon>
-                        <span class="slds-lookup__result-text">{{user.summary_text}}</span>
-                    </div>
-                </li>
-            </ng-container>
-        </ul>
+  </div>
+  @if (searchopen) {
+  <div class="slds-lookup__menu slds-size_1-of-4 slds-p-vertical_none" [ngStyle]="lookupMenuStyle">
+    @if (searchterm.length > 0) {
+    <div class="slds-theme_shade slds-p-around_xx-small slds-text-body_small slds-text-title_caps slds-border_bottom">
+      {{resultsList.length}}
+      <system-label label="LBL_USERS"></system-label>
+      <system-label label="LBL_FOUND"></system-label>
     </div>
+    } @if (searchterm.length == 0) {
+    <div class="slds-theme_shade slds-p-around_xx-small slds-text-body_small slds-text-title_caps slds-border_bottom">
+      <system-label label="LBL_RECENTLYVIEWED"></system-label>
+    </div>
+    }
+    <ul [system-overlay-loading-spinner]="isLoading && resultsList.length == 0" class="slds-lookup__list" style="height: 175px" role="listbox">
+      @if (searchterm.length > 0) { @for (user of resultsList; track trackByFn($index, user)) {
+      <li role="presentation" (mousedown)="addUserCalendar(user.id, user.summary_text)">
+        <div class="slds-lookup__item-action slds-media" role="option">
+          <system-icon icon="user" size="x-small" divClass="slds-p-around_xxx-small slds-m-right_xxx-small"></system-icon>
+          <span class="slds-lookup__result-text">{{user.summary_text}}</span>
+        </div>
+      </li>
+      } } @if (searchterm.length == 0) { @for (user of recentUsers; track trackByFn($index, user)) {
+      <li role="presentation" (mousedown)="addUserCalendar(user.item_id, user.summary_text)">
+        <div class="slds-lookup__item-action slds-media" role="option">
+          <system-icon icon="user" size="x-small" divClass="slds-p-around_xxx-small slds-m-right_xxx-small"></system-icon>
+          <span class="slds-lookup__result-text">{{user.summary_text}}</span>
+        </div>
+      </li>
+      } }
+    </ul>
+  </div>
+  }
 </div>

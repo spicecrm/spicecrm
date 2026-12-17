@@ -62,6 +62,23 @@ class EmailTemplate extends SpiceBean {
      */
     public $idsOfParentTemplates = [];
 
+    /**
+     * the language the template is parsed in regardless of the communication language of the bean, e.g. the language of a recipient user
+     * @var string|null
+     */
+    private ?string $recipientLanguage = null;
+
+    /**
+     * parses the template in the given language (translated subject and body) instead of the communication language of the bean
+     *
+     * @param string $language
+     * @return void
+     */
+    public function setRecipientLanguage(string $language): void
+    {
+        $this->recipientLanguage = $language;
+    }
+
 	function __construct() {
 		parent::__construct();
 	}
@@ -81,7 +98,7 @@ class EmailTemplate extends SpiceBean {
     function parse( $bean, $additionalValues = null, $additionalBeans = [], $additionalStyles = [], $addtionalHeadItems = [] ){
         global $app_list_strings;
 
-        $beanLanguage = $this->getBeanCommunicationLanguage($bean);
+        $beanLanguage = $this->recipientLanguage ?? $this->getBeanCommunicationLanguage($bean);
 
         # if the bean has a communication language apply the template translated content language before parsing
         if ($beanLanguage) {
@@ -94,7 +111,7 @@ class EmailTemplate extends SpiceBean {
         $pdfFiles = $this->generatePdfFilesFromOutputTemplates($bean);
 
         $retArray = [
-            'subject' => $this->parsePlainTextField('subject', $bean, $additionalValues ),
+            'subject' => $this->parsePlainTextField('subject', $bean, $additionalValues, $additionalBeans ),
             'body' => $this->parseHTMLTextField('body', $bean, $additionalValues, $additionalBeans, $additionalStyles ),
             'body_html' => $this->parseHTMLTextField('body_html', $bean, $additionalValues, $additionalBeans, $additionalStyles, $addtionalHeadItems ),
             'reply_to_addr' => $this->parsePlainTextField('reply_to_addr', $bean, $additionalValues, $additionalBeans, $additionalStyles, $addtionalHeadItems ),
@@ -181,12 +198,12 @@ class EmailTemplate extends SpiceBean {
         return html_entity_decode($html);
     }
 
-    public function parsePlainTextField($field, $parentbean = null, $additionalValues = null )
+    public function parsePlainTextField($field, $parentbean = null, $additionalValues = null, array $additionalBeans = [] )
     {
         $templateCompiler = new Compiler($this);
         $templateCompiler->idsOfParentTemplates = array_merge( $this->idsOfParentTemplates, [$this->id] );
         $templateCompiler->additionalValues = $additionalValues;
-        $text = $templateCompiler->compileblock($this->$field, [ 'bean' => $parentbean ], $this->language, true);
+        $text = $templateCompiler->compileblock($this->$field, array_merge([ 'bean' => $parentbean ], $additionalBeans), $this->language, true);
         return $text;
     }
 

@@ -9,7 +9,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/common/gdpr/{module}/{id}',
-        'oldroute'    => '/gdpr/{module}/{id}',
         'class'       => GdprController::class,
         'function'    => 'getGdprReleases',
         'description' => 'Get the GDPR Releases.',
@@ -18,7 +17,7 @@ $routes = [
             'module' => [
                 'in' => 'path',
                 'description' => '',
-                'type' => ValidationMiddleware::TYPE_STRING
+                'type' => ValidationMiddleware::TYPE_MODULE
             ],
             'id' => [
                 'in' => 'path',
@@ -29,7 +28,6 @@ $routes = [
     ], [
         'method'      => 'get',
         'route'       => '/common/gdpr/portalGDPRconsentText',
-        'oldroute'    => '/gdpr/portalGDPRconsentText',
         'class'       => GdprController::class,
         'function'    => 'getPortalGDPRconsentText',
         'description' => 'Get the consent text that the user has agreed to.',
@@ -37,7 +35,6 @@ $routes = [
     ],[
         'method'      => 'post',
         'route'       => '/common/gdpr/portalGDPRconsent',
-        'oldroute'    => '/gdpr/portalGDPRconsent',
         'class'       => GdprController::class,
         'function'    => 'setPortalGDPRconsent',
         'description' => 'Set the GDPR consent of the user and save the consent text the user has agreed.',

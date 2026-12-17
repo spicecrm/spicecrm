@@ -1,59 +1,106 @@
-<div class="slds-size--1-of-1 slds-height_full" >
-    <div class="slds-grid slds-p-bottom--xx-small">
-        <div class="slds-form-element slds-grid slds-grid_vertical-align-center slds-col--bump-right">
-            @if (outputTemplates.length > 0){
-            <div class="slds-form-element__control slds-p-right--x-small">
-                <div class="slds-select_container" style="min-width: 200px;">
-                    <select [disabled]="outputTemplates.length < 2 || loading || showEmail" class="slds-select" [(ngModel)]="outputtemplate">
-                        <option *ngFor="let ot of outputTemplates" [ngValue]="ot.id">{{ot.name}}</option>
-                    </select>
-                </div>
-            </div>
+<div class="slds-size_1-of-1 slds-height_full">
+  <div class="slds-grid slds-p-bottom_xx-small">
+    <div class="slds-form-element slds-grid slds-grid_vertical-align-center slds-col_bump-right">
+      @if (outputTemplates.length > 0){
+      <div class="slds-form-element__control slds-p-right_x-small">
+        <div class="slds-select_container" style="min-width: 200px">
+          <select [disabled]="outputTemplates.length < 2 || loading || isSidePanelOpen" class="slds-select" [(ngModel)]="outputtemplate">
+            @for (ot of outputTemplates; track ot) {
+            <option [ngValue]="ot.id">{{ot.name}}</option>
             }
-            <div class="slds-form-element__control">
-                <div class="slds-select_container" style="min-width: 200px;">
-                    <select [disabled]="outputrevisions.length < 2 || loading || showEmail" class="slds-select" [(ngModel)]="outputRevision" (ngModelChange)="loadOutput()">
-                        <option *ngFor="let sdo of outputrevisions" [ngValue]="sdo.id"><system-display-datetime [date]="sdo.date_entered"/> ({{sdo.created_by}})</option>
-                    </select>
-                </div>
-            </div>
-            <system-icon-help-text class="slds-m-horizontal--xx-small" [helpText]="outputDescription"></system-icon-help-text>
-            <button [disabled]="loading || showEmail" class="slds-button slds-button--icon slds-button--icon-border" (click)="getOutputs()">
-                <system-button-icon icon="sync"></system-button-icon>
-            </button>
-            <button [disabled]="loading || showEmail" class="slds-button slds-button--icon slds-button--icon-border" (click)="createNewOutput()">
-                <system-button-icon icon="new"></system-button-icon>
-            </button>
+          </select>
         </div>
-        <button *ngIf="!showEmail" [disabled]="!outputRevision || loading" class="slds-button slds-button--icon slds-button--icon-border" (click)="printCurrent()">
-            <system-button-icon icon="print"></system-button-icon>
-        </button>
-        <button *ngIf="!showEmail" [disabled]="!outputRevision || loading" class="slds-button slds-button--icon slds-button--icon-border" (click)="downloadOutput()">
-            <system-button-icon icon="download"></system-button-icon>
-        </button>
-        <button *ngIf="!showEmail" [disabled]="!outputRevision || loading" class="slds-button slds-button--icon slds-button--icon-border" (click)="showEmail = true">
-            <system-button-icon icon="email"></system-button-icon>
-        </button>
-        <button *ngIf="showEmail" class="slds-button slds-button--icon slds-button--icon-border" (click)="cancelSend()">
-            <system-button-icon icon="close"></system-button-icon>
-        </button>
-        <button *ngIf="showEmail" [disabled]="!canSend" class="slds-button slds-button--icon slds-button--icon-border" (click)="sendEmail()">
-            <system-button-icon icon="send"></system-button-icon>
-        </button>
+      </div>
+      }
+      <div class="slds-form-element__control">
+        <div class="slds-select_container" style="min-width: 200px">
+          <select [disabled]="outputrevisions.length < 2 || loading || isSidePanelOpen" class="slds-select" [(ngModel)]="outputRevision" (ngModelChange)="loadOutput()">
+            @for (sdo of outputrevisions; track sdo) {
+            <option [ngValue]="sdo.id">
+              <system-display-datetime [date]="sdo.date_entered" />
+              ({{sdo.created_by}})
+            </option>
+            }
+          </select>
+        </div>
+      </div>
+      <system-icon-help-text class="slds-m-horizontal_xx-small" [helpText]="outputDescription"></system-icon-help-text>
+      @if (isPdfDiffAvailable && outputrevisions.length > 1) {
+      <button [disabled]="loading || isSidePanelOpen" class="slds-button slds-button_icon slds-button_icon-border" system-title="LBL_COMPARE_REVISIONS" (click)="compareOutputs()">
+        <system-button-icon icon="dx_branch"/>
+      </button>
+      }
+      <button [disabled]="loading || isSidePanelOpen" class="slds-button slds-button_icon slds-button_icon-border" (click)="getOutputs()">
+        <system-button-icon icon="sync"></system-button-icon>
+      </button>
+      <button [disabled]="loading || isSidePanelOpen" class="slds-button slds-button_icon slds-button_icon-border" (click)="createNewOutput()">
+        <system-button-icon icon="new"></system-button-icon>
+      </button>
     </div>
-    <div style="height: calc(100% - 36px); overflow: hidden;" class="slds-grid" [system-overlay-loading-spinner]="loading">
-        <div [@slideInOut]="showEmail? 'open': 'closed'" class="slds-height_full">
-            <system-object-preview objectContainerHeight="100%" *ngIf="blobFile" [data]="blobFile" type="application/pdf"></system-object-preview>
-            <div *ngIf="!blobFile && !loading" class="slds-box--border slds-height_full slds-size--1-of-1 slds-align--absolute-center">
-                <system-illustration-no-data>
-                    <system-label label="LBL_NO_FILE"></system-label>
-                </system-illustration-no-data>
-            </div>
-        </div>
-        <div class="slds-height_full slds-p-left--xx-small slds-scrollable--y" [@slideInOut2]="showEmail? 'open': 'closed'">
-            <div class="slds-box--border slds-height_full">
-                <outputrevisions-pdf-tab-container-email *ngIf="showEmail" [filelist]="filelist"></outputrevisions-pdf-tab-container-email>
-            </div>
-        </div>
+    @if (!isSidePanelOpen) {
+    @if (isSignatureAvailable) {
+    <button [disabled]="!outputRevision || loading" class="slds-button slds-button_icon" [class.slds-button_icon-border]="!hasPendingSignature()" [class.slds-button_icon-brand]="hasPendingSignature()" [system-title]="hasPendingSignature() ? 'LBL_ESIGN_PENDING' : 'LBL_SEND_FOR_SIGNATURE'" (click)="showSignature.set(true)">
+      <system-button-icon icon="signature"/>
+    </button>
+    }
+    @if (isPrintAvailable) {
+    <button [disabled]="!outputRevision || loading" class="slds-button slds-button_icon slds-button_icon-border" (click)="printCurrent()">
+      <system-button-icon icon="print"/>
+    </button>
+    }
+    <button [disabled]="!outputRevision || loading" class="slds-button slds-button_icon slds-button_icon-border" (click)="downloadOutput()">
+      <system-button-icon icon="download"/>
+    </button>
+    @if (isEmailAvailable()) {
+    <button [disabled]="!outputRevision || loading" class="slds-button slds-button_icon slds-button_icon-border" (click)="showEmail = true">
+      <system-button-icon icon="email"/>
+    </button>
+    }
+    } @else if (showEmail) {
+    <button class="slds-button slds-button_icon slds-button_icon-border" (click)="cancelSend()">
+      <system-button-icon icon="close"/>
+    </button>
+    <button [disabled]="!canSend" class="slds-button slds-button_icon slds-button_icon-border" (click)="sendEmail()">
+      <system-button-icon icon="send"/>
+    </button>
+    } @else {
+    <button class="slds-button slds-button_icon slds-button_icon-border" (click)="closeSignature()">
+      <system-button-icon icon="close"/>
+    </button>
+    @if (!hasPendingSignature()) {
+    <button [disabled]="!signatureForm()?.canSend()" class="slds-button slds-button_icon slds-button_icon-border" system-title="LBL_SEND" (click)="signatureForm()?.send()">
+      <system-button-icon icon="send"/>
+    </button>
+    }
+    }
+  </div>
+  <div style="height: calc(100% - 36px); overflow: hidden" class="slds-grid" [system-overlay-loading-spinner]="loading">
+    <div [@slideInOut]="isSidePanelOpen ? 'open': 'closed'" class="slds-height_full">
+      @if (blobFile) {
+      <system-object-preview objectContainerHeight="100%" [data]="blobFile" type="application/pdf"></system-object-preview>
+      } @if (!blobFile && !loading) {
+      <div class="slds-box_border slds-height_full slds-size_1-of-1 slds-align_absolute-center">
+        <system-illustration-no-data>
+          <system-label label="LBL_NO_FILE"></system-label>
+        </system-illustration-no-data>
+      </div>
+      }
     </div>
+    <div class="slds-height_full slds-p-left_xx-small slds-scrollable_y" [@slideInOut2]="isSidePanelOpen ? 'open': 'closed'">
+      <!-- min-height, not height: the box has to fill the scroll viewport but still grow with content taller than it, or its border cuts across the attachments panel -->
+      <div class="slds-box_border" [class.slds-height_full]="showEmail" style="min-height: 100%">
+        @if (showEmail) {
+        <outputrevisions-pdf-tab-container-email [filelist]="filelist" (closed$)="showEmail = false"/>
+        } @else if (showSignature()) {
+        <div class="slds-p-around_small">
+          @if (hasPendingSignature()) {
+          <system-dynamic-component component="ESignRequestStatus" (componentref)="onSignatureStatusCreated($event)"/>
+          } @else {
+          <system-dynamic-component component="ESignSendForm" (componentref)="onSignatureFormCreated($event)"/>
+          }
+        </div>
+        }
+      </div>
+    </div>
+  </div>
 </div>

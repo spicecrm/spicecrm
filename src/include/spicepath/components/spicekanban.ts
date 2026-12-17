@@ -2,13 +2,14 @@
  * @module ModuleSpicePath
  */
 import {
-    Component,
-    Pipe,
-    ViewChild,
-    ViewContainerRef,
-    OnDestroy,
-    OnInit,
-    Input, signal
+  Component,
+  Pipe,
+  ViewChild,
+  ViewContainerRef,
+  OnDestroy,
+  OnInit,
+  Input, signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {backend} from '../../../services/backend.service';
@@ -33,6 +34,7 @@ declare var _: any;
     selector: 'spice-kanban',
     templateUrl: '../templates/spicekanban.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceKanban implements OnInit, OnDestroy {
@@ -346,7 +348,7 @@ export class SpiceKanban implements OnInit, OnDestroy {
      * the size class
      */
     get sizeClass() {
-        return 'slds-size--1-of-' + this.stages.length;
+        return 'slds-size_1-of-' + this.stages.length;
     }
 
     /**

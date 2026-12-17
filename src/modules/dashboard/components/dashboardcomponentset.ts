@@ -1,12 +1,13 @@
 /**
  * @module ModuleDashboard
  */
-import {AfterViewInit, Component, OnDestroy, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 
 @Component({
     selector: 'dashboard-componentset',
     templateUrl: "../templates/dashboardcomponentset.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardComponentset implements AfterViewInit, OnDestroy {

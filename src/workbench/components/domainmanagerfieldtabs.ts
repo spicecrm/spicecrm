@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, Injector, Output
+  Component, EventEmitter, Injector, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -19,6 +20,7 @@ import {domainmanager} from '../services/domainmanager.service';
 @Component({
     selector: 'domain-manager-field-tabs',
     templateUrl: '../templates/domainmanagerfieldtabs.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManagerFieldTabs {

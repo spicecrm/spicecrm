@@ -251,6 +251,7 @@ export class modelurls implements OnDestroy {
             newUrl.user_name = val.user_name;
             newUrl.url = val.url;
             newUrl.url_name = val.url_name;
+            newUrl.icon = val.icon;
 
             delete (newUrl.uploadprogress);
 

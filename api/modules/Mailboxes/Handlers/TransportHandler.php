@@ -18,16 +18,6 @@ use SpiceCRM\modules\Mailboxes\MailboxLogTrait;
 use SpiceCRM\modules\Mailboxes\Mailbox;
 use SpiceCRM\extensions\modules\TextMessages\TextMessage;
 
-class DispatchResponse {
-   public bool $result = false;
-
-   public function __construct(bool $result, array $optionalParams = [])
-   {
-       $this->result = $result;
-       foreach ($optionalParams as $property => $value) $this->$property = $value;
-   }
-}
-
 abstract class TransportHandler
 {
     use MailboxLogTrait;
@@ -410,5 +400,33 @@ abstract class TransportHandler
         $whiteAddress = implode('.*', $whiteAddressArray );
         $result = preg_match( '/^'.$whiteAddress.'$/', $address );
         return ( $result !== false and $result > 0 );
+    }
+
+    /**
+     * Filters CC and BCC recipient addresses according to the mailbox
+     * whitelist and catch-all configuration.
+     *
+     * @param array $recipients
+     * @param bool $noSecurityCheck
+     * @return array
+     */
+    protected function filterCcBccAddresses(array $recipients, bool $noSecurityCheck = false): array
+    {
+        $addresses = [];
+        $whiteListing = $this->whiteListing();
+        $hasCatchAllAddress = $this->mailbox->hasCatchAllAddress();
+
+        foreach ($recipients as $recipient) {
+            $address = $recipient['email'];
+
+            if ($noSecurityCheck
+                || ($whiteListing && $this->isWhiteListed($address))
+                || (!$whiteListing && !$hasCatchAllAddress)) {
+
+                $addresses[] = $address;
+            }
+        }
+
+        return $addresses;
     }
 }

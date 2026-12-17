@@ -1,0 +1,91 @@
+<div class="slds-border_right slds-height_full slds-grid slds-grid_vertical">
+  <div class="slds-tabs_default" style="background-color: transparent">
+    <ul class="slds-tabs_default__nav" role="tablist">
+      <li class="slds-tabs_default__item slds-text-title_caps" [class.slds-is-active]="activeTab() === 'global'" [title]="language.getLabel('LBL_GLOBAL')" role="presentation">
+        <a href="javascript:void(0);" (click)="switchTab('global')" role="tab" class="slds-tabs_default__link">
+          <system-label label="LBL_GLOBAL"></system-label>
+        </a>
+      </li>
+      <li class="slds-tabs_default__item slds-text-title_caps" [class.slds-is-active]="activeTab() === 'custom'" [title]="language.getLabel('LBL_CUSTOM')" role="presentation">
+        <a href="javascript:void(0);" (click)="switchTab('custom')" role="tab" class="slds-tabs_default__link">
+          <system-label label="LBL_CUSTOM"></system-label>
+        </a>
+      </li>
+    </ul>
+
+    <div [ngClass]="activeTab() === 'custom' ? 'slds-show' : 'slds-hide'" role="tabpanel" class="slds-tabs_default__content slds-p-around_none">
+      <div class="slds-p-around_x-small slds-grid slds-grid_vertical-align-center">
+        <system-input-text [ngModel]="searchTermCustom()" (ngModelChange)="searchTermCustom.set($event)" autocomplete="off" [showClear]="true" placeholder="LBL_SEARCH" class="slds-grow"></system-input-text>
+        <ng-container [ngTemplateOutlet]="typeFilterSelect"/>
+        <div class="slds-p-around_xx-small slds-m-left_x-small">
+          <button (click)="add('c')" class="slds-align_absolute-center slds-button slds-button_icon slds-button_icon-border" style="border-radius: 50%">
+            <system-button-icon icon="add" size="medium"></system-button-icon>
+          </button>
+        </div>
+      </div>
+      <ul class="slds-has-dividers_around-space slds-p-around_x-small">
+        @if (AIService.isLoadingPrompts()) {
+        <li class="slds-p-around_small slds-align_absolute-center">
+          <system-spinner [size]="24"/>
+        </li>
+        } @else {
+          @for (prompt of filteredCustomPrompts(); track prompt) {
+          <li (click)="selectPrompt(prompt.id)" [class.slds-theme_shade]="AIService.selectedPromptID() === prompt.id" class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-item">
+            <a href="javascript:void(0);" class="slds-text-link_reset slds-grow">{{ prompt.name }}</a>
+            <button (click)="delete(prompt); $event.stopPropagation()" class="slds-button slds-button_icon">
+              <system-button-icon icon="delete" size="small"></system-button-icon>
+            </button>
+          </li>
+          } @if (filteredCustomPrompts().length === 0) {
+          <li class="slds-p-around_small slds-text-color_weak slds-align_absolute-center">
+            <system-label label="LBL_NO_ENTRIES"></system-label>
+          </li>
+          }
+        }
+      </ul>
+    </div>
+
+    <div [ngClass]="activeTab() === 'global' ? 'slds-show' : 'slds-hide'" role="tabpanel" class="slds-tabs_default__content slds-p-around_none">
+      <div class="slds-p-around_x-small slds-grid slds-grid_vertical-align-center">
+        <system-input-text [ngModel]="searchTermGlobal()" (ngModelChange)="searchTermGlobal.set($event)" autocomplete="off" [showClear]="true" placeholder="LBL_SEARCH" class="slds-grow"></system-input-text>
+        <ng-container [ngTemplateOutlet]="typeFilterSelect"/>
+        <div class="slds-p-around_xx-small slds-m-left_x-small">
+          <button (click)="add('g')" class="slds-align_absolute-center slds-button slds-button_icon slds-button_icon-border" style="border-radius: 50%">
+            <system-button-icon icon="add" size="medium"></system-button-icon>
+          </button>
+        </div>
+      </div>
+      <ul class="slds-has-dividers_around-space slds-p-around_x-small">
+        @if (AIService.isLoadingPrompts()) {
+        <li class="slds-p-around_small slds-align_absolute-center">
+          <system-spinner [size]="24"/>
+        </li>
+        } @else {
+          @for (prompt of filteredGlobalPrompts(); track prompt) {
+          <li (click)="selectPrompt(prompt.id)" [class.slds-theme_shade]="AIService.selectedPromptID() === prompt.id" class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-item">
+            <a href="javascript:void(0);" class="slds-text-link_reset slds-grow">{{ prompt.name }}</a>
+            <button (click)="delete(prompt); $event.stopPropagation()" class="slds-button slds-button_icon">
+              <system-button-icon icon="delete" size="small"></system-button-icon>
+            </button>
+          </li>
+          } @if (filteredGlobalPrompts().length === 0) {
+          <li class="slds-p-around_small slds-text-color_weak slds-align_absolute-center">
+            <system-label label="LBL_NO_ENTRIES"></system-label>
+          </li>
+          }
+        }
+      </ul>
+    </div>
+  </div>
+</div>
+
+<ng-template #typeFilterSelect>
+  <div class="slds-select_container slds-m-left_x-small slds-shrink-none">
+    <select class="slds-select" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)" system-title="LBL_TYPE">
+      <option value="">{{language.getLabel('LBL_ALL')}}</option>
+      @for (option of typeOptions; track option.value) {
+      <option [value]="option.value">{{option.display}}</option>
+      }
+    </select>
+  </div>
+</ng-template>

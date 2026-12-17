@@ -1,4 +1,4 @@
-import {Component, ComponentRef, Injector} from '@angular/core';
+import {Component, ComponentRef, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from "../../services/metadata.service";
 import {model} from "../../services/model.service";
 import {ObjectStatusNetworkModal} from "./objectstatusnetworkmodal";
@@ -11,6 +11,7 @@ import {toast} from "../../services/toast.service";
 @Component({
     selector: 'object-status-network-open-modal-button',
     templateUrl: '../templates/objectstatusnetworkopenmodalbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Directive, OnDestroy, OnInit, ViewChild, SkipSelf} from '@angular/core';
+import {Component, Directive, OnDestroy, OnInit, ViewChild, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -11,6 +11,7 @@ import {Subscription} from "rxjs";
     selector: 'object-action-edit-related-button',
     templateUrl: '../templates/objectactioneditrelatedbutton.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionEditRelatedButton implements OnInit, OnDestroy {

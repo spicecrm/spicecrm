@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {ChangeDetectorRef, Component} from '@angular/core';
+import {ChangeDetectorRef, Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {session} from "../../services/session.service";
 
@@ -11,6 +11,7 @@ import {session} from "../../services/session.service";
 @Component({
     selector: 'global-header-label-inline-edit',
     templateUrl: '../templates/globalheaderlabelinlineedit.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderLabelInlineEdit {

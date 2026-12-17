@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input, ViewChild, ViewContainerRef, AfterViewInit} from '@angular/core';
+import {Component, Input, ViewChild, ViewContainerRef, AfterViewInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 
 import {metadata} from '../../services/metadata.service';
@@ -9,6 +9,7 @@ import {navigation} from '../../services/navigation.service';
 
 @Component({
     template: '<span></span>',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemNavigationCollector {

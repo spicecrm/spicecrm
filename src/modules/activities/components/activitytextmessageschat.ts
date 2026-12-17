@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, Injector, OnDestroy, OnInit, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, Injector, OnDestroy, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {activitiytimeline} from '../../../services/activitiytimeline.service';
 import {layout} from "../../../services/layout.service";
@@ -14,6 +14,7 @@ import {socket} from "../../../services/socket.service";
     selector: 'activity-textmessages-chat',
     templateUrl: '../templates/activitytextmessageschat.html',
     providers: [activitiytimeline, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTextMessagesChat implements OnInit, OnDestroy {

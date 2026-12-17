@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import { Component, EventEmitter, ViewContainerRef } from '@angular/core';
+import { Component, EventEmitter, ViewContainerRef, ChangeDetectionStrategy } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
 import {modal} from "../../../services/modal.service";
@@ -11,6 +11,7 @@ import {configurationService} from "../../../services/configuration.service";
 @Component({
     selector: 'object-action-output-bean-button',
     templateUrl: '../templates/objectactionoutputbeanbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionOutputBeanButton {

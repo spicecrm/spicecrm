@@ -1,0 +1,39 @@
+<div class="slds-height_full" [ngClass]="[legendLayout().containerClass, paddingClass()]">
+  @if (items().length > 0) {
+  <div class="slds-grow" [style.min-height.px]="MIN_PLOT_HEIGHT" (system-size-listener)="onSizeChange($event)">
+    <svg class="slds-size_1-of-1 slds-height_full" [attr.viewBox]="viewBox()" (mouseleave)="hoveredIndex.set(undefined)">
+      @if (isDoughnut()) { @for (ring of rings(); track ring.index) {
+      <circle fill="none" style="stroke: var(--slds-g-color-neutral-base-95, #f3f3f3)" [attr.cx]="ring.cx" [attr.cy]="ring.cy" [attr.r]="ring.radius" [attr.stroke-width]="ring.width" [attr.stroke-dasharray]="ring.track" [attr.transform]="ring.rotation" />
+      <circle fill="none" style="cursor: pointer" [attr.cx]="ring.cx" [attr.cy]="ring.cy" [attr.r]="ring.radius" [attr.stroke-width]="ring.width" [attr.stroke-dasharray]="ring.dash" [attr.transform]="ring.rotation" [style.stroke]="ring.color" [attr.opacity]="valueOpacity(ring.index)" (mouseenter)="hoveredIndex.set(ring.index)" (click)="onValueClick(ring.index)" />
+      } } @else { @for (rectangle of rectangles(); track rectangle.index) {
+      <rect rx="2" style="cursor: pointer" [attr.x]="rectangle.x" [attr.y]="rectangle.y" [attr.width]="rectangle.width" [attr.height]="rectangle.height" [style.fill]="rectangle.color" [attr.opacity]="valueOpacity(rectangle.index)" (mouseenter)="hoveredIndex.set(rectangle.index)" (click)="onValueClick(rectangle.index)" />
+      } @for (label of categoryLabels(); track $index) {
+      <text dominant-baseline="middle" [attr.text-anchor]="label.anchor" [attr.font-size]="FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-50, #747474)" [attr.x]="label.x" [attr.y]="label.y">{{ label.label }}</text>
+      } } @if (tooltip(); as hint) {
+      <g style="pointer-events: none">
+        <rect rx="3" style="fill: var(--slds-g-color-neutral-base-20, #2e2e2e)" [attr.x]="hint.x" [attr.y]="hint.y" [attr.width]="hint.width" [attr.height]="TOOLTIP_HEIGHT" />
+        <text text-anchor="middle" dominant-baseline="middle" [attr.font-size]="FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-100, #ffffff)" [attr.x]="hint.x + hint.width / 2" [attr.y]="hint.y + TOOLTIP_HEIGHT / 2">{{ hint.text }}</text>
+      </g>
+      }
+    </svg>
+  </div>
+
+  @if (showLegend()) {
+  <div [ngClass]="legendLayout().legendClass" [style.width.%]="legendLayout().width" [style.justify-content]="legendLayout().justifyContent">
+    @for (item of legendItems(); track $index) {
+    <div class="slds-grid slds-grid_vertical-align-center slds-shrink-none" [ngClass]="legendLayout().entryClass" style="cursor: pointer; overflow: hidden" [style.opacity]="valueOpacity($index)" (mouseenter)="hoveredIndex.set($index)" (mouseleave)="hoveredIndex.set(undefined)" (click)="onValueClick($index)">
+      <span class="slds-m-right_xx-small" style="width: 0.75rem; height: 0.75rem; border-radius: 0.125rem; flex-shrink: 0" [style.background]="item.color"></span>
+      @if (loading()) {
+      <span class="slds-grow"><system-stencil/></span>
+      } @else {
+      <span class="slds-text-body_small slds-truncate">{{ item.label }} ({{ item.text }})</span>
+      }
+    </div>
+    }
+  </div>
+  } } @else {
+  <div class="slds-size_1-of-1 slds-height_full slds-align_absolute-center">
+    <system-illustration-no-data><system-label label="LBL_NO_DATA" /></system-illustration-no-data>
+  </div>
+  }
+</div>

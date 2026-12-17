@@ -1,13 +1,14 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {Component, OnInit, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {administrationapiinspectorService} from "../services/administrationapiinspector.service";
 
 @Component({
     selector: 'administration-api-inspector-details',
     templateUrl: '../templates/administrationapiinspectordetails.html',
     providers: [administrationapiinspectorService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

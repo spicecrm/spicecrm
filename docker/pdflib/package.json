@@ -1,0 +1,13 @@
+{
+  "name": "spicecrm-pdflib",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Exposes the SpiceCRM repo's pdf-lib based PDF processor scripts (embed e-invoice XML, watermark, extract embedded e-invoice XML) as REST endpoints.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

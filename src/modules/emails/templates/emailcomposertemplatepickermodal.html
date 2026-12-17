@@ -1,0 +1,62 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_EMAIL_USE_TEMPLATE"/>
+  </system-modal-header>
+  <system-modal-content margin="none" [scrollable]="false">
+    <div class="spice-email-template-picker slds-grid slds-grid_vertical">
+      <object-modal-module-lookup-header [switchableFilter]="switchableFilter" [isSwitchableFilterActive]="isSwitchableFilterActive()" (switchableFilterToggle$)="toggleSwitchableFilter($event)"/>
+      <div class="spice-email-template-picker__body slds-grid slds-grow slds-is-relative">
+        <div #listcontent class="slds-size_2-of-5 slds-shrink-none slds-height_full slds-scrollable_y slds-border_right" (scroll)="onScroll()">
+          <table class="slds-table slds-table_fixed-layout slds-table_bordered singleselect" role="listbox">
+            <thead>
+              <tr object-list-header [showSelectColumn]="false" [showRowActionMenu]="false"></tr>
+            </thead>
+            <tbody>
+              @for (listItem of modellist.listData.list; track listItem.id) {
+              <tr object-list-item [listItem]="listItem" [showActionMenu]="false" [rowselect]="false" [displaylinks]="false" class="slds-hint-parent" [class.slds-is-selected]="listItem.id === selectedId()" [attr.aria-selected]="listItem.id === selectedId()" (click)="selectTemplate(listItem.id)" (dblclick)="use()"></tr>
+              }
+            </tbody>
+            @if (modellist.isLoading) {
+            <tbody system-table-stencils [columns]="modellist.listfields?.length" [select]="false" [tools]="false" [rows]="5"></tbody>
+            }
+          </table>
+          @if (!modellist.isLoading && !modellist.listData.list?.length) {
+          <div class="slds-p-around_medium slds-text-align_center slds-text-color_weak">
+            <system-label label="MSG_NO_RECORDS_FOUND"/>
+          </div>
+          }
+        </div>
+        <div class="slds-col slds-has-flexi-truncate slds-height_full slds-grid slds-grid_vertical slds-p-around_small">
+          @if (isLoadingPreview()) {
+          <div class="slds-align_absolute-center slds-p-around_medium">
+            <system-spinner/>
+          </div>
+          } @else if (preview()) {
+          @if (preview().subject) {
+          <div class="slds-text-title slds-p-bottom_xx-small"><system-label label="LBL_SUBJECT"/></div>
+          <div class="slds-text-heading_small slds-truncate slds-p-bottom_small" [title]="preview().subject">{{preview().subject}}</div>
+          }
+          <div class="slds-box slds-p-around_none slds-grow slds-grid">
+            <iframe class="spice-email-template-picker__preview" [src]="previewUrl()" sandbox="allow-same-origin"></iframe>
+          </div>
+          } @else {
+          <div class="slds-align_absolute-center slds-text-color_weak slds-p-around_medium">
+            <system-label label="LBL_MAKE_SELECTION"/>
+          </div>
+          }
+        </div>
+        <object-modal-module-lookup-aggregates/>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_align-end">
+      <button class="slds-button slds-button_neutral" (click)="close()">
+        <system-label label="LBL_CANCEL"/>
+      </button>
+      <button class="slds-button slds-button_brand" [disabled]="!canUse()" (click)="use()">
+        <system-label label="LBL_EMAIL_USE_TEMPLATE"/>
+      </button>
+    </div>
+  </system-modal-footer>
+</system-modal>

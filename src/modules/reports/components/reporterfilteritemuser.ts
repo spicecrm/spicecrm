@@ -1,11 +1,12 @@
 /**
  * @module ModuleReports
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'reporter-filter-item-user',
     templateUrl: '../templates/reporterfilteritemuser.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFilterItemUser implements OnInit {

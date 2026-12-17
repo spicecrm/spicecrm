@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {modal} from '../../../services/modal.service';
@@ -11,7 +11,6 @@ import {language} from '../../../services/language.service';
 import {backend} from '../../../services/backend.service';
 
 import {reporterconfig} from '../services/reporterconfig';
-import {error} from "@angular/compiler-cli/src/transformers/util";
 
 /**
  * @ignore
@@ -24,6 +23,7 @@ declare var moment: any;
 @Component({
     selector: 'reporter-integration-csvexport-button',
     templateUrl: '../templates/reporterintegrationcsvexportbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterIntegrationCSVexportButton {

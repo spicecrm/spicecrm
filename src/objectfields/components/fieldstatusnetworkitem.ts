@@ -2,19 +2,22 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input,
-    Output,
-    EventEmitter,
-    Injector,
-    ViewChild,
-    ViewContainerRef,
-    AfterViewInit, OnChanges
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  Injector,
+  ViewChild,
+  ViewContainerRef,
+  AfterViewInit, OnChanges,
+  ChangeDetectionStrategy, inject
 } from '@angular/core';
+import {HttpErrorResponse} from '@angular/common/http';
 import {language} from '../../services/language.service';
 import {model} from '../../services/model.service';
 import {modal} from '../../services/modal.service';
 import {metadata} from '../../services/metadata.service';
+import {toast} from '../../services/toast.service';
 
 /**
  * the container for the item in the list. Can be seleted by the angular selector and also handle the click on the element and propagate the click to the actionable function on the item
@@ -22,6 +25,7 @@ import {metadata} from '../../services/metadata.service';
 @Component({
     selector: 'field-statusnetwork-item',
     templateUrl: '../templates/fieldstatusnetworkitem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldStatusNetworkItem implements AfterViewInit, OnChanges {
@@ -45,6 +49,11 @@ export class fieldStatusNetworkItem implements AfterViewInit, OnChanges {
     public actioncomponent: any;
 
     public initialized: boolean = false;
+
+    /**
+     * the toast service, reports a failed status change
+     */
+    private toast = inject(toast);
 
     constructor(public language: language, public metadata: metadata, public modal: modal, public model: model, public injector: Injector) {
 
@@ -109,22 +118,36 @@ export class fieldStatusNetworkItem implements AfterViewInit, OnChanges {
     }
 
     /**
-     * executes the change on the embedded component or on the item itself
-     * executes the model editing in silent mode
-     *
+     * executes the change on the embedded component or saves the new status behind an await modal, an error is toasted and resets the status
      * @param statusfield
      */
-    public executeChange(statusfield) {
+    public executeChange(statusfield: string): void {
         if(this.actioncomponent && this.actioncomponent.execute) {
             this.actioncomponent.execute();
         } else {
             this.model.startEdit(true, false);
             this.model.setField(statusfield, this.item.status_to);
             if (this.model.validate()) {
-                this.model.save();
+                this.saveStatus();
             } else {
                 this.model.edit();
             }
         }
+    }
+
+    /**
+     * saves the model while an await modal is shown, the saved record with its new acl is taken over by the model, an error is toasted and the status reset
+     */
+    private saveStatus(): void {
+        const awaitModal = this.modal.await('LBL_SAVING');
+        this.model.save().subscribe({
+            next: () => awaitModal.emit(true),
+            error: (error: HttpErrorResponse) => {
+                awaitModal.emit(true);
+                const backendError = error?.error?.error;
+                this.toast.sendToast(this.language.getLabel('LBL_ERROR'), 'error', backendError?.lbl ? this.language.getLabel(backendError.lbl) : backendError?.message);
+                this.model.cancelEdit();
+            }
+        });
     }
 }

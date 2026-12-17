@@ -352,6 +352,25 @@ class MediaFile extends SpiceBean {
         return SpiceConfig::getInstance()->config['media_files_dir'] . $mediaId;
     }
 
+    /**
+     * true when a cdn stream is configured, the media files are then copied to the cdn on save
+     * @return bool
+     */
+    public static function isCdnConfigured(): bool
+    {
+        return !empty(StreamFactory::getPathPrefix('cdn'));
+    }
+
+    /**
+     * the public url of a media file on the cdn, as the rich text editors embed it
+     * @param string $mediaId
+     * @return string
+     */
+    public static function getPublicUrl(string $mediaId): string
+    {
+        return (SpiceConfig::getInstance()->config['mediafiles']['public_url'] ?? 'https://cdn.spicecrm.io/') . $mediaId;
+    }
+
     public static function getFolderOfMedia() {
         return isset( SpiceConfig::getInstance()->config['media_files_dir'][0]) ? SpiceConfig::getInstance()->config['media_files_dir'] : 'media/';
     }

@@ -1,7 +1,7 @@
 /**
  * @module ModuleScrum
  */
-import {Component, OnInit, Input, SkipSelf, OnDestroy} from '@angular/core';
+import {Component, OnInit, Input, SkipSelf, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
 import {modellist} from "../../../services/modellist.service";
@@ -17,6 +17,7 @@ import {language} from "../../../services/language.service";
         '(click)': "selectEpic($event)",
         "[attr.aria-expanded]": "expanded"
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ScrumTreeEpic implements OnInit, OnDestroy {

@@ -1,72 +1,89 @@
-<table class="slds-table slds-table--fixed-layout slds-table_bordered" style="box-shadow:0px 2px 5px 0 rgba(0,0,0,.1); border-radius: .15rem">
-    <thead class="slds-table--bordered slds-text-align_center">
-        <tr class="slds-text-title--caps">
-            <th><system-label label="LBL_SPICEACLPROFILE"></system-label></th>
-            <th style="width: 2rem" class="slds-text-align--center" system-title="LBL_SCOPE"><system-label label="LBL_SCOPE" length="short"></system-label></th>
-            <th style="width: 2rem" class="slds-text-align--center" system-title="LBL_ACTIVE"><system-label label="LBL_ACTIVE" length="short"></system-label></th>
-            @if (enableAdd) {
-                <th style="width: 2rem" class="slds-text-align--center slds-truncate" system-title="LBL_DELETE"><system-label label="LBL_DELETE" length="short"></system-label></th>
-            }
-        </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let userProfile of userProfiles" class="slds-hint-parent" [ngClass]="{'slds-is-selected': userProfile.id == selectedProfileId}">
-            <ng-container>
-                <td (click)="selectProfile(userProfile.id)">
-                    {{userProfile.name}}
-                </td>
-                <td class="slds-text-align--center">
-                    <system-utility-icon *ngIf="userProfile.profilesource == 'global'" icon="world" size="x-small"></system-utility-icon>
-                    <system-utility-icon *ngIf="userProfile.profilesource == 'user'" icon="user" size="x-small"></system-utility-icon>
-                    <system-utility-icon *ngIf="userProfile.profilesource == 'orgunit'" icon="org_chart" size="x-small"></system-utility-icon>
-                </td>
-                <td class="slds-text-align--center">
-                    <system-utility-icon icon="light_bulb" [colorclass]="userProfile.status == 'r' ? 'slds-icon-text-success' : 'slds-icon-text-light'" size="x-small"></system-utility-icon>
-                </td>
-                @if (enableAdd) {
-                    <td class="slds-text-align--center">
-                        @if (userProfile.profilesource == 'user') {
-                            <button class="slds-button slds-button--icon" (click)="deleteProfile(userProfile.id)">
-                                <system-button-icon icon="delete"></system-button-icon>
-                            </button>
-                        }
-                    </td>
-                }
-            </ng-container>
-        </tr>
-        @if (enableAdd) {
-            <tr>
-                <td colspan="4" class="slds-text-align--center">
-                    <button class="slds-button slds-button--icon" (click)="selectNewProfiles()">
-                        <system-button-icon icon="new"/>
-                    </button>
-                </td>
-            </tr>
+@if (canView) {
+  <table class="slds-table slds-table_fixed-layout slds-table_bordered" style="box-shadow: 0px 2px 5px 0 rgba(0, 0, 0, 0.1); border-radius: 0.15rem">
+    <thead class="slds-table_bordered slds-text-align_center">
+      <tr class="slds-text-title_caps">
+        <th><system-label label="LBL_SPICEACLPROFILE"></system-label></th>
+        <th style="width: 2rem" class="slds-text-align_center" system-title="LBL_SCOPE">
+          <system-label label="LBL_SCOPE" length="short"></system-label>
+        </th>
+        <th style="width: 2rem" class="slds-text-align_center" system-title="LBL_ACTIVE">
+          <system-label label="LBL_ACTIVE" length="short"></system-label>
+        </th>
+        @if (canUnlink) {
+        <th style="width: 2rem" class="slds-text-align_center slds-truncate" system-title="LBL_DELETE">
+          <system-label label="LBL_DELETE" length="short"></system-label>
+        </th>
         }
-    </tbody>
-</table>
-
-<table *ngIf="profileObjects.length > 0" class="slds-table slds-table--fixed-layout slds-table_bordered slds-table_cell-buffer slds-m-top--medium" style="box-shadow:0px 2px 5px 0 rgba(0,0,0,.1); border-radius: .15rem">
-    <thead class="slds-table--bordered slds-text-align_center">
-        <tr class="slds-text-title--caps">
-            <th style="width: 30%"><system-label label="LBL_MODULE"></system-label></th>
-            <th style="width: 70%"><system-label label="LBL_SPICEACLOBJECT"></system-label></th>
-            <th style="width: 4rem" class="slds-text-align--center"><system-label label="LBL_ACTIVE"></system-label></th>
-        </tr>
+      </tr>
     </thead>
     <tbody>
-        <tr *ngFor="let profileObject of profileObjects" class="slds-hint-parent">
-            <ng-container>
-                <td>
-                    {{profileObject.module}}
-                </td>
-                <td>
-                    {{profileObject.name}}
-                </td>
-                <td class="slds-text-align--center">
-                    <system-utility-icon icon="light_bulb" size="x-small" [colorclass]="profileObject.status == 'r' ? 'slds-icon-text-success' : 'slds-icon-text-light'" addclasses="slds-icon slds-icon-text-default"></system-utility-icon>
-                </td>
-            </ng-container>
-        </tr>
+      @for (userProfile of userProfiles; track userProfile) {
+      <tr class="slds-hint-parent" [ngClass]="{'slds-is-selected': userProfile.id == selectedProfileId}">
+        <ng-container>
+          <td (click)="selectProfile(userProfile.id)">{{userProfile.name}}</td>
+          <td class="slds-text-align_center">
+            @if (userProfile.profilesource == 'global') {
+            <system-utility-icon icon="world" size="x-small"></system-utility-icon>
+            } @if (userProfile.profilesource == 'user') {
+            <system-utility-icon icon="user" size="x-small"></system-utility-icon>
+            } @if (userProfile.profilesource == 'orgunit') {
+            <system-utility-icon icon="org_chart" size="x-small"></system-utility-icon>
+            }
+          </td>
+          <td class="slds-text-align_center">
+            <system-utility-icon icon="light_bulb" [colorclass]="userProfile.status == 'r' ? 'slds-icon-text-success' : 'slds-icon-text-light'" size="x-small"></system-utility-icon>
+          </td>
+          @if (canUnlink) {
+          <td class="slds-text-align_center">
+            @if (userProfile.profilesource == 'user') {
+            <button class="slds-button slds-button_icon" (click)="deleteProfile(userProfile.id)">
+              <system-button-icon icon="delete"></system-button-icon>
+            </button>
+            }
+          </td>
+          }
+        </ng-container>
+      </tr>
+      } @if (canAdd) {
+      <tr>
+        <td colspan="4" class="slds-text-align_center">
+          <button class="slds-button slds-button_icon" (click)="selectNewProfiles()">
+            <system-button-icon icon="new" />
+          </button>
+        </td>
+      </tr>
+      }
     </tbody>
-</table>
+  </table>
+
+  @if (profileObjects.length > 0) {
+  <table class="slds-table slds-table_fixed-layout slds-table_bordered slds-table_cell-buffer slds-m-top_medium" style="box-shadow: 0px 2px 5px 0 rgba(0, 0, 0, 0.1); border-radius: 0.15rem">
+    <thead class="slds-table_bordered slds-text-align_center">
+      <tr class="slds-text-title_caps">
+        <th style="width: 30%">
+          <system-label label="LBL_MODULE"></system-label>
+        </th>
+        <th style="width: 70%">
+          <system-label label="LBL_SPICEACLOBJECT"></system-label>
+        </th>
+        <th style="width: 4rem" class="slds-text-align_center">
+          <system-label label="LBL_ACTIVE"></system-label>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (profileObject of profileObjects; track profileObject) {
+      <tr class="slds-hint-parent">
+        <ng-container>
+          <td>{{profileObject.module}}</td>
+          <td>{{profileObject.name}}</td>
+          <td class="slds-text-align_center">
+            <system-utility-icon icon="light_bulb" size="x-small" [colorclass]="profileObject.status == 'r' ? 'slds-icon-text-success' : 'slds-icon-text-light'" addclasses="slds-icon slds-icon-text-default"></system-utility-icon>
+          </td>
+        </ng-container>
+      </tr>
+      }
+    </tbody>
+  </table>
+  }
+}

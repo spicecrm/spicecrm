@@ -26,7 +26,7 @@ $routes = [
         'parameters'  => [
             'modulename' => [
                 'in' => 'path',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'description' => 'name of parent module',
                 'example' => 'Accounts',
                 'required' => true
@@ -48,7 +48,7 @@ $routes = [
             ],
             'parentmodule' => [
                 'in' => 'path',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'description' => 'name of parent module',
                 'example' => 'Accounts',
                 'required' => true
@@ -78,7 +78,7 @@ $routes = [
             ],
             'parentmodule' => [
                 'in' => 'path',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'description' => 'name of parent module',
                 'example' => 'Accounts',
                 'required' => true

@@ -1,115 +1,140 @@
-<system-modal size="large" *ngIf="!loading">
-    <system-modal-header (close)="close()"><system-label label="LBL_REPAIR_ALL"/> ({{filtereddefinitions.length}})</system-modal-header>
-    <system-modal-content margin="none">
-        <div #scrollContainer style="height: 80vh" class="slds-scrollable--y">
-            <table class="slds-table slds-table--header-fixed slds-table--fixed-layout slds-table_bordered">
-                <thead>
-                    <tr class="slds-line-height_reset">
-                        <th style="width: 2rem" scope="col"></th>
-                        <th style="width: 2rem" scope="col"></th>
-                        <th style="width: 15rem" scope="col">
-                            <div class="slds-truncate slds-p-around--x-small"><system-label label="LBL_NAME"/></div>
-                        </th>
-                        <th class="" scope="col">
-                            <div class="slds-truncate slds-p-around--x-small"><system-label label="LBL_SQL"/></div>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="slds-hint-parent spice-hover-display-children" *ngFor="let definition of filtereddefinitions; trackBy: trackByFn" #repairRow [ngClass]="{'slds-theme--info': definition.status == 'p', 'slds-theme--error': definition.status == 'e'}">
-                        <td>
-                            <system-utility-icon size="xx-small" [icon]="getIcon(definition.status)" [colorclass]="iconThemeClass(definition)"></system-utility-icon>
-                        </td>
-                        <td>
-                            <system-utility-icon size="xx-small" [icon]="getTypeIcon(definition.type)" [colorclass]="iconThemeClass(definition)"></system-utility-icon>
-                        </td>
-                        <td>
-                            <div class="slds-truncate">{{definition.name}}</div>
-                        </td>
-                        <td>
-                            <div class="slds-grid slds-grid--align-end">
-                                <div *ngIf="definition.status == 'c' && definition.sql" class="slds-grid slds-grid_vertical-align-center slds-grow" style="min-width: 0">
-                                    <!-- display an error icon if the executioon of the sql failed -->
-                                    <system-utility-icon class="slds-m-right--xx-small" *ngIf="definition.sqlerror" [title]="definition.sqlerror" icon="warning" colorclass="slds-icon-text-error"></system-utility-icon>
-                                    <div class="slds-truncate slds-grow" style="min-width: 0" [title]="definition.sql">{{definition.sql}}</div>
-                                    <!-- action btuoons to copy and execute the SQL statement -->
-                                    <button class="slds-button slds-button--icon slds-m-horizontal--xx-small" (click)="copyToClipBoard(definition.sql)"><system-button-icon icon="copy"/></button>
-                                    <button *ngIf="definition.errorCode == 'columnsMismatch'" [disabled]="repairing" (click)="openFixRequiredModal(definition)" system-title="LBL_FIX_DB_FIELDS_MISMATCH" class="slds-button slds-button--icon slds-m-horizontal--xx-small">
-                                        <system-button-icon icon="data_transforms" />
-                                    </button>
-                                </div>
-                                <div *ngIf="definition.status == 'e'" class="slds-grid slds-grow" style="min-width: 0">
-                                    <div class="slds-truncate slds-grow" style="min-width: 0">
-                                        {{definition.error}}
-                                    </div>
-                                    <button *ngIf="definition.errorCode == 'columnsMismatch'" [disabled]="repairing" (click)="openFixRequiredModal(definition)" system-title="LBL_FIX_DB_FIELDS_MISMATCH" class="slds-button slds-button--icon slds-m-horizontal--xx-small">
-                                        <system-button-icon icon="data_transforms" addclasses="slds-button--icon-inverse" />
-                                    </button>
-                                </div>
-                                <div>
-                                    <button [disabled]="repairing || definition.status == 'p'" (click)="runSingleRepair(definition)" system-title="LBL_RUN_NOW" class="slds-button slds-button--icon slds-m-horizontal--xx-small spice-hover-child">
-                                        <system-button-icon icon="play"/>
-                                    </button>
-                                </div>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+@if (!loading) {
+<system-modal size="large">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_REPAIR_ALL" />
+    ({{filtereddefinitions.length}})
+  </system-modal-header>
+  <system-modal-content margin="none">
+    <div #scrollContainer style="height: 80vh" class="slds-scrollable_y">
+      <table class="slds-table slds-table_header-fixed slds-table_fixed-layout slds-table_bordered">
+        <thead>
+          <tr class="slds-line-height_reset">
+            <th style="width: 2rem" scope="col"></th>
+            <th style="width: 2rem" scope="col"></th>
+            <th style="width: 15rem" scope="col">
+              <div class="slds-truncate slds-p-around_x-small">
+                <system-label label="LBL_NAME" />
+              </div>
+            </th>
+            <th class="" scope="col">
+              <div class="slds-truncate slds-p-around_x-small">
+                <system-label label="LBL_SQL" />
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (definition of filtereddefinitions; track trackByFn($index, definition)) {
+          <tr class="slds-hint-parent spice-hover-display-children" #repairRow [ngClass]="{'slds-theme_info': definition.status == 'p', 'slds-theme_error': definition.status == 'e'}">
+            <td>
+              <system-utility-icon size="xx-small" [icon]="getIcon(definition.status)" [colorclass]="iconThemeClass(definition)"></system-utility-icon>
+            </td>
+            <td>
+              <system-utility-icon size="xx-small" [icon]="getTypeIcon(definition.type)" [colorclass]="iconThemeClass(definition)"></system-utility-icon>
+            </td>
+            <td>
+              <div class="slds-truncate">{{definition.name}}</div>
+            </td>
+            <td>
+              <div class="slds-grid slds-grid_align-end">
+                @if (definition.status == 'c' && definition.sql) {
+                <div class="slds-grid slds-grid_vertical-align-center slds-grow" style="min-width: 0">
+                  <!-- display an error icon if the executioon of the sql failed -->
+                  @if (definition.sqlerror) {
+                  <system-utility-icon class="slds-m-right_xx-small" [title]="definition.sqlerror" icon="warning" colorclass="slds-icon-text-error"></system-utility-icon>
+                  }
+                  <div class="slds-truncate slds-grow" style="min-width: 0" [title]="definition.sql">{{definition.sql}}</div>
+                  <!-- action btuoons to copy and execute the SQL statement -->
+                  <button class="slds-button slds-button_icon slds-m-horizontal_xx-small" (click)="copyToClipBoard(definition.sql)">
+                    <system-button-icon icon="copy" />
+                  </button>
+                  @if (definition.errorCode == 'columnsMismatch') {
+                  <button [disabled]="repairing" (click)="openFixRequiredModal(definition)" system-title="LBL_FIX_DB_FIELDS_MISMATCH" class="slds-button slds-button_icon slds-m-horizontal_xx-small">
+                    <system-button-icon icon="data_transforms" />
+                  </button>
+                  }
+                </div>
+                } @if (definition.status == 'e') {
+                <div class="slds-grid slds-grow" style="min-width: 0">
+                  <div class="slds-truncate slds-grow" style="min-width: 0">{{definition.error}}</div>
+                  @if (definition.errorCode == 'columnsMismatch') {
+                  <button [disabled]="repairing" (click)="openFixRequiredModal(definition)" system-title="LBL_FIX_DB_FIELDS_MISMATCH" class="slds-button slds-button_icon slds-m-horizontal_xx-small">
+                    <system-button-icon icon="data_transforms" addclasses="slds-button_icon-inverse" />
+                  </button>
+                  }
+                </div>
+                }
+                <div>
+                  <button [disabled]="repairing || definition.status == 'p'" (click)="runSingleRepair(definition)" system-title="LBL_RUN_NOW" class="slds-button slds-button_icon slds-m-horizontal_xx-small spice-hover-child">
+                    <system-button-icon icon="play" />
+                  </button>
+                </div>
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    @if(!repairing) {
+    <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+      <div class="slds-size_1-of-3 slds-grid slds-grid_vertical-align-center">
+        <button [disabled]="filtereddefinitions.length == 0 || itemfilters.erroneousDefinitions || itemfilters.alteredDefinitions" class="slds-button slds-button_icon slds-m-right_medium" (click)="start()" system-title="LBL_START">
+          <system-button-icon icon="play" />
+        </button>
+        <system-checkbox class="slds-p-around_xx-small" [(ngModel)]="executerSQLs">
+          <system-label label="LBL_EXECUTE_SQLS" />
+        </system-checkbox>
+      </div>
+      <div class="slds-size_1-of-3 slds-grid slds-grid_align-center">
+        <div class="slds-form-element slds-grow slds-size_1-of-1">
+          <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left-right">
+            <system-utility-icon icon="search" size="x-small" addclasses="slds-icon slds-input__icon slds-input__icon_left"></system-utility-icon>
+            <input [(ngModel)]="searchTerm" class="slds-input slds-lookup__search-input slds-size_1-of-1" type="search" system-placeholder="LBL_SEARCH" />
+          </div>
         </div>
-    </system-modal-content>
-    <system-modal-footer>
-        @if(!repairing) {
-            <div class="slds-grid slds-grid_vertical-align-center slds-grid--align-spread">
-                <div class="slds-size--1-of-3 slds-grid slds-grid_vertical-align-center">
-                    <button  [disabled]="filtereddefinitions.length == 0 || itemfilters.erroneousDefinitions || itemfilters.alteredDefinitions" class="slds-button slds-button--icon slds-m-right--medium" (click)="start()" system-title="LBL_START">
-                        <system-button-icon icon="play"/>
-                    </button>
-                    <system-checkbox class="slds-p-around--xx-small" [(ngModel)]="executerSQLs">
-                        <system-label label="LBL_EXECUTE_SQLS"/>
-                    </system-checkbox>
-                </div>
-                <div class="slds-size--1-of-3 slds-grid slds-grid--align-center">
-                    <div class="slds-form-element slds-grow slds-size--1-of-1">
-                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon--left-right">
-                            <system-utility-icon icon="search" size="x-small" addclasses="slds-icon slds-input__icon slds-input__icon_left"></system-utility-icon>
-                            <input  [(ngModel)]="searchTerm" class="slds-input slds-lookup__search-input slds-size--1-of-1" type="search" system-placeholder="LBL_SEARCH"/>
-                        </div>
-                    </div>
-                </div>
-                <div class="slds-size--1-of-3 slds-grid slds-grid--align-end">
-                    <div *ngIf="processedCount > 0" class="slds-grid">
-                        <system-checkbox class="slds-p-around--xx-small" [(ngModel)]="itemfilters.erroneousDefinitions">
-                            <system-label label="LBL_ERRONEOUS_DEFINITIONS"/> ({{errorCount}})
-                        </system-checkbox>
-                        <system-checkbox class="slds-p-around--xx-small" [(ngModel)]="itemfilters.alteredDefinitions">
-                            <system-label label="LBL_ALTERED_DEFINITIONS"/> ({{alteredCount}})
-                        </system-checkbox>
-                    </div>
-                    <button class="slds-button slds-button--icon-border" *ngIf="canCopySQLs" (click)="copyAllToClipBoard()">
-                        <system-button-icon icon="copy"></system-button-icon>
-                    </button>
-                    <button class="slds-button slds-button--neutral" (click)="close()">
-                        <system-label label="LBL_CLOSE"/>
-                    </button>
-                </div>
-            </div>
-        } @else {
-            <div class="slds-grid slds-grid_vertical-align-center slds-grid--align-spread">
-                <div class="slds-size--2-of-3 slds-grid slds-grid_vertical-align-center">
-                    <button class="slds-button slds-button--icon" (click)="stop()">
-                        <system-button-icon icon="stop"></system-button-icon>
-                    </button>
-                    <system-progress-bar class="slds-grow slds-m-horizontal--x-small" [progress]="getProgress()" [hideText]="true"></system-progress-bar>
-                    <div>{{ processedCount }}/{{ filtereddefinitions.length }}</div>
-                </div>
-                <div class="slds-size--1-of-3 slds-grid slds-grid--align-end">
-                    <system-label label="LBL_ERRONEOUS_DEFINITIONS"/>
-                    <div class="slds-p-horizontal--xx-small">{{errorCount}}</div>
-                    <system-label label="LBL_ALTERED_DEFINITIONS"/>
-                    <div class="slds-p-horizontal--xx-small">{{alteredCount}}</div>
-                </div>
-            </div>
+      </div>
+      <div class="slds-size_1-of-3 slds-grid slds-grid_align-end">
+        @if (processedCount > 0) {
+        <div class="slds-grid">
+          <system-checkbox class="slds-p-around_xx-small" [(ngModel)]="itemfilters.erroneousDefinitions">
+            <system-label label="LBL_ERRONEOUS_DEFINITIONS" />
+            ({{errorCount}})
+          </system-checkbox>
+          <system-checkbox class="slds-p-around_xx-small" [(ngModel)]="itemfilters.alteredDefinitions">
+            <system-label label="LBL_ALTERED_DEFINITIONS" />
+            ({{alteredCount}})
+          </system-checkbox>
+        </div>
+        } @if (canCopySQLs) {
+        <button class="slds-button slds-button_icon-border" (click)="copyAllToClipBoard()">
+          <system-button-icon icon="copy"></system-button-icon>
+        </button>
         }
-    </system-modal-footer>
+        <button class="slds-button slds-button_neutral" (click)="close()">
+          <system-label label="LBL_CLOSE" />
+        </button>
+      </div>
+    </div>
+    } @else {
+    <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+      <div class="slds-size_2-of-3 slds-grid slds-grid_vertical-align-center">
+        <button class="slds-button slds-button_icon" (click)="stop()">
+          <system-button-icon icon="stop"></system-button-icon>
+        </button>
+        <system-progress-bar class="slds-grow slds-m-horizontal_x-small" [progress]="getProgress()" [hideText]="true"></system-progress-bar>
+        <div>{{ processedCount }}/{{ filtereddefinitions.length }}</div>
+      </div>
+      <div class="slds-size_1-of-3 slds-grid slds-grid_align-end">
+        <system-label label="LBL_ERRONEOUS_DEFINITIONS" />
+        <div class="slds-p-horizontal_xx-small">{{errorCount}}</div>
+        <system-label label="LBL_ALTERED_DEFINITIONS" />
+        <div class="slds-p-horizontal_xx-small">{{alteredCount}}</div>
+      </div>
+    </div>
+    }
+  </system-modal-footer>
 </system-modal>
+}

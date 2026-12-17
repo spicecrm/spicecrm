@@ -6,8 +6,9 @@ import {Injectable, OnDestroy} from "@angular/core";
 import {broadcast} from "./broadcast.service";
 import {backend} from "./backend.service";
 import {metadata} from "./metadata.service";
+import type {model} from "./model.service";
 import {modelutilities} from "./modelutilities.service";
-import {Observable, of, Subject} from "rxjs";
+import {forkJoin, Observable, of, Subject} from "rxjs";
 import {toast} from "./toast.service";
 import {language} from './language.service';
 
@@ -51,10 +52,20 @@ export class relatedmodels implements OnDestroy {
      * the link in the parents vardefs. If none is set it is assmed that the name of the link is the same as the name of the module but in lowercase
      */
     public linkName = '';
+
+    /**
+     * the id of the componentset item the panel showing the related models is rendered from, the view all route opens with it
+     */
+    public componentsetitemid: string;
     /**
      * the search term
      */
     public searchTerm: string = '';
+
+    /**
+     * counts the full loads, a next page requested before the latest full load is dropped when it arrives
+     */
+    private loadGeneration: number = 0;
 
     /**
      * alternative to the link a specific endoint can be specified that is called instead of the relationship
@@ -62,6 +73,11 @@ export class relatedmodels implements OnDestroy {
      * the endpoint needs to be defined as extension on the module and needs to be implemented as GET request
      */
     public linkEndPoint: string;
+
+    /**
+     * further links of the parent read together with the link, each related record then appears once with relatedlinks
+     */
+    public additionalLinks: string[] = [];
 
     /**
      * an optional filterid to be applied to the selection of the related models
@@ -120,6 +136,10 @@ export class relatedmodels implements OnDestroy {
         sortfield: '',
         sortdirection: 'ASC'
     };
+    /**
+     * passed to the get request to force resolving link fields for related items
+     */
+    public forceResolveLinks: boolean = false;
 
     /**
      *  a moment object for the indication when the data was last loaded
@@ -268,6 +288,51 @@ export class relatedmodels implements OnDestroy {
     }
 
     /**
+     * true if the current user may relate records to the parent record: edit or editrelated on it, true while no parent record is known
+     */
+    public canAddRelations(): boolean {
+        if (!this.model?.checkAccess) return true;
+
+        return !!(this.model.checkAccess('edit') || this.model.checkAccess('editrelated'));
+    }
+
+    /**
+     * names of the related record's fields that hold the values of the link, read from the rel_fields of the link
+     */
+    public getRelationFieldNames(): string[] {
+        const relFields: Record<string, {map: string}> = this.metadata.getFieldDefs(this.module, this._linkName)?.rel_fields ?? {};
+
+        return Object.values(relFields).map(relField => relField.map);
+    }
+
+    /**
+     * true if the field of a related record holds a value of the link and both the parent record and the related record allow edit or editrelated, which makes it editable without edit on the related record
+     * @param field
+     * @param relatedModel the related record the field belongs to
+     */
+    public canEditRelationshipMappedField(field: string, relatedModel: model): boolean {
+        const relatedAllowsLinkEdit = !!(relatedModel.checkAccess('edit') || relatedModel.checkAccess('editrelated'));
+        return relatedAllowsLinkEdit && this.canAddRelations() && this.getRelationFieldNames().includes(field);
+    }
+
+    /**
+     * true if the given related record may be removed from the parent record: edit or deleterelated on both the parent record and the related record
+     * @param relatedModel the related record to be removed
+     */
+    public canRemoveRelation(relatedModel: model): boolean {
+        return this.canRemoveRelations() && !!(relatedModel.checkAccess('edit') || relatedModel.checkAccess('deleterelated'));
+    }
+
+    /**
+     * true if the current user may remove related records from the parent record: edit or deleterelated on it, true while no parent record is known
+     */
+    public canRemoveRelations(): boolean {
+        if (!this.model?.checkAccess) return true;
+
+        return !!(this.model.checkAccess('edit') || this.model.checkAccess('deleterelated'));
+    }
+
+    /**
      * returns the last load time
      *
      * ToDo: change to user preferences so it is properly displayed in the users time settings
@@ -289,6 +354,8 @@ export class relatedmodels implements OnDestroy {
             return of(false);
         }
 
+        this.loadGeneration++;
+
         // set that we are loading
         if (!silent) {
             this.resetData();
@@ -304,6 +371,7 @@ export class relatedmodels implements OnDestroy {
             fieldfilters: this.fieldfilters,
             searchterm: this.searchTerm,
             filterown: this.filterown,
+            forceResolveLinks: this.forceResolveLinks ? '1' : '0'
         };
 
         // check if we have a sortfield
@@ -314,6 +382,10 @@ export class relatedmodels implements OnDestroy {
         // check if we have a sortfield
         if (this.sort.sortfield) {
             params.sort = JSON.stringify(this.sort);
+        }
+
+        if (this.additionalLinks.length > 0) {
+            params.additionallinks = this.additionalLinks;
         }
 
         // get the data
@@ -329,7 +401,7 @@ export class relatedmodels implements OnDestroy {
 
                     // if we have a sequence field sort by that
                     if(this.sequencefield){
-                        this.items.sort((a, b) => a[this.sequencefield] > b[this.sequencefield] ? 1 : -1);
+                        this.items.sort((a, b) => Number(a[this.sequencefield]) - Number(b[this.sequencefield]));
                     }
 
                     // set loaded
@@ -342,9 +414,12 @@ export class relatedmodels implements OnDestroy {
                     responseSubject.next(true);
                     responseSubject.complete();
                 },
-        error: () => {
+        error: (error) => {
             // set loaded
             this.isloading = false;
+
+            // propagate the error so callers' own error handling (e.g. catchError) runs
+            responseSubject.error(error);
         }
     });
 
@@ -376,7 +451,11 @@ export class relatedmodels implements OnDestroy {
             module: this.relatedModule,
             getcount: true,
             offset: this.items.length,
-            limit: this.items.length + loaditems
+            limit: this.items.length + loaditems,
+            // the next page has to be filtered like the first one
+            fieldfilters: this.fieldfilters,
+            searchterm: this.searchTerm,
+            filterown: this.filterown
         };
 
         // check if we have a sortfield
@@ -389,7 +468,12 @@ export class relatedmodels implements OnDestroy {
             params.sort = JSON.stringify(this.sort);
         }
 
+        if (this.additionalLinks.length > 0) {
+            params.additionallinks = this.additionalLinks;
+        }
+
         let retSubject = new Subject<any>();
+        const loadGeneration = this.loadGeneration;
 
         // compose a URL depending if wee have a specific endpoint defined
         let url = `module/${this.module}/${this.id}/` + (this.linkEndPoint ? this.linkEndPoint : `related/${this._linkName}`);
@@ -397,6 +481,12 @@ export class relatedmodels implements OnDestroy {
         // get the data
         this.backend.getRequest(url, params, this.httpRequestsRefID).subscribe(
             (response: any) => {
+
+                // a full load started meanwhile, this page belongs to the list before it
+                if (loadGeneration != this.loadGeneration) {
+                    retSubject.complete();
+                    return;
+                }
 
                 // get the count
                 this.count = parseInt(response.count, 10);
@@ -414,7 +504,7 @@ export class relatedmodels implements OnDestroy {
 
                 // if we have a sequence field sort by that
                 if(this.sequencefield){
-                    this.items.sort((a, b) => a[this.sequencefield] > b[this.sequencefield] ? 1 : -1);
+                    this.items.sort((a, b) => Number(a[this.sequencefield]) - Number(b[this.sequencefield]));
                 }
 
                 // set the load time
@@ -546,15 +636,16 @@ export class relatedmodels implements OnDestroy {
     }
 
     /**
-     * removes the relationship for an items
+     * removes the relationship for an item, through every link the item is related through when it carries relatedlinks
      * @param id the related id
      * @param relId
      */
     public deleteItem(id, relId?: string) {
         if (!this.isonlyfiltered) {
             const relatedids = [{beanId: id, relId}];
+            const linkNames: string[] = this.items.find(item => item.id == id)?.relatedlinks ?? [this._linkName];
 
-            this.backend.deleteRequest("module/" + this.module + "/" + this.id + "/related/" + this._linkName, {relatedids}, this.httpRequestsRefID).subscribe(() => {
+            forkJoin(linkNames.map(linkName => this.backend.deleteRequest("module/" + this.module + "/" + this.id + "/related/" + linkName, {relatedids}, this.httpRequestsRefID))).subscribe(() => {
                 this.items.some((item, index) => {
                     if (item.id == id) {
                         this.items.splice(index, 1);

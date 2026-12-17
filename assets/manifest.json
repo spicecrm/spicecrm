@@ -4,9 +4,19 @@
   "display": "standalone",
   "icons": [
     {
-      "src": "config/app-logo",
+      "src": "app-icon-192",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "app-icon-512",
       "type": "image/png",
       "sizes": "512x512"
+    },
+    {
+      "src": "app-icon",
+      "type": "image/png",
+      "sizes": "1024x1024"
     }
   ],
   "screenshots" : [

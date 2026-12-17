@@ -3,7 +3,7 @@
 /*
  * SpiceUI 0.0.95
  *
- * Copyright (c) 2016-present, aac services.k.s - All rights reserved.
+ * Copyright (c) 2016-present, SpiceCRM Flexco - All rights reserved.
  * Redistribution and use in source and binary forms, without modification, are permitted provided that the following conditions are met:
  * - Redistributions of source code must retain this copyright and license notice, this list of conditions and the following disclaimer.
  * - Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
@@ -51,6 +51,19 @@ switch ($_SERVER['REQUEST_METHOD']) {
                     readfile($filepath);
                 } else http_response_code(404);
                 break;
+            case 'loaderimage':
+                $filetype = '';
+                if (file_exists($filepath = __DIR__ . '/assets/images/loaderimage.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/loaderimage.gif')) $filetype = 'gif';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/loaderimage.jpg')) $filetype = 'jpg';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loaderimage.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loaderimage.gif')) $filetype = 'gif';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loaderimage.jpg')) $filetype = 'jpg';
+                if ($filetype !== '') {
+                    header('Content-Type: image/' . $filetype);
+                    readfile($filepath);
+                } else http_response_code(404);
+                break;
             case 'headerimage':
                 $filetype = '';
                 if (file_exists($filepath = __DIR__ . '/assets/images/headerimage.png')) $filetype = 'png';
@@ -59,6 +72,53 @@ switch ($_SERVER['REQUEST_METHOD']) {
                 elseif (file_exists($filepath = __DIR__ . '/../assets/images/headerimage.png')) $filetype = 'png';
                 elseif (file_exists($filepath = __DIR__ . '/../assets/images/headerimage.gif')) $filetype = 'gif';
                 elseif (file_exists($filepath = __DIR__ . '/../assets/images/headerimage.jpg')) $filetype = 'jpeg';
+                if ($filetype !== '') {
+                    header('Content-Type: image/' . $filetype);
+                    readfile($filepath);
+                } else http_response_code(404);
+                break;
+            # the images of the dark colour scheme, each falling back to its light counterpart so an
+            # installation that ships no dark variant keeps the image it has always used
+            case 'headerimagedark':
+                $filetype = '';
+                if (file_exists($filepath = __DIR__ . '/assets/images/headerimagedark.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/headerimagedark.gif')) $filetype = 'gif';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/headerimagedark.jpg')) $filetype = 'jpeg';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/headerimagedark.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/headerimagedark.gif')) $filetype = 'gif';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/headerimagedark.jpg')) $filetype = 'jpeg';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/headerimage.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/headerimage.png')) $filetype = 'png';
+                if ($filetype !== '') {
+                    header('Content-Type: image/' . $filetype);
+                    readfile($filepath);
+                } else http_response_code(404);
+                break;
+            case 'loginimagedark':
+                $filetype = '';
+                if (file_exists($filepath = __DIR__ . '/assets/images/loginimagedark.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/loginimagedark.gif')) $filetype = 'gif';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/loginimagedark.jpg')) $filetype = 'jpg';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loginimagedark.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loginimagedark.gif')) $filetype = 'gif';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loginimagedark.jpg')) $filetype = 'jpg';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/loginimage.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loginimage.png')) $filetype = 'png';
+                if ($filetype !== '') {
+                    header('Content-Type: image/' . $filetype);
+                    readfile($filepath);
+                } else http_response_code(404);
+                break;
+            case 'loaderimagedark':
+                $filetype = '';
+                if (file_exists($filepath = __DIR__ . '/assets/images/loaderimagedark.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/loaderimagedark.gif')) $filetype = 'gif';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/loaderimagedark.jpg')) $filetype = 'jpg';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loaderimagedark.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loaderimagedark.gif')) $filetype = 'gif';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loaderimagedark.jpg')) $filetype = 'jpg';
+                elseif (file_exists($filepath = __DIR__ . '/assets/images/loaderimage.png')) $filetype = 'png';
+                elseif (file_exists($filepath = __DIR__ . '/../assets/images/loaderimage.png')) $filetype = 'png';
                 if ($filetype !== '') {
                     header('Content-Type: image/' . $filetype);
                     readfile($filepath);
@@ -232,6 +292,20 @@ switch ($_SERVER['REQUEST_METHOD']) {
                 header('Content-Type: image/png');
                 $dir = dirname(__DIR__) . "/assets/icons/app-logo.png";
                 echo file_get_contents($dir);
+                break;
+            case 'app-icon-192':
+            case 'app-icon-512':
+            case 'app-icon':
+                // the app icon used by the browser when the app is installed as a packaged app (PWA)
+                // app-icon delivers the full size icon, app-icon-192 and app-icon-512 the sizes required by chrome
+                $iconname = str_replace('app-icon', 'appIcon', end($uri));
+                $contenttype = '';
+                if (file_exists($filepath = __DIR__ . "/assets/icons/$iconname.png")) $contenttype = 'image/png';
+                elseif (file_exists($filepath = __DIR__ . "/../assets/icons/$iconname.png")) $contenttype = 'image/png';
+                if ($contenttype !== '') {
+                    header('Content-Type: ' . $contenttype);
+                    readfile($filepath);
+                } else http_response_code(404);
                 break;
             case 'manifest.json':
                 header('Content-Type: application/json');

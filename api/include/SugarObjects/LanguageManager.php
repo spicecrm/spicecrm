@@ -109,12 +109,13 @@ class LanguageManager
 
         // get the content
         $retArray = [];
+        $quotedSyslang = DBManagerFactory::getInstance()->quoted((string) $syslang);
 
         // get default Labels
         $q = "SELECT syslanguagetranslations.*, syslanguagelabels.name label
         FROM syslanguagetranslations, syslanguagelabels
         WHERE syslanguagetranslations.syslanguagelabel_id = syslanguagelabels.id
-          AND syslanguagetranslations.syslanguage = '".$syslang."'
+          AND syslanguagetranslations.syslanguage = $quotedSyslang
         ORDER BY label ASC";
 
         if($res = DBManagerFactory::getInstance()->query($q)) {
@@ -132,7 +133,7 @@ class LanguageManager
         $q = "SELECT syslanguagecustomtranslations.*, syslanguagelabels.name label
         FROM syslanguagecustomtranslations, syslanguagelabels
         WHERE (syslanguagecustomtranslations.syslanguagelabel_id = syslanguagelabels.id )
-          AND syslanguagecustomtranslations.syslanguage = '".$syslang."' ORDER BY label ASC";
+          AND syslanguagecustomtranslations.syslanguage = $quotedSyslang ORDER BY label ASC";
         if($res = DBManagerFactory::getInstance()->query($q)) {
             while ($row = DBManagerFactory::getInstance()->fetchByAssoc($res)) {
                 $retArray[$row['label']] = [
@@ -148,7 +149,7 @@ class LanguageManager
         $q = "SELECT  syslanguagecustomtranslations.*, syslanguagecustomlabels.name label
         FROM syslanguagecustomtranslations, syslanguagecustomlabels
         WHERE syslanguagecustomtranslations.syslanguagelabel_id = syslanguagecustomlabels.id
-          AND syslanguagecustomtranslations.syslanguage = '".$syslang."' ORDER BY label ASC";
+          AND syslanguagecustomtranslations.syslanguage = $quotedSyslang ORDER BY label ASC";
         if($res = DBManagerFactory::getInstance()->query($q)) {
             while ($row = DBManagerFactory::getInstance()->fetchByAssoc($res)) {
                 $retArray[$row['label']] = [
@@ -190,6 +191,20 @@ class LanguageManager
         }
         return $labelArr;
     }
+
+    /**
+     * returns the translated label of a field, or the field name when the field has no label or the label no translation
+     *
+     * @param array $fieldDef
+     * @param string $syslang
+     * @return string
+     */
+    public static function getFieldLabel(array $fieldDef, string $syslang): string
+    {
+        $label = !empty($fieldDef['vname']) ? self::getLabelTranslation($fieldDef['vname'], $syslang)['default'] ?? null : null;
+        return $label ?: ($fieldDef['name'] ?? '');
+    }
+
     /**
      * getSpecificLabels
      * @param $syslang
@@ -248,13 +263,13 @@ class LanguageManager
 
     /**
      * checks if a label is already defined
-     * @param $label
-     * @return false
+     * @param string $label
+     * @return string|false the label id, or false when the label does not exist
      * @throws \Exception
      */
     public static function checkLabelExists(string $label) {
         $db = DBManagerFactory::getInstance();
-        return $db->getOne("SELECT id FROM (select id, name from syslanguagelabels UNION select id, name from syslanguagecustomlabels) tblabels WHERE name='$label'");
+        return $db->getOne("SELECT id FROM (select id, name from syslanguagelabels UNION select id, name from syslanguagecustomlabels) tblabels WHERE name={$db->quoted($label)}");
     }
 
     /**

@@ -1,7 +1,7 @@
 /**
  * @module services
  */
-import {EventEmitter, Injectable} from '@angular/core';
+import {EventEmitter, inject, Injectable} from '@angular/core';
 import {Observable, Subject, of} from 'rxjs';
 import {backend} from './backend.service';
 import {toast} from './toast.service';
@@ -12,6 +12,7 @@ import {modal} from './modal.service';
 import {session} from './session.service';
 import {metadata} from "./metadata.service";
 import {MomentService} from "./moment.service";
+import {SLDS_COLOR_SCHEME_PREFERENCE, SldsColorScheme, SldsService} from "./slds.service";
 
 /**
  * @ignore
@@ -34,6 +35,11 @@ export class userpreferences {
     // The user preferences in toUse (like preferences.global) will be available anytime, even when the user hasn´t set the preferences yet.
     // Use toUse, if you need any preference, for example "toUse.dec_sep".
     public toUse: any;
+
+    /**
+     * renders the application in the colour scheme the user chose
+     */
+    private sldsService = inject(SldsService);
 
     // unchangedPreferences stores the preferences as they are delivered by the KREST api. Don´t use this, when you need any value (use "toUse" instead).
     // Use this object when the user edits the preferences (record detail view of module "users").
@@ -95,9 +101,12 @@ export class userpreferences {
     }
 
     public retrievePrefsFromConfigService() {
-        let prefs = this.configuration.getData('globaluserpreferences').global;
+        let allprefs = this.configuration.getData('globaluserpreferences');
+        let prefs = allprefs.global;
         this.preferences.global = _.extendOwn(this.preferences.global, prefs);
         this.unchangedPreferences.global = _.clone(prefs);
+
+        this.retrieveCategoryPrefs(allprefs);
         this.defaults = _.extendOwn(this.defaults, this.configuration.getData('defaultuserpreferences'));
         if ( !this.unchangedPreferences.global.timezone ) {
             let guessedTimezone = moment.tz.guess();
@@ -109,6 +118,7 @@ export class userpreferences {
 
         this.completePreferencesWithDefaults();
         this.session.setTimezone(this.toUse.timezone); // Tell the UI the current time zone.
+        this.sldsService.applyColorScheme(this.toUse[SLDS_COLOR_SCHEME_PREFERENCE]); // Render in the colour scheme the user chose.
         let lang = this.language.currentlanguage.substring(0, 2);
 
         this.momentService.setLocale(lang, this.toUse.week_day_start);
@@ -116,6 +126,18 @@ export class userpreferences {
         // if we have a role set it
         if(this.preferences.global.userrole){
             this.metadata.setActiveRole(this.preferences.global.userrole);
+        }
+    }
+
+    /**
+     * merges the preferences of all non global categories delivered by the backend into the local preference store
+     * @param allprefs
+     */
+    private retrieveCategoryPrefs(allprefs: Record<string, Record<string, unknown>>): void {
+        for (let category in allprefs) {
+            if (category == 'global') continue;
+            this.preferences[category] = _.extendOwn(this.preferences[category] ?? {}, allprefs[category]);
+            this.unchangedPreferences[category] = _.clone(allprefs[category]);
         }
     }
 
@@ -156,6 +178,17 @@ export class userpreferences {
         } catch (e) {
             return false;
         }
+    }
+
+    /**
+     * renders the application in the colour scheme and stores it in the preferences of the logged in user; without a user it is kept in the browser only
+     * @param colorScheme
+     */
+    public setColorScheme(colorScheme: SldsColorScheme): Observable<unknown> {
+        this.sldsService.applyColorScheme(colorScheme);
+        if (!this.session.authData.sessionId) return of(true);
+
+        return this.setPreference(SLDS_COLOR_SCHEME_PREFERENCE, colorScheme, true);
     }
 
     public setPreference(name, value, save = true, category = 'global') {

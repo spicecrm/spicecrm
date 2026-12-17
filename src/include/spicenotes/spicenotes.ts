@@ -14,6 +14,11 @@ import {SystemComponents} from "../../systemcomponents/systemcomponents";
 import {SpiceNotes} from "./components/spicenotes";
 import {SpiceNote} from "./components/spicenote";
 import {SpiceNotesPanelHeader} from "./components/spicenotespanelheader";
+import {SpiceNoteReply} from "./components/spicenotereply";
+import {SpiceNotePublisher} from "./components/spicenotepublisher";
+import {SpiceNoteAvatar} from "./components/spicenoteavatar";
+import {SpiceNoteActionMenu} from "./components/spicenoteactionmenu";
+import {SpiceNotesAddNoteButton} from "./actions/spicenotesaddnotebutton";
 
 @NgModule({
     imports: [
@@ -28,7 +33,12 @@ import {SpiceNotesPanelHeader} from "./components/spicenotespanelheader";
     declarations: [
         SpiceNotes,
         SpiceNote,
-        SpiceNotesPanelHeader
+        SpiceNotesPanelHeader,
+        SpiceNoteReply,
+        SpiceNotePublisher,
+        SpiceNoteAvatar,
+        SpiceNoteActionMenu,
+        SpiceNotesAddNoteButton
     ]
 })
 export class ModuleSpiceNotes {

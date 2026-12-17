@@ -4,12 +4,14 @@
 import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
-    Component, ElementRef,
-    EventEmitter, Injector,
+    Component, DestroyRef, ElementRef,
+    EventEmitter, inject, Injector,
     Input,
     OnInit, Optional,
     Output, SkipSelf
 } from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {filter} from "rxjs/operators";
 import {SpicePageBuilderService} from "../services/spicepagebuilder.service";
 import {
     AttributeObjectI, MediaArticleI,
@@ -40,19 +42,31 @@ export class SpicePageBuilderElementSection implements OnInit {
      */
     @Output() public delete$: EventEmitter<void> = new EventEmitter();
     /**
+     * emit when the duplicate action is used
+     */
+    @Output() public duplicate$: EventEmitter<void> = new EventEmitter();
+    /**
      * hold the style object for the element
      */
     public style = {};
+    /**
+     * reference used to clean up the inspector change subscription
+     */
+    private sectionDestroyRef = inject(DestroyRef);
+    /**
+     * the media article whose parts were filled in last, to refill only when it actually changes
+     */
+    private appliedArticleId: string;
     /**
      * list of the editable attributes
      */
     public readonly mainAttributesList: AttributeObjectI[][] = [
         [
-            {name: 'background-color', type: 'color', class: 'slds-size--1-of-2'},
-            {name: 'direction', type: 'direction', class: 'slds-size--1-of-4'},
-            {name: 'is-group', type: 'bool', class: 'slds-size--1-of-4'},
+            {name: 'background-color', type: 'color', class: 'slds-size_1-of-2'},
+            {name: 'direction', type: 'direction', class: 'slds-size_1-of-4'},
+            {name: 'is-group', type: 'bool', class: 'slds-size_1-of-4'},
         ], [
-            {name: 'padding', type: 'padding', class: 'slds-size--1-of-1'}
+            {name: 'padding', type: 'padding', class: 'slds-size_1-of-1'}
         ]
     ];
     /**
@@ -63,12 +77,14 @@ export class SpicePageBuilderElementSection implements OnInit {
             {name: 'color', type: 'color',},
             {name: 'css-class', type: 'text'},
         ], [
-            {name: 'border', type: 'borders', class: 'slds-size--1-of-1'}
+            {name: 'border', type: 'borders', class: 'slds-size_1-of-1'}
         ], [
-            {name: 'background-position', type: 'text', class: 'slds-size--1-of-4'},
-            {name: 'background-repeat', type: 'text', class: 'slds-size--1-of-4'},
-            {name: 'background-size', type: 'text', class: 'slds-size--1-of-4'},
-            {name: 'background-url', type: 'text', class: 'slds-size--1-of-4'}
+            {name: 'border-radius', type: 'text', class: 'slds-size_1-of-2'}
+        ], [
+            {name: 'background-position', type: 'text', class: 'slds-size_1-of-4'},
+            {name: 'background-repeat', type: 'text', class: 'slds-size_1-of-4'},
+            {name: 'background-size', type: 'text', class: 'slds-size_1-of-4'},
+            {name: 'background-url', type: 'text', class: 'slds-size_1-of-4'}
         ]
     ];
 
@@ -93,6 +109,38 @@ export class SpicePageBuilderElementSection implements OnInit {
         this.handleMediaArticleAttribute();
 
         this.generateStyle();
+
+        if (this.isEditMode) return;
+
+        this.spicePageBuilderService.elementChange$.pipe(
+            filter(element => element === this.section || this.section.children?.indexOf(element as any) > -1),
+            takeUntilDestroyed(this.sectionDestroyRef)
+        ).subscribe(() => this.applyExternalChange());
+    }
+
+    /**
+     * re-render the section after the inspector changed it or one of its columns, refilling the
+     * media article parts only when another article was picked
+     */
+    public applyExternalChange(): void {
+
+        const articleId = this.section.attributes['media-article'];
+
+        if (articleId != this.appliedArticleId) {
+
+            this.appliedArticleId = articleId;
+
+            this.spicePageBuilderService.handleMediaArticleAttribute(this.section, 'media-article');
+            this.articleService.fillInArticleParts(articleId, this.section);
+
+            this.section.children?.forEach(column => {
+                this.spicePageBuilderService.handleMediaArticleAttribute(column, 'media-article');
+                this.articleService.fillInArticleParts(articleId, column);
+            });
+        }
+
+        this.generateStyle();
+        this.cdRef.detectChanges();
     }
 
     /**
@@ -120,6 +168,9 @@ export class SpicePageBuilderElementSection implements OnInit {
             'border-right': this.section.attributes['border-right'],
             'border-bottom': this.section.attributes['border-bottom'],
             'border-left': this.section.attributes['border-left'],
+            'border-radius': this.section.attributes['border-radius'],
+            // rounded corners clip the content of the section, as in the rendered email
+            'overflow': this.section.attributes['border-radius'] ? 'hidden' : undefined,
             'background-position': this.section.attributes['background-position'],
             'background-repeat': this.section.attributes['background-repeat'],
             'background-size': this.section.attributes['background-size'],

@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, OnInit} from "@angular/core";
+import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {Router} from "@angular/router";
 import {language} from "../../services/language.service";
 import {metadata} from "../../services/metadata.service";
@@ -12,6 +12,7 @@ import {metadata} from "../../services/metadata.service";
 @Component({
     selector: 'global-header-module-shortcut',
     templateUrl: "../templates/globalheadermoduleshortcut.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderModuleShortcut implements OnInit {

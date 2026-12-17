@@ -2,7 +2,7 @@
  * @module ObjectFields
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -26,6 +26,7 @@ import {Router} from '@angular/router';
 @Component({
     selector: 'field-iban',
     templateUrl: '../templates/fieldiban.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

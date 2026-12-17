@@ -2,9 +2,10 @@
  * @module ObjectComponents
  */
 import {
-    Attribute,
-    Component, EventEmitter,
-    Input, OnInit, Output,
+  Attribute,
+  Component, EventEmitter,
+  Input, OnInit, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {metadata} from '../../services/metadata.service';
@@ -23,6 +24,7 @@ declare var _;
 @Component({
     selector: 'object-table',
     templateUrl: '../templates/objecttable.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTable implements OnInit {

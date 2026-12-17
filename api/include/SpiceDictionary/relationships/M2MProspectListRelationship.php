@@ -164,7 +164,7 @@ class M2MProspectListRelationship extends M2MRelationship
         if (!empty($additionalFields))
         {
             if(isset($additionalFields['email_addr_bean_rel_id'])){
-                foreach ($rhs->mergeRelatedData['email_addresses']['newEmailMergeData'] as $key){
+                foreach ($rhs->mergeRelatedData['email_addresses']['newEmailMergeData'] ?? [] as $key){
                     if(array_key_exists($key['id'], $rhs->mergeRelatedData['email_addresses']['existingEmailMergeData']) && $additionalFields['email_addr_bean_rel_id']=== $rhs->mergeRelatedData['email_addresses']['existingEmailMergeData'][$key['id']]['relid']){
                         $additionalFields['email_addr_bean_rel_id'] = $key['relid'];
                     }

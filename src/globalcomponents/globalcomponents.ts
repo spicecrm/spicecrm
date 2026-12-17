@@ -37,6 +37,12 @@ import {GlobalLoginResetPassword} from "./components/globalloginresetpassword";
 import {GlobalLoginGoogle} from "./components/globallogingoogle";
 import {GlobalLoginImage} from './components/globalloginimage';
 import {GlobalReLogin} from './components/globalrelogin';
+import {GlobalLoginModal} from './components/globalloginmodal';
+import {GlobalColorSchemeIcon} from './components/globalcolorschemeicon';
+import {GlobalColorSchemeButton} from './components/globalcolorschemebutton';
+import {GlobalLanguageButton} from './components/globallanguagebutton';
+import {GlobalLoginForm} from './components/globalloginform';
+import {GlobalReAuthModal} from './components/globalreauthmodal';
 import {GlobalReConnect} from './components/globalreconnect';
 
 import {GlobalNavigation} from "./components/globalnavigation";
@@ -93,6 +99,7 @@ import {GlobalObtainGDPRConsent} from './components/globalobtaingdprconsent';
 import {GlobalObtainGDPRConsentContainer} from './components/globalobtaingdprconsentcontainer';
 import {GlobalHeaderImage} from './components/globalheaderimage';
 import {GlobalHeaderNotificationsItemGeneric} from './components/globalheadernotificationsitemgeneric';
+import {GlobalHeaderNotificationsItemWorkflow} from './components/globalheadernotificationsitemworkflow';
 import {GlobalHeaderNotificationsItemChange} from './components/globalheadernotificationsitemchange';
 import {GlobalHeaderNotificationsItemAssign} from './components/globalheadernotificationsitemassign';
 import {GlobalHeaderNotificationsItemDelete} from './components/globalheadernotificationsitemdelete';
@@ -109,9 +116,6 @@ import {GlobalNavigationTabContextMenu} from "./components/globalnavigationtabco
 import {CdkDrag, CdkDragHandle, CdkDropList, CdkDropListGroup} from "@angular/cdk/drag-drop";
 import {GlobalLogin2FAMethodSelectModal} from "./components/globallogin2famethodselectmodal";
 import {GlobalLoginPasskeyModal} from "./components/globalloginpasskeymodal";
-/**
- * TODO importing anything from extensions is not allowed here.
- */
 import {GlobalHeaderModuleShortcut} from "./components/globalheadermoduleshortcut";
 import {GlobalFieldTranslationsLanguageButton} from "./components/globalfieldtranslationslanguagebutton";
 
@@ -168,6 +172,12 @@ import {GlobalFieldTranslationsLanguageButton} from "./components/globalfieldtra
         GlobalLoginLoading,
         GlobalLoginChangePassword,
         GlobalReLogin,
+        GlobalLoginModal,
+        GlobalColorSchemeIcon,
+        GlobalColorSchemeButton,
+        GlobalLanguageButton,
+        GlobalLoginForm,
+        GlobalReAuthModal,
         GlobalReConnect,
         GlobalSetup,
         GlobalLoginForgotPassword,
@@ -212,6 +222,7 @@ import {GlobalFieldTranslationsLanguageButton} from "./components/globalfieldtra
         GlobalLoginImage,
         GlobalHeaderNotifications,
         GlobalHeaderNotificationsItemGeneric,
+        GlobalHeaderNotificationsItemWorkflow,
         GlobalHeaderNotificationsItemReminder,
         GlobalHeaderNotificationsItemChange,
         GlobalHeaderNotificationsItemAssign,
@@ -227,6 +238,8 @@ import {GlobalFieldTranslationsLanguageButton} from "./components/globalfieldtra
         GlobalFieldTranslationsLanguageButton
     ],
     exports: [
+        GlobalColorSchemeButton,
+        GlobalLanguageButton,
         GlobalCopyright,
         GlobalNewsFeed,
         GlobalHeader,
@@ -237,7 +250,8 @@ import {GlobalFieldTranslationsLanguageButton} from "./components/globalfieldtra
         GlobalComposeButton,
         GlobalHeaderSearchResultsItem,
         GlobalLoginOAuth2,
-        GlobalHeaderImage
+        GlobalHeaderImage,
+        GlobalUser
     ]
 })
 export class GlobalComponents {

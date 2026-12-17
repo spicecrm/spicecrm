@@ -1,0 +1,16 @@
+<div *cdkDragPlaceholder class="fieldset-manager-drag-placeholder">
+    {{item().name}}
+</div>
+<div *cdkDragPreview class="fieldset-manager-drag-preview slds-drag--preview">
+    {{item().name}}
+</div>
+<div (click)="toggleSelectItem($event)" [ngClass]="(item().id == fieldsetManager.selectedDisplayItem()?.id ? 'slds-border_bottom slds-border_left slds-border_top slds-border_right slds-theme_shade ' : '') + (padding() ? ' slds-p-around--' + padding() : '')" style="border-radius: 0.25rem" class="slds-is-relative spice-hover-display-children">
+    <field-container [field]="item().name" [fielddisplayclass]="displayClass()" [fieldconfig]="item().data.fieldconfig"/>
+    <div class="slds-is-absolute__top slds-height_full slds-size_1-of-1"></div>
+    <div class="spice-hover-child slds-grid slds-is-absolute" style="top: 2px; right: 2px;">
+        <system-utility-icon [icon]="item().data.scope == 'global' ? 'world' : 'user'" addclasses="slds-icon slds-icon-text-default" size="xx-small" style="user-select: none"/>
+        <button (click)="deleteItem($event)" system-title="LBL_DELETE" class="slds-button slds-button_icon" >
+            <system-button-icon icon="delete"/>
+        </button>
+    </div>
+</div>

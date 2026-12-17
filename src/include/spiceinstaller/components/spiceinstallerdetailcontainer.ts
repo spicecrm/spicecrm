@@ -2,7 +2,7 @@
  * @module SpiceInstallerModule
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {Router} from '@angular/router';
 import {configurationService} from '../../../services/configuration.service';
@@ -15,6 +15,7 @@ import {view} from '../../../services/view.service';
     selector: 'spice-installer-detail-container',
     templateUrl: '../templates/spiceinstallerdetailcontainer.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceInstallerDetailContainer {

@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit} from '@angular/core';
+import {ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, Signal, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {popup} from '../../services/popup.service';
@@ -14,11 +14,13 @@ import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
 import {relateFilter} from "../../services/interfaces.service";
 import {modelutilities} from "../../services/modelutilities.service";
+import {SystemDropdownTriggerDirective} from '../../directives/directives/systemdropdowntrigger';
 
 @Component({
     selector: 'field-relate',
     templateUrl: '../templates/fieldrelate.html',
     providers: [popup],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldRelate extends fieldGeneric implements OnInit, OnDestroy {
@@ -33,6 +35,12 @@ export class fieldRelate extends fieldGeneric implements OnInit, OnDestroy {
      * a relateFilter
      */
     public relateFilter: relateFilter;
+
+    /**
+     * the trigger of the lookup dropdown, which renders it outside of the field so that a modal or a scrollable panel
+     * around the field cannot clip the list of results
+     */
+    private relateDropdown: Signal<SystemDropdownTriggerDirective> = viewChild(SystemDropdownTriggerDirective);
 
     constructor(
         public model: model,
@@ -85,12 +93,20 @@ export class fieldRelate extends fieldGeneric implements OnInit, OnDestroy {
         return this.model.getField(this.relateIdField);
     }
 
+    /**
+     * true if the field may be edited: picking another related record also requires list on the related module
+     * @param field
+     */
+    public isEditable(field: string = this.fieldname): boolean {
+        return super.isEditable(field) && (!this.relateType || !!this.metadata.checkModuleAcl(this.relateType, 'list'));
+    }
+
     public ngOnInit() {
         const fieldDefs = this.metadata.getFieldDefs(this.model.module, this.fieldname);
         this.relateIdField = fieldDefs.id_name;
         this.relateNameField = this.fieldname;
         this.relateType = fieldDefs.module;
-        this.isAuthorized = this.metadata.checkModuleAcl(fieldDefs.module, 'list') || this.metadata.checkModuleAcl(fieldDefs.module, 'listrelated');
+        this.isAuthorized = this.metadata.canDisplayRelatedRecords(fieldDefs.module);
         this.handleRelateFIlterField();
 
     }
@@ -196,6 +212,7 @@ export class fieldRelate extends fieldGeneric implements OnInit, OnDestroy {
             this.relateSearchTerm = '';
         }
         this.relateSearchOpen = false;
+        this.closeDropdown();
     }
 
     /**
@@ -231,6 +248,33 @@ export class fieldRelate extends fieldGeneric implements OnInit, OnDestroy {
      */
     public onFocus() {
         this.relateSearchOpen = true;
+        this.openDropdown();
+    }
+
+    /**
+     * hands the lookup dropdown to its trigger, which moves it out of the field and positions it against the input
+     */
+    private openDropdown(): void {
+
+        const dropdown = this.relateDropdown();
+
+        // the field focuses more than once while it looks something up, and the trigger moves the dropdown out of
+        // the field when it opens it, which it must not do a second time
+        if (!dropdown || dropdown.dropDownOpen) return;
+
+        // the dropdown is only rendered while the field looks something up, so the trigger has to look for it again
+        dropdown.setDropdownElement();
+        dropdown.open();
+    }
+
+    /**
+     * takes the lookup dropdown back into the field
+     */
+    private closeDropdown(): void {
+
+        const dropdown = this.relateDropdown();
+
+        if (dropdown?.dropDownOpen) dropdown.close();
     }
 
     /**
@@ -287,6 +331,7 @@ export class fieldRelate extends fieldGeneric implements OnInit, OnDestroy {
      */
     public searchWithModal() {
         this.relateSearchOpen = false;
+        this.closeDropdown();
         this.modal.openModal('ObjectModalModuleLookup').subscribe(selectModal => {
             selectModal.instance.module = this.relateType;
             selectModal.instance.modulefilter = this.fieldconfig.modulefilter;

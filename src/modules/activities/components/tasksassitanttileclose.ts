@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {AfterViewInit, ComponentFactoryResolver, Component, ElementRef, NgModule, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, NgModule, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
 import {helper} from '../../../services/helper.service';
@@ -10,6 +10,7 @@ import {broadcast} from '../../../services/broadcast.service';
 @Component({
     selector: 'tasks-assistant-tile-close',
     templateUrl: '../templates/tasksassitanttileclose.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TasksAssitantTileClose {

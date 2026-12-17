@@ -1,7 +1,7 @@
 /**
  * @module services
  */
-import {EventEmitter, Injectable, OnDestroy, signal, WritableSignal} from '@angular/core';
+import {EventEmitter, inject, Injectable, OnDestroy, signal, WritableSignal} from '@angular/core';
 import {Observable, Subject, of, BehaviorSubject, Subscription} from 'rxjs';
 import {backend} from './backend.service';
 import {userpreferences} from './userpreferences.service';
@@ -11,7 +11,9 @@ import {broadcast} from "./broadcast.service";
 import {session} from "./session.service";
 import {configurationService} from "./configuration.service";
 import {toast} from "./toast.service";
+import {ListFilterHandoverService} from "./listfilterhandover.service";
 import {BucketsI, geoSearch, listDataI, ListTypeI, relateFilter} from "./interfaces.service";
+import {ObjectListFilterI} from "../objectcomponents/interfaces/objectcomponents.interfaces";
 
 /**
  * @ignore
@@ -35,6 +37,12 @@ export class modellist implements OnDestroy {
      * an optional modulefilter
      */
     public modulefilter: string;
+
+    /**
+     * an optional inline filter, sent alongside (not instead of) modulefilter - use this for a fixed
+     * filter that doesn't warrant a saved sysmodulefilters record
+     */
+    public filter: WritableSignal<ObjectListFilterI> = signal(undefined);
 
     /**
      * a relatefilter
@@ -108,6 +116,11 @@ export class modellist implements OnDestroy {
     public loadlimit: number = 50;
 
     /**
+     * set to true to laod images
+     */
+    public loadimages: boolean = false;
+
+    /**
      * an indicator that the list is loading
      */
     public isLoading: boolean = false;
@@ -122,6 +135,11 @@ export class modellist implements OnDestroy {
      * the search term
      */
     public searchTerm: string = '';
+
+    /**
+     * the search term the attachments of the records are searched by
+     */
+    public searchTermAttachments: string = '';
 
     /**
      * holds the aggregates for the module
@@ -189,9 +207,24 @@ export class modellist implements OnDestroy {
     public serviceSubscriptions = new Subscription();
 
     /**
+     * hands aggregate selections over from other views, e.g. a tag clicked on a record
+     */
+    private listFilterHandover = inject(ListFilterHandoverService);
+
+    /**
+     * the subscription to the handed over selections, set once the list is rendered as the main list of its module
+     */
+    private handoverSubscription: Subscription;
+
+    /**
      * to help navigation set to display the aggregates
      */
     public displayAggregates: boolean = false;
+
+    /**
+     * true when the user pinned the aggregates of the module, they show beside the list instead of as overlay, kept in the module preferences
+     */
+    public aggregatesPinned: boolean = false;
 
     /**
      * to help navigation set to display the filters
@@ -311,6 +344,7 @@ export class modellist implements OnDestroy {
         // get the preferences to enrich the view
         let modulepreferences = this.userpreferences.getPreference(this.module);
         let aggregateSettings = modulepreferences?.aggregateSettings ?? [];
+        this.aggregatesPinned = modulepreferences?.aggregatesPinned === true;
 
         for (let moduleAggregate of this.metadata.getModuleAggregates(this.module)) {
             let a = {...moduleAggregate}
@@ -332,6 +366,20 @@ export class modellist implements OnDestroy {
     }
 
     /**
+     * pins the aggregates beside the list or releases them to the overlay, which stays open, saved in the module preferences of the user
+     * @param pinned
+     */
+    public setAggregatesPinned(pinned: boolean): void {
+        this.aggregatesPinned = pinned;
+        // an unpinned panel stays open as overlay, the aggregates button closes it again
+        this.displayAggregates = !pinned;
+
+        const modulepreferences = this.userpreferences.getPreference(this.module) ?? {};
+        modulepreferences.aggregatesPinned = pinned;
+        this.userpreferences.setPreference(this.module, modulepreferences);
+    }
+
+    /**
      * sets the aggregate prefgerences
      */
     public setModuleAggregatePreferences(){
@@ -343,7 +391,7 @@ export class modellist implements OnDestroy {
         modulepreferences.aggregateSettings = [];
 
         for( let a of this.moduleAggregates){
-            if(a.showall || (a.metric && a.metric != 'doc_count') || a.showChart || a.collapsed){
+            if(a.showall || (a.metric && a.metric != 'doc_count') || a.showChart !== undefined || a.collapsed){
                 modulepreferences.aggregateSettings.push({
                     fieldname: a.indexfieldname,
                     showall: a.showall,
@@ -452,6 +500,7 @@ export class modellist implements OnDestroy {
      */
     public ngOnDestroy() {
         this.serviceSubscriptions.unsubscribe();
+        this.handoverSubscription?.unsubscribe();
         this.backend.cancelPendingRequests([
             this.httpRequestsRefID,
             this.httpRequestsRefID + '_get_list_data'
@@ -741,6 +790,7 @@ export class modellist implements OnDestroy {
             listdata: this.listData,
             sortarray: this.sortArray,
             searchterm: this.searchTerm,
+            searchtermattachments: this.searchTermAttachments,
             searchaggregates: this.searchAggregates,
             selectedaggregates: this.selectedAggregates,
             buckets: this.buckets
@@ -752,12 +802,23 @@ export class modellist implements OnDestroy {
      * load the list data from the configuration service
      */
     public loadFromSession(): boolean {
+        this.listenForHandover();
+
+        // a selection handed over for this module replaces what the session holds, the caller then loads the list fresh
+        const handedOver = this.listFilterHandover.take(this.module);
+        if (handedOver) {
+            this.selectedAggregates = handedOver;
+            this.searchTerm = '';
+            return false;
+        }
+
         if (!this.useCache) return false;
 
         let sessionData = JSON.parse(this.configuration.getData('lastlist' + this.module));
         if (!!sessionData && sessionData.buckets?.bucketfield == this.buckets?.bucketfield) {
             this.listData = sessionData.listdata;
             this.searchTerm = sessionData.searchterm;
+            this.searchTermAttachments = sessionData.searchtermattachments ?? '';
             this.searchAggregates = sessionData.searchaggregates;
             this.selectedAggregates = sessionData.selectedaggregates;
             this.sortArray = sessionData.sortarray;
@@ -767,6 +828,21 @@ export class modellist implements OnDestroy {
         } else {
             return false;
         }
+    }
+
+    /**
+     * applies the selections handed over to this module while the list is rendered, replacing the selected aggregates and the search term and reloading
+     */
+    private listenForHandover(): void {
+        if (this.handoverSubscription) return;
+
+        this.handoverSubscription = this.listFilterHandover.handover$.subscribe(handover => {
+            if (handover.module !== this.module) return;
+
+            this.selectedAggregates = this.listFilterHandover.take(this.module) ?? handover.aggregates;
+            this.searchTerm = '';
+            this.reLoadList();
+        });
     }
 
     public getGlobal(): boolean {
@@ -826,11 +902,12 @@ export class modellist implements OnDestroy {
     }
 
     /**
-     * update a standard list component
+     * update a standard list component, saving it as the users preferred list type for the module unless suppressed
      * @param id
      * @param component
+     * @param savePreference set to false when the component is applied from the stored preference and must not be written back
      */
-    public updateStandardListsComponent(id: string, component: string) {
+    public updateStandardListsComponent(id: string, component: string, savePreference: boolean = true) {
 
         if (this.standardLists[0].listcomponent == component) {
             return;
@@ -839,7 +916,9 @@ export class modellist implements OnDestroy {
             list.listcomponent = component;
         });
         this.determineListFields();
-        this.userpreferences.setPreference('defaultlisttype', component, true, this.module);
+        if (savePreference) {
+            this.userpreferences.setPreference('defaultlisttype', component, true, this.module);
+        }
         this.emitListTypeComponentChange();
     }
 
@@ -1352,6 +1431,7 @@ export class modellist implements OnDestroy {
 
         const params = {
             modulefilter: this.modulefilter,
+            filter: this.filter(),
             filtercontext: this.filtercontext,
             start: 0,
             limit: this.loadlimit,
@@ -1360,7 +1440,9 @@ export class modellist implements OnDestroy {
             searchgeo: this.searchGeo,
             aggregates: aggregates,
             buckets: this.buckets,
-            relatefilter: this.relatefilter?.active ? this.relatefilter : null
+            loadimages: this.loadimages,
+            relatefilter: this.relatefilter?.active ? this.relatefilter : null,
+            searchtermattachments: this.searchTermAttachments
         };
 
         const requestID = this.httpRequestsRefID + '_get_list_data';
@@ -1429,6 +1511,7 @@ export class modellist implements OnDestroy {
         aggregates[this.module] = this.selectedAggregates;
         this.backend.getList(this.module, this.sortArray, {
                 modulefilter: this.modulefilter,
+                filter: this.filter(),
                 filtercontext: this.filtercontext,
                 start: this.listData.list.length,
                 limit: this.loadlimit,
@@ -1437,6 +1520,7 @@ export class modellist implements OnDestroy {
                 searchgeo: this.searchGeo,
                 aggregates: aggregates,
                 buckets: this.buckets,
+                loadimages: this.loadimages,
                 relatefilter: this.relatefilter?.active ? this.relatefilter : null
             },
             this.httpRequestsRefID)
@@ -1466,6 +1550,7 @@ export class modellist implements OnDestroy {
         aggregates[this.module] = this.selectedAggregates;
         this.backend.getList(this.module, this.sortArray, {
                 modulefilter: this.modulefilter,
+                filter: this.filter(),
                 filtercontext: this.filtercontext,
                 start: this.listData.list.length,
                 limit: this.loadlimit,

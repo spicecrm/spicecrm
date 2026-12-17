@@ -1,6 +1,7 @@
 <div [ngClass]="getFormClass()">
-    <ng-container *ngFor="let item of fieldsetItems">
-        <field *ngIf="item.field" [field]="item"></field>
-        <field-set *ngIf="!item.field" [fieldset]="item.fieldset" [fieldsetconfig]="item.fieldconfig"></field-set>
-    </ng-container>
+  @for (item of fieldsetItems; track item) { @if (item.field) {
+  <field [field]="item"></field>
+  } @if (!item.field) {
+  <field-set [fieldset]="item.fieldset" [fieldsetconfig]="item.fieldconfig"></field-set>
+  } }
 </div>

@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {toast} from "../../services/toast.service";
 import {language} from "../../services/language.service";
@@ -10,6 +10,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: 'administration-migrate-legacy-doms',
     templateUrl: '../templates/administrationmigratelegacydoms.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

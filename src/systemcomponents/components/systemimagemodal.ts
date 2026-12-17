@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Subject, Observable } from 'rxjs';
 import { language } from '../../services/language.service';
 import { SystemInputMedia } from './systeminputmedia';
@@ -9,6 +9,7 @@ import { SystemInputMedia } from './systeminputmedia';
 @Component({
     selector: 'system-image-modal',
     templateUrl: '../templates/systemimagemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemImageModal {
@@ -22,6 +23,11 @@ export class SystemImageModal {
      * Maximal pixel width of the image, when predefined from outside.
      */
     @Input() public maxSize: number = null;
+
+    /**
+     * Quality (compression!) of the image, when predefined from outside. 0 to 1. 1 is 100 % quality. 0 is max. compression.
+     */
+    @Input() public quality: number = null;
 
     /**
      * Extern dropped file(s).

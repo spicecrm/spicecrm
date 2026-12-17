@@ -4,10 +4,11 @@
 
 // from https://github.com/kolkov/angular-editor
 import {
-    Component, ElementRef, EventEmitter,
-    forwardRef, input, Input,
-    OnDestroy, Output,
-    Renderer2
+  Component, ElementRef, EventEmitter,
+  forwardRef, input, Input,
+  OnDestroy, Output,
+  Renderer2,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 
@@ -29,6 +30,7 @@ declare var moment: any;
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputTime implements OnDestroy, ControlValueAccessor {

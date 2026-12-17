@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { backend } from '../../services/backend.service';
 import { toast } from '../../services/toast.service';
 import {AdminConfig2FAI} from "../interfaces/admincomponents.interfaces";
@@ -9,6 +9,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'administration-login-methods',
     templateUrl: '../templates/administrationloginmethods.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationLoginMethods implements OnInit {
@@ -69,7 +70,7 @@ export class AdministrationLoginMethods implements OnInit {
 
         this.isLoading = true;
 
-        this.backend.postRequest('configuration/configurator/editor/user_login_2fa', null, { config: config })
+        this.backend.postRequest('configuration/configurator/editor/bycategory/user_login_2fa', null, { config: config })
             .subscribe( () => {
                 this.configBackup = JSON.parse(JSON.stringify( this.config ));
                 this.toast.sendToast( 'Login Method Configuration successfully saved.', 'success' );
@@ -89,7 +90,7 @@ export class AdministrationLoginMethods implements OnInit {
 
         this.isLoading = true;
 
-        this.backend.getRequest('configuration/configurator/editor/user_login_2fa')
+        this.backend.getRequest('configuration/configurator/editor/bycategory/user_login_2fa')
             .subscribe(response => {
                 this.config.twoFactorAuthMethod = response.method;
                 this.config.requireOn = response.require_on ?? '';

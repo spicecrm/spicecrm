@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 import {language} from '../../../services/language.service';
@@ -15,6 +15,7 @@ import {fieldGeneric} from "../../../objectfields/components/fieldgeneric";
 @Component({
     selector: 'account-vatid-field',
     templateUrl: '../templates/accountvatidfield.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

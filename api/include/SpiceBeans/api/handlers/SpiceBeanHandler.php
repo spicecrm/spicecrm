@@ -16,16 +16,20 @@ use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionary;
+use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryLink;
+use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryLinks;
 use SpiceCRM\includes\SpiceFTSManager\ElasticHandler;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSBeanHandler;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSHandler;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSUtils;
 use SpiceCRM\includes\SpiceLanguages\SpiceLanguageManager;
+use SpiceCRM\includes\SpiceTags\SpiceTagsHandler;
 use SpiceCRM\includes\SugarObjects\LanguageManager;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\SysModuleFilters\SysModuleFilters;
 use SpiceCRM\includes\TimeDate;
 use SpiceCRM\includes\utils\ArrayUtils;
+use SpiceCRM\includes\utils\SecurityUtils;
 use SpiceCRM\includes\utils\SpiceUtils;
 use SpiceCRM\modules\SpiceACL\SpiceACL;
 use SpiceCRM\modules\UserPreferences\UserPreference;
@@ -34,7 +38,7 @@ use stdClass;
 /*
  * This File is part of KREST is a Restful service extension for SugarCRM
  *
- * Copyright (C) 2015 AAC SERVICES K.S., DOSTOJEVSKÉHO RAD 5, 811 09 BRATISLAVA, SLOVAKIA
+ * Copyright (C) 2015 SpiceCRM Flexco
  *
  * you can contat us at info@spicecrm.io
  *
@@ -97,6 +101,39 @@ class SpiceBeanHandler
     }
 
     /**
+     * reads the fields parameter of a list, record, search or related request: a JSON array or a comma separated list of field names; null to return all fields, also for "*"
+     * @param mixed $fields
+     * @return string[]|null
+     */
+    public static function parseListFields(mixed $fields): ?array
+    {
+        if ($fields === '*') return null;
+        if (is_string($fields)) {
+            $decoded = json_decode(html_entity_decode($fields), true);
+            $fields = is_array($decoded) ? $decoded : explode(',', $fields);
+        }
+        if (!is_array($fields)) return null;
+
+        $fields = array_values(array_filter(array_map(fn($field): string => trim((string)$field), $fields)));
+
+        return empty($fields) || in_array('*', $fields, true) ? null : $fields;
+    }
+
+    /**
+     * load a saved module list definition by its id and mark it as last used now
+     * @param string $listId
+     * @return array|false the sysmodulelists row, false when no list has that id
+     */
+    private function loadModuleList(string $listId): array|false
+    {
+        $db = DBManagerFactory::getInstance();
+        $quotedListId = $db->quoted($listId);
+        $listDef = $db->fetchByAssoc($db->query("SELECT * FROM sysmodulelists WHERE id = $quotedListId"));
+        $db->query("UPDATE sysmodulelists SET date_last_used = " . $db->quoted(TimeDate::getInstance()->nowDb()) . " WHERE id = $quotedListId");
+        return $listDef;
+    }
+
+    /**
      * prepare filter context when the list ist retrieved within a bean context
      * @param array $searchParams
      * @return void
@@ -122,8 +159,7 @@ class SpiceBeanHandler
 
     public function get_bean_list($beanModule, $searchParams, $addwhere = "")
     {
-        $timedate = TimeDate::getInstance();
-        $db = DBManagerFactory::getInstance();
+        $returnFields = $this->parseListFields($searchParams['fields'] ?? null);
 
         $this->prepareFilterContext($searchParams);
 
@@ -142,10 +178,7 @@ class SpiceBeanHandler
         $beanData = [];
 
         if (!empty($searchParams['listid']) && $searchParams['listid'] != 'owner' && $searchParams['listid'] != 'all') {
-            // get the list defs
-            $listDef = $db->fetchByAssoc($db->query("SELECT * FROM sysmodulelists WHERE id = '{$searchParams['listid']}'"));
-            // set the last used date
-            $db->query("UPDATE sysmodulelists SET date_last_used='{$timedate->nowDb()}' WHERE id = '{$searchParams['listid']}'");
+            $listDef = $this->loadModuleList((string) $searchParams['listid']);
         }
 
         if ($searchParams['limit'] == -99 or $searchParams['limit'] === 'all') {
@@ -188,7 +221,7 @@ class SpiceBeanHandler
                 $thisBean->retrieveListDetails();
 
                 // map and add to the array
-                $beanData[] = $this->mapBeanToArray($beanModule, $thisBean, (isset($searchParams['resolvelinks']) ? $searchParams['resolvelinks'] : false ));
+                $beanData[] = $this->mapBeanToArray($beanModule, $thisBean, (isset($searchParams['resolvelinks']) ? $searchParams['resolvelinks'] : false ), true, $returnFields);
             }
             $retArray['aggregations'] = $result['aggregations'];
             $retArray['buckets'] = $result['buckets'];
@@ -212,13 +245,28 @@ class SpiceBeanHandler
 
 
     /**
-     * prepares the query for the Database Search
+     * checks that the given name is a database column of the bean's own table
+     * @param SpiceBean $bean
+     * @param mixed $fieldName
+     * @return bool
+     */
+    private function isBeanDbField(SpiceBean $bean, $fieldName): bool
+    {
+        if (!is_string($fieldName) || !preg_match('/^\w+$/', $fieldName)) return false;
+        $fieldDef = $bean->field_defs[$fieldName] ?? null;
+        return is_array($fieldDef) && (empty($fieldDef['source']) || $fieldDef['source'] == 'db');
+    }
+
+    /**
+     * prepares the query for the Database Search, false when a relate filter matches no records
      *
-     * @param $beanModule
-     * @param $thisBean
-     * @param $listDef
-     * @param $searchParams
-     * @return array
+     * @param string $beanModule
+     * @param SpiceBean $thisBean
+     * @param array|null $listDef
+     * @param array $searchParams
+     * @return array|false
+     * @throws BadRequestException when a filter condition names a field that is not a database field of the module
+     * @throws \Exception when a date value or an amount of days, months or years in a filter condition cannot be parsed
      */
     public function prepareBeanDBListQuery($beanModule, $thisBean, $listDef, $searchParams)
     {
@@ -233,18 +281,23 @@ class SpiceBeanHandler
         // build the where clause if searchterm is specified
         if (!empty($searchParams['searchterm'])) {
             $searchtermArray = explode(' ', $searchParams['searchterm']);
+            $db = DBManagerFactory::getInstance();
             foreach ($searchtermArray as $thisSearchterm) {
+                $thisSearchterm = $db->quote($thisSearchterm);
                 $searchTerms = [];
                 $searchTermFields = $searchParams['searchtermfields'] ? json_decode(html_entity_decode($searchParams['searchtermfields']), true) : [];
 
                 if ($searchTermFields) {
                     foreach ($searchTermFields as $fieldName) {
+                        if (!is_string($fieldName) || !isset($thisBean->field_defs[$fieldName])) continue;
                         switch ($thisBean->field_defs[$fieldName]['type']) {
                             case 'relate':
                             case 'link':
                                 break;
                             default:
-                                $searchTerms[] = $thisBean->_tablename . '.' . $fieldName . ' like \'%' . $thisSearchterm . '%\'';
+                                if ($this->isBeanDbField($thisBean, $fieldName)) {
+                                    $searchTerms[] = $thisBean->_tablename . '.' . $fieldName . ' like \'%' . $thisSearchterm . '%\'';
+                                }
                                 break;
                         }
 
@@ -271,7 +324,10 @@ class SpiceBeanHandler
         // check for geotags
         if ($searchParams['searchgeo'] && $settings['geosearch']) {
             $searchParams['searchgeo'] = json_decode($searchParams['searchgeo']);
-            $geoCondition = "(6371*acos(cos(radians( {$searchParams['searchgeo']->lat}))*cos(radians({$thisBean->_tablename}.{$settings['geolat']}))*cos(radians({$thisBean->_tablename}.{$settings['geolng']})-radians({$searchParams['searchgeo']->lng}))+sin(radians({$searchParams['searchgeo']->lat}))*sin(radians({$thisBean->_tablename}.{$settings['geolat']})))) < {$searchParams['searchgeo']->radius}";
+            $geoLat = (float) ($searchParams['searchgeo']->lat ?? 0);
+            $geoLng = (float) ($searchParams['searchgeo']->lng ?? 0);
+            $geoRadius = (float) ($searchParams['searchgeo']->radius ?? 0);
+            $geoCondition = "(6371*acos(cos(radians( {$geoLat}))*cos(radians({$thisBean->_tablename}.{$settings['geolat']}))*cos(radians({$thisBean->_tablename}.{$settings['geolng']})-radians({$geoLng}))+sin(radians({$geoLat}))*sin(radians({$thisBean->_tablename}.{$settings['geolat']})))) < {$geoRadius}";
             $whereClauses[] = "({$geoCondition})";
         }
 
@@ -404,12 +460,17 @@ class SpiceBeanHandler
     /**
      * loads the list from the Database
      *
-     * @param $thisBean
-     * @param $listDef
-     * @param $searchParams
+     * @param string $beanModule
+     * @param SpiceBean $thisBean
+     * @param array|null $listDef
+     * @param array $searchParams
+     * @return array{beanData: array, totalCount: int, buckets: array}
+     * @throws BadRequestException when the bucket field, the bucket total field or a filter field is not a database field of the module
+     * @throws \Exception when a date value or an amount of days, months or years in a filter condition cannot be parsed
      */
     private function getBeanDBList($beanModule, $thisBean, $listDef, $searchParams)
     {
+        $returnFields = $this->parseListFields($searchParams['fields'] ?? null);
         $totalcount = 0;
         $beanData = [];
         $whereClauses = [];
@@ -435,9 +496,18 @@ class SpiceBeanHandler
 
         $searchParams['buckets'] = json_decode($searchParams['buckets'], true);
         if ($searchParams['buckets'] && count($searchParams['buckets']) > 0) {
+            if (!$this->isBeanDbField($thisBean, $searchParams['buckets']['bucketfield'] ?? null)) {
+                throw new BadRequestException('invalid bucket field');
+            }
+            $bucketTotalField = $searchParams['buckets']['buckettotal'][0]['name'] ?? null;
+            if ($searchParams['buckets']['buckettotal'] && !$this->isBeanDbField($thisBean, $bucketTotalField)) {
+                throw new BadRequestException('invalid bucket total field');
+            }
+            $bucketTable = $thisBean->_tablename;
 
             foreach ($searchParams['buckets']['bucketitems'] as &$bucketitem) {
-                $bucketWhere = ["{$thisBean->_tablename}.{$searchParams['buckets']['bucketfield']} = '{$bucketitem['bucket']}'"];
+                $bucketValue = $thisBean->db->quote(is_scalar($bucketitem['bucket']) ? (string) $bucketitem['bucket'] : '');
+                $bucketWhere = ["{$bucketTable}.{$searchParams['buckets']['bucketfield']} = '{$bucketValue}'"];
 
                 // build a query for the bucket
                 $bQueryArray = $thisBean->create_new_list_query($searchParams['orderby'], implode(' AND ', array_merge($queryResult['whereclauses'], $bucketWhere)), [], [], false, '', true, $thisBean, true);
@@ -457,7 +527,7 @@ class SpiceBeanHandler
                     $thisBean->retrieveListDetails();
 
                     // map and add to the array
-                    $beanData[] = $this->mapBeanToArray($beanModule, $thisBean, false);
+                    $beanData[] = $this->mapBeanToArray($beanModule, $thisBean, false, true, $returnFields);
                 }
 
                 $bucketitem['items'] = $bucketitem['items'] + count($beanList['list']);
@@ -466,7 +536,7 @@ class SpiceBeanHandler
                 if (!empty($count_query)) {
                     // add a sum query to the copunt query
                     if ($searchParams['buckets']['buckettotal']) {
-                        $count_query = str_replace("count(*) c", "count(*) c, sum({$thisBean->_tablename}.{$searchParams['buckets']['buckettotal'][0]['name']}) total", $count_query);
+                        $count_query = str_replace("count(*) c", "count(*) c, sum({$bucketTable}.{$bucketTotalField}) total", $count_query);
                     }
                     // We have a count query.  Run it and get the results.
                     $result = $thisBean->db->query($count_query);
@@ -491,7 +561,7 @@ class SpiceBeanHandler
                 // retrieve the additonal list details
                 $thisBean->retrieveListDetails();
 
-                $beanData[] = $this->mapBeanToArray($beanModule, $thisBean, false);
+                $beanData[] = $this->mapBeanToArray($beanModule, $thisBean, false, true, $returnFields);
             }
 
             // get the count
@@ -531,8 +601,6 @@ class SpiceBeanHandler
     public function export_bean_list($beanModule, $searchParams)
     {
         global  $app_list_strings, $current_language;
-        $timedate = TimeDate::getInstance();
-        $db = DBManagerFactory::getInstance();
 
         $app_list_strings = SpiceUtils::returnAppListStringsLanguage($current_language);
 
@@ -548,10 +616,7 @@ class SpiceBeanHandler
         $thisBean = BeanFactory::getBean($beanModule);
 
         if (!empty($searchParams['listid']) && $searchParams['listid'] != 'owner' && $searchParams['listid'] != 'all') {
-            // get the list defs
-            $listDef = $db->fetchByAssoc($db->query("SELECT * FROM sysmodulelists WHERE id = '{$searchParams['listid']}'"));
-            // set the last used date
-            $db->query("UPDATE sysmodulelists SET date_last_used='{$timedate->nowDb()}' WHERE id = '{$searchParams['listid']}'");
+            $listDef = $this->loadModuleList((string) $searchParams['listid']);
         }
 
         //var_dump($searchParams['fields'], html_entity_decode($searchParams['fields']));
@@ -644,7 +709,7 @@ class SpiceBeanHandler
                 $entryValue = '';
 
                 // check linked fields i.e. assigned_user, modified_vy_user, created_by_user...
-                if($thisBean->field_defs[$returnField]['type'] == 'linked'){
+                if(in_array($thisBean->field_defs[$returnField]['type'], ['linked', 'linkeduser'])){
                     $linkedBean = BeanFactory::getBean($thisBean->field_defs[$returnField]['module'], $thisBean->{$thisBean->field_defs[$returnField]['id_name']}, ['relationships' => false]);
                     if($linkedBean && $linkedBean->id){
                         $entryValue = !empty($charsetTo) ? mb_convert_encoding($linkedBean->get_summary_text(), $charsetTo) : $linkedBean->get_summary_text();
@@ -696,7 +761,7 @@ class SpiceBeanHandler
             $this->_trackAction($requestParams['trackaction'], $beanModule, $thisBean);
         }
 
-        return $this->mapBeanToArray($beanModule, $thisBean);
+        return $this->mapBeanToArray($beanModule, $thisBean, true, true, self::parseListFields($requestParams['fields'] ?? null));
     }
 
     /**
@@ -901,10 +966,10 @@ class SpiceBeanHandler
                     ]
                 ];
             }
-            $totalCount = $elastichandler->getHitsTotalValue(json_decode($elastichandler->query('POST', join(',', $queryModules) . '/_search', null, $countQuery), true));
+            $totalCount = $elastichandler->getHitsTotalValue($elastichandler->queryArray('POST', join(',', $queryModules) . '/_search', [], $countQuery));
         }
 
-        $results = json_decode($elastichandler->query('POST', join(',', $queryModules) . '/_search', null, $query), true);
+        $results = $elastichandler->queryArray('POST', join(',', $queryModules) . '/_search', [], $query);
 
 
         // gets the found records
@@ -1081,7 +1146,19 @@ class SpiceBeanHandler
         return $records;
     }
 
-
+    /**
+     * the audit log entries of a record for the timeline, or only their count and the oldest date when count is set
+     * @param string $beanModule
+     * @param string $beanId
+     * @param bool $findEnd
+     * @param string|null $startDate
+     * @param string $endDate
+     * @param string $own
+     * @param bool $count
+     * @return array
+     * @throws ForbiddenException when the user may not view the module
+     * @throws NotFoundException when the record does not exist
+     */
     public function get_auditlog_for_timeline($beanModule, $beanId, $findEnd = false, $startDate = null, $endDate = '', $own = '', $count = false)
     {
 
@@ -1095,8 +1172,11 @@ class SpiceBeanHandler
         $thisBean = BeanFactory::getBean($beanModule, $beanId);
         if (!isset($thisBean->id)) throw (new NotFoundException('Record not found.'))->setLookedFor(['id' => $beanId, 'module' => $beanModule]);
 
-        $currentUser = AuthenticationController::getInstance()->getCurrentUser()->id;
+        $currentUser = $db->quote(AuthenticationController::getInstance()->getCurrentUser()->id);
         $totalCount = 0;
+        $beanId = $db->quote($thisBean->id);
+        $startDate = $db->quote((string) $startDate);
+        $endDate = $db->quote((string) $endDate);
 
         // define the queries
         if($own === 'created' || $own === 'assigned') {
@@ -1180,6 +1260,15 @@ class SpiceBeanHandler
         return ['records' => $records, 'counts' => $counts, 'endDate' => $date, 'auditSearch' => $auditSearch, 'moduleSearch' => false];
     }
 
+    /**
+     * the audit log of a record, optionally filtered by user name and field and grouped by transaction
+     * @param string $beanModule
+     * @param string $beanId
+     * @param array{user?: string, field?: string, grouped?: bool} $params
+     * @return array
+     * @throws ForbiddenException when the user may not view the module
+     * @throws NotFoundException when the record does not exist or its module is not audited
+     */
     public function get_bean_auditlog($beanModule, $beanId, $params)
     {
         $db = DBManagerFactory::getInstance();
@@ -1208,17 +1297,18 @@ class SpiceBeanHandler
                 }
             }
             if(count($hiddenfields) > 0){
+                $db->arrayQuote($hiddenfields);
                 $excludedFieldsSQL = " AND field_name NOT IN ('". implode("','", $hiddenfields) ."')";
             }
         }
 
 
-        $query = "SELECT al.*, au.user_name, au.first_name, au.last_name FROM " . $thisBean->get_audit_table_name() . " al LEFT JOIN users au ON al.created_by = au.id WHERE al.parent_id = '$beanId' $excludedFieldsSQL";
+        $query = "SELECT al.*, au.user_name, au.first_name, au.last_name FROM " . $thisBean->get_audit_table_name() . " al LEFT JOIN users au ON al.created_by = au.id WHERE al.parent_id = '" . $db->quote($thisBean->id) . "' $excludedFieldsSQL";
         if ($params['user']) {
-            $query .= " AND au.user_name like '%{$params['user']}%'";
+            $query .= " AND au.user_name like '%" . $db->quote((string) $params['user']) . "%'";
         }
         if ($params['field']) {
-            $query .= " AND al.field_name = '{$params['field']}'";
+            $query .= " AND al.field_name = " . $db->quoted((string) $params['field']);
         }
         $query .= " ORDER BY date_created DESC";
 
@@ -1394,6 +1484,18 @@ class SpiceBeanHandler
         return $foundDuplicatesIds;
     }
 
+    /**
+     * the records related to a bean through a link, or with additionallinks through the link and further links of the same module, each record once with relatedlinks
+     * @param string $beanModule
+     * @param string $beanId
+     * @param string $linkName the primary link
+     * @param array $params the query parameters of the related route, additionallinks a JSON array of further link names, countonly to return only the count
+     * @return array a list of records, with getcount an array of count and list, or with countonly an array with only the count
+     * @throws ForbiddenException when the bean or the related module may not be read
+     * @throws NotFoundException when the bean does not exist
+     * @throws BadRequestException when additionallinks is no list of link names, or a link cannot be loaded or combined, or points to another module, or a field filter names no database field of the related module or has no scalar value
+     * @throws \Exception when a query fails
+     */
     public function get_related(string $beanModule, string $beanId, string $linkName, array $params): array {
         // acl check if user can get the detail
         if (!SpiceACL::getInstance()->checkAccess($beanModule, 'view', true))
@@ -1406,8 +1508,9 @@ class SpiceBeanHandler
         $thisBean = BeanFactory::getBean($beanModule, $beanId);
         if ($thisBean === false) throw (new NotFoundException('Record not found.'))->setLookedFor(['id' => $beanId, 'module' => $beanModule]);
 
-        if ($thisBean->load_relationship($linkName)) {
-            $relModule = $thisBean->{$linkName}->getRelatedModuleName();
+        $link = $this->loadRelatedLink($thisBean, $linkName, $this->getAdditionalLinks($params));
+        if ($link) {
+            $relModule = $link->getRelatedModuleName();
         } else {
             LoggerManager::getLogger()->fatal('relationships', "Error trying to load relationship using link name = " . $linkName . " in bean " . $beanModule);
         }
@@ -1430,16 +1533,19 @@ class SpiceBeanHandler
         }
 
         // apply field filter ..
-        // ToDo: prevent SQL Injection
         if ($params['fieldfilters']) {
             $valuewhere = [];
 
             // decode the array and go for it
             $fieldFilters = json_decode($params['fieldfilters'], true);
-            if (count($fieldFilters) > 0 && $relModule) {
+            if (is_array($fieldFilters) && count($fieldFilters) > 0 && $relModule) {
                 $relSeed = BeanFactory::getBean($relModule);
+                $db = DBManagerFactory::getInstance();
                 foreach ($fieldFilters as $field => $value) {
-                    $valuewhere[] = "{$relSeed->_tablename}.$field = '$value'";
+                    if (!$this->isBeanDbField($relSeed, $field) || !is_scalar($value)) {
+                        throw (new BadRequestException("invalid field filter $field"))->setErrorCode('invalidFieldFilter');
+                    }
+                    $valuewhere[] = "{$relSeed->_tablename}.$field = " . $db->quoted((string) $value);
                 }
                 $valuewhere = join(' AND ', $valuewhere);
                 if ($addWhere != '') {
@@ -1470,16 +1576,38 @@ class SpiceBeanHandler
             }
         }
 
-        // get related beans and related module
-        // get_linked_beans($field_name, $bean_name, $sort_array = [], $begin_index = 0, $end_index = -1, $deleted = 0, $optional_where = "")
-        $relBeans = $thisBean->get_linked_beans($linkName, SpiceModules::getInstance()->getBeanName($beanModule), $sortingDefinition, $dummy = $params['offset'] ?: 0, $dummy + ($params['limit'] ?: 5), 0, $addWhere, $params['searchterm']) ;
+        # counting alone loads no records, so a related record that cannot be loaded does not hide the count
+        if ($params['countonly']) {
+            return ['count' => $link ? (int) $link->getBeanCount(['where' => $addWhere, 'deleted' => 0, 'searchterm' => $params['searchterm']]) : 0];
+        }
 
+        // CR1000382: a non-db sortfield is handed over as sorthook, as get_linked_beans does
+        if (isset($sortingDefinition['sortfield']) && ($thisBean->field_defs[$sortingDefinition['sortfield']]['source'] ?? '') == 'non-db') {
+            $sortingDefinition = ['sorthook' => $sortingDefinition];
+        }
+
+        // get related beans, through the link or through all links together
+        $relBeans = !$link ? [] : array_values($link->getBeans([
+            'where' => $addWhere,
+            'deleted' => 0,
+            'offset' => $params['offset'] ?: 0,
+            'limit' => $params['limit'] ?: 5,
+            'sort' => $sortingDefinition,
+            'searchterm' => strtolower($params['searchterm'] ?? ''),
+            'relationships' => false
+        ]));
+
+        $returnFields = self::parseListFields($params['fields'] ?? null);
         $retArray = [];
         foreach ($relBeans as $relBean) {
 
-            $mappedRecord = $this->mapBeanToArray($relModule, $relBean, @$params['forceResolveLinks'] === '1' );
+            $mappedRecord = $this->mapBeanToArray($relModule, $relBean, @$params['forceResolveLinks'] === '1', true, $returnFields);
             if(isset($relBean->relid)){
                 $mappedRecord['relid'] = $relBean->relid;
+            }
+            // the links a record is related through when several links are read
+            if (isset($relBean->relatedlinks)) {
+                $mappedRecord['relatedlinks'] = $relBean->relatedlinks;
             }
             // add relationship fields
             if (is_array($relBean->relationhshipfields)) {
@@ -1491,23 +1619,67 @@ class SpiceBeanHandler
 
         if ($params['getcount']) {
             return [
-                'count' => count($relBeans) > 0 ? $thisBean->get_linked_beans_count($linkName, SpiceModules::getInstance()->getBeanName($beanModule), 0, $addWhere, $params['searchterm']) : 0,
+                'count' => count($relBeans) > 0 ? $link->getBeanCount(['where' => $addWhere, 'deleted' => 0, 'searchterm' => $params['searchterm']]) : 0,
                 'list' => $retArray
             ];
         } else
             return $retArray;
     }
 
+    /**
+     * the link names passed in the additionallinks parameter of the related route
+     * @param array $params
+     * @return string[]
+     * @throws BadRequestException when additionallinks is no list of link names
+     */
+    private function getAdditionalLinks(array $params): array
+    {
+        $additionalLinks = $params['additionallinks'] ?? [];
+        if (is_string($additionalLinks)) $additionalLinks = json_decode($additionalLinks, true);
+
+        if (!is_array($additionalLinks) || array_filter($additionalLinks, fn($linkName) => !is_string($linkName) || $linkName === '')) {
+            throw (new BadRequestException('additionallinks must be a list of link names.'))->setErrorCode('invalidAdditionalLinks');
+        }
+
+        return $additionalLinks;
+    }
+
+    /**
+     * the link to read the related records through: the link itself, or with additional links all of them together
+     * @param SpiceBean $bean
+     * @param string $linkName
+     * @param string[] $additionalLinks
+     * @return SpiceDictionaryLink|SpiceDictionaryLinks|null null when the link cannot be loaded
+     * @throws BadRequestException when an additional link cannot be loaded, or the links cannot be combined or point to different modules
+     */
+    private function loadRelatedLink(SpiceBean $bean, string $linkName, array $additionalLinks): SpiceDictionaryLink|SpiceDictionaryLinks|null
+    {
+        if (!$bean->load_relationship($linkName)) return null;
+        if (empty($additionalLinks)) return $bean->$linkName;
+
+        $links = [$bean->$linkName];
+        foreach (array_diff(array_unique($additionalLinks), [$linkName]) as $additionalLink) {
+            if (!$bean->load_relationship($additionalLink)) {
+                throw (new BadRequestException("Link $additionalLink cannot be loaded for {$bean->_module}."))->setErrorCode('noRelationshipLoaded');
+            }
+            $links[] = $bean->$additionalLink;
+        }
+
+        return new SpiceDictionaryLinks($links);
+    }
+
     public function add_related($beanModule, $beanId, $linkName, $idsOrBeansData)
     {
 
-        if (!SpiceACL::getInstance()->checkAccess($beanModule, 'edit', true))
+        if (!SpiceACL::getInstance()->checkAccess($beanModule, 'edit', true) && !SpiceACL::getInstance()->checkAccess($beanModule, 'editrelated', true))
             throw (new ForbiddenException("Forbidden to edit in module $beanModule."))->setErrorCode('noModuleEdit');
 
         $retArray = [];
 
         $thisBean = BeanFactory::getBean($beanModule, $beanId);
         if ($thisBean === false) throw (new NotFoundException('Record not found.'))->setLookedFor(['id' => $beanId, 'module' => $beanModule]);
+
+        $this->assertRelationsChangeable($thisBean, 'editrelated');
 
         if(!$thisBean->load_relationship($linkName)){
             throw (new ForbiddenException('could not load relationship  ' . $linkName . ' for bean '.$beanModule.'.'))->setErrorCode('noRelationshipLoaded');
@@ -1553,6 +1725,17 @@ class SpiceBeanHandler
         return $retArray;
     }
 
+    /**
+     * sets the values of the relationship fields of a link to a related record (looked up or passed as relid) and saves the related record when the user may edit it
+     * @param string $beanModule
+     * @param string $beanId
+     * @param string $linkName
+     * @param array $postparams the related record's data, its id, an optional relid and the mapped relationship field values
+     * @return array|null the saved related record, null when the user may only edit the relationship
+     * @throws ForbiddenException when the user may not edit the bean or the related module
+     * @throws NotFoundException when the bean or the related record does not exist
+     * @throws \Exception when saving the related record fails
+     */
     public function set_related($beanModule, $beanId, $linkName, $postparams)
     {
 
@@ -1563,6 +1746,8 @@ class SpiceBeanHandler
 
         $thisBean = BeanFactory::getBean($beanModule, $beanId);
         if ($thisBean === false) throw (new NotFoundException('Record not found.'))->setLookedFor(['id' => $beanId, 'module' => $beanModule]);
+
+        $this->assertRelationsChangeable($thisBean, 'editrelated');
 
         $thisBean->load_relationship($linkName);
         $relModule = $thisBean->{$linkName}->getRelatedModuleName();
@@ -1601,15 +1786,18 @@ class SpiceBeanHandler
             }
 
             if ($relid) {
-                $valArray = [];
+                $relationship = $thisBean->{$linkName}->relationship;
+                $relationshipFields = $relationship->getFields() ?: [];
+                $relationshipFieldNames = array_merge(array_keys($relationshipFields), array_column($relationshipFields, 'name'));
+                $values = [];
                 foreach ($relFields as $relfield => $relmapdata) {
-                    if (isset($postparams[$relmapdata['map']])) {
-                        $valArray[] = "$relfield = '{$postparams[$relmapdata['map']]}'";
-                    }
+                    if (!isset($postparams[$relmapdata['map']]) || !is_scalar($postparams[$relmapdata['map']])) continue;
+                    # only a column of the relationship table can be set
+                    if (!in_array($relfield, $relationshipFieldNames, true) || !preg_match('/^\w+$/', $relfield)) continue;
+                    $values[$relfield] = (string) $postparams[$relmapdata['map']];
                 }
 
-                $thisBean->db->query("UPDATE " . $thisBean->{$linkName}->relationship->getRelationshipTable() . " SET " . implode(', ', $valArray) . " WHERE id ='$relid'");
-
+                $this->updateRelationshipRow((string) $relationship->getRelationshipTable(), (string) $relid, $values);
             }
         }
 
@@ -1620,8 +1808,43 @@ class SpiceBeanHandler
         return $beanResponse;
     }
 
+    /**
+     * updates the given fields of one row of a relationship table, through the dictionary when the table is defined there
+     * @param string $table
+     * @param string $relId
+     * @param array<string, string> $values
+     * @return void
+     * @throws \Exception when the dictionary definition of the table cannot be built
+     */
+    private function updateRelationshipRow(string $table, string $relId, array $values): void
+    {
+        if (empty($values) || empty($table)) return;
+
+        $db = DBManagerFactory::getInstance();
+        if (SpiceDictionary::getInstance()->getDefsByTableName($table)) {
+            $db->updateQuery($table, ['id' => $relId], $values);
+            return;
+        }
+
+        $sets = [];
+        foreach ($values as $field => $value) {
+            $sets[] = "$field = " . $db->quoted($value);
+        }
+        $db->query("UPDATE $table SET " . implode(', ', $sets) . " WHERE id = " . $db->quoted($relId));
+    }
+
+    /**
+     * removes related records from a link of the record; the user needs edit or deleterelated on the record, on the related module and on every related record removed
+     * @param string $beanModule
+     * @param string $beanId
+     * @param string $linkName
+     * @param array|null $queryParams relatedids: a json list of {beanId, relId} to remove, all related records when not set
+     * @return array
+     * @throws ForbiddenException when the user may not remove relations of the record, of the related module or of a related record
+     * @throws NotFoundException when the record does not exist
+     */
     public function delete_related(string $beanModule, string $beanId, string $linkName, ?array $queryParams): array {
-        if (!SpiceACL::getInstance()->checkAccess($beanModule, 'edit', true))
+        if (!SpiceACL::getInstance()->checkAccess($beanModule, 'edit', true) && !SpiceACL::getInstance()->checkAccess($beanModule, 'deleterelated', true))
             throw (new ForbiddenException("Forbidden to edit in module $beanModule."))->setErrorCode('noModuleEdit');
 
         $retArray = [];
@@ -1629,17 +1852,26 @@ class SpiceBeanHandler
         $thisBean = BeanFactory::getBean($beanModule, $beanId);
         if (!isset($thisBean->id)) throw (new NotFoundException('Record not found.'))->setLookedFor(['id' => $beanId, 'module' => $beanModule]);
 
+        $this->assertRelationsChangeable($thisBean, 'deleterelated');
+
         $thisBean->load_relationship($linkName);
         $relModule = $thisBean->{$linkName}->getRelatedModuleName();
 
         if (!SpiceACL::getInstance()->checkAccess($relModule, 'list', true))
             throw (new ForbiddenException('Forbidden to list in module ' . $relModule . '.'))->setErrorCode('noModuleList');
 
+        if (!SpiceACL::getInstance()->checkAccess($relModule, 'edit', true) && !SpiceACL::getInstance()->checkAccess($relModule, 'deleterelated', true)) {
+            throw (new ForbiddenException("Forbidden to remove relations in module $relModule."))->setErrorCode('noModuleEdit');
+        }
+
         $thisBean->load_relationship($linkName);
 
         $relatedArray = json_decode($queryParams['relatedids'], true);
         if ($relatedArray) {
             foreach ($relatedArray as $relatedData) {
+                $relatedBean = BeanFactory::getBean($relModule, $relatedData['beanId']);
+                if ($relatedBean) $this->assertRelationsChangeable($relatedBean, 'deleterelated');
+
                 $thisBean->$linkName->delete($beanId, $relatedData['beanId'], $relatedData['relId']);
             }
         } else {
@@ -1651,6 +1883,21 @@ class SpiceBeanHandler
         SpiceFTSHandler::getInstance()->indexBean($thisBean);
 
         return $retArray;
+    }
+
+    /**
+     * throws unless the current user may change the relationships of this record: edit on the record or the given relation action on it
+     * @param SpiceBean $bean the record whose relationships are changed
+     * @param string $relationAction editrelated to add relations, deleterelated to remove them
+     * @return void
+     * @throws ForbiddenException
+     */
+    private function assertRelationsChangeable(SpiceBean $bean, string $relationAction): void
+    {
+        $acl = SpiceACL::getInstance();
+        if ($acl->checkAccess($bean, 'edit') || $acl->checkAccess($bean, $relationAction)) return;
+
+        throw (new ForbiddenException("Forbidden to change the relationships of this {$bean->_module} record."))->setErrorCode('noRecordEdit');
     }
 
     public function add_mudltiple_related($beanModule, $linkName)
@@ -1668,14 +1915,12 @@ class SpiceBeanHandler
      * @throws ConflictException
      * @throws Exception
      * @throws NotFoundException
+     * @throws ForbiddenException when the record may not be edited or a new tag is added without the right to create tags
      */
     public function add_bean($beanModule, $beanId, $post_params, $query_params = [])
     {
         $timedate = TimeDate::getInstance();
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
-
-        if (!SpiceACL::getInstance()->checkAccess($beanModule, 'edit', true) && !SpiceACL::getInstance()->checkAccess($beanModule, 'create', true))
-            throw (new ForbiddenException("Forbidden to edit or create in module $beanModule."))->setErrorCode('noModuleEdit');
 
         // handle the delete
         if ($post_params['deleted']) {
@@ -1690,12 +1935,12 @@ class SpiceBeanHandler
         // get the bean and see if it is new
         $thisBean = BeanFactory::getBean($beanModule);
         if ($thisBean->retrieve($beanId)) {
-            // check that we have edit rights when the bean exists
-            if (!$thisBean->ACLAccess('edit')) {
+            // check that we have edit rights when the bean exists, a status change may be allowed without them
+            if (!$thisBean->ACLAccess('edit', 'not_set', $post_params)) {
                 throw (new ForbiddenException('Forbidden to edit record.'))->setErrorCode('noRecordEdit');
             }
         } else {
-            if (!SpiceACL::getInstance()->checkAccess($beanModule, 'create', true)) {
+            if (!SpiceACL::getInstance()->checkAccess($beanModule, 'create', true, 'module', $post_params)) {
                 throw (new ForbiddenException('Forbidden to edit record.'))->setErrorCode('noRecordEdit');
             }
         }
@@ -1738,6 +1983,10 @@ class SpiceBeanHandler
                         $thisBean->{$fieldData['name']} = $post_params[$fieldData['name']];
                     break;
             }
+        }
+
+        if (isset($post_params['tags']) && SpiceModules::getInstance()->taggingActive($beanModule)) {
+            (new SpiceTagsHandler())->checkCreateAccess($thisBean->fetched_row['tags'] ?? null, $thisBean->tags);
         }
 
         // make sure we have an assigned user or Org Unit
@@ -1880,6 +2129,9 @@ class SpiceBeanHandler
 
         // call after save hook once again after the relationships ahve been saved as well
         $thisBean->call_custom_logic('after_save_completed', '');
+
+        # the access checked before the save no longer holds for the saved values, e.g. edit on a record that has just been submitted
+        SpiceACL::getInstance()->forgetCheckedBean($thisBean->id);
 
         // retrieve the bean
         $thisBean->retrieve();
@@ -2118,27 +2370,31 @@ class SpiceBeanHandler
      * @param $thisBean
      * @param $resolvelinks deep resolves links
      * @param $resolveRelated deep resolves related fields
+     * @param string[]|null $fields only these fields are mapped (id, summary_text and the acl data always), null for all fields
      * @return array
      */
-    function mapBeanToArray($beanModule, $thisBean, $resolvelinks = true, $resolveRelated = true)
+    function mapBeanToArray($beanModule, $thisBean, $resolvelinks = true, $resolveRelated = true, ?array $fields = null)
     {
 
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
 
         $beanDataArray = [];
         foreach ($thisBean->field_defs as $fieldId => $fieldData) {
+            if ($fields !== null && $fieldId !== 'id' && !in_array($fieldId, $fields, true)) continue;
+
             // no fields with sensitive data
             if($fieldData['sensitive']) continue;
 
             switch ($fieldData['type']) {
                 case 'linked':
+                case 'linkeduser':
                     if($resolveRelated && $fieldData['module'] && $fieldData['id_name'] && $thisBean->{$fieldData['id_name']}){
                         $relatedSeed = BeanFactory::getBean($fieldData['module'], $thisBean->{$fieldData['id_name']}, ['relationships' => false]);
                         if($relatedSeed) {
                             $beanDataArray[$fieldId] = $this->mapBean($relatedSeed, false, false);
                         } else {
                             $beanDataArray[$fieldId] = new stdClass();
-                        };
+                        }
                     } else {
                         $beanDataArray[$fieldId] = new stdClass();
                     }
@@ -2197,6 +2453,10 @@ class SpiceBeanHandler
                     $beanDataArray[$fieldId] = $thisBean->$fieldId;
                     break;
             }
+
+            if ($fieldData['is_sensitive'] == 1 && isset($beanDataArray[$fieldId])) {
+                $beanDataArray[$fieldId] = SecurityUtils::maskSensitiveValue($beanDataArray[$fieldId]);
+            }
         }
 
         if(!$thisBean) return null;
@@ -2204,7 +2464,7 @@ class SpiceBeanHandler
         // call the bean mapper if that one exists
         if ($thisBean && method_exists($thisBean, 'mapToRestArray')) {
             $beanDataArray = $thisBean->mapToRestArray($beanDataArray);
-        };
+        }
 
         // get the summary text
         $beanDataArray['summary_text'] = $thisBean ? $thisBean->get_summary_text() : '';
@@ -2236,6 +2496,11 @@ class SpiceBeanHandler
             }
 
             $beanDataArray['acl_fieldcontrol'] = $controlArray;
+        }
+
+        # the field access control above already removed the hidden fields
+        if ($fields !== null) {
+            $beanDataArray = array_intersect_key($beanDataArray, array_flip(array_merge($fields, ['id', 'summary_text', 'acl', 'acl_fieldcontrol'])));
         }
 
         return $beanDataArray;

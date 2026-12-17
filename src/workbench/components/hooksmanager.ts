@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from "../../services/metadata.service";
 
@@ -10,6 +11,7 @@ import {metadata} from "../../services/metadata.service";
 @Component({
     selector: 'hooks-manager',
     templateUrl: '../templates/hooksmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HooksManager {

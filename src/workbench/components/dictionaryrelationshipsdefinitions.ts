@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, Injector, Output, ViewChild, ViewContainerRef
+  Component, EventEmitter, Injector, Output, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -26,6 +27,7 @@ import {DictionaryRelationships} from "./dictionaryrelationships";
 @Component({
     selector: 'dictionary-relationships-definitions',
     templateUrl: '../templates/dictionaryrelationshipsdefinitions.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryRelationshipsDefinitions {

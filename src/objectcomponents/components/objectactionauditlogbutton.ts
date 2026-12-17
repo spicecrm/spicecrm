@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, OnInit, ViewContainerRef} from '@angular/core';
+import {Component, OnInit, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {modal} from '../../services/modal.service';
@@ -13,6 +13,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'object-action-auditlog-button',
     templateUrl: '../templates/objectactionauditlogbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionAuditlogButton implements OnInit {

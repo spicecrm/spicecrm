@@ -1,8 +1,12 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
-    <div [system-model-popover]="true" module="CompanyCodes" [id]="value">{{displayName}}</div>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
+  <div [system-model-popover]="true" module="CompanyCodes" [id]="value">{{displayName}}</div>
 </field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-p-vertical--xx-small" [ngClass]="getFieldClass()">
-    <system-input-companycodes [ngModel]="value" (ngModelChange)="onIdChange($event)"></system-input-companycodes>
-    <field-messages [fieldname]="fieldname"></field-messages>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-p-vertical_xx-small" [ngClass]="getFieldClass()">
+  <system-input-companycodes [ngModel]="value" (ngModelChange)="onIdChange($event)"></system-input-companycodes>
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

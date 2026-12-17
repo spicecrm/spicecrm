@@ -1,11 +1,12 @@
 /**
  * @module SystemComponents
  */
-import {Component, ComponentRef} from '@angular/core';
+import {Component, ComponentRef, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 
 @Component({
     templateUrl: '../templates/systemloadingmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemLoadingModal {

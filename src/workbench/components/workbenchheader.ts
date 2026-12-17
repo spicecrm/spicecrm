@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Input
+  Component, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 
@@ -12,6 +13,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'workbench-header',
     templateUrl: '../templates/workbenchheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class WorkbenchHeader {

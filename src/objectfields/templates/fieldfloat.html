@@ -1,16 +1,20 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
-    <div [ngClass]="{'slds-text-align_right' : !fieldconfig.leftalign}">
-        <system-display-number [number]="value" [precision]="precision"></system-display-number>
-    </div>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
+  <div [ngClass]="{'slds-text-align_right' : !fieldconfig.leftalign}">
+    <system-display-number [number]="value" [precision]="precision"></system-display-number>
+  </div>
 </field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control" [ngClass]="getFieldClass()">
-    <div class="slds-form-element slds-m-vertical--xx-small">
-        @if(displayCalculator) {
-            <system-input-number [system-input-number-with-calculator]="true" [system-input-number-leftalign]="fieldconfig.leftalign" [(ngModel)]="value" [asNumber]="true" [precision]="precision"></system-input-number>
-        } @else {
-            <system-input-number [system-input-number-leftalign]="fieldconfig.leftalign" [(ngModel)]="value" [asNumber]="true" [precision]="precision"></system-input-number>
-        }
-    </div>
-    <field-messages [fieldname]="fieldname"></field-messages>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control" [ngClass]="getFieldClass()">
+  <div class="slds-form-element slds-m-vertical_xx-small">
+    @if(displayCalculator) {
+    <system-input-number [system-input-number-with-calculator]="true" [system-input-number-leftalign]="fieldconfig.leftalign" [(ngModel)]="value" [asNumber]="true" [precision]="precision"></system-input-number>
+    } @else {
+    <system-input-number [system-input-number-leftalign]="fieldconfig.leftalign" [(ngModel)]="value" [asNumber]="true" [precision]="precision"></system-input-number>
+    }
+  </div>
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

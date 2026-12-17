@@ -1,29 +1,37 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
-    <div class="slds-grid" [ngClass]="{'slds-grid--align-end': !fieldconfig.leftalign}">
-        <system-display-number [number]="value" [currency_id]="currencyId" [precision]="precision"></system-display-number>
-    </div>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
+  <div class="slds-grid" [ngClass]="{'slds-grid_align-end': !fieldconfig.leftalign}">
+    <system-display-number [number]="value" [currency_id]="currencyId" [precision]="precision"></system-display-number>
+  </div>
 </field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control" [ngClass]="getFieldClass()">
-    <div class="slds-grid slds-m-vertical--xx-small">
-        <div *ngIf="currencyidfield" class="slds-form-element slds-p-right--x-small" [ngClass]="{'slds-size--1-of-4':!fieldconfig.currencyReadonly}">
-            <div *ngIf="fieldconfig.currencyReadonly" class="slds-height_full slds-align--absolute-center slds-p-around--none" style="border-color:transparent">
-                    {{getCurrencySymbol()}}&nbsp;
-            </div>
-            <div *ngIf="!fieldconfig.currencyReadonly" class="slds-form-element__control">
-                <system-select system-select-id-only [(ngModel)]="currencyId">
-                    <system-select-option *ngFor="let currency of currencies" [value]="currency.id" [display]="currency.iso + ' (' + currency.symbol + ')'" [displayselect]="currency.name + ' ' + currency.iso + ' (' + currency.symbol + ')'"/>
-                </system-select>
-            </div>
-        </div>
-        <div class="slds-form-element slds-grow">
-            @if(displayCalculator) {
-                <system-input-number system-input-number-with-calculator [system-input-number-leftalign]="fieldconfig.leftalign" [(ngModel)]="value" [asNumber]="true" [precision]="precision"></system-input-number>
-            } @else {
-                <system-input-number [(ngModel)]="value" [asNumber]="true" [precision]="precision"></system-input-number>
-            }
-
-        </div>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control" [ngClass]="getFieldClass()">
+  <div class="slds-grid slds-m-vertical_xx-small">
+    @if (currencyidfield) {
+    <div class="slds-form-element slds-p-right_x-small" [ngClass]="{'slds-size_1-of-4':!fieldconfig.currencyReadonly}">
+      @if (fieldconfig.currencyReadonly) {
+      <div class="slds-height_full slds-align_absolute-center slds-p-around_none" style="border-color: transparent">{{getCurrencySymbol()}}&nbsp;</div>
+      } @if (!fieldconfig.currencyReadonly) {
+      <div class="slds-form-element__control">
+        <system-select system-select-id-only [(ngModel)]="currencyId">
+          @for (currency of currencies; track currency) {
+          <system-select-option [value]="currency.id" [display]="currency.iso + ' (' + currency.symbol + ')'" [displayselect]="currency.name + ' ' + currency.iso + ' (' + currency.symbol + ')'" />
+          }
+        </system-select>
+      </div>
+      }
     </div>
-    <field-messages [fieldname]="fieldname"></field-messages>
+    }
+    <div class="slds-form-element slds-grow">
+      @if(displayCalculator) {
+      <system-input-number system-input-number-with-calculator [system-input-number-leftalign]="fieldconfig.leftalign" [(ngModel)]="value" [asNumber]="true" [precision]="precision"></system-input-number>
+      } @else {
+      <system-input-number [(ngModel)]="value" [asNumber]="true" [precision]="precision"></system-input-number>
+      }
+    </div>
+  </div>
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

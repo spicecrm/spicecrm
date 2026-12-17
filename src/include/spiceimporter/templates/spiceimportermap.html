@@ -1,101 +1,169 @@
 <div class="slds-grid slds-wrap slds-height_full">
-    <div class="slds-p-horizontal--small slds-size--1-of-4 slds-border--right slds-height_full">
-        <div class="slds-text-body--regular slds-box slds-m-vertical--small slds-text-color--weak">
-            {{ spiceImport.stepLongText }}
+  <div
+    class="slds-p-horizontal_small slds-size_1-of-4 slds-border_right slds-height_full"
+  >
+    <div
+      class="slds-text-body_regular slds-box slds-m-vertical_small slds-text-color_weak"
+    >
+      {{ spiceImport.stepLongText }}
+    </div>
+    @if (modelFields && spiceImport.importAction == 'new') {
+    <div class="slds-grid slds-grid_vertical">
+      <div class="slds-form-element__legend slds-form-element__label">
+        <system-label label="MSG_REQUIRED_MAPPED_FIXED"></system-label>
+      </div>
+      <div
+        class="slds-tile__detail slds-text-body_small slds-p-horizontal_small"
+      >
+        @for(field of requiredModelFields; track field.name) {
+        <div class="slds-grid">
+          <span class="slds-truncate">
+            <system-label-fieldname
+              [module]="model.module"
+              [field]="field.name"
+            />
+            ({{ field.name }})
+          </span>
+          <span class="slds-col_bump-left">
+            <system-button-icon
+              [ngClass]="{'slds-text-color_success' : checkRequired(field.name), 'slds-text-color_error': !checkRequired(field.name)}"
+              [icon]="checkRequired(field.name) ? 'success' : 'ban'"
+            />
+          </span>
         </div>
-        <div *ngIf="modelFields && spiceImport.importAction == 'new'" class="slds-grid slds-grid--vertical">
-            <div class="slds-form-element__legend slds-form-element__label">
-                <system-label label="MSG_REQUIRED_MAPPED_FIXED"></system-label>
-            </div>
-            <div class="slds-tile__detail slds-text-body--small slds-p-horizontal--small">
-                @for(field of requiredModelFields; track field.name) {
-                    <div class="slds-grid">
-                        <span class="slds-truncate">
-                            <system-label-fieldname [module]="model.module" [field]="field.name"/> ({{ field.name }})
-                        </span>
-                        <span class="slds-col--bump-left">
-                            <system-button-icon [ngClass]="{'slds-text-color_success' : checkRequired(field.name), 'slds-text-color--error': !checkRequired(field.name)}" [icon]="checkRequired(field.name) ? 'success' : 'ban'"/>
-                        </span>
-                    </div>
-                }
-            </div>
+        }
+      </div>
+    </div>
+    }
+    <div class="slds-m-vertical_x-small">
+      <fieldset class="slds-form-element slds-m-top_small">
+        <legend class="slds-form-element__legend slds-form-element__label">
+          <system-label label="LBL_UNIQUE_FIELD"></system-label>
+        </legend>
+        <div class="slds-form-element__control">
+          <system-input-radio
+            name="idFieldOptions"
+            value="auto"
+            [(ngModel)]="idFieldAction"
+            ><system-label label="LBL_HAVE_NO_ID"
+          /></system-input-radio>
+          <system-input-radio
+            name="idFieldOptions"
+            value="have"
+            [(ngModel)]="idFieldAction"
+            ><system-label label="LBL_ALREAD_HAVE_ID"
+          /></system-input-radio>
         </div>
-        <div class="slds-m-vertical--x-small">
-            <fieldset class="slds-form-element slds-m-top--small">
-                <legend class="slds-form-element__legend slds-form-element__label"><system-label label="LBL_UNIQUE_FIELD"></system-label></legend>
-                <div class="slds-form-element__control">
-                    <system-input-radio name="idFieldOptions" value="auto" [(ngModel)]="idFieldAction"><system-label label="LBL_HAVE_NO_ID"/></system-input-radio>
-                    <system-input-radio name="idFieldOptions" value="have" [(ngModel)]="idFieldAction"><system-label label="LBL_ALREAD_HAVE_ID"/></system-input-radio>
+      </fieldset>
+      @if (idFieldAction == 'have' ) {
+      <div class="slds-form-element slds-m-vertical_small">
+        <label class="slds-form-element__label"
+          ><system-label label="LBL_SELECT_ID_FIELD"
+        /></label>
+        <system-select system-select-id-only [(ngModel)]="spiceImport.idField">
+          @for(field of spiceImport.fileHeader; track field){
+          <system-select-option [value]="field" [display]="field" />
+          }
+        </system-select>
+      </div>
+      }
+    </div>
+  </div>
+  <div class="slds-size_3-of-4 slds-height_full">
+    @if (spiceImport.fileHeader.length > 0) {
+    <table class="slds-table slds-table_bordered slds-table_cell-buffer">
+      <thead>
+        <tr class="slds-text-title_caps">
+          <th scope="col" colspan="2">
+            <div
+              style="font-weight: 600"
+              class="slds-truncate slds-p-vertical_xx-small"
+            >
+              <system-label label="LBL_HEADER"></system-label>
+            </div>
+          </th>
+          <th scope="col">
+            <div
+              style="font-weight: 600"
+              class="slds-truncate slds-p-vertical_xx-small"
+            >
+              {{ model.module }}
+              <system-label label="LBL_FIELDS"></system-label>
+            </div>
+          </th>
+          <th colspan="2" scope="col">
+            <div
+              style="font-weight: 600"
+              class="slds-truncate slds-p-vertical_xx-small"
+            >
+              <system-label label="LBL_RECORDS"></system-label>
+              ({{spiceImport.fileRows}})
+            </div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of spiceImport.fileHeader; track trackByFn(columnindex, row);
+        let columnindex = $index) {
+        <tr>
+          <td
+            class="slds-p-right_none slds-p-left_none slds-text-align_center"
+            width="22px"
+          >
+            <div class="slds-text-align_center slds-p-around_xx-small">
+              @if (spiceImport.idField == row) {
+              <system-button-icon
+                size="small"
+                [icon]="'lock'"
+              ></system-button-icon>
+              }
+            </div>
+          </td>
+          <td scope="row">
+            <div class="slds-truncate">{{row}}</div>
+          </td>
+          <td>
+            <system-select
+              system-select-id-only
+              [disabled]="spiceImport.idField == row"
+              [ngModel]="spiceImport.idField == row ? row : getMapping(row)"
+              (ngModelChange)="setMapping(row, $event)"
+            >
+              @for(field of modelFields;track field.name){
+              <system-select-option
+                [value]="field.name"
+                [display]="field.displayname"
+              />
+              }
+            </system-select>
+            <!--div class="slds-truncate">
+              <div class="slds-form-element__control">
+                <div class="slds-select_container">
+                  <select class="slds-select"
+                    [disabled]="spiceImport.idField == row"
+                    [value]="spiceImport.idField == row ? row : getMapping(row)"
+                    (change)="setMapping(row, $event)">
+                    <option value=""></option>
+                    <ng-container *ngFor="let field of modelFields; trackBy: trackByFn">
+                      <option [disabled]="isChosen(field.name)" [value]="field.name">
+                        {{field.displayname}}
+                      </option>
+                    </ng-container>
+                  </select>
                 </div>
-            </fieldset>
-            <div *ngIf="idFieldAction == 'have' " class="slds-form-element  slds-m-vertical--small">
-                <label class="slds-form-element__label"><system-label label="LBL_SELECT_ID_FIELD"/></label>
-                    <system-select system-select-id-only [(ngModel)]="spiceImport.idField">
-                        @for(field of spiceImport.fileHeader; track field){
-                            <system-select-option [value]="field" [display]="field"/>
-                        }
-                    </system-select>
-            </div>
-        </div>
-    </div>
-    <div class="slds-size--3-of-4 slds-height_full">
-        <table *ngIf="spiceImport.fileHeader.length > 0"
-               class="slds-table slds-table--bordered slds-table--cell-buffer">
-            <thead>
-            <tr class="slds-text-title--caps">
-                <th scope="col" colspan="2">
-                    <div style="font-weight: 600" class="slds-truncate slds-p-vertical--xx-small"><system-label label="LBL_HEADER"></system-label></div>
-                </th>
-                <th scope="col">
-                    <div style="font-weight: 600" class="slds-truncate  slds-p-vertical--xx-small">{{ model.module }} <system-label label="LBL_FIELDS"></system-label></div>
-                </th>
-                <th colspan="2" scope="col">
-                    <div style="font-weight: 600" class="slds-truncate  slds-p-vertical--xx-small"><system-label label="LBL_RECORDS"></system-label>
-                        ({{spiceImport.fileRows}})
-                    </div>
-                </th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr *ngFor="let row of spiceImport.fileHeader; let columnindex = index; trackBy: trackByFn">
-                <td  class="slds-p-right--none slds-p-left--none slds-text-align_center" width="22px">
-                    <div class="slds-text-align_center slds-p-around--xx-small">
-                        <system-button-icon *ngIf="spiceImport.idField == row" size="small"
-                                            [icon]="'lock'"></system-button-icon>
-                    </div>
-                </td>
-                <td scope="row">
-                    <div class="slds-truncate">{{row}}</div>
-                </td>
-                <td>
-                    <system-select system-select-id-only [disabled]="spiceImport.idField == row" [ngModel]="spiceImport.idField == row ? row : getMapping(row)" (ngModelChange)="setMapping(row, $event)">
-                        @for(field of modelFields;track field.name){
-                            <system-select-option [value]="field.name" [display]="field.displayname"/>
-                        }
-                    </system-select>
-                    <!--div class="slds-truncate">
-                        <div class="slds-form-element__control">
-                            <div class="slds-select_container">
-                                <select class="slds-select"
-                                        [disabled]="spiceImport.idField == row"
-                                        [value]="spiceImport.idField == row ? row : getMapping(row)"
-                                        (change)="setMapping(row, $event)">
-                                    <option value=""></option>
-                                    <ng-container *ngFor="let field of modelFields; trackBy: trackByFn">
-                                        <option [disabled]="isChosen(field.name)" [value]="field.name">
-                                            {{field.displayname}}
-                                        </option>
-                                    </ng-container>
-                                </select>
-                            </div>
-                        </div>
-                    </div-->
-                </td>
-                <td *ngFor="let record of spiceImport.fileData; trackBy: trackByFn">
-                    <div class="slds-truncate">{{record[columnindex]}}</div>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
+              </div>
+            </div-->
+          </td>
+          @for (record of spiceImport.fileData; track trackByFn($index, record))
+          {
+          <td>
+            <div class="slds-truncate">{{record[columnindex]}}</div>
+          </td>
+          }
+        </tr>
+        }
+      </tbody>
+    </table>
+    }
+  </div>
 </div>

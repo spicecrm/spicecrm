@@ -2,8 +2,9 @@
  * @module GlobalComponents
  */
 import {
-    Component, Input, EventEmitter,
-    OnInit, Output
+  Component, Input, EventEmitter,
+  OnInit, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {HttpClient, HttpHeaders, HttpResponse} from "@angular/common/http";
 import {view} from '../../services/view.service';
@@ -19,6 +20,7 @@ import {Router} from '@angular/router';
     host: {
         "(click)": "navigateTo()"
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderSearchResultsItem implements OnInit {

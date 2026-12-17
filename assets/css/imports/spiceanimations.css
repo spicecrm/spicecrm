@@ -1,0 +1,141 @@
+/*
+ generic expand/collapse: the element with animate.enter/animate.leave
+is itself a single-row css grid whose track size animates 0fr <-> 1fr, giving a real height '0' <-> 'auto'
+collapse (height can't be transitioned to/from auto directly) combined with an opacity fade
+*/
+.spice-animate-expand-container {
+    display: grid;
+    grid-template-rows: 1fr;
+}
+
+/*
+ the grid item: min-height:0 overrides the default min-height:min-content so the row can actually
+shrink below its content's natural height
+*/
+.spice-animate-expand-content {
+    min-height: 0;
+}
+
+/*
+ the content is clipped while the row resizes, and only then - at rest it has to stay visible for anything that
+overflows the container on purpose, a dropdown opening out of it for one
+*/
+.spice-animate-expand-enter .spice-animate-expand-content,
+.spice-animate-expand-leave .spice-animate-expand-content {
+    overflow: hidden;
+}
+
+.spice-animate-expand-enter {
+    animation: spice-expand-in .3s ease-out;
+}
+
+.spice-animate-expand-leave {
+    animation: spice-expand-out .3s ease-in;
+}
+
+@keyframes spice-expand-in {
+    from { grid-template-rows: 0fr; opacity: 0; }
+    to { grid-template-rows: 1fr; opacity: 1; }
+}
+
+@keyframes spice-expand-out {
+    from { grid-template-rows: 1fr; opacity: 1; }
+    to { grid-template-rows: 0fr; opacity: 0; }
+}
+
+/* generic half second fade, for elements revealed and hidden again e.g. on hover */
+.spice-animate-fade-enter {
+    animation: spice-fade-in .5s ease;
+}
+
+.spice-animate-fade-leave {
+    animation: spice-fade-out .5s ease;
+}
+
+@keyframes spice-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes spice-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+/*
+ generic half second slide in/out at the right edge of the positioned parent, e.g. a filter or
+aggregates panel; overflow is clipped for the duration so the panel's own scrollbar does not flicker
+*/
+.spice-animate-slide-right-enter {
+    overflow: hidden;
+    animation: spice-slide-right-in .5s ease;
+}
+
+.spice-animate-slide-right-leave {
+    overflow: hidden;
+    animation: spice-slide-right-out .5s ease;
+}
+
+/*
+ fast slide in/out at the right edge for side panels that open on a button click, e.g. the assistant
+panel of the public knowledge browser
+*/
+.spice-animate-slide-right-enter {
+    overflow: hidden;
+    animation: spice-slide-right-in .2s ease-out;
+}
+
+.spice-animate-slide-right-leave {
+    overflow: hidden;
+    animation: spice-slide-right-out .15s ease-in;
+}
+
+@keyframes spice-slide-right-in {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+@keyframes spice-slide-right-out {
+    from { transform: translateX(0); }
+    to { transform: translateX(100%); }
+}
+
+/*
+ fast slide in/out at the left edge for side panels that open on a button click, e.g. the session history of the assistant
+*/
+.spice-animate-slide-left-enter {
+    overflow: hidden;
+    animation: spice-slide-left-in .2s ease-out;
+}
+
+.spice-animate-slide-left-leave {
+    overflow: hidden;
+    animation: spice-slide-left-out .15s ease-in;
+}
+
+@keyframes spice-slide-left-in {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+}
+
+@keyframes spice-slide-left-out {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+}
+
+/*
+ two elements trading places in one spot, e.g. a toolbar and the search field replacing it: the entering one waits
+for the leaving one to be gone, so they do not cross fade over each other
+*/
+.spice-animate-swap-enter {
+    animation: spice-fade-in .15s ease-in .15s both;
+}
+
+.spice-animate-swap-leave {
+    animation: spice-fade-out .15s ease-out both;
+}
+
+/* an icon that flips as the section it toggles opens and closes, driven by a transform bound on the element */
+.spice-animate-flip {
+    transition: transform .5s ease;
+}

@@ -8,7 +8,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/admin/crmlog/entries',
-        'oldroute'    => '/crmlog',
         'class'       => LogViewController::class,
         'function'    => 'CRMLogGetEntries',
         'description' => 'Get the entries of the error log.',
@@ -17,7 +16,7 @@ $routes = [
             'level' => [
                 'in' => 'query',
                 'type'        => ValidationMiddleware::TYPE_ENUM,
-                'options'     => ['debug', 'info', 'warn', 'deprecated', 'login', 'error', 'fatal', 'security'],
+                'options'     => ['debug', 'info', 'warn', 'deprecated', 'login', 'error', 'fatal', 'security', 'workflow'],
                 'description' => 'Error level of the requested error log entries.',
             ],
             'limit' => [
@@ -64,7 +63,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/admin/crmlog/entry/{id}',
-        'oldroute'    => '/crmlog/entry/{entryId}',
         'class'       => LogViewController::class,
         'function'    => 'CRMLogGetFullEntry',
         'description' => 'Get a specific full (not truncated) entry of the error log.',
@@ -155,7 +153,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/admin/apilog',
-        'oldroute'    => '/restlog/entries',
         'class'       => LogViewController::class,
         'function'    => 'APIlogGetRecords',
         'description' => 'Get the entries of the REST log.',
@@ -240,12 +237,18 @@ $routes = [
         'class'       => LogViewController::class,
         'function'    => 'APIlogTruncate',
         'description' => 'truncates the API log',
-        'options'     => ['noAuth' => false, 'adminOnly' => true, 'validate' => true]
+        'options'     => ['noAuth' => false, 'adminOnly' => true, 'validate' => true],
+        'parameters'  => [
+            'logtable' => [
+                'in' => 'query',
+                'description' => 'the name of the logtable',
+                'type' => ValidationMiddleware::TYPE_STRING
+            ]
+        ]
     ],
     [
         'method'      => 'get',
         'route'       => '/admin/apilog/{id}',
-        'oldroute'    => '/restlog/entry/{id}',
         'class'       => LogViewController::class,
         'function'    => 'APIlogGetRecord',
         'description' => 'Get a specific full (not truncated) entry of the REST log.',

@@ -2,7 +2,7 @@
 
 /*********************************************************************************
 * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
-* and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+* and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
 * You can contact us at info@spicecrm.io
 * 
 * SpiceCRM is free software: you can redistribute it and/or modify
@@ -27,9 +27,11 @@
 * You should have received a copy of the GNU General Public License
 * along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ********************************************************************************/
+
 use SpiceCRM\includes\RESTManager;
 use SpiceCRM\includes\SpiceUI\api\controllers\ConfServerController;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
+
 /**
  * get a Rest Manager Instance
  */
@@ -39,7 +41,6 @@ $RESTManager = RESTManager::getInstance();
  * restrict routes to authenticated users and only if the system acts as repository
  * also enable general unautohrized access if system is public repository
  */
-//todo clarify ... do we need this if? should we add a auth middleware?
 if((SpiceConfig::getInstance()->config['configrepository']['public'] !== true) || SpiceConfig::getInstance()->config['configrepository']['enabled'] !== true) return;
 
 

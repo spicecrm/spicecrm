@@ -1,1 +1,3 @@
-<span *ngIf="!displayasicon"><system-label label="LBL_SET_READ"></system-label></span>
+@if (!displayasicon) {
+<span><system-label label="LBL_SET_READ"></system-label></span>
+}

@@ -1,4 +1,4 @@
-import {Component, ComponentRef, Injector} from '@angular/core';
+import {Component, ComponentRef, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {modal} from "../../services/modal.service";
 import {
     TOTPAuthenticationGenerateModal
@@ -10,6 +10,7 @@ import {toast} from "../../services/toast.service";
 @Component({
     selector: 'global-login-2fa-method-select-modal',
     templateUrl: '../templates/globallogin2famethodselectmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
@@ -52,9 +53,7 @@ export class GlobalLogin2FAMethodSelectModal {
                     ref => {
                         ref.instance.credentials = this.credentials;
                         ref.instance.onValidationSuccess.subscribe(() => {
-                            this.loginComponent.code2fa = ref.instance.code;
-                            this.loginComponent.twoFactorAuthCodeRequired = true;
-                            this.loginComponent.login();
+                            this.loginComponent.submitTwoFactorCode(ref.instance.code);
                             this.close();
                         })
                     }
@@ -103,9 +102,7 @@ export class GlobalLogin2FAMethodSelectModal {
             this.backend.postRequest(`authentication/2fa/${this.selectedMethod}/validate/${code}`, null, this.credentials).subscribe({
                 next: () => {
                     validating.next(true); validating.complete();
-                    this.loginComponent.code2fa = code;
-                    this.loginComponent.twoFactorAuthCodeRequired = true;
-                    this.loginComponent.login();
+                    this.loginComponent.submitTwoFactorCode(code);
                     this.close();
                 },
                 error: () => {

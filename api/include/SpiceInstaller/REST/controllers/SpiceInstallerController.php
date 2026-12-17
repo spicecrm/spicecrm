@@ -21,11 +21,6 @@ class SpiceInstallerController {
         return $res->withJson($spiceInstaller->checkSystem());
     }
 
-    public function checkDB($req, $res,  $args) {
-        $spiceInstaller = new SpiceInstaller();
-        return $res->withJson($spiceInstaller->checkDatabase($req));
-    }
-
     public function checkFTS($req, $res, $args) {
         $spiceInstaller = new SpiceInstaller();
         return $res->withJson($spiceInstaller->checkFTS($req));

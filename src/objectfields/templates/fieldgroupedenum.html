@@ -1,37 +1,48 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
-    <span *ngIf="!fieldconfig.displayCheckboxes">{{localValue.valueDisplay}}</span>
-    <div *ngIf="!!fieldconfig.displayCheckboxes">
-        <div *ngFor="let group of groups; trackBy: trackByFn" class="slds-m-bottom--medium">
-            <div class="slds-p-vertical--xx-small slds-text-title_bold">
-                <system-checkbox [ngModel]="group.value" [disabled]="true">{{group.display}}</system-checkbox>
-            </div>
-            <div class="slds-form-element__control" [ngClass]="css_classes" >
-                <system-checkbox-group [ngModel]="localValue.valueArray" class="slds-grid slds-wrap slds-p-vertical--xxx-small">
-                    <div *ngFor="let option of group.options; trackBy: trackByFn" class="slds-truncate" [ngClass]="columnsClass">
-                        <system-checkbox-group-checkbox [value]="option.value" [disabled]="true"> {{option.display}}</system-checkbox-group-checkbox>
-                    </div>
-                </system-checkbox-group>
-            </div>
-        </div>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
+  @if (!fieldconfig.displayCheckboxes) {
+  <span>{{localValue.valueDisplay}}</span>
+  } @if (!!fieldconfig.displayCheckboxes) {
+  <div>
+    @for (group of groups; track trackByFn($index, group)) {
+    <div class="slds-m-bottom_medium">
+      <div class="slds-p-vertical_xx-small slds-text-title_bold">
+        <system-checkbox [ngModel]="group.value" [disabled]="true">{{group.display}}</system-checkbox>
+      </div>
+      <div class="slds-form-element__control" [ngClass]="css_classes">
+        <system-checkbox-group [ngModel]="localValue.valueArray" class="slds-grid slds-wrap slds-p-vertical_xxx-small">
+          @for (option of group.options; track trackByFn($index, option)) {
+          <div class="slds-truncate" [ngClass]="columnsClass">
+            <system-checkbox-group-checkbox [value]="option.value" [disabled]="true">{{option.display}}</system-checkbox-group-checkbox>
+          </div>
+          }
+        </system-checkbox-group>
+      </div>
     </div>
+    }
+  </div>
+  }
 </field-generic-display>
-<div *ngIf="isEditMode()" class="slds-form-element">
-    <div *ngFor="let group of groups; trackBy: trackByFn" class="slds-m-bottom--medium">
-        <div class="slds-p-vertical--xx-small slds-text-title_bold">
-            <system-checkbox [ngModel]="localValue.valueGroups[group.value]" (ngModelChange)="setGroupValue($event, group)">
-                {{group.display}}
-            </system-checkbox>
-        </div>
-        <div class="slds-form-element__control" [ngClass]="css_classes" >
-            <system-checkbox-group [ngModel]="localValue.valueArray" (ngModelChange)="setItemValue($event, group.value)" class="slds-grid slds-wrap slds-p-vertical--xxx-small">
-                <div *ngFor="let option of group.options; trackBy: trackByFn" class="slds-truncate" [ngClass]="columnsClass">
-                    <system-checkbox-group-checkbox [value]="option.value">
-                        {{option.display}}
-                    </system-checkbox-group-checkbox>
-                </div>
-            </system-checkbox-group>
-        </div>
+} @if (isEditMode()) {
+<div class="slds-form-element">
+  @for (group of groups; track trackByFn($index, group)) {
+  <div class="slds-m-bottom_medium">
+    <div class="slds-p-vertical_xx-small slds-text-title_bold">
+      <system-checkbox [ngModel]="localValue.valueGroups[group.value]" (ngModelChange)="setGroupValue($event, group)">{{group.display}}</system-checkbox>
     </div>
-    <field-messages [fieldname]="fieldname"></field-messages>
+    <div class="slds-form-element__control" [ngClass]="css_classes">
+      <system-checkbox-group [ngModel]="localValue.valueArray" (ngModelChange)="setItemValue($event, group.value)" class="slds-grid slds-wrap slds-p-vertical_xxx-small">
+        @for (option of group.options; track trackByFn($index, option)) {
+        <div class="slds-truncate" [ngClass]="columnsClass">
+          <system-checkbox-group-checkbox [value]="option.value">{{option.display}}</system-checkbox-group-checkbox>
+        </div>
+        }
+      </system-checkbox-group>
+    </div>
+  </div>
+  }
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

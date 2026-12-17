@@ -1,0 +1,14 @@
+<div class="slds-align_absolute-center slds-height_full" [ngClass]="paddingClass()">
+  <svg class="slds-size_1-of-1 slds-height_full" [attr.viewBox]="viewBox()" preserveAspectRatio="xMidYMid meet" role="img" [attr.aria-label]="valueLabel()">
+    @for (path of trackPaths(); track $index) {
+    <path fill="none" [attr.d]="path" [attr.stroke-width]="STROKE_WIDTH" style="stroke: var(--slds-g-color-neutral-base-90, #e5e5e5)" />
+    } @for (range of ranges(); track $index) {
+    <path fill="none" [attr.d]="range.path" [attr.stroke-width]="STROKE_WIDTH" [style.stroke]="range.color" />
+    } @if (hasValue()) {
+    <line [attr.x1]="CENTER_X" [attr.y1]="CENTER_Y" [attr.x2]="CENTER_X" [attr.y2]="NEEDLE_TIP_Y" [attr.stroke-width]="NEEDLE_WIDTH" [attr.transform]="needleTransform()" stroke-linecap="round" style="stroke: var(--slds-g-color-neutral-base-30, #444444)" />
+    <circle [attr.cx]="CENTER_X" [attr.cy]="CENTER_Y" [attr.r]="HUB_RADIUS" style="fill: var(--slds-g-color-neutral-base-30, #444444)" />
+    @if (!hideValue()) {
+    <text text-anchor="middle" [attr.x]="CENTER_X" [attr.y]="VALUE_BASELINE_Y" [attr.font-size]="loading() ? VALUE_FONT_SIZE * 0.6 : VALUE_FONT_SIZE" [style.fill]="loading() ? 'var(--slds-g-color-neutral-base-60, #939393)' : 'var(--slds-g-color-neutral-base-30, #444444)'">{{ valueLabel() }}</text>
+    } }
+  </svg>
+</div>

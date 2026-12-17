@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modelutilities} from '../../services/modelutilities.service';
 import {DomainDefinition} from "../interfaces/domainmanager.interfaces";
@@ -13,6 +13,7 @@ import {dictionarymanager} from "../services/dictionarymanager.service";
 @Component({
     selector: 'domain-manager-definitio-nusage-modal',
     templateUrl: '../templates/domainmanagerdefinitionusagemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManagerDefinitionUsageModal implements OnInit{

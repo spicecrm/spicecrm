@@ -1,21 +1,27 @@
-<div *ngIf="!asOverlay; else overlayContainer" class="slds-grid slds-grid--vertical">
-    <div class="cssload-container">
-        <div class="cssload-double-torus" [ngStyle]="spinnerStyle"></div>
-    </div>
-    <div *ngIf="message" class="slds-m-top--x-small">
-        <system-label [label]="message"></system-label>
-    </div>
+@if (!asOverlay) {
+<div class="slds-grid slds-grid_vertical">
+  <div class="cssload-container">
+    <div class="cssload-double-torus" [ngStyle]="spinnerStyle"></div>
+  </div>
+  @if (message) {
+  <div class="slds-m-top_x-small">
+    <system-label [label]="message"></system-label>
+  </div>
+  }
 </div>
-
-<ng-template #overlayContainer>
-    <div class="slds-grid slds-grid--vertical slds-grid--vertical-align-center">
-        <div style="width: 48px; border-radius: 50%; box-shadow: 0 0 5px 0 #555; padding: .5rem; background-color: #fff; color: #080707;">
-            <div class="cssload-container">
-                <div class="cssload-double-torus" style="width: 32px; height: 32px;"></div>
-            </div>
-        </div>
-        <button *ngIf="cancellable" (click)="onCancel()" class="slds-button slds-button--brand slds-m-top--x-small">
-            <system-label label="LBL_CANCEL"></system-label>
-        </button>
-    </div>
-</ng-template>
+} @else {
+@if (cancellable) {
+<button type="button" class="spice-overlay-spinner-puck spice-overlay-spinner-puck_cancel" [system-title]="'LBL_CANCEL'" (click)="onCancel()">
+  <div class="cssload-container">
+    <div class="cssload-double-torus"></div>
+  </div>
+  <system-utility-icon class="spice-overlay-spinner-puck__icon" icon="close" size="x-small"></system-utility-icon>
+</button>
+} @else {
+<div class="spice-overlay-spinner-puck">
+  <div class="cssload-container">
+    <div class="cssload-double-torus"></div>
+  </div>
+</div>
+}
+}

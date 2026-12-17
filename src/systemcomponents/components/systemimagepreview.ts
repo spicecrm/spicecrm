@@ -1,13 +1,14 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {helper} from "../../services/helper.service";
 
 @Component({
     selector: 'system-image-preview',
     templateUrl: '../templates/systemimagepreview.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemImagePreview {

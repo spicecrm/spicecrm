@@ -1,0 +1,6 @@
+@if (fieldset()) {
+<!-- the fieldset links the name with the popover of the employee itself, a surrounding popover would hide the employee's model from it -->
+<object-record-fieldset class="slds-truncate" [fieldset]="fieldset()" direction="horizontal" fieldpadding="" fielddisplayclass="slds-truncate"/>
+} @else {
+<div class="slds-truncate" system-model-popover>{{employee().summary_text}}</div>
+}

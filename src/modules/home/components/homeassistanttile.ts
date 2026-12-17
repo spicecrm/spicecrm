@@ -1,7 +1,7 @@
 /**
  * @module ModuleHome
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 import {metadata} from '../../../services/metadata.service';
@@ -11,6 +11,7 @@ import {language} from '../../../services/language.service';
     selector: 'home-assistant-tile',
     templateUrl: '../templates/homeassistanttile.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HomeAssistantTile implements OnInit {

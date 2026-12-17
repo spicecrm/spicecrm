@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {modelutilities} from '../../services/modelutilities.service';
@@ -19,6 +20,7 @@ import {view} from "../../services/view.service";
     selector: 'actionset-manager',
     templateUrl: '../templates/actionsetmanager.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActionsetManager {
@@ -179,7 +181,7 @@ export class ActionsetManager {
                 this.currentActionSet.id = JSON.parse(this.actionSetBackup).id;
                 JSON.stringify(this.actionSetBackup);
                 if(this.checkForChangesFunction()) {
-                    this.modal.confirm(  'LBL_ALL_CHANGES_WOULD_BE_DELETED', 'LBL_ARE_YOU_SURE' ).subscribe( ( answer ) => {
+                    this.modal.confirm(  'LBL_ALL_CHANGES_WOULD_BE_DELETED.', 'LBL_ARE_YOU_SURE' ).subscribe( ( answer ) => {
                         if(answer) {
                             this.deleteChanges();
                             this.loadCurrentActionset(newID);
@@ -302,7 +304,7 @@ export class ActionsetManager {
             this.currentActionSet.module = JSON.parse(this.actionSetBackup).module;
             JSON.stringify(this.actionSetBackup);
             if(this.checkForChangesFunction()) {
-                this.modal.confirm(  'LBL_ALL_CHANGES_WOULD_BE_DELETED', 'LBL_ARE_YOU_SURE' ).subscribe( ( answer ) => {
+                this.modal.confirm(  'LBL_ALL_CHANGES_WOULD_BE_DELETED.', 'LBL_ARE_YOU_SURE' ).subscribe( ( answer ) => {
                     if(answer) {
                         this.deleteChanges();
                         this.currentActionSet.module = newModule;

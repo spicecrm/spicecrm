@@ -1,7 +1,7 @@
 /**
  * @module ModuleMailboxes
  */
-import {Component, ElementRef} from "@angular/core";
+import {Component, ElementRef, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../../services/language.service";
 import {mailboxesEmails} from "../services/mailboxesemail.service";
 
@@ -11,6 +11,7 @@ import {mailboxesEmails} from "../services/mailboxesemail.service";
 @Component({
     selector: 'mailbox-manager-textmessages',
     templateUrl: '../templates/mailboxmanagertextmessages.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxManagerTextMessages {

@@ -19,10 +19,10 @@ $routes = [
     [
         'method' => 'get',
         'route' => '/module/{beanName}',
-        'oldroute' => '/module/{beanName}',
         'class' => SpiceBeanController::class,
         'function' => 'getBeanList',
-        'description' => 'Get bean list',
+        'scope' => 'read',
+        'description' => 'lists the records of a module the current user may see, newest first unless sorted otherwise. Returns {"list": [records, each with all its fields], "totalcount": number of all matching records, "source": "db" or "fts", "aggregations": {}, "buckets": {}}. Page with limit (default 25, "all" for every record up to the system cap) and offset. Narrow the result with any combination of: searchterm - free text, every word must match one of the module\'s unified search fields; filter - a JSON-encoded condition group {"logicaloperator": "and"|"or", "groupscope": "all"|"own"|"ownorgunit"|"creator", "conditions": [{"field": "<field name>", "operator": "<operator>", "filtervalue": "<value>", "filtervalueto": "<upper bound, only for between/betweend>"}, ...]} where a condition may itself be a nested group; operators: equals, notequals, starts, contains, ncontains, oneof and notoneof (filtervalue comma separated or an array), greater, gequal, less, lequal, between, betweend (date range), empty, notempty, true, false, today, past, future, thismonth, nextmonth, thisyear, inlastndays and inndays (filtervalue = number of days); for a relate field use equalr, notequalr, emptyr, notemptyr with the related record id as filtervalue; listid - "all" (default, active records), "owner" (records assigned to the current user) or the id of a saved list; sortfields - JSON-encoded array [{"sortfield": "<field name>", "sortdirection": "ASC"|"DESC"}]. Return only the fields you need with fields - a JSON-encoded array or a comma separated list of field names, e.g. ["name","date_closed","amount"]; id, summary_text and the acl data are always included. Call get_module_schema first to learn the module\'s field names.',
         'options' => ['noAuth' => false, 'adminOnly' => false, 'moduleRoute' => true, 'validate' => true],
         'responses' => [
             '200' => [
@@ -76,7 +76,12 @@ $routes = [
                 'in' => 'query',
                 'type' => ValidationMiddleware::TYPE_COMPLEX,
                 'required' => false,
-                'description' => '',
+                'description' => 'JSON-encoded condition group the records must match: {"logicaloperator": "and"|"or", "groupscope": "all"|"own"|"ownorgunit"|"creator", "conditions": [{"field": "status", "operator": "equals", "filtervalue": "Active"}, ...]}, a condition can be a nested group',
+                'example' => '{"logicaloperator":"and","groupscope":"all","conditions":[{"field":"account_type","operator":"equals","filtervalue":"Customer"}]}',
+                'schema' => [
+                    'type' => 'string',
+                    'description' => 'JSON-encoded condition group the records must match: {"logicaloperator": "and"|"or", "groupscope": "all"|"own"|"ownorgunit"|"creator", "conditions": [{"field": "<field name>", "operator": "<operator>", "filtervalue": "<value>", "filtervalueto": "<upper bound for between>"}, ...]}, a condition can be a nested group. Example: {"logicaloperator":"and","groupscope":"all","conditions":[{"field":"account_type","operator":"equals","filtervalue":"Customer"}]}',
+                ],
             ],
             'filtercontext' => [
                 'in' => 'query',
@@ -86,14 +91,14 @@ $routes = [
             ],
             'limit' => [
                 'in' => 'query',
-                'description' => 'the maximum number of record to be retrieved',
+                'description' => 'the maximum number of records to return, default 25; "all" (or -99) returns every matching record up to the system cap',
                 'type' => ValidationMiddleware::TYPE_NUMERIC,
                 'default' => 25,
                 'required' => false
             ],
             'listid' => [
                 'in' => 'query',
-                'description' => 'a listid that identifies the list to be loaded. Allowed values are all, own or the guid of a listid stored in teh database',
+                'description' => 'the list to load: "all" (default, active records), "owner" (records assigned to the current user) or the id of a list saved in the database',
                 'type' => ValidationMiddleware::TYPE_STRING,
                 'required' => false,
                 'default' => 'all',
@@ -131,13 +136,18 @@ $routes = [
             ],
             'searchterm' => [
                 'in' => 'query',
-                'description' => 'a searchterm to search by',
+                'description' => 'free text to search by, every word must match one of the module\'s unified search fields (e.g. name, email address)',
                 'type' => ValidationMiddleware::TYPE_STRING,
             ],
             'sortfields' => [
                 'in' => 'query',
                 'type' => ValidationMiddleware::TYPE_COMPLEX,
-                'description' => '',
+                'description' => 'JSON-encoded array of sort criteria in order of priority: [{"sortfield": "<field name>", "sortdirection": "ASC"|"DESC"}]',
+                'example' => '[{"sortfield":"date_entered","sortdirection":"DESC"}]',
+                'schema' => [
+                    'type' => 'string',
+                    'description' => 'JSON-encoded array of sort criteria in order of priority: [{"sortfield": "<field name>", "sortdirection": "ASC"|"DESC"}]. Example: [{"sortfield":"date_entered","sortdirection":"DESC"}]',
+                ],
             ],
             'source' => [
                 'in' => 'query',
@@ -167,13 +177,27 @@ $routes = [
                 'in' => 'query',
                 'type' => ValidationMiddleware::TYPE_STRING,
                 'required' => false,
-                'description' => 'encoded fields - DEPRECATED and to be removed',
+                'description' => 'the fields each record contains: a JSON-encoded array or a comma separated list of field names; id, summary_text and the acl data are always included; all fields when left out or "*"',
+                'example' => '["name","date_closed","amount","sales_stage"]',
             ],
             'resolvelinks' => [
                 'in' => 'query',
                 'type' => ValidationMiddleware::TYPE_BOOL,
                 'required' => false,
                 'description' => 'telling to resolve the links in that particular request',
+            ],
+            'loadimages' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_BOOL,
+                'required' => false,
+                'description' => 'send true if the image fields shoudl be loaded',
+            ],
+            'searchtermattachments' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'required' => false,
+                'example' => 'invoice',
+                'description' => 'a searchterm the attachments of the records are searched by, narrowing the result down to the records whose attachments hold it',
             ]
         ]
     ],
@@ -367,8 +391,9 @@ $routes = [
         'method' => 'get',
         'route' => '/module/{beanName}/find',
         'class' => SpiceBeanController::class,
+        'scope' => 'read',
         'function' => 'findBeanByStringFields',
-        'description' => 'Find a bean based on the provided retrieve fields',
+        'description' => 'finds ONE record of a module by exact field values, e.g. a contact by its email address or an account by its external id. retrieveFields is a JSON-encoded object of field name/value pairs that must all match ({"name": "ACME Inc."}); fields is an optional comma-separated list of the fields to return (id is always included). Returns the first matching record with its fields, or a not found error if no record matches. Use the list tool with a filter instead when several records may match.',
         'options' => ['noAuth' => false, 'adminOnly' => false, 'moduleRoute' => true, 'validate' => true],
         'parameters' => [
             'beanName' => [
@@ -379,10 +404,17 @@ $routes = [
             ],
             'retrieveFields' => [
                 'in' => 'query',
-                'type' => ValidationMiddleware::TYPE_OBJECT,
-                'description' => 'object with retrieve fields',
-                'example' => '{active: true}',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'description' => 'JSON-encoded object of field/value pairs to find the bean by',
+                'example' => '{"active": true}',
                 'required' => true,
+            ],
+            'fields' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'description' => 'comma-separated list of field names to include in the response (id is always included); omit to return the full bean',
+                'example' => 'id,name',
+                'required' => false,
             ]
         ],
         'responses' => $res->beanAsJson()
@@ -392,7 +424,8 @@ $routes = [
         'route' => '/module/{beanName}/{beanId}',
         'class' => SpiceBeanController::class,
         'function' => 'getBean',
-        'description' => 'Get bean',
+        'scope' => 'read',
+        'description' => 'reads one record of a module by its id (GUID) and returns it as a flat JSON object holding all its fields the current user may see, including the names of related records (e.g. assigned_user_name, account_name). Fails with a not found error when no record with this id exists or with a forbidden error when the user may not view it.',
         'options' => ['noAuth' => false, 'adminOnly' => false, 'moduleRoute' => true, 'validate' => true],
         'parameters' => [
             'beanName' => [
@@ -411,19 +444,26 @@ $routes = [
                 'in' => 'query',
                 'type' => ValidationMiddleware::TYPE_STRING, // maybe change to enum
                 'required' => false,
-                'description' => '',
+                'description' => 'optional action (e.g. detailview) under which the read is recorded in the user\'s tracker (recently viewed records); leave empty to not record it',
             ],
             'includeReminder' => [
                 'in' => 'query',
                 'type' => ValidationMiddleware::TYPE_STRING, // should actually be bool
                 'required' => false,
-                'description' => '',
+                'description' => 'not evaluated, leave empty',
             ],
             'includeNotes' => [
                 'in' => 'query',
                 'type' => ValidationMiddleware::TYPE_STRING, // should actually be bool
                 'required' => false,
-                'description' => '',
+                'description' => 'not evaluated, leave empty',
+            ],
+            'fields' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'required' => false,
+                'description' => 'only these fields are returned: a JSON-encoded array or a comma separated list of field names; id, summary_text and the acl data are always included; all fields when empty or "*"',
+                'example' => 'name,description',
             ],
         ],
         'responses' => [
@@ -444,7 +484,8 @@ $routes = [
         'route' => '/module/{beanName}/{beanId}',
         'class' => SpiceBeanController::class,
         'function' => 'addBean',
-        'description' => 'Add bean',
+        'scope' => 'edit',
+        'description' => 'creates or updates one record of a module. beanId is the record\'s id: to create a record generate a new random GUID (e.g. 6f0e2b1a-3c4d-4e5f-8a9b-0c1d2e3f4a5b) and pass it as beanId, to update pass the id of the existing record. The body (beanData) is a flat JSON object of field name/value pairs, e.g. {"name": "ACME Inc.", "account_type": "Customer"}; on an update only the fields given are changed, all others keep their value. Never send "deleted" (it deletes the record) and only send date_modified (the value last read) to have a concurrent change detected as a conflict. Call get_module_schema first for the valid field names and enum values. Returns the saved record with all its fields.',
         'options' => ['noAuth' => false, 'adminOnly' => false, 'moduleRoute' => true, 'validate' => true, 'excludeBodyValidation' => true],
         'parameters' => [
             'beanName' => [
@@ -485,7 +526,8 @@ $routes = [
         'route' => '/module/{beanName}/{beanId}',
         'class' => SpiceBeanController::class,
         'function' => 'deleteBean',
-        'description' => 'Delete bean',
+        'scope' => 'delete',
+        'description' => 'deletes one record of a module by its id (GUID); the record is marked deleted and no longer shows up in lists or reads. Requires delete access to the record. Returns true when the record was deleted.',
         'options' => ['noAuth' => false, 'adminOnly' => false, 'moduleRoute' => true, 'validate' => true],
         'parameters' => [
             'beanName' => [
@@ -767,6 +809,15 @@ $routes = [
                 'type' => ValidationMiddleware::TYPE_STRING,
                 'required' => true,
                 'description' => 'The name of the link',
+                'example' => 'projects',
+            ],
+            'additionallinks' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_ARRAY,
+                'subtype' => ValidationMiddleware::TYPE_STRING,
+                'required' => false,
+                'description' => 'a JSON array of further link names read together with linkName, all pointing to the same module as linkName. Every related record then appears once with relatedlinks; all parameters apply as for a single link except searchterm and relationshipFields, which are not evaluated, and links on the many side of a one-to-many relationship cannot be combined',
+                'example' => '["projects_as_accountop","projects_as_accountrp"]',
             ],
             'modulefilter' => [
                 'in' => 'query',
@@ -817,11 +868,25 @@ $routes = [
                 'required' => false,
                 'description' => '',
             ],
+            'fields' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'required' => false,
+                'description' => 'the fields each related record contains: a JSON-encoded array or a comma separated list of field names; id, summary_text and the acl data are always included; all fields when left out or "*"',
+                'example' => '["name","status","parent_id"]',
+            ],
             'getcount' => [
                 'in' => 'query',
                 'type' => ValidationMiddleware::TYPE_BOOL,
                 'required' => false,
                 'description' => '',
+            ],
+            'countonly' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_BOOL,
+                'required' => false,
+                'description' => 'if true, only the number of related records is returned as {"count": number}, without loading the records; the filters apply, offset, limit and sort are ignored',
+                'example' => true,
             ],
             'excludeinactive' => [
                 'in' => 'query',
@@ -854,9 +919,10 @@ $routes = [
         ],
         'responses' => [
             '200' => [
-                'description' => 'When the param getcount is set to true, the response will be an object with list => array of beans and count => total count. 
+                'description' => 'When the param countonly is set to true, the response is an object with only count => total count. When the param getcount is set to true, the response will be an object with list => array of beans and count => total count. 
                 Otherwise the response will be an array of beans.
-                In addition to the bean schema a property relid is added to the bean representing the m2m join table record id',
+                In addition to the bean schema a property relid is added to the bean representing the m2m join table record id.
+                With additionallinks every bean carries relatedlinks, the names of the links it is related through in the order linkName, additionallinks, and count is the number of distinct related beans',
                 'content' => [
                     'application/json' => [
                         'schema' => [

@@ -1,4 +1,5 @@
-<div class="slds-truncate slds-grid slds-grid--vertical-align-center">
-    <system-utility-icon *ngIf="!!actionconfig.icon" [icon]="actionconfig.icon" size="x-small" class="slds-p-right--x-small"></system-utility-icon>
-    {{actionlabel}}
+<div class="slds-truncate slds-grid slds-grid_vertical-align-center">
+  @if (!!actionconfig.icon) {
+  <system-utility-icon [icon]="actionconfig.icon" size="x-small" class="slds-p-right_x-small"></system-utility-icon>
+  } {{actionlabel}}
 </div>

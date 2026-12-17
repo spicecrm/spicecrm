@@ -1,7 +1,7 @@
 /**
  * @module ModuleGroupware
  */
-import {AfterViewInit, Component, OnInit} from '@angular/core';
+import {AfterViewInit, Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {backend} from "../../../services/backend.service";
 import {language} from "../../../services/language.service";
@@ -17,6 +17,7 @@ declare var _: any;
 @Component({
     selector: 'groupware-email-archive-pane-search',
     templateUrl: '../templates/groupwareemailarchivepanesearch.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GroupwareEmailArchivePaneSearch {

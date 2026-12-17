@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, Renderer2, ElementRef, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, Renderer2, ElementRef, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {favorite} from '../../services/favorite.service';
 import {language} from '../../services/language.service';
 import {metadata} from '../../services/metadata.service';
@@ -12,6 +12,7 @@ import {NavigationStart, Router} from '@angular/router';
 @Component({
     selector: 'global-header-favorite',
     templateUrl: '../templates/globalheaderfavorite.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderFavorite {

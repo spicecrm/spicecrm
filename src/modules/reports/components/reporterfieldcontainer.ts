@@ -108,8 +108,8 @@ export class ReporterFieldContainer implements OnInit {
                 this.recordId = this.fieldPathInfo.id;
             } else {
                 // must be the root module then
-                this.recordModule = this.record.sugarRecordModule;
-                this.recordId = this.record.sugarRecordId;
+                this.recordModule = this.record.sugarrecordmodule;
+                this.recordId = this.record.sugarrecordid;
             }
         }
     }

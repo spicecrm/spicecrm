@@ -1,0 +1,17 @@
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"/>
+}
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="false">
+  @if (steps().length > 0) {
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <div class="slds-progress-bar slds-progress-bar_x-small slds-progress-bar_circular slds-shrink-none" style="width: 3.5rem;" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percent()">
+      <span class="slds-progress-bar__value" [style.width.%]="percent()"></span>
+    </div>
+    <span class="slds-p-horizontal_x-small slds-text-body_small slds-shrink-none">{{completed()}} / {{steps().length}}</span>
+    @for (step of steps(); track step.number) {
+    <span class="slds-text-body_small slds-text-align_center slds-shrink-none slds-m-right_xxx-small" style="width: 1.25rem; height: 1.25rem; line-height: 1.05rem; border-radius: 50%; border: 1px solid;"
+          [style.background-color]="step.background" [style.border-color]="step.border" [style.color]="step.color">{{step.number}}</span>
+    }
+  </div>
+  }
+</field-generic-display>

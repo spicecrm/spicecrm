@@ -2,10 +2,11 @@
  * @module ModuleDashboard
  */
 import {
-    Component,
-    EventEmitter,
-    Output,
-    ViewContainerRef
+  Component,
+  EventEmitter,
+  Output,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -19,6 +20,7 @@ import {Router} from "@angular/router";
     selector: 'dashboard-select-panel',
     templateUrl: '../templates/dashboardselectpanel.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardSelectPanel {

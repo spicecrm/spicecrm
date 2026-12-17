@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ComponentRef, OnInit} from "@angular/core";
+import {Component, ComponentRef, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {model} from "../../services/model.service";
 import {layout} from "../../services/layout.service";
@@ -15,6 +15,7 @@ import {view} from "../../services/view.service";
     selector: "object-select-bean-list-modal",
     templateUrl: "../templates/objectselectbeanlistmodal.html",
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectSelectBeanListModal implements OnInit {

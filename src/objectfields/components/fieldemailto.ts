@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -13,6 +13,7 @@ import {fieldGeneric} from "./fieldgeneric";
 @Component({
     selector: 'field-email-to',
     templateUrl: '../templates/fieldemailto.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldEmailTo extends fieldGeneric{

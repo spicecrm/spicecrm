@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {AfterViewInit, Component, inject, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, inject, Input, OnDestroy, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -10,10 +10,12 @@ import {Router} from '@angular/router';
 import {Subscription} from "rxjs";
 import {FieldTranslatableText} from "./fieldtranslatabletext";
 import {configurationService} from "../../services/configuration.service";
+import {relatedmodels} from "../../services/relatedmodels.service";
 
 @Component({
     selector: 'field-generic',
     templateUrl: '../templates/fieldgeneric.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldGeneric implements OnInit, AfterViewInit, OnDestroy {
@@ -65,6 +67,11 @@ export class fieldGeneric implements OnInit, AfterViewInit, OnDestroy {
     public fieldTranslatableText: FieldTranslatableText = inject(FieldTranslatableText, {optional: true});
 
     public configurationService = inject(configurationService);
+
+    /**
+     * the related records of a parent record when the field belongs to a record of a related list, null otherwise
+     */
+    public relatedmodels = inject(relatedmodels, {optional: true});
 
     constructor(
         public model: model,
@@ -122,9 +129,16 @@ export class fieldGeneric implements OnInit, AfterViewInit, OnDestroy {
     /**
      * get specific model options. here used to set update on blur
      */
-    get modelOptions() {
-        return {updateOn: 'blur'};
-    }
+    /**
+     * the options the ngModel of the field is bound with, held as one object rather than built on
+     * every check
+     *
+     * A getter here handed NgModel a new object each change detection cycle, which made it set the
+     * control up again and write the value of that control back over the box. The control takes
+     * the typed value on blur, so until then it still holds the old one - and the first character
+     * typed into an untouched field was overwritten with it before it could be seen.
+     */
+    public readonly modelOptions: {updateOn: string} = {updateOn: 'change'};
 
     /**
      * @return boolean true if the field is translatable
@@ -165,6 +179,37 @@ export class fieldGeneric implements OnInit, AfterViewInit, OnDestroy {
      */
     get displayLabel() {
         return this.view.displayLabels && this.fieldconfig.hidelabel !== true;
+    }
+
+    /**
+     * fixed mask shown in place of a sensitive field's value until the user reveals it
+     */
+    public static readonly SENSITIVE_MASK = '••••••••••••';
+
+    /**
+     * true while a sensitive field currently shows its plaintext value instead of masking it
+     */
+    public showSensitiveValue: boolean = false;
+
+    /**
+     * true if this field is flagged sensitive in the dictionary and should be masked by default
+     */
+    get isSensitive(): boolean {
+        return this.field_defs?.is_sensitive == 1;
+    }
+
+    /**
+     * the value to actually render: the real value, or a fixed mask while a sensitive field is hidden
+     */
+    get maskedValue() {
+        return (!!this.value && this.isSensitive && !this.showSensitiveValue) ? fieldGeneric.SENSITIVE_MASK : this.value;
+    }
+
+    /**
+     * toggle whether a sensitive field's value is shown in plaintext or masked
+     */
+    public toggleSensitiveValue(): void {
+        this.showSensitiveValue = !this.showSensitiveValue;
     }
 
     public ngOnInit() {
@@ -218,7 +263,9 @@ export class fieldGeneric implements OnInit, AfterViewInit, OnDestroy {
      */
     public isEditable(field: string = this.fieldname): boolean {
         const states = this.getStati(field);
-        return !this.isReadonly && (this.model.checkAccess('edit') || this.model.checkAccess('create')) && states.editable && !states.readonly && !states.disabled && !states.hidden;
+        const isRelationshipMappedField = !!this.relatedmodels?.canEditRelationshipMappedField(field, this.model);
+        const hasEditAccess = this.model.checkAccess('edit') || this.model.checkAccess('create') || isRelationshipMappedField;
+        return !this.isReadonly && hasEditAccess && (states.editable || isRelationshipMappedField) && !states.readonly && !states.disabled && !states.hidden;
     }
 
     /**

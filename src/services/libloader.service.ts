@@ -1,9 +1,10 @@
 /**
  * @module services
  */
-import {EventEmitter, Injectable} from "@angular/core";
+import {EventEmitter, inject, Injectable} from "@angular/core";
 import {Subject, Observable, of} from "rxjs";
 import {configurationService} from "./configuration.service";
+import {metadata} from "./metadata.service";
 
 /**
  * a service class to dynamically load external libraries/scripts
@@ -39,14 +40,19 @@ export class libloader {
      */
     public loadedDirect: string[] = [];
 
+    /**
+     * the metadata service, gives anonymous visitors the libraries of the public routes
+     */
+    private metadata = inject(metadata);
+
     constructor(public configuration: configurationService) {
     }
 
     /**
-     * loads the scripts from the config manager
+     * the libraries by name: from the configuration once a user is logged in, else the libraries anonymous visitors may load
      */
     get scripts() {
-        return this.configuration.getData('scripts');
+        return this.configuration.getData('scripts') || this.metadata.publicScripts;
     }
 
     /**

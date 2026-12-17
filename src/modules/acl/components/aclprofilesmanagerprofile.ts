@@ -1,7 +1,7 @@
 /**
  * @module ModuleACL
  */
-import {ChangeDetectorRef, Component, Input, OnChanges} from '@angular/core';
+import {ChangeDetectorRef, Component, Input, OnChanges, ChangeDetectionStrategy} from '@angular/core';
 import {modal} from '../../../services/modal.service';
 import {language} from '../../../services/language.service';
 import {backend} from '../../../services/backend.service';
@@ -15,6 +15,7 @@ import {outputToObservable} from "@angular/core/rxjs-interop";
     selector: 'aclprofiles-manager-profile',
     templateUrl: '../templates/aclprofilesmanagerprofile.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLProfilesManagerProfile implements OnChanges {

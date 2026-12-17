@@ -2,8 +2,13 @@
  * @module GlobalComponents
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy,
+  computed,
+  inject,
+  Signal
 } from '@angular/core';
+import {SldsService} from '../../services/slds.service';
 
 
 /**
@@ -12,8 +17,18 @@ import {
 @Component({
     selector: 'global-login-loading',
     templateUrl: '../templates/globalloginloading.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalLoginLoading {
 
+    /**
+     * tells which colour scheme the application renders in
+     */
+    private slds = inject(SldsService);
+
+    /**
+     * the loader image of the active colour scheme, loaderimagedark falls back to the light file
+     */
+    public imageUrl: Signal<string> = computed(() => this.slds.isDark() ? './config/loaderimagedark' : './config/loaderimage');
 }

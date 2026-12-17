@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {backend} from '../../../services/backend.service';
 import {model} from '../../../services/model.service';
@@ -11,6 +11,7 @@ import {modal} from "../../../services/modal.service";
 @Component({
     selector: 'account-nace-loadser',
     templateUrl: '../templates/accountnaceloader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AccountNACELoader  implements OnInit{

@@ -1,13 +1,14 @@
 /**
  * @module ModuleSpiceImports
  */
-import {Component, Input, OnChanges, SimpleChanges} from '@angular/core';
+import {Component, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 
 
 @Component({
     selector: 'spice-imports-view-log-container',
     templateUrl: '../templates/spiceimportsviewlogcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceImportsViewLogContainer{

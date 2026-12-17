@@ -1,10 +1,11 @@
-import {Component, Input, SimpleChanges} from '@angular/core';
+import {Component, Input, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {DictionaryItem, Relationship} from "../interfaces/dictionarymanager.interfaces";
 import {dictionarymanager} from "../services/dictionarymanager.service";
 
 @Component({
     selector: 'dictionary-manager-relationship-container-user',
     templateUrl: '../templates/dictionarymanagerrelationshipcontaineruser.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

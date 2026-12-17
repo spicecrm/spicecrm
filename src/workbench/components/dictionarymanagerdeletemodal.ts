@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, Input, Output
+  Component, Injector, Input, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
@@ -18,6 +19,7 @@ import {Observable, Subject} from "rxjs";
 @Component({
     selector: 'dictionary-manager-delete-modal',
     templateUrl: '../templates/dictionarymanagerdeletemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerDeleteModal {

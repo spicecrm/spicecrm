@@ -1,28 +1,161 @@
-import {Injectable} from "@angular/core";
+import {ComponentRef, inject, Injectable} from "@angular/core";
 import {language} from "../../../services/language.service";
 import {userpreferences} from "../../../services/userpreferences.service";
 import {session} from "../../../services/session.service";
 import {modelattachments} from "../../../services/modelattachments.service";
 import {backend} from "../../../services/backend.service";
-import {Subject} from "rxjs";
+import {modal} from "../../../services/modal.service";
+import {toast} from "../../../services/toast.service";
+import {configurationService} from "../../../services/configuration.service";
+import {Observable, of, Subject} from "rxjs";
+import {catchError, finalize, map, switchMap, tap} from "rxjs/operators";
 import {model} from "../../../services/model.service";
+import {SystemLoadingModal} from "../../../systemcomponents/components/systemloadingmodal";
+import {MailboxSettingsI} from "../../../services/interfaces.service";
 
 declare var moment: any;
 
 /**
- * handle the landscape svg
+ * builds reply content and sends or saves emails
  */
 @Injectable()
 export class emailsService {
 
-    constructor(
-        private language: language,
-        private backend: backend,
-        private userpreferences: userpreferences,
-        private session: session,
-        private modelattachments: modelattachments,
-    ) {
+    /**
+     * the outbound mailbox scopes whose cached settings are checked before sending
+     */
+    private static readonly OUTBOUND_SCOPES = ['outbound', 'outboundsingle', 'outboundmass'];
 
+    /**
+     * the language service
+     */
+    private language = inject(language);
+
+    /**
+     * the backend service
+     */
+    private backend = inject(backend);
+
+    /**
+     * the user preferences for date and time formats
+     */
+    private userpreferences = inject(userpreferences);
+
+    /**
+     * the session for the time zone
+     */
+    private session = inject(session);
+
+    /**
+     * the attachments of the email
+     */
+    private modelattachments = inject(modelattachments);
+
+    /**
+     * the modal service for the loading indicator
+     */
+    private modal = inject(modal);
+
+    /**
+     * the toast service for errors
+     */
+    private toast = inject(toast);
+
+    /**
+     * the configuration service holding the cached mailbox settings
+     */
+    private configuration = inject(configurationService);
+
+    /**
+     * whether the email has everything it needs to be sent: subject, body, mailbox, a to recipient and attachments within the mailbox limit
+     * @param email
+     */
+    public isSendable(email: model): boolean {
+        const recipientAddresses = email.getFieldValue('recipient_addresses');
+        const mailboxId = email.getFieldValue('mailbox_id');
+        const hasToRecipient = !!recipientAddresses && recipientAddresses.some(recipient => recipient.address_type == 'to');
+
+        return !!email.getFieldValue('name') && !!email.getFieldValue('body') && !!mailboxId && hasToRecipient && !this.attachmentsTooBig(email, mailboxId);
+    }
+
+    /**
+     * whether the attachments exceed the upload limit of the mailbox; never when they are zipped or sent as link
+     * @param email
+     * @param mailboxId
+     */
+    private attachmentsTooBig(email: model, mailboxId: string): boolean {
+        if (email.getField('zip_compress') || email.getField('downloadlink_attachments')) return false;
+
+        let mailboxes: MailboxSettingsI[] = [];
+        emailsService.OUTBOUND_SCOPES.forEach(scope => {
+            const cached = this.configuration.getData('mailboxes' + scope);
+            if (cached != false) mailboxes = cached;
+        });
+
+        const mailbox = mailboxes?.find(mailboxSettings => mailboxSettings.value == mailboxId);
+        const attachmentsSize = email.getFieldValue('attachments_size');
+
+        return !!mailbox && !!attachmentsSize && attachmentsSize > mailbox.max_upload;
+    }
+
+    /**
+     * marks the email to be sent and saves it, behind a loading modal unless the container shows its own; shows a toast and errors when sending fails
+     * @param email
+     * @param showLoadingModal
+     */
+    public send(email: model, showLoadingModal: boolean = true): Observable<void> {
+        return this.saveWithLoadingModal(email, 'LBL_SENDING', {type: 'out', status: 'created', to_be_sent: true}, showLoadingModal).pipe(
+            catchError(error => {
+                const errorDetails = error.error?.error;
+                this.toast.sendToast(this.language.getLabel('LBL_ERROR_SENDING_EMAIL'), 'error', errorDetails?.lbl ? this.language.getLabel(errorDetails.lbl) : errorDetails?.message);
+                throw error;
+            })
+        );
+    }
+
+    /**
+     * saves the email as draft, behind a loading modal unless the container shows its own, and confirms it with a toast; shows a toast and errors when saving fails
+     * @param email
+     * @param showLoadingModal
+     */
+    public saveDraft(email: model, showLoadingModal: boolean = true): Observable<void> {
+        return this.saveWithLoadingModal(email, 'LBL_SAVING', {type: 'draft', status: 'draft', to_be_sent: false}, showLoadingModal).pipe(
+            tap(() => this.toast.sendToast(this.language.getLabel('LBL_EMAIL_SAVED'), 'success')),
+            catchError(error => {
+                this.toast.sendToast(this.language.getLabel('LBL_ERROR_SAVING_EMAIL'), 'error');
+                throw error;
+            })
+        );
+    }
+
+    /**
+     * sets the status fields and the address strings and saves the email, while a loading modal is shown when asked for
+     * @param email
+     * @param messageLabel
+     * @param statusFields
+     * @param showLoadingModal
+     */
+    private saveWithLoadingModal(email: model, messageLabel: string, statusFields: {type: string, status: string, to_be_sent: boolean}, showLoadingModal: boolean): Observable<void> {
+        let loadingModal: ComponentRef<SystemLoadingModal>;
+        const loadingModal$: Observable<ComponentRef<SystemLoadingModal> | undefined> = showLoadingModal ? this.modal.openModal('SystemLoadingModal', false) : of(undefined);
+
+        return loadingModal$.pipe(
+            tap(modalRef => {
+                loadingModal = modalRef;
+                if (loadingModal) loadingModal.instance.messagelabel = messageLabel;
+            }),
+            switchMap(() => {
+                email.setFields({
+                    ...statusFields,
+                    from_addr: email.getField('from_addr_name'),
+                    to_addrs: email.getField('to_addrs_names'),
+                    cc_addrs: email.getField('cc_addrs_names')
+                });
+                return email.save();
+            }),
+            map(() => undefined),
+            finalize(() => loadingModal?.instance.self.destroy())
+        );
     }
 
     public composeReplyContent(email, action: 'reply'|'fwd' = "reply") {
@@ -104,15 +237,15 @@ export class emailsService {
     }
 
     /**
-     * loads the parent attachments and skips the inline images
+     * clones the attachments of the parent email to the email, without the inline images; emits once they are cloned
      * @param parent
      * @param model
      */
-    public loadParentAttachments(parent: model, model: model): void {
+    public loadParentAttachments(parent: model, model: model): Observable<unknown> {
         let matchedEntries = [...parent.data.body.matchAll(new RegExp(/<img[^>]+?src="cid:([^"]+)"[^>]*>/gm))];
         let excludedFileIds = matchedEntries.map(m => m[1]);
         this.modelattachments.module = model.module;
         this.modelattachments.id = model.id;
-        this.modelattachments.cloneAttachments(parent, null, excludedFileIds);
+        return this.modelattachments.cloneAttachments(parent, null, excludedFileIds);
     }
 }

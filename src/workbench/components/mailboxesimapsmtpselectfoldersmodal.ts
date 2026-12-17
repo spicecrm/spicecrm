@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, OnInit} from "@angular/core";
+import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 import {model} from "../../services/model.service";
 import {view} from "../../services/view.service";
@@ -9,6 +9,7 @@ import {view} from "../../services/view.service";
 @Component({
     selector: "mailbox-folders-modal",
     templateUrl: "../templates/mailboxesimapsmtpselectfoldersmodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesIMAPSMTPSelectFoldersModal{

@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, OnInit, ChangeDetectorRef, ApplicationRef, EventEmitter} from '@angular/core';
+import {Component, OnInit, ChangeDetectorRef, ApplicationRef, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {toast} from '../../services/toast.service';
@@ -10,6 +10,7 @@ declare var window: any;
 
 @Component({
     templateUrl: '../templates/speechrecognition.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpeechRecognition implements OnInit {

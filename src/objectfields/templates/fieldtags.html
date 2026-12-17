@@ -1,25 +1,34 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
-    {{displayTags}}
-</field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control slds-p-around--xx-small" [ngClass]="css_classes">
-    <div class="slds-grid slds-grid--vertical-align-end">
-        <div class="slds-size--2-of-3">
-            <ul *ngIf="objecttags.length" class="spice-taglist">
-                <li *ngFor="let tag of objecttags;let i=index">
-                    <span class="slds-badge">
-                        {{tag}}
-                        <span class="slds-badge__icon slds-badge__icon_right" (click)="removeByIndex(i)">
-                            <system-utility-icon icon="close" size="xx-small"></system-utility-icon>
-                        </span>
-                    </span>
-                </li>
-            </ul>
-            <div *ngIf="!objecttags.length" style="font-style:italic"><system-label label="LBL_NO_TAGS_ASSIGNED"></system-label></div>
-        </div>
-        <div class="slds-size--1-of-3 slds-p-left--x-small">
-            <system-input-tags (tagemitter)="addTag($event)"></system-input-tags>
-        </div>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">{{displayTags}}</field-generic-display>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control slds-p-around_xx-small" [ngClass]="css_classes">
+  <div class="slds-grid slds-grid_vertical-align-end">
+    <div class="slds-size_2-of-3">
+      @if (objecttags.length) {
+      <ul class="spice-taglist">
+        @for (tag of objecttags; track tag; let i = $index) {
+        <li>
+          <span class="slds-badge">
+            {{tag}}
+            <span class="slds-badge__icon slds-badge__icon_right" (click)="removeByIndex(i)">
+              <system-utility-icon icon="close" size="xx-small"></system-utility-icon>
+            </span>
+          </span>
+        </li>
+        }
+      </ul>
+      } @if (!objecttags.length) {
+      <div style="font-style: italic">
+        <system-label label="LBL_NO_TAGS_ASSIGNED"></system-label>
+      </div>
+      }
     </div>
-    <field-messages [fieldname]="fieldname"></field-messages>
+    <div class="slds-size_1-of-3 slds-p-left_x-small">
+      <system-input-tags [allowNew]="canCreateTags" (add$)="addTag($event)"/>
+    </div>
+  </div>
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

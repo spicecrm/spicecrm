@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, OnInit, output, Output
+  Component, EventEmitter, OnInit, output, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {domainmanager} from '../services/domainmanager.service';
@@ -16,6 +17,7 @@ import {view} from "../../services/view.service";
     selector: 'domain-manager-add-validationvalue-modal',
     templateUrl: '../templates/domainmanageraddvalidationvaluemodal.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManagerAddValidationValueModal implements OnInit{

@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Input
+  Component, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Subject} from 'rxjs';
 
@@ -23,6 +24,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
     selector: 'hl7-manager-type',
     templateUrl: '../templates/hl7managertype.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class Hl7ManagerType {

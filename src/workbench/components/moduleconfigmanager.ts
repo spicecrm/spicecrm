@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, ViewChild, ViewContainerRef,
+  Component, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
@@ -17,6 +18,7 @@ import {view} from "../../services/view.service";
     selector: 'moduleconfig-manager',
     templateUrl: '../templates/moduleconfigmanager.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ModuleConfigManager {

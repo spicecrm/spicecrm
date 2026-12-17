@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component, Input} from "@angular/core";
+import {Component, Input, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../../services/language.service";
 import {toast} from "../../../services/toast.service";
 import {backend} from "../../../services/backend.service";
@@ -10,6 +10,7 @@ import {Observable, Subject} from "rxjs";
 @Component({
     selector: "user-roles-add-modal",
     templateUrl: "../templates/userrolesaddmodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserRolesAddModal {

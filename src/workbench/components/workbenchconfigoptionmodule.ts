@@ -2,9 +2,10 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    AfterViewInit,
-    ChangeDetectorRef, Input
+  Component,
+  AfterViewInit,
+  ChangeDetectorRef, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -17,6 +18,7 @@ import {view} from "../../services/view.service";
 @Component({
     selector: 'workbench-config-option-componentset',
     templateUrl: '../templates/workbenchconfigoptionmodule.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class WorkbenchConfigOptionModule implements AfterViewInit {

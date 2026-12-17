@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input, Optional} from "@angular/core";
+import {Component, Input, Optional, ChangeDetectionStrategy} from "@angular/core";
 import {view} from '../../services/view.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -12,6 +12,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: "system-view-container",
     templateUrl: "../templates/systemviewcontainer.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemViewContainer {

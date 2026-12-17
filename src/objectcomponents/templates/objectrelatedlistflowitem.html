@@ -1,0 +1,28 @@
+@let item = entry();
+<div class="slds-box slds-box_x-small slds-theme_default">
+  <div class="slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-center">
+    <div class="slds-col slds-grid slds-wrap slds-grid_vertical-align-center slds-text-heading_small" style="min-width: 0; flex: 1 1 10rem;" [style.text-decoration]="item.isCancelled ? 'line-through' : null" [class.slds-text-color_weak]="item.isCancelled">
+      @for (field of mainFields(); track field.field; let last = $last) {
+      <field-container style="min-width: 0; max-width: 100%;" [field]="field.field" [fieldconfig]="field.fieldconfig" fielddisplayclass="slds-truncate"/>
+      @if (!last) {<span class="slds-p-horizontal_xx-small">·</span>}
+      }
+    </div>
+    <div class="slds-shrink-none slds-col_bump-left slds-grid slds-grid_vertical-align-center slds-p-left_small">
+      @if (item.isOverdue) {
+      <span class="slds-badge slds-badge_lightest slds-m-right_x-small" [style.color]="overdueColor()" [style.border-color]="overdueColor()"><system-label label="LBL_OVERDUE"/></span>
+      }
+      <field-container [field]="statusfield()" [fieldconfig]="statusFieldConfig" fielddisplayclass="slds-truncate"/>
+      @if (actionset()) {
+      <object-action-menu class="slds-m-left_x-small" buttonsize="x-small" [actionset]="actionset()" [ignoreMobileView]="true"/>
+      }
+    </div>
+  </div>
+  @if (subFields().length > 0) {
+  <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-text-body_small slds-text-color_weak">
+    @for (field of subFields(); track field.field; let last = $last) {
+    <field-container style="min-width: 0; max-width: 100%;" [field]="field.field" [fieldconfig]="field.fieldconfig" fielddisplayclass="slds-truncate"/>
+    @if (!last) {<span class="slds-p-horizontal_xx-small">·</span>}
+    }
+  </div>
+  }
+</div>

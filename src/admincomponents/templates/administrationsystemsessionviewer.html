@@ -1,0 +1,96 @@
+@if (loaded) {
+<div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-p-around_small">
+  <h2 class="slds-text-heading_medium slds-col_bump-right">
+    <system-label label="LBL_SESSION_VIEWER"></system-label>
+  </h2>
+  <button class="slds-button slds-button_icon slds-button_icon-border-filled" (click)="refresh()">
+    <system-button-icon icon="refresh"></system-button-icon>
+  </button>
+</div>
+@if (errorMessage) {
+<div class="slds-notify slds-notify_alert slds-theme_error slds-m-horizontal_small" role="alert">
+  <span class="slds-assistive-text">Error</span>
+  {{errorMessage}}
+</div>
+} @else {
+<div class="slds-border_top" system-to-bottom>
+  <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_header-fixed">
+    <thead>
+      <tr class="slds-text-title_caps">
+        <th scope="col">
+          <div class="slds-truncate"><system-label label="LBL_USER_NAME"/></div>
+        </th>
+        <th scope="col">
+          <div class="slds-truncate"><system-label label="LBL_USER_ID"/></div>
+        </th>
+        <th scope="col">
+          <div class="slds-truncate slds-p-horizontal_xx-small slds-text-align_right"><system-label label="LBL_LAST_ACTIVITY"/></div>
+        </th>
+        <th scope="col">
+          <div class="slds-truncate slds-p-horizontal_xx-small slds-text-align_right"><system-label label="LBL_EXPIRATION"/></div>
+        </th>
+        <th scope="col">
+          <div class="slds-truncate slds-p-horizontal_xx-small slds-text-align_right"><system-label label="LBL_SIZE"/></div>
+        </th>
+        <th scope="col" style="width: 1rem"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (session of sessions; track session.id) {
+      <tr >
+        <td>
+          <div class="slds-truncate">{{session.userName}}</div>
+        </td>
+        <td>
+          <div class="slds-truncate">{{session.userId}}</div>
+        </td>
+        <td class="slds-text-align_right">
+            @if (session.lastActivity){
+                <div class="slds-truncate"><system-display-datetime [date]="session.lastActivity"/></div>
+            }
+        </td>
+        <td class="slds-text-align_right">
+            @if (session.expiration){
+                <div class="slds-truncate"><system-display-datetime [date]="session.expiration"/></div>
+            }
+        </td>
+        <td class="slds-text-align_right">
+          <div class="slds-truncate">{{humanReadableSize(session.size)}}</div>
+        </td>
+        <td>
+          <button class="slds-button slds-button_icon" (click)="getSession(session.id)">
+            <system-button-icon icon="search"></system-button-icon>
+          </button>
+          <button class="slds-button slds-button_icon" [ngClass]="{'slds-hidden': session.isCurrent}" [title]="session.isCurrent ? language.getLabel('LBL_CANNOT_DELETE_CURRENT_SESSION') : ''" (click)="deleteSession(session.id)">
+            <system-button-icon icon="delete"></system-button-icon>
+          </button>
+        </td>
+      </tr>
+      }
+    </tbody>
+    <tfoot class="slds-theme_shade">
+      <tr>
+        <td>
+          <system-label label="LBL_TOTAL"/>
+        </td>
+        <td>
+        </td>
+        <td>
+        </td>
+        <td>
+        </td>
+        <td class="slds-text-align_right">
+          <div class="slds-truncate">{{humanReadableSize(totalsize)}}</div>
+        </td>
+        <td>
+        </td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+}
+} @else {
+<div class="slds-align_absolute-center slds-height_full slds-size_1-of-1">
+  <system-spinner></system-spinner>
+</div>
+}

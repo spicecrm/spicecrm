@@ -1,3 +1,17 @@
-<div *ngIf="modelurls.urls.length > 0" class="slds-m-vertical--xx-small slds-card__body--inner slds-grid slds-wrap slds-grid--pull-padded" [ngStyle]="getCompStyle()" [ngClass]="componentconfig.addClasses">
-    <spice-url-item *ngFor="let url of modelurls.urls" [modelurls]="modelurls" [urlItem]="url" [editmode]="false" class="slds-media" [ngClass]="getItemClass()"></spice-url-item>
+@if (modelurls.urls.length > 0) {
+<div
+  class="slds-m-vertical_xx-small slds-card__body_inner slds-grid slds-wrap slds-grid_pull-padded"
+  [ngStyle]="getCompStyle()"
+  [ngClass]="componentconfig.addClasses"
+>
+  @for (url of modelurls.urls; track url) {
+  <spice-url-item
+    [modelurls]="modelurls"
+    [urlItem]="url"
+    [editmode]="false"
+    class="slds-media"
+    [ngClass]="getItemClass()"
+  ></spice-url-item>
+  }
 </div>
+}

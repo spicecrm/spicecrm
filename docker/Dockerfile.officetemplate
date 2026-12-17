@@ -1,0 +1,62 @@
+# Office Template Service (Python + Flask + lxml, headless LibreOffice)
+#
+# Fills placeholders such as {{bean.name}} or {{bean.assigned_user.name}} in a
+# Microsoft Office file (Word, Excel, PowerPoint - Office Open XML as well as
+# the legacy binary formats) and renders the result as a PDF:
+#
+# POST /variables  the file -> every placeholder found in it, as JSON
+# POST /render     the file + the values to set -> the filled file as PDF
+#                  (Excel: the print areas of the visible sheets), or the
+#                  filled file itself in the format it was sent in
+#
+# A placeholder may be split over several formatting runs (Word and
+# PowerPoint do that when a part of it was typed or formatted separately), it
+# is still found and replaced as a whole. See docker/officetemplate/app.py for
+# the exact request/response shape.
+
+FROM python:3.12-slim
+
+# the -nogui variants leave out the whole desktop/X11 stack;
+# carlito/caladea are metric compatible to Calibri/Cambria, liberation to Arial/Times/Courier,
+# so documents keep their line and page breaks without the Microsoft fonts
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libreoffice-writer-nogui \
+        libreoffice-calc-nogui \
+        libreoffice-impress-nogui \
+        fonts-liberation \
+        fonts-liberation2 \
+        fonts-dejavu-core \
+        fonts-crosextra-carlito \
+        fonts-crosextra-caladea \
+        fonts-noto-core \
+        dumb-init \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY docker/officetemplate/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY docker/officetemplate/app.py ./
+
+RUN useradd --create-home --shell /usr/sbin/nologin officetemplate \
+    && chown -R officetemplate:officetemplate /app
+
+USER officetemplate
+
+ENV PORT=8000 \
+    MAX_CONTENT_LENGTH_MB=50 \
+    WEB_CONCURRENCY=2 \
+    CONVERT_TIMEOUT=120 \
+    HOME=/home/officetemplate
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/health', timeout=2)"
+
+# every worker converts with its own LibreOffice profile; the gunicorn timeout covers
+# a legacy conversion plus the pdf conversion, each with one retry
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT} --workers ${WEB_CONCURRENCY} --timeout $((CONVERT_TIMEOUT * 4 + 30)) app:app"]

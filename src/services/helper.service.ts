@@ -1,12 +1,15 @@
 /**
  * @module services
  */
-import {ComponentRef, Injectable} from '@angular/core';
+import {Injectable, Injector} from '@angular/core';
 import {Subject, Observable, of} from 'rxjs';
 import {modal} from './modal.service';
 import {DomSanitizer, SafeResourceUrl} from "@angular/platform-browser";
-import {ObjectModalModuleLookup} from "../objectcomponents/components/objectmodalmodulelookup";
-import {take} from "rxjs/operators";
+import {defaultIfEmpty, switchMap, take} from "rxjs/operators";
+import {outputToObservable} from "@angular/core/rxjs-interop";
+import {ObjectTextSnippetPickerModal} from "../objectcomponents/components/objecttextsnippetpickermodal";
+import {TextSnippetFormatT} from "../objectcomponents/interfaces/objectcomponents.interfaces";
+import {model} from "./model.service";
 
 @Injectable({
     providedIn: 'root'
@@ -264,6 +267,27 @@ export class helper {
     }
 
     /**
+     * black or white, whichever stays readable on the given background color, given as #rgb or #rrggbb
+     * @param background
+     */
+    public readableTextColor(background: string): string {
+        const hex = background.replace('#', '');
+        const full = hex.length == 3 ? hex.split('').map(part => part + part).join('') : hex;
+
+        const red = parseInt(full.substring(0, 2), 16);
+        const green = parseInt(full.substring(2, 4), 16);
+        const blue = parseInt(full.substring(4, 6), 16);
+
+        // a color that cannot be read is treated as dark
+        if (isNaN(red) || isNaN(green) || isNaN(blue)) return '#ffffff';
+
+        // perceived brightness rather than the plain average: the eye weighs green most and blue least
+        const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+
+        return brightness > 150 ? '#000000' : '#ffffff';
+    }
+
+    /**
      * generates a password that matches the minimal requirements
      * fills it up with lower case chars to the required minimum length
      *
@@ -395,78 +419,24 @@ export class helper {
     }
 
     /**
-     * opens a modal to choose from textsnippets
+     * opens the text snippet picker and returns the compiled text of the inserted snippet, undefined when the picker is closed without one
      * @param displayType
      * @param moduleFilter
      * @param modalService
-     * @param model
+     * @param recordModel
      * @param viewContainerRefInjector
      */
-    public addTextSnippet(displayType: 'PLAIN' | 'HTML', moduleFilter, modalService, model, viewContainerRefInjector) {
-        let responseSubject = new Subject<any>();
-
-        let routeMethod = ''
-        switch (displayType.toUpperCase()) {
-            case 'PLAIN':
-                routeMethod = 'liveCompilePlainText';
-                break;
-            case 'HTML':
-                routeMethod = 'liveCompile';
-                break;
-            default:
-                routeMethod = 'liveCompile'
-        }
-
-        modalService.openModal('ObjectModalModuleLookup', true, viewContainerRefInjector)
-            .subscribe((modal: ComponentRef<ObjectModalModuleLookup>) => {
-                modal.instance.module = 'TextSnippets';
-
-                modal.instance.multiselect = false;
-
-                if (model) {
-                    modal.instance.modulefilter = moduleFilter;
-                    modal.instance.filtercontext = {
-                        module: model.module
-                    };
-                }
-
-                // subscribe to onClose and send undefined
-                // this can be checked in the caller function
-                modal.instance.onClose
-                    .pipe(take(1))
-                    .subscribe({
-                        next: () => {
-                            responseSubject.next(undefined);
-                            responseSubject.complete();
-                        }
-                    });
-
-                modal.instance.selectedItems
-                    .pipe(take(1))
-                    .subscribe((items) => {
-                        const body = !model ? null : {
-                            module: model.module,
-                            beanData: model.utils.spiceModel2backend(model.module, model.data)
-                        };
-
-                        model.backend.postRequest( `module/TextSnippets/${items[0].id}/${routeMethod}`, null, body )
-                            .pipe(take(1))
-                            .subscribe(res => {
-                            // try to find hex codes from teh JSON encode and teplace with the proper ASCII Char
-                            let snippet = res.html;
-                            let matches = [...res.html.matchAll(/&#x([A-F0-9]{4});/g)];
-                            for(let match of matches){
-                                snippet = snippet.replaceAll(match[0], String.fromCharCode(parseInt(`0x${match[1]}`, 16)))
-                            }
-
-                            // resolve the Subject / Observable
-                            responseSubject.next(decodeURI(snippet));
-                            responseSubject.complete();
-                        })
-                    });
-            });
-
-        return responseSubject.asObservable()
+    public addTextSnippet(displayType: TextSnippetFormatT, moduleFilter: string, modalService: modal, recordModel: model, viewContainerRefInjector: Injector): Observable<string | undefined> {
+        return modalService.openStaticModal(ObjectTextSnippetPickerModal, true, viewContainerRefInjector).pipe(
+            switchMap(modalRef => {
+                modalRef.instance.modulefilter = moduleFilter ?? '';
+                modalRef.instance.format.set(displayType);
+                modalRef.instance.recordModel.set(recordModel);
+                return outputToObservable(modalRef.instance.response);
+            }),
+            take(1),
+            defaultIfEmpty(undefined)
+        );
     }
 
     /**

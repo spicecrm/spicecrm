@@ -1,0 +1,254 @@
+/*
+ * the positions panel of an org unit (hcm-org-unit-positions-panel): layout, container query and staffing rows only;
+ * colours, spacing, radii and borders come from the SLDS 2 global styling hooks
+ */
+.spice-op {
+    container: spice-op / inline-size;
+}
+
+.spice-op__head {
+    gap: var(--slds-g-spacing-2);
+}
+
+.spice-op__figures {
+    display: flex;
+    gap: var(--slds-g-spacing-5);
+    padding: var(--slds-g-spacing-4);
+    background: var(--slds-g-color-surface-container-2);
+    border-block: var(--slds-g-sizing-border-1) solid var(--slds-g-color-border-1);
+}
+
+/* the two progress bars of the summary share the width */
+.spice-op__progress {
+    flex: 1;
+    min-width: 0;
+}
+
+/* the bar is orange while understaffed, green when fully staffed and red when overstaffed */
+.spice-op__progress-value--under {
+    background: var(--slds-g-color-warning-1);
+}
+
+.spice-op__progress-value--full {
+    background: var(--slds-g-color-success-1);
+}
+
+.spice-op__progress-value--over {
+    background: var(--slds-g-color-error-1);
+}
+
+.spice-op__position {
+    padding: var(--slds-g-spacing-4);
+    border-bottom: var(--slds-g-sizing-border-1) solid var(--slds-g-color-border-1);
+}
+
+.spice-op__position:last-child {
+    border-bottom: none;
+}
+
+/* title, type, hours and job profile, substitutes, actions right aligned: one line that wraps when narrow */
+.spice-op__position-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--slds-g-spacing-2) var(--slds-g-spacing-3);
+}
+
+.spice-op__position-name {
+    color: inherit;
+    min-width: 0;
+}
+
+.spice-op__drag-handle {
+    display: inline-flex;
+    cursor: move;
+}
+
+/* the dragged position follows the pointer outside the panel, the gap it leaves stays visible */
+.spice-op__drag-preview {
+    background: var(--slds-g-color-surface-container-1);
+    border-radius: var(--slds-g-radius-border-3);
+    box-shadow: var(--slds-g-shadow-3);
+}
+
+.spice-op__positions .cdk-drag-placeholder {
+    opacity: 0.4;
+}
+
+.spice-op__positions.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+    transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* the loading stencils keep the size of what they stand for, system-stencil itself is at least 100px wide */
+.spice-op system-stencil > div {
+    min-width: 0 !important;
+}
+
+/* the figures sit on the shade of the stencils, so their stencils take the next darker surface */
+.spice-op__figures system-stencil > div {
+    background: var(--slds-g-color-surface-container-3);
+}
+
+.spice-op__stencil-name {
+    width: 8rem;
+}
+
+.spice-op__stencil-badge {
+    width: 3.5rem;
+}
+
+.spice-op__stencil-text {
+    width: 10rem;
+}
+
+.spice-op__stencil-label {
+    width: 50%;
+}
+
+/* the fieldset of the position renders its values as a list, separated by a dot */
+.spice-op__position-details .slds-list_horizontal {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.spice-op__position-details .slds-item + .slds-item {
+    position: relative;
+    padding-left: var(--slds-g-spacing-4);
+}
+
+.spice-op__position-details .slds-item + .slds-item::before {
+    content: '·';
+    position: absolute;
+    left: var(--slds-g-spacing-2);
+}
+
+.spice-op__nowrap {
+    white-space: nowrap;
+}
+
+.spice-op__position-actions {
+    display: flex;
+    margin-left: auto;
+}
+
+.spice-op__position-staffing {
+    margin-top: var(--slds-g-spacing-3);
+}
+
+/* the assignments, open positions and stencils of a position, one below the other with an even gap */
+.spice-op__staffing {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2);
+}
+
+.spice-op__quiet-button {
+    color: var(--slds-g-color-on-surface-1);
+}
+
+.spice-op__quiet-button:hover,
+.spice-op__quiet-button:focus {
+    color: var(--slds-g-color-accent-1);
+}
+
+.spice-op__substitutes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--slds-g-spacing-1) var(--slds-g-spacing-3);
+}
+
+.spice-op__substitute {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* the actions of an assignment sit in its upper right corner */
+.spice-op__row-actions {
+    align-self: flex-start;
+}
+
+.spice-op__row-person {
+    min-width: 0;
+}
+
+.spice-op__row {
+    display: flex;
+    align-items: center;
+    padding: var(--slds-g-spacing-2) var(--slds-g-spacing-3);
+    background: var(--slds-g-color-surface-container-1);
+    border: var(--slds-g-sizing-border-1) solid var(--slds-g-color-border-2);
+    border-radius: var(--slds-g-radius-border-3);
+}
+
+.spice-op__row--editable {
+    cursor: pointer;
+}
+
+.spice-op__row--ending {
+    background: var(--slds-g-color-warning-container-1);
+    border-color: var(--slds-g-color-border-warning-1);
+}
+
+.spice-op__row--future {
+    border-style: dashed;
+    border-color: var(--slds-g-color-border-accent-1);
+}
+
+/* an expired assignment keeps its box, greyed out with a dashed border */
+.spice-op__row--former {
+    background: var(--slds-g-color-surface-container-2);
+    border-style: dashed;
+    border-color: var(--slds-g-color-border-1);
+}
+
+.spice-op__row--former object-record-fieldset,
+.spice-op__row--former .spice-op__row-name {
+    opacity: 0.6;
+}
+
+.spice-op__row--former .slds-avatar {
+    filter: grayscale(1);
+    opacity: 0.6;
+}
+
+.spice-op__row--vacant {
+    background: var(--slds-g-color-warning-container-1);
+    border-style: dashed;
+    border-color: var(--slds-g-color-border-warning-1);
+}
+
+.spice-op__vacant-text {
+    color: var(--slds-g-color-warning-1);
+}
+
+.spice-op__vacant-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: var(--slds-g-sizing-border-1) dashed var(--slds-g-color-border-warning-1);
+    border-radius: var(--slds-g-radius-border-circle);
+    color: var(--slds-g-color-warning-1);
+}
+
+.spice-op__form {
+    padding: var(--slds-g-spacing-4);
+    margin-bottom: var(--slds-g-spacing-2);
+    border: var(--slds-g-sizing-border-1) solid var(--slds-g-color-border-2);
+    border-radius: var(--slds-g-radius-border-3);
+}
+
+.spice-op__dates {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--slds-g-spacing-3);
+}
+
+/* narrow panel: hours below the counts */
+@container spice-op (max-width: 639px) {
+    .spice-op__figures {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

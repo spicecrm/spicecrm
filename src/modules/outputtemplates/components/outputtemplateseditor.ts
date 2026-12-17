@@ -2,7 +2,8 @@
  * @module ModuleOutputTenmplates
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
@@ -15,6 +16,7 @@ declare var moment: any;
  */
 @Component({
     templateUrl: "../templates/outputtemplateseditor.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OutputTemplatesEditor {

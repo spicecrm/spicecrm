@@ -1,16 +1,20 @@
 <div class="slds-combobox_container">
-    <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" role="combobox" [ngClass]="{'slds-is-open': isOpen}">
-        <div class="slds-combobox__form-element" role="none">
-            <input class="slds-input slds-combobox__input" type="search" [placeholder]="language.getLabel('LBL_SEARCH_TAG')" [(ngModel)]="querystring" (keyup)="search($event)"/>
-        </div>
-        <div class="slds-dropdown slds-dropdown_fluid" role="listbox">
-            <ul class="slds-listbox slds-listbox_vertical" role="presentation">
-                <li *ngFor="let matchedtag of matchedtags" role="presentation" class="slds-listbox__item" (click)="addTag(matchedtag)">
-                    <div class="slds-media slds-listbox__option slds-listbox__option_plain" role="option">
-                        {{matchedtag}}
-                    </div>
-                </li>
-            </ul>
-        </div>
+  <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" [class.slds-is-open]="shownSuggestions().length > 0" role="combobox" aria-haspopup="listbox" [attr.aria-expanded]="shownSuggestions().length > 0">
+    <div class="slds-combobox__form-element" role="none">
+      <input #input class="slds-input slds-combobox__input" type="text" role="textbox" autocomplete="off" [placeholder]="language.getLabel('LBL_SEARCH_TAG')"
+             [ngModel]="queryString()" (ngModelChange)="setQueryString($event)" (keydown)="handleKeyDown($event)" [disabled]="disabled()"/>
     </div>
+    <div class="slds-dropdown slds-dropdown_fluid" role="listbox">
+      <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+        @for (suggestion of shownSuggestions(); track suggestion.tag; let index = $index) {
+        <li role="presentation" class="slds-listbox__item" (mousedown)="$event.preventDefault()" (click)="addSuggestion(suggestion)">
+          <div class="slds-media slds-listbox__option slds-listbox__option_plain slds-grid" [class.slds-has-focus]="index == activeIndex()" role="option" [attr.aria-selected]="index == activeIndex()">
+            <span class="slds-truncate slds-grow">{{suggestion.tag}}</span>
+            <span class="slds-text-color_weak slds-p-left_x-small">{{suggestion.count}}</span>
+          </div>
+        </li>
+        }
+      </ul>
+    </div>
+  </div>
 </div>

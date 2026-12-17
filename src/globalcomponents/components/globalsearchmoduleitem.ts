@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {ElementRef, Component, Input, OnInit} from '@angular/core';
+import {ElementRef, Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {layout} from '../../services/layout.service';
 import {language} from '../../services/language.service';
@@ -12,6 +12,7 @@ import {model} from '../../services/model.service';
     selector: '[global-search-module-item]',
     templateUrl: '../templates/globalsearchmoduleitem.html',
     providers: [view, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalSearchModuleItem implements OnInit {

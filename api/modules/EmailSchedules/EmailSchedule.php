@@ -91,11 +91,10 @@ class EmailSchedule extends SpiceBean
      */
     public function sendQueuedEmails()
     {
-        $openEmailSchedules = $this->db->limitQuery("SELECT id from emailschedules WHERE email_schedule_status = 'open' AND deleted = 0 ORDER by date_modified DESC", 0, 25);
+        $openEmailSchedules = $this->db->limitQuery("SELECT id from emailschedules WHERE email_schedule_status in ('open', 'processing') AND deleted = 0 ORDER by date_modified DESC", 0, 25);
         while ($openEmailSchedule = $this->db->fetchByAssoc($openEmailSchedules)) {
-            $this->updateEmailScheduleStatus($openEmailSchedule['id'], 'processing');
-            $status = $this->sendEmailScheduleEmails($openEmailSchedule['id']);
-            $this->updateEmailScheduleStatus($openEmailSchedule['id'], $status);
+            $this->sendEmailScheduleEmails($openEmailSchedule['id']);
+            $this->updateEmailScheduleStatus($openEmailSchedule['id']);
         }
         return true;
     }
@@ -103,33 +102,27 @@ class EmailSchedule extends SpiceBean
     /**
      * send the email to selected beans of the schedule
      * @param $emailScheduleId
-     * @return string
      */
     private function sendEmailScheduleEmails($emailScheduleId)
     {
         $queuedEmails = $this->db->limitQuery("SELECT bean_module, bean_id, id from emailschedules_beans WHERE emailschedule_status = 'queued' AND emailschedule_id = '$emailScheduleId' AND deleted = 0 ORDER by date_modified DESC", 0, 250);
-        $status = 'done';
 
         while ($queuedEmail = $this->db->fetchByAssoc($queuedEmails)) {
             $seed = BeanFactory::getBean($queuedEmail['bean_module'], $queuedEmail['bean_id']);
 
             if (empty($seed)) {
-                $this->updateEmailScheduleBeanStatus($queuedEmail['id'], 'error');
-                $status = 'record_not_loaded';
+                $this->updateEmailScheduleBeanStatus($queuedEmail['id'], 'record_not_loaded');
             } else if($seed->is_inactive) {
-                $this->updateEmailScheduleBeanStatus($queuedEmail['id'], 'error');
-                $status = 'record_inactive';
+                $this->updateEmailScheduleBeanStatus($queuedEmail['id'], 'record_inactive');
             }else {
                 $email = $this->sendEmail($seed, $emailScheduleId, true);
                 if ($email == false) {
                     $this->updateEmailScheduleBeanStatus($queuedEmail['id'], 'error');
-                    $status = 'done_with_errors';
                 } else {
                     $this->updateEmailScheduleBeanStatus($queuedEmail['id'], 'sent', $email->id);
                 }
             }
         }
-        return $status;
     }
 
     /**
@@ -146,11 +139,26 @@ class EmailSchedule extends SpiceBean
 
     /**
      * update the email schedule status
-     * @param $emailScheduleId
-     * @param $status
+     * @param string $emailScheduleId
      */
-    private function updateEmailScheduleStatus($emailScheduleId, $status)
+    private function updateEmailScheduleStatus(string $emailScheduleId): void
     {
+        $statusSummary = $this->db->fetchAll("SELECT DISTINCT emailschedule_status FROM emailschedules_beans WHERE emailschedule_id = '$emailScheduleId' AND deleted = 0");
+
+        $statuses = array_column($statusSummary, 'emailschedule_status');
+
+        if ($statuses == ['queued']) {
+            return;
+        }
+
+        if ($statuses == ['sent']) {
+            $status = 'done';
+        } else if (in_array('queued', $statuses)){
+            $status = 'processing';
+        } else {
+            $status = 'done_with_errors';
+        }
+
         $this->db->query("UPDATE emailschedules SET email_schedule_status = '$status' WHERE id='$emailScheduleId'");
     }
 }

@@ -1,0 +1,115 @@
+<div class="slds-grid slds-grid_vertical slds-height_full">
+  <div class="slds-page-header slds-shrink-none">
+    <div class="slds-page-header__row slds-wrap">
+      <div class="slds-page-header__col-title">
+        <div class="slds-media">
+          <div class="slds-media__figure"><system-icon icon="prompt"/></div>
+          <div class="slds-media__body">
+            <h1 class="slds-page-header__title slds-truncate"><system-label label="LBL_AI_REQUEST_LOG"/></h1>
+          </div>
+        </div>
+      </div>
+      <div class="slds-page-header__col-actions slds-grid slds-grid_vertical-align-center">
+        @if (activeTab() === 'summary') {
+        <label class="slds-form-element__label slds-m-right_x-small"><system-label label="LBL_PERIOD"/></label>
+        <div class="slds-button-group slds-m-right_x-small" role="group">
+          @for (days of periodOptions; track days) {
+          <button class="slds-button" [class.slds-button_brand]="days === periodDays()" [class.slds-button_neutral]="days !== periodDays()" (click)="setPeriod(days)">
+            {{days}}&nbsp;<system-label label="LBL_DAYS"/>
+          </button>
+          }
+        </div>
+        }
+        <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_REFRESH" (click)="reload()">
+          <system-button-icon icon="refresh"/>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="slds-grow slds-scrollable_y">
+    <div class="slds-tabs_scoped">
+      <ul class="slds-tabs_scoped__nav" role="tablist">
+        <li class="slds-tabs_scoped__item" [class.slds-is-active]="activeTab() === 'summary'" role="presentation">
+          <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" [attr.aria-selected]="activeTab() === 'summary'" (click)="setTab('summary')"><system-label label="LBL_SUMMARY"/></a>
+        </li>
+        <li class="slds-tabs_scoped__item" [class.slds-is-active]="activeTab() === 'log'" role="presentation">
+          <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" [attr.aria-selected]="activeTab() === 'log'" (click)="setTab('log')"><system-label label="LBL_LOG"/></a>
+        </li>
+      </ul>
+      @if (activeTab() === 'summary') {
+      <div class="slds-tabs_scoped__content slds-theme_shade" role="tabpanel">
+        <generative-ai-request-log-summary [summary]="summary()" [isLoading]="isLoadingSummary()"/>
+      </div>
+      } @else {
+      <div class="slds-tabs_scoped__content" role="tabpanel">
+        <div>
+          <div class="slds-grid slds-wrap slds-grid_vertical-align-end slds-gutters_direct-x-small slds-p-bottom_x-small">
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+              <label class="slds-form-element__label"><system-label label="LBL_AGENT"/></label>
+              <input class="slds-input" type="text" [ngModel]="agentFilter()" (ngModelChange)="agentFilter.set($event)" (keyup.enter)="loadEntries()"/>
+            </div>
+            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+              <label class="slds-form-element__label"><system-label label="LBL_STATUS"/></label>
+              <div class="slds-select_container">
+                <select class="slds-select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+                  <option value="">{{language.getLabel('LBL_ALL')}}</option>
+                  @for (status of statusOptions; track status) {
+                  <option [value]="status">{{status}}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+              <button class="slds-button slds-button_neutral slds-button_stretch" (click)="loadEntries()"><system-label label="LBL_LOAD"/></button>
+            </div>
+          </div>
+          <div class="slds-scrollable_x">
+            <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_striped">
+              <thead>
+                <tr class="slds-line-height_reset">
+                  <th scope="col"><system-label label="LBL_DATE"/></th>
+                  <th scope="col"><system-label label="LBL_USER"/></th>
+                  <th scope="col"><system-label label="LBL_AGENT"/></th>
+                  <th scope="col"><system-label label="LBL_MODEL"/></th>
+                  <th scope="col"><system-label label="LBL_REQUEST_TYPE"/></th>
+                  <th scope="col" class="slds-text-align_right"><system-label label="LBL_INPUT_TOKENS"/></th>
+                  <th scope="col" class="slds-text-align_right"><system-label label="LBL_OUTPUT_TOKENS"/></th>
+                  <th scope="col" class="slds-text-align_right"><system-label label="LBL_CACHE_READ_TOKENS"/></th>
+                  <th scope="col" class="slds-text-align_right"><system-label label="LBL_RUNTIME"/></th>
+                  <th scope="col"><system-label label="LBL_STATUS"/></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (entry of entries(); track entry.id) {
+                <tr>
+                  <td><system-display-datetime [date]="entry.date_entered"/></td>
+                  <td><div class="slds-truncate">{{entry.user_name}}</div></td>
+                  <td><div class="slds-truncate" [title]="entry.agent">{{entry.agent}}</div></td>
+                  <td><div class="slds-truncate">{{entry.model}}</div></td>
+                  <td>{{entry.request_type}}</td>
+                  <td class="slds-text-align_right">{{entry.input_tokens | number}}</td>
+                  <td class="slds-text-align_right">{{entry.output_tokens | number}}</td>
+                  <td class="slds-text-align_right">{{entry.cache_read_tokens | number}}</td>
+                  <td class="slds-text-align_right">{{entry.runtime | number}} ms</td>
+                  <td [class.slds-text-color_error]="entry.status === 'error'"><div class="slds-truncate" [title]="entry.error ?? ''">{{entry.status}}</div></td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (entries().length === 0 && !isLoadingEntries()) {
+          <div class="slds-p-around_medium slds-text-align_center slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND"/></div>
+          }
+          @if (isLoadingEntries()) {
+          <div class="slds-p-around_small slds-align_absolute-center"><system-spinner/></div>
+          } @else if (hasMoreEntries()) {
+          <div class="slds-p-around_small slds-align_absolute-center">
+            <button class="slds-button slds-button_neutral" (click)="loadMoreEntries()"><system-label label="LBL_LOAD_MORE"/></button>
+          </div>
+          }
+        </div>
+      </div>
+      }
+    </div>
+  </div>
+</div>

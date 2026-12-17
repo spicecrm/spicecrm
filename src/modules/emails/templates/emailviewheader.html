@@ -1,0 +1,83 @@
+<div class="slds-p-around_small">
+  <div class="slds-media">
+    <div class="slds-media__figure">
+      <span class="slds-avatar slds-avatar_circle slds-avatar_large">
+        <abbr class="slds-avatar__initials slds-icon-standard-user" [title]="sender()?.name || sender()?.emailAddress">{{senderInitials()}}</abbr>
+      </span>
+    </div>
+    <div class="slds-media__body slds-has-flexi-truncate">
+      <div class="slds-grid slds-wrap slds-grid_vertical-align-start">
+        <div class="slds-col slds-has-flexi-truncate">
+          <div class="slds-truncate">
+            @if (isLoading()) {
+            <system-stencil/>
+            } @else if (sender()?.name) {
+            <a href="javascript:void(0);" class="slds-text-heading_small" system-model-popover [module]="sender().module" [id]="sender().recordId">{{sender().name}}</a>
+            <span class="slds-text-color_weak slds-m-left_xx-small">&lt;{{sender().emailAddress}}&gt;</span>
+            } @else {
+            <span class="slds-text-heading_small">{{sender()?.emailAddress}}</span>
+            }
+          </div>
+          <div class="slds-grid slds-grid_vertical-align-center slds-text-color_weak">
+            @if (isLoading()) {
+            <system-stencil/>
+            } @else {
+            <span class="slds-truncate">
+              @for (group of recipientGroups(); track group.label; let isFirst = $first) {
+              @if (!isFirst) {<span class="slds-m-horizontal_xx-small">·</span>}
+              <system-label [label]="group.label"/> {{group.summary}}@if (group.moreCount > 0) { +{{group.moreCount}}}
+              }
+            </span>
+            }
+            <button class="slds-button slds-button_icon slds-shrink-none slds-m-left_xx-small" system-title="LBL_DETAILS" [attr.aria-expanded]="isDetailsOpen()" (click)="toggleDetails()">
+              <system-button-icon [icon]="isDetailsOpen() ? 'chevronup' : 'chevrondown'"/>
+            </button>
+          </div>
+        </div>
+        <div class="slds-shrink-none slds-grid slds-grid_vertical-align-center slds-text-color_weak slds-m-left_small">
+          @if (isPlanned()) {
+          <system-utility-icon icon="clock" size="x-small" colorclass="slds-icon-text-warning"/>
+          <span class="slds-m-left_xx-small slds-truncate"><system-label label="LBL_SCHEDULED"/></span>
+          } @else {
+          <field-container field="type" [fieldconfig]="inlineFieldConfig" fielddisplayclass="slds-truncate"/>
+          }
+          @if (hasDateSent()) {
+          <span class="slds-m-horizontal_xx-small">·</span>
+          <field-container field="date_sent" [fieldconfig]="inlineFieldConfig" fielddisplayclass="slds-truncate"/>
+          }
+          @if (canEdit()) {
+          <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-m-left_x-small" system-title="LBL_EDIT" (click)="edit$.emit()">
+            <system-button-icon icon="edit"/>
+          </button>
+          }
+        </div>
+      </div>
+      @if (isDetailsOpen()) {
+      <dl class="slds-box slds-box_x-small slds-theme_shade slds-m-top_x-small">
+        <div class="slds-grid">
+          <dt class="spice-email-composer__label slds-text-color_weak"><system-label label="LBL_FROM"/></dt>
+          <dd class="slds-col">
+            <ng-container [ngTemplateOutlet]="address" [ngTemplateOutletContext]="{$implicit: sender()}"/>
+          </dd>
+        </div>
+        @for (group of recipientGroups(); track group.label) {
+        <div class="slds-grid">
+          <dt class="spice-email-composer__label slds-text-color_weak"><system-label [label]="group.label"/></dt>
+          <dd class="slds-col">
+            @for (recipient of group.recipients; track recipient.id; let isLast = $last) {
+            <ng-container [ngTemplateOutlet]="address" [ngTemplateOutletContext]="{$implicit: recipient}"/>@if (!isLast) {<span class="slds-m-right_xx-small">,</span>}
+            }
+          </dd>
+        </div>
+        }
+      </dl>
+      }
+    </div>
+  </div>
+</div>
+<ng-template #address let-address>
+  @if (address?.name) {
+  <system-icon class="slds-show_inline-block slds-align-middle" [module]="address.module" size="xx-small" divClass="slds-m-right_xx-small"/>
+  <a href="javascript:void(0);" system-model-popover [module]="address.module" [id]="address.recordId">{{address.name}}</a>
+  <span class="slds-text-color_weak slds-m-left_xx-small">&lt;{{address.emailAddress}}&gt;</span>} @else {<span>{{address?.emailAddress}}</span>}
+</ng-template>

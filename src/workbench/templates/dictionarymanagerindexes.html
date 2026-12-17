@@ -1,78 +1,153 @@
-<div system-to-bottom>
-    <ng-container *ngIf="dictionarymanager.currentDictionaryDefinition; else selectdefinition">
-        <table  class="slds-table slds-table--fixed-layout slds-table_bordered">
-            <thead>
-                <tr class="slds-line-height_reset">
-                    <th style="width:2.5rem" scope="col"></th>
-                    <th class="" scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_NAME"></system-label></div>
-                    </th>
-                    <th class="" scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_TEMPLATE"></system-label></div>
-                    </th>
-                    <th class="" scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_TYPE"></system-label></div>
-                    </th>
-                    <th class="" scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_ITEMS"></system-label></div>
-                    </th>
-                    <th style="width:2rem" scope="col"></th>
-                </tr>
-            </thead>
-            <tbody >
-                <tr class="slds-hint-parent" *ngFor="let dictionaryindex of dictionaryIndexes"  (click)="setActiveId(dictionaryindex.id)"  [ngClass]="{'slds-is-selected': dictionarymanager.currentDictionaryIndex == dictionaryindex.id}">
-                    <td>
-                        <system-utility-icon class="slds-p-right--xx-small" size="xx-small" [icon]="dictionaryindex.scope == 'g' ? 'world' : 'people'"></system-utility-icon>
-                        <dictionary-manager-item-status [disabled]="definitionStatus != 'a'" [ngModel]="dictionaryindex.status" (ngModelChange)="setStatus(dictionaryindex, $event)"></dictionary-manager-item-status>
-                    </td>
-                    <td>
-                        <div class="slds-truncate">{{dictionaryindex.name}}</div>
-                    </td>
-                    <td></td>
-                    <td>
-                        <div class="slds-truncate">{{dictionaryindex.indextype}}</div>
-                    </td>
-                    <td>
-                        <div class="slds-truncate">{{getIndexFields(dictionaryindex.id)}}</div>
-                    </td>
-                    <td class="slds-align--absolute-center" style="width: 2rem;">
-                        <system-utility-icon *ngIf="dictionaryindex.status != 'a'" size="xx-small" icon="edit" (click)="editIndex(dictionaryindex)"></system-utility-icon>
-                        <system-utility-icon *ngIf="dictionaryindex.status == 'a'" size="xx-small" icon="edit" colorclass="slds-icon-text-light"></system-utility-icon>
-                        <system-utility-icon *ngIf="dictionaryindex.status != 'a'" size="xx-small" icon="delete" (click)="deleteIndex($event, dictionaryindex.id)"></system-utility-icon>
-                        <system-utility-icon *ngIf="dictionaryindex.status == 'a'" size="xx-small" icon="delete" colorclass="slds-icon-text-light"></system-utility-icon>
-                    </td>
-                </tr>
-            </tbody>
-            <tbody *ngFor="let dictionaryIndexesForTemplate of dictionaryIndexesForTemplates">
-                <tr class="slds-hint-parent" *ngFor="let dictionaryindex of dictionaryIndexesForTemplate.indexes">
-                    <td>
-                        <!-- no action acions for the reference-->
-                    </td>
-                    <td>
-                        <div class="slds-truncate">{{translateIndexName(dictionaryindex.name)}}</div>
-                    </td>
-                    <td>
-                        <div class="slds-truncate">{{dictionarymanager.getDictionaryDefinitionName(dictionaryIndexesForTemplate.relatedTemplateId)}}</div>
-                    </td>
-                    <td>
-                        <div class="slds-truncate">{{dictionaryindex.indextype}}</div>
-                    </td>
-                    <td>
-                        <div class="slds-truncate">{{getIndexFields(dictionaryindex.id)}}</div>
-                    </td>
-                    <td>
-                        <!-- no delete for the reference-->
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <div *ngIf="dictionarymanager.changescope != 'none'" class="slds-align--absolute-center slds-p-around--small">
-            <system-utility-icon icon="new" size="x-small" (click)="addIndex($event)"></system-utility-icon>
+<div system-to-bottom-noscroll>
+  @if (dictionarymanager.currentDictionaryDefinition) {
+  <div class="slds-grid slds-height_full">
+  <div class="slds-col" style="min-width: 0">
+  <div class="slds-grid slds-grid_vertical-align-center slds-p-around_xx-small slds-theme_shade slds-border_bottom">
+    <system-input-text class="slds-col_bump-right" [ngModel]="filterTerm()" (ngModelChange)="filterTerm.set($event)" placeholder="LBL_FILTER" autocomplete="off" [showClear]="true" />
+    <button class="slds-button slds-button_icon slds-button_icon-border-filled" [class.slds-is-selected]="isFieldPanelOpen()" system-title="LBL_FIELDS" (click)="toggleFieldPanel()">
+      <system-button-icon [icon]="isFieldPanelOpen() ? 'toggle_panel_right' : 'toggle_panel_left'" />
+    </button>
+  </div>
+  <div system-to-bottom>
+  <table class="slds-table slds-table_fixed-layout slds-table_bordered">
+    <thead>
+      <tr class="slds-line-height_reset">
+        <th style="width: 2.5rem" scope="col"></th>
+        <th class="" scope="col">
+          <div class="slds-truncate">
+            <system-label label="LBL_NAME"></system-label>
+          </div>
+        </th>
+        <th class="" scope="col">
+          <div class="slds-truncate">
+            <system-label label="LBL_TEMPLATE"></system-label>
+          </div>
+        </th>
+        <th class="" scope="col">
+          <div class="slds-truncate">
+            <system-label label="LBL_TYPE"></system-label>
+          </div>
+        </th>
+        <th class="" scope="col">
+          <div class="slds-truncate">
+            <system-label label="LBL_ITEMS"></system-label>
+          </div>
+        </th>
+        <th style="width: 2rem" scope="col"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (dictionaryindex of dictionaryIndexes; track dictionaryindex) {
+      <tr class="slds-hint-parent" (click)="setActiveId(dictionaryindex.id)" [ngClass]="{'slds-is-selected': dictionarymanager.currentDictionaryIndex == dictionaryindex.id}">
+        <td>
+          <system-utility-icon class="slds-p-right_xx-small" size="xx-small" [icon]="dictionaryindex.scope == 'g' ? 'world' : 'people'"></system-utility-icon>
+          <dictionary-manager-item-status [disabled]="definitionStatus != 'a'" [ngModel]="dictionaryindex.status" (ngModelChange)="setStatus(dictionaryindex, $event)"></dictionary-manager-item-status>
+        </td>
+        <td>
+          <div class="slds-truncate">{{dictionaryindex.name}}</div>
+        </td>
+        <td></td>
+        <td>
+          <div class="slds-truncate">{{dictionaryindex.indextype}}</div>
+        </td>
+        <td>
+          <div class="slds-truncate">{{getIndexFields(dictionaryindex.id)}}</div>
+        </td>
+        <td class="slds-align_absolute-center" style="width: 2rem">
+          @if (dictionaryindex.status != 'a') {
+          <system-utility-icon size="xx-small" icon="edit" (click)="editIndex(dictionaryindex)"></system-utility-icon>
+          } @if (dictionaryindex.status == 'a') {
+          <system-utility-icon size="xx-small" icon="edit" colorclass="slds-icon-text-light"></system-utility-icon>
+          } @if (dictionaryindex.status != 'a') {
+          <system-utility-icon size="xx-small" icon="delete" (click)="deleteIndex($event, dictionaryindex.id)"></system-utility-icon>
+          } @if (dictionaryindex.status == 'a') {
+          <system-utility-icon size="xx-small" icon="delete" colorclass="slds-icon-text-light"></system-utility-icon>
+          }
+        </td>
+      </tr>
+      }
+    </tbody>
+    @for (dictionaryIndexesForTemplate of dictionaryIndexesForTemplates; track dictionaryIndexesForTemplate.relatedTemplateId) {
+    <tbody>
+      @for (dictionaryindex of dictionaryIndexesForTemplate.indexes; track dictionaryindex) {
+      <tr class="slds-hint-parent">
+        <td>
+          <!-- no action acions for the reference-->
+        </td>
+        <td>
+          <div class="slds-truncate">{{translateIndexName(dictionaryindex.name)}}</div>
+        </td>
+        <td>
+          <div class="slds-truncate">{{dictionarymanager.getDictionaryDefinitionName(dictionaryIndexesForTemplate.relatedTemplateId)}}</div>
+        </td>
+        <td>
+          <div class="slds-truncate">{{dictionaryindex.indextype}}</div>
+        </td>
+        <td>
+          <div class="slds-truncate">{{getIndexFields(dictionaryindex.id)}}</div>
+        </td>
+        <td>
+          <!-- no delete for the reference-->
+        </td>
+      </tr>
+      }
+    </tbody>
+    }
+  </table>
+  @if (dictionarymanager.changescope != 'none') {
+  <div class="slds-align_absolute-center slds-p-around_small">
+    <system-utility-icon icon="new" size="x-small" (click)="addIndex($event)"></system-utility-icon>
+  </div>
+  }
+  </div>
+  </div>
+  @if (isFieldPanelOpen()) {
+  <div class="slds-size_1-of-4 slds-border_left slds-shrink-none">
+    <div class="slds-grid slds-grid_vertical-align-center slds-p-around_xx-small slds-theme_shade slds-border_bottom">
+      <system-input-text class="slds-grow slds-m-right_xx-small" [ngModel]="fieldFilterTerm()" (ngModelChange)="fieldFilterTerm.set($event)" placeholder="LBL_SEARCH" autocomplete="off" [showClear]="true" />
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" [class.slds-is-selected]="isIndexedOnly()" system-title="LBL_INDEX_ITEMS" (click)="isIndexedOnly.set(!isIndexedOnly())">
+        <system-button-icon icon="filterList" />
+      </button>
+    </div>
+    <div system-to-bottom>
+    <ul>
+      @for (field of indexFields; track field.id) {
+      <li class="slds-grid slds-grid_vertical-align-center slds-p-horizontal_small slds-border_bottom" style="cursor: pointer; height: 2rem; border-left: 3px solid transparent" [style.background]="selectedFieldId() === field.id ? '#eef4ff' : null" [style.border-left-color]="selectedFieldId() === field.id ? '#0176d3' : null" (click)="toggleField(field.id)">
+        <span class="slds-truncate slds-grow" [class.slds-text-color_weak]="!field.indexCount && !field.isMissingIndex">{{field.name}}</span>
+        @if (field.relationships.length) {
+        <div [system-dropdown-trigger]="false" dropdownSelectorClass="slds-popover-container" [triggerOnHover]="true" class="slds-is-relative slds-shrink-none slds-m-right_xx-small" style="display: inline-block">
+          <button system-dropdown-trigger-button class="slds-button slds-button_icon" type="button" (click)="$event.stopPropagation()">
+            <system-button-icon icon="link" [addclasses]="field.isMissingIndex ? 'slds-icon-text-warning' : ''" />
+          </button>
+          <div class="slds-popover-container">
+            <div class="slds-popover slds-popover_tooltip" role="tooltip">
+              <div class="slds-popover__body" style="white-space: normal; width: 300px; max-width: 100%">
+                <div class="slds-text-title_caps slds-p-bottom_xx-small"><system-label label="LBL_RELATIONSHIPS" /> ({{field.relationships.length}})</div>
+                <ul class="slds-list_dotted">
+                  @for (relationship of field.relationships; track relationship.name) {
+                  <li>{{relationship.name}}@if (relationship.otherName) { · {{relationship.otherName}}}</li>
+                  }
+                </ul>
+              </div>
+            </div>
+          </div>
         </div>
-    </ng-container>
-    <ng-template #selectdefinition>
-        <div class="slds-size--1-of-1 slds-height_full slds-align--absolute-center">
-            <system-label label="LBL_SELECT_A_DICTIONARYDEFINITION"></system-label>
-        </div>
-    </ng-template>
+        }
+        @if (field.indexCount || field.isMissingIndex) {
+        <span class="slds-badge slds-shrink-none slds-m-vertical_none" style="line-height: 1.25rem; padding-top: 0; padding-bottom: 0" [class.slds-badge_lightest]="!field.isMissingIndex" [style.background]="field.isMissingIndex ? 'var(--slds-g-color-error-base-40, #ea001e)' : null" [style.color]="field.isMissingIndex ? '#fff' : null" system-title="LBL_INDEXES">{{field.indexCount}}</span>
+        }
+      </li>
+      } @empty {
+      <li class="slds-p-around_small slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND" /></li>
+      }
+    </ul>
+    </div>
+  </div>
+  }
+  </div>
+  } @else {
+  <div class="slds-size_1-of-1 slds-height_full slds-align_absolute-center">
+    <system-label label="LBL_SELECT_A_DICTIONARYDEFINITION"></system-label>
+  </div>
+  }
 </div>

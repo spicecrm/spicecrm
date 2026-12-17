@@ -123,40 +123,18 @@ class SpiceCurlResponse
      * Returns the cURL response as a JSON decoded array or object if possible.
      * Otherwise, it returns the original response.
      *
-     * @param bool $assoc
-     * @return array|bool|string|null
+     * @param bool $associative if false, the response is decoded into an object instead of an associative array.
+     * @return array|object|string|null
      */
-    public function getResponse(bool $assoc = true): array|bool|string|null
+    public function getJsonResponse(bool $associative = true): array|object|string|null
     {
-        $decoded = json_decode($this->response, $assoc);
+        $decoded = json_decode($this->response, $associative);
 
         if (json_last_error() === JSON_ERROR_NONE) {
             return $decoded;
         }
 
         return $this->response;
-    }
-
-    /**
-     * Returns the cURL response as a JSON decoded array if possible.
-     * Otherwise, it returns the original response.
-     *
-     * @return array|null
-     */
-    public function getResponseArray(): ?array
-    {
-        return $this->getResponse(true);
-    }
-
-    /**
-     *  Returns the cURL response as a JSON decoded object or array if possible.
-     *  Otherwise, it returns the original response.
-     *
-     * @return object|array|null
-     */
-    public function getResponseObject(): object|array|null
-    {
-        return $this->getResponse(false);
     }
 
     /**
@@ -173,12 +151,13 @@ class SpiceCurlResponse
      * Returns the cURL response excluding the headers as a JSON decoded array if possible.
      * Otherwise, it returns the original response.
      *
-     * @return array|null
+     * @param bool $associative if false, the response is decoded into an object instead of an associative array.
+     * @return bool|string|array|object
      */
-    public function getResponseBody(): ?array
+    public function getJsonResponseWithoutHeader(bool $associative = true): bool|string|array|object
     {
-        $responseWithoutHeader = $this->getRawResponseBody();
-        $decoded = json_decode($responseWithoutHeader, true);
+        $responseWithoutHeader = $this->getRawResponseWithoutHeader();
+        $decoded = json_decode($responseWithoutHeader, $associative);
 
         if (json_last_error() === JSON_ERROR_NONE) {
             return $decoded;
@@ -195,5 +174,15 @@ class SpiceCurlResponse
     public function getRawHeader(): string|bool
     {
         return substr($this->getRawResponse(), 0, $this->getHeaderSize());
+    }
+
+    /**
+     * Returns the curl response excluding the header (alias of getRawResponseBody, kept for existing callers).
+     *
+     * @return string|bool
+     */
+    public function getRawResponseWithoutHeader(): string|bool
+    {
+        return $this->getRawResponseBody();
     }
 }

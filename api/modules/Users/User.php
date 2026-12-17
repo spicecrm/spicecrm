@@ -36,6 +36,7 @@
 
 namespace SpiceCRM\modules\Users;
 
+use DateTime;
 use Exception;
 use SpiceCRM\extensions\modules\TextMessages\TextMessage;
 use SpiceCRM\extensions\modules\TextMessageTemplates\TextMessageTemplate;
@@ -46,6 +47,7 @@ use SpiceCRM\includes\Logger\LoggerManager;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use SpiceCRM\includes\SpiceFTSManager\SpiceFTSUserHandler;
 use SpiceCRM\includes\SpiceGateway\SpiceGatewayClientHandler;
 use SpiceCRM\includes\SugarObjects\LanguageManager;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
@@ -54,8 +56,10 @@ use SpiceCRM\includes\utils\DBUtils;
 use SpiceCRM\includes\utils\SpiceUtils;
 use SpiceCRM\modules\Emails\Email;
 use SpiceCRM\modules\EmailTemplates\EmailTemplate;
+use SpiceCRM\modules\SpiceACL\SpiceACL;
 use SpiceCRM\modules\SystemTenants\hooks\TenantUserHooks;
 use SpiceCRM\modules\UserPreferences\UserPreference;
+use Throwable;
 
 // workaround for spiceinstaller
 
@@ -63,8 +67,117 @@ use SpiceCRM\modules\UserPreferences\UserPreference;
 class User extends SpiceBean
 {
     var $user_preferences;
-    var $impersonating_user_id;
     public $_userPreferenceFocus;
+
+    /**
+     * keeps is_admin of the session user only in the bean values so every read goes through __get and can be masked by the session
+     * @param string $attributeName
+     * @param mixed $attributeValue
+     * @return void
+     * @throws \SpiceCRM\includes\ErrorHandlers\ValidationException
+     */
+    public function __set(string $attributeName, mixed $attributeValue): void
+    {
+        parent::__set($attributeName, $attributeValue);
+
+        # checked on id too since the field order is not fixed
+        if (in_array($attributeName, ['is_admin', 'id'])) {
+            $this->applySessionAdminMask();
+        }
+    }
+
+    /**
+     * remove the dynamic is_admin property of the session user so every read goes through __get, required after the session was created for an already loaded user
+     * @return void
+     */
+    public function applySessionAdminMask(): void
+    {
+        # the existence check is required, unset of a missing property calls __unset which clears the bean value
+        if ($this->isSessionUser() && property_exists($this, 'is_admin')) {
+            unset($this->is_admin);
+        }
+    }
+
+    /**
+     * is_admin is not set for the database update unless the current user has an admin session
+     * @param string $attributeName
+     * @return bool
+     */
+    public function __isset(string $attributeName): bool
+    {
+        if ($attributeName === 'is_admin' && !AuthenticationController::getInstance()->isAdmin()) {
+            return false;
+        }
+        return parent::__isset($attributeName);
+    }
+
+    /**
+     * fields an impersonating user can not change on the impersonated user, they receive password reset links and 2FA codes or define the 2FA method
+     */
+    private const IMPERSONATION_PROTECTED_FIELDS = ['user_email', 'email1', 'phone_mobile', 'user_2fa_method'];
+
+    /**
+     * reset the email, mobile phone and 2FA method of the impersonated session user to the stored values
+     * @return void
+     * @throws \SpiceCRM\includes\ErrorHandlers\ValidationException
+     */
+    private function keepContactDataOnImpersonation(): void
+    {
+        if (!$this->isImpersonatedCurrentUser() || empty($this->fetched_row)) {
+            return;
+        }
+
+        foreach (self::IMPERSONATION_PROTECTED_FIELDS as $field) {
+            $this->$field = $this->fetched_row[$field] ?? null;
+        }
+    }
+
+    /**
+     * check if this bean is the current user and the current user is impersonated
+     * @return bool
+     */
+    private function isImpersonatedCurrentUser(): bool
+    {
+        $authController = AuthenticationController::getInstance();
+        return !empty($this->id) && $authController->isImpersonated() && $this->id === $authController->getCurrentUser()?->id;
+    }
+
+    /**
+     * check if this bean is the user of the current session
+     * @return bool
+     */
+    private function isSessionUser(): bool
+    {
+        return !empty($this->id) && $this->id === ($_SESSION['authenticated_user_id'] ?? null);
+    }
+
+    /**
+     * is_admin returns 0 for the session user while the session is not switched to admin
+     * @param string $attributeName
+     * @return mixed
+     */
+    public function __get(string $attributeName): mixed
+    {
+        if ($attributeName === 'is_admin' && $this->isAdminMaskedBySession()) {
+            return 0;
+        }
+        return parent::__get($attributeName);
+    }
+
+    /**
+     * check if this is the session user working as regular user although defined as admin, an impersonated user is always masked
+     * @return bool
+     */
+    private function isAdminMaskedBySession(): bool
+    {
+        if ($this->isImpersonatedCurrentUser()) {
+            return true;
+        }
+
+        return $this->isSessionUser()
+            && isset($_SESSION['is_admin'])
+            && $_SESSION['is_admin'] === false;
+    }
 
     public function __construct()
     {
@@ -203,6 +316,14 @@ class User extends SpiceBean
 
     function save($check_notify = false, $fts_index_bean = true)
     {
+        $this->keepContactDataOnImpersonation();
+        $this->clearIncompleteParent();
+
+        # is_admin can only be changed by an admin user with admin session
+        if (!SpiceConfig::getInstance()->installing && !AuthenticationController::getInstance()->isAdmin()) {
+            $this->__set('is_admin', $this->fetched_row['is_admin'] ?? 0);
+        }
+
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
 
         if (!SpiceConfig::getInstance()->installing && $current_user !== null) {
@@ -266,7 +387,11 @@ class User extends SpiceBean
         // set some default preferences when creating a new user
         $setNewUserPreferences = empty($this->id) || !empty($this->new_with_id);
 
+        $previousValues = is_array($this->fetched_row) ? $this->fetched_row : [];
+
         parent::save($check_notify, $fts_index_bean);
+
+        if ($fts_index_bean) SpiceFTSUserHandler::reindexParentsOfUser($this, $previousValues);
 
         // populate the name field
         // $this->_create_proper_name_field();
@@ -344,7 +469,14 @@ class User extends SpiceBean
 
         // get the parent if we have one
         if($this->parent_type && $this->parent_id){
-            $parent = BeanFactory::getBean($this->parent_type, $this->parent_id, ['relationships' => false]);
+
+            # ignore parent load exception to make sure a user can always be retrieved for successful authentication flow
+            try {
+                $parent = BeanFactory::getBean($this->parent_type, $this->parent_id, ['relationships' => false]);
+            } catch (Throwable $_) {
+                $parent = null;
+            }
+
             if($parent){
                 if ($parent->image) {
                     $this->user_image = $parent->image;
@@ -364,15 +496,13 @@ class User extends SpiceBean
 
         $this->summary_text = $this->get_summary_text();
 
-        if ($ret) {
-            if (isset($_SESSION)) {
-                $this->loadPreferences();
-                // BEGIN CR1000267: additional user prefs like datef... Set default from spice_config when not set yet
-                // Needed for UI
-                // $this->loadEnrichedPreferences();
-                // END
-                $this->getPrimaryOrgUnit();
-            }
+        if ($ret && isset($_SESSION) && $this->id ==  AuthenticationController::getInstance()->getCurrentUser()->id) {
+            $this->loadPreferences();
+            // BEGIN CR1000267: additional user prefs like datef... Set default from spice_config when not set yet
+            // Needed for UI
+            // $this->loadEnrichedPreferences();
+            // END
+            $this->getPrimaryOrgUnit();
         }
 
         // auto self healing and set email 1 - to be @deprecated inj one of the future releases
@@ -423,6 +553,17 @@ class User extends SpiceBean
     {
         parent::retrieveListDetails(); // TODO: Change the autogenerated stub
         $this->getPrimaryOrgUnit();
+    }
+
+    /**
+     * the user as the REST responses return it: everything but the password hash, also when the user is mapped as linked user of another record
+     * @param array $beanDataArray
+     * @return array
+     */
+    public function mapToRestArray($beanDataArray)
+    {
+        unset($beanDataArray['user_hash']);
+        return $beanDataArray;
     }
 
     public function retrieve_by_email_address($email, $encode = true, $deleted = true, $relationships = true)
@@ -581,16 +722,31 @@ class User extends SpiceBean
     }
 
     /**
-     * Is this user a system wide admin
+     * Is this user a system wide admin, for the session user it is true only after switching the session to admin
      *
      * @return bool
      */
     public function isAdmin()
     {
-        if ($this->is_admin && ($this->is_admin == '1' || $this->is_admin === 'on')) {
-            return true;
+        return $this->canBeAdmin() && !$this->isAdminMaskedBySession();
+    }
+
+    /**
+     * Can this user switch to admin, false for an impersonated user and for the session user as stored in the session
+     *
+     * @return bool
+     */
+    public function canBeAdmin(): bool
+    {
+        if ($this->isImpersonatedCurrentUser()) {
+            return false;
         }
-        return false;
+
+        if ($this->isSessionUser() && isset($_SESSION['can_be_admin'])) {
+            return (bool) $_SESSION['can_be_admin'];
+        }
+
+        return ($this->beanValues['is_admin'] ?? null) == 1;
     }
 
     function create_new_list_query($order_by, $where, $filter = [], $params = [], $show_deleted = 0, $join_type = '', $return_array = false, $parentbean = null, $singleSelect = false, $ifListForExport = false)
@@ -853,6 +1009,49 @@ class User extends SpiceBean
     }
 
     /**
+     * clears the parent type and parent id when only one of them is set, so a user has either both or none
+     * @return void
+     */
+    private function clearIncompleteParent(): void
+    {
+        if (empty($this->parent_type) == empty($this->parent_id)) return;
+
+        # an empty string is written as NULL, while a null value would leave the column untouched
+        $this->parent_type = '';
+        $this->parent_id = '';
+    }
+
+    /**
+     * the distinct parent types of the active users the current user may list that have a parent, plus Users when the current user may list users and there are such users without parent
+     * @return string[]
+     */
+    public static function getUsedParentModules(): array
+    {
+        $db = DBManagerFactory::getInstance();
+
+        $query = self::getListableActiveUsersQuery('users.parent_id IS NOT NULL');
+        $parentModules = array_column($db->fetchAll("SELECT DISTINCT users.parent_type {$query['from']} {$query['where']}") ?: [], 'parent_type');
+
+        if (!SpiceACL::getInstance()->checkAccess('Users', 'list')) return $parentModules;
+
+        $query = self::getListableActiveUsersQuery("(users.parent_type IS NULL OR users.parent_type = '')");
+        $result = $db->limitQuery("SELECT users.id {$query['from']} {$query['where']}", 0, 1);
+        if ($db->fetchByAssoc($result)) $parentModules[] = 'Users';
+
+        return $parentModules;
+    }
+
+    /**
+     * the list query of the active users matching the condition, with the list access rights of the current user applied
+     * @param string $condition
+     * @return array{select: string, from: string, where: string, order_by: string}
+     */
+    private static function getListableActiveUsersQuery(string $condition): array
+    {
+        return BeanFactory::getBean('Users')->create_new_list_query('', "users.status = 'Active' AND $condition", [], [], 0, '', true);
+    }
+
+    /**
      * findByName
      *
      * Searches for a User by its name.
@@ -868,7 +1067,7 @@ class User extends SpiceBean
         $sql = "SELECT * FROM users WHERE LOWER(CONCAT(first_name, ' ' , last_name)) LIKE LOWER('{$name}')";
         $result = $db->query($sql);
 
-        if ($result->num_rows > 0) {
+        if ($db->getRowCount($result) > 0) {
             $row = $db->fetchByAssoc($result);
 
             $user = BeanFactory::getBean('Users', $row['id']);
@@ -919,7 +1118,7 @@ class User extends SpiceBean
         }
 
         # Calculate the age of the password (in days).
-        $passwordAge = ( new \DateTime( $this->pwd_last_changed ))->setTime(0,0,0)->diff( $timedate->getNow()->setTime(0,0,0))->format('%r%a')*1;
+        $passwordAge = ( new DateTime( $this->pwd_last_changed ))->setTime(0,0,0)->diff( $timedate->getNow()->setTime(0,0,0))->format('%r%a')*1;
 
         # Calculate the remaining days until expiration.
         $remainingDays = $config['pwdvaliditydays'] - $passwordAge;

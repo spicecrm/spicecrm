@@ -1,0 +1,11 @@
+<object-related-card [ngClass]="{'slds-hide': hide}" [componentconfig]="componentconfig">
+  <div #mainContainer class="slds-card__body slds-card__body_inner slds-grid slds-wrap slds-grid_pull-padded">
+    @if (aclAccess) { @for (relateditem of relatedmodels.items; track relateditem.id) {
+    <div [ngClass]="tileWidthClass" class="slds-p-around_xx-small">
+      <person-card [data]="relateditem" [componentconfig]="personCardConfig" />
+    </div>
+    } } @else {
+    <system-illustration-no-access></system-illustration-no-access>
+    }
+  </div>
+</object-related-card>

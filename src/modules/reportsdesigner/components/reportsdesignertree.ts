@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Output, ViewChild, Injector} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Output, ViewChild, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
 import {backend} from "../../../services/backend.service";
@@ -12,6 +12,7 @@ import {modal} from "../../../services/modal.service";
 @Component({
     selector: 'reports-designer-tree',
     templateUrl: '../templates/reportsdesignertree.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerTree {

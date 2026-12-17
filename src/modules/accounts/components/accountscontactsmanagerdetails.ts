@@ -2,12 +2,13 @@
  * @module ModuleAccounts
  */
 import {
-    Component,
-    ViewChild,
-    Input,
-    OnChanges,
-    AfterViewInit,
-    ViewContainerRef
+  Component,
+  ViewChild,
+  Input,
+  OnChanges,
+  AfterViewInit,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {relatedmodels} from '../../../services/relatedmodels.service';
 import {model} from '../../../services/model.service';
@@ -25,6 +26,7 @@ declare var _;
     selector: 'accounts-contacts-manager-details',
     templateUrl: '../templates/accountscontactsmanagerdetails.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AccountsContactsManagerDetails implements AfterViewInit, OnChanges {

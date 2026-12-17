@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, OnInit
+  Component, Injector, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modal} from '../../services/modal.service';
 import {dictionarymanager} from '../services/dictionarymanager.service';
@@ -14,6 +15,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: 'dictionary-manager-relationship-add',
     templateUrl: '../templates/dictionarymanagerrelationshipadd.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipAdd implements OnInit{

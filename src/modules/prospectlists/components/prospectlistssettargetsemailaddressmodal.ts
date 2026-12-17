@@ -1,4 +1,4 @@
-import {Component, ComponentRef, OnDestroy} from '@angular/core';
+import {Component, ComponentRef, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {ModalComponentI} from "../../../objectcomponents/interfaces/objectcomponents.interfaces";
 import {Subject} from "rxjs";
 import {model} from "../../../services/model.service";
@@ -8,6 +8,7 @@ import {view} from "../../../services/view.service";
     selector: 'prospect-lists-set-targets-email-address-modal',
     templateUrl: '../templates/prospectlistssettargetsemailaddressmodal.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
@@ -36,6 +37,10 @@ export class ProspectListsSetTargetsEmailAddressModal implements ModalComponentI
      * email address field name
      */
     public emailAddressFieldName: string;
+    /**
+     * module of the listed items, ProspectLists when a target is added to lists, otherwise the module of the targets added to a list
+     */
+    public itemsModule: string;
 
     public showAll: boolean = false;
     /**

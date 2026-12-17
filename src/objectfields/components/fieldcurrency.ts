@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -14,6 +14,7 @@ import {userpreferences} from '../../services/userpreferences.service';
 @Component({
     selector: 'field-currency',
     templateUrl: '../templates/fieldcurrency.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldCurrency extends fieldGeneric implements OnInit {
@@ -76,7 +77,7 @@ export class fieldCurrency extends fieldGeneric implements OnInit {
     }
 
     get alignmentClass(){
-        return this.fieldconfig?.leftalign ? '' : 'slds-grid--align-end';
+        return this.fieldconfig?.leftalign ? '' : 'slds-grid_align-end';
     }
 
    /**

@@ -2,7 +2,8 @@
  * @module ObjectComponents
  */
 import {
-    Component, Input, OnInit,
+  Component, Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {model} from '../../services/model.service';
@@ -17,6 +18,7 @@ import {NgModel} from "@angular/forms";
 @Component({
     templateUrl: '../templates/objectactiondeactivatebeansmodal.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionDeactivateBeansModal implements OnInit {

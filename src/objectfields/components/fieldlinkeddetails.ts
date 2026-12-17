@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input, OnChanges, OnInit, SimpleChanges} from '@angular/core';
+import {Component, Input, OnChanges, OnInit, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {metadata} from '../../services/metadata.service';
@@ -10,6 +10,7 @@ import {metadata} from '../../services/metadata.service';
     selector: 'field-linked-details',
     templateUrl: '../templates/fieldlinkeddetails.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldLinkedDetails implements OnInit, OnChanges {

@@ -1,14 +1,16 @@
 /**
  * @module GlobalComponents
  */
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, inject} from '@angular/core';
 import {configurationService} from '../../services/configuration.service';
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {Subscription} from 'rxjs';
+import {SldsService} from '../../services/slds.service';
 
 @Component({
     selector: 'global-header-image',
     templateUrl: '../templates/globalheaderimage.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderImage {
@@ -17,6 +19,11 @@ export class GlobalHeaderImage {
      * Default image url.
      */
    public defaultImageUrl = 'config/headerimage';
+
+    /**
+     * Default image url of the dark colour scheme, served from headerimage_dark and falling back to the light file.
+     */
+   public darkDefaultImageUrl = 'config/headerimagedark';
 
     /**
      * The URL for the image tag:
@@ -29,6 +36,11 @@ export class GlobalHeaderImage {
      */
    public subscription: Subscription;
 
+    /**
+     * tells which colour scheme the application renders in, so the dark variant of the image can be picked
+     */
+   private slds = inject(SldsService);
+
     constructor(public sanitizer: DomSanitizer, public cdref: ChangeDetectorRef, public configuration: configurationService) {
 
         // Set the image url in case there is a CRM config for that:
@@ -40,6 +52,12 @@ export class GlobalHeaderImage {
             }
         );
 
+        // the image follows the colour scheme, an installation can store a variant for dark
+        effect(() => {
+            this.slds.isDark();
+            this.setImageUrl();
+        });
+
     }
 
     /**
@@ -47,12 +65,14 @@ export class GlobalHeaderImage {
      */
    public setImageUrl(): void {
         // Update the image url in case the configuration data has changed an there is a specific header image defined.
-        if(this.configuration.getAsset('headerimage')){
-            this.imageUrl = this.sanitizer.bypassSecurityTrustResourceUrl( this.configuration.getAsset('headerimage') );
+        let storedImage = (this.slds.isDark() && this.configuration.getAsset('headerimagedark')) || this.configuration.getAsset('headerimage');
+
+        if(storedImage){
+            this.imageUrl = this.sanitizer.bypassSecurityTrustResourceUrl( storedImage );
         } else if (this.configuration.getCapabilityConfig('theme').header_image) {
             this.imageUrl = this.sanitizer.bypassSecurityTrustResourceUrl('data:' + this.configuration.getCapabilityConfig('theme').header_image);
         } else {
-            this.imageUrl = this.defaultImageUrl;
+            this.imageUrl = this.slds.isDark() ? this.darkDefaultImageUrl : this.defaultImageUrl;
         }
 
         // detect changes

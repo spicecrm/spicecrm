@@ -3,14 +3,12 @@
 
 namespace SpiceCRM\includes\SpiceInstaller;
 
+use CurlHandle;
 use Exception;
-use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\DatabaseException;
+use SpiceCRM\includes\ErrorHandlers\ServiceUnavailableException;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
-use SpiceCRM\includes\SpiceCurlWrapper\SpiceCurlConnector;
-use SpiceCRM\includes\SpiceCurlWrapper\SpiceCurlRequest;
-use SpiceCRM\includes\SpiceCurlWrapper\SpiceCurlWrapper;
 use SpiceCRM\includes\SpiceDictionary\database\DBManager;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionary;
@@ -20,9 +18,10 @@ use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDomains;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDomainValidations;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryIndexes;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryItems;
+use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryRelationships;
 use SpiceCRM\includes\SpiceLanguages\SpiceLanguageLoader;
-use SpiceCRM\includes\SpiceUI\SpiceUIConfLoader;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
+use SpiceCRM\includes\SystemStartupMode\SystemStartupMode;
 use SpiceCRM\includes\utils\SpiceFileUtils;
 use SpiceCRM\includes\utils\SpiceUtils;
 use SpiceCRM\modules\SystemDeploymentPackages\SystemDeploymentPackageSource;
@@ -41,9 +40,19 @@ class SpiceInstaller
      * @var object|null the system package file content
      */
     private static ?object $systemPackageContent = null;
+    /**
+     * @var DBManagerFactory stores the db manager factory instance
+     */
+    private DBManagerFactory $dbManagerFactory;
+    /**
+     * @var false|CurlHandle curl instance
+     */
+    private false|CurlHandle $curl;
 
     public function __construct()
     {
+        // init curl object
+        $this->curl = curl_init();
         // init database object
         $this->dbManagerFactory = new DBManagerFactory();
 
@@ -52,7 +61,7 @@ class SpiceInstaller
     }
 
     /**
-     * @return object|mixed the system package file content
+     * @return object the system package file content
      */
     private static function getSystemPackageContent(): object
     {
@@ -69,6 +78,19 @@ class SpiceInstaller
     {
         self::loadSystemPackage(DBManagerFactory::getInstance());
         SpiceCache::instance()->flush();
+    }
+
+    /**
+     * reloads the system package file: loads its dictionary into the caches, repairs the tables, then writes its rows
+     * @return void
+     * @throws Throwable when a table repair or a database operation fails
+     */
+    public static function reloadSystemPackageFromFile(): void
+    {
+        self::$systemPackageContent = self::getSystemPackageContent();
+        self::initializeDictionaryFromSystemPackage();
+        self::createSystemTables();
+        self::reloadSystemPackage();
     }
 
     /**
@@ -91,6 +113,12 @@ class SpiceInstaller
             return;
         }
 
+        $dbEmpty = false;
+
+        if (!$configHash && empty(DBManagerFactory::getInstance()->getTablesArray())) {
+            $dbEmpty= true;
+        }
+
         # create temp lock file to prevent race condition which triggers the system package reload multiple times
         $lockPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'spice_system_package.lock';
         $fp = fopen($lockPath, "c");
@@ -98,16 +126,18 @@ class SpiceInstaller
         # if system package reload is still processing, stop the request and throw an exception
         if (!flock($fp, LOCK_EX | LOCK_NB)) {
             fclose($fp);
-            throw new Exception("System is not available. System package reload is still processing.");
+            throw (new ServiceUnavailableException("System is not available. System package reload is still processing."))->setErrorCode('systemPackageLoading');
         }
+
+        # the reload exceeds the default max_execution_time, a killed run never writes the hash and restarts on every request
+        set_time_limit(0);
 
         # process the system package reload
         try {
-            self::$systemPackageContent = self::getSystemPackageContent();
-            self::initializeDictionaryFromSystemPackage();
-            self::createSystemTables();
-            self::reloadSystemPackage();
-
+            self::reloadSystemPackageFromFile();
+            if ($dbEmpty) {
+                SystemStartupMode::setInstallMode(true);
+            }
         } finally {
             # This ensures the lock is released even if an error occurs inside the work
             flock($fp, LOCK_UN);
@@ -138,30 +168,34 @@ class SpiceInstaller
 
     /**
      * performs a curl call and returns a decoded response
-     *
+     * @param $curl
      * @param $url
-     * @param $ssl
-     * @param $username
-     * @param $password
+     * @param bool $ssl
+     * @param null $username
+     * @param null $password
      * @return mixed
-     * @throws Exception
      */
-    private function curlCall($url, $ssl = false, $username = null, $password = null)
+    private function curlCall($curl, $url, $ssl = false, $username = null, $password = null)
     {
-        $request = SpiceCurlWrapper::getRequest($url)
-                    ->disableLogger()
-                    ->setSsl($ssl)
-                    ->setRawOption(CURLOPT_ENCODING, SpiceCurlRequest::ENCODING_UTF8);
+        curl_setopt($curl, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
 
-        if ($username && $password) {
-            $request->setRawOption(CURLOPT_USERPWD, "{$username}:{$password}");
+        // turn off ssl check
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, $ssl);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, $ssl);
+        curl_setopt($curl, CURLOPT_ENCODING, "UTF-8");
+
+
+        if($username && $password) {
+            curl_setopt($curl, CURLOPT_USERPWD, "{$username}:{$password}");
         }
 
-        $response = $request->send();
-        if (empty($response->getRawResponse())) {
-            return json_decode($response->getErrors());
+        $response = curl_exec($curl);
+        if (empty($response)) {
+            $response = curl_error($curl);
         }
-        return $response->getResponse();
+        return json_decode($response);
     }
 
     /**
@@ -174,6 +208,10 @@ class SpiceInstaller
         $requirements = [];
         // Checking if the necessary PHP extensions are loaded.
         $requirements = $this->checkExtensionsFromComposer();
+
+        // Checking if the optional PHP extensions are loaded.
+        $optionalRequirements = [];
+        $optionalRequirements = $this->checkExtensionsFromComposer(optional: true);
 
         // check php version
         $requirements['php'] = version_compare(PHP_VERSION, '8.2', '>=');
@@ -190,11 +228,16 @@ class SpiceInstaller
             $requirements['db'] = false;
         } else {
             $requirements['db'] = true;
+            $extensions = [];
             foreach ($drivers as $ext => $obj) {
                 $extensions [] = ['extension' => $ext, 'name' => $obj->variant];
             }
             $requirements['dbdrivers'] = $extensions;
         }
+
+        # a driver missing from dbdrivers above could be missing its php extension or not be deployed at all,
+        # and the installer has to be able to tell the two apart
+        $requirements['dbdriveravailability'] = $this->dbManagerFactory::getDriverAvailability();
 
         // check if module directory exists and is writable
         if (!is_dir('./modules') && !is_writable('./modules')) {
@@ -249,21 +292,27 @@ class SpiceInstaller
 
         return [
             'success'      => !in_array(false, $requirements), // check that we have true for all the requirements
-            "requirements" => $requirements,
+            'requirements' => $requirements,
+            'optional'     => $optionalRequirements,
         ];
     }
 
     /**
-     * Reads the required PHP extensions from composer.json and checks if they are loaded.
+     * Reads the PHP extensions from composer.json and checks if they are loaded.
+     * When the $optional flag is set to true it checks only the extensions from the suggest block.
+     * Otherwise, it checks the extensions from the require block.
      *
+     * @param bool $optional
      * @return array
      */
-    private function checkExtensionsFromComposer(): array
+    private function checkExtensionsFromComposer(bool $optional = false): array
     {
         $requirements = [];
         $composer = json_decode(file_get_contents(__DIR__ . '/../../composer.json'), true);
 
-        foreach ($composer['require'] as $name => $version) {
+        $category = $optional ? 'suggest' : 'require';
+
+        foreach ($composer[$category] as $name => $version) {
             if (str_starts_with($name, 'ext-')) {
                 $extension = substr($name, 4);
                 $requirements[$extension] = extension_loaded($extension);
@@ -271,89 +320,6 @@ class SpiceInstaller
         }
 
         return $requirements;
-    }
-
-    /**
-     * gets database credentials and info  from request body, verifies database name and makes a test connection
-     * @param $body
-     * @return array
-     */
-
-    public function checkDatabase($body)
-    {
-
-        $errors = [];
-        $postData = $body->getParsedBody();
-
-        $db = $this->dbManagerFactory::getTypeInstance($postData['db_type'], ['dbconfig' => ['db_manager' => $postData['db_manager']]]);
-        // credentials to connect to the database
-        $dbconfig = ['db_host_name' => $postData['db_host_name'],
-            'db_host_instance' => $postData['db_host_instance'],
-            'db_port' => $postData['db_port'],
-            'db_user_name' => $postData['db_user_name'],
-            'db_password' => $postData['db_password'],
-            'db_manager' => $postData['db_manager'],
-            'db_type' => $postData['db_type'],];
-
-        if (!$db->isDatabaseNameValid($postData['db_name'])) {
-            $errors[] = 'invalid database name';
-        }
-
-        if ($dbconfig['db_type'] == 'oci8') {
-            $dbconfig['db_schema'] = $postData['db_schema'];
-            $dbconfig['db_name'] = $postData['db_name'];
-        }
-
-        if (!$db->connect($dbconfig, false)) {
-            $errors[] = $db->lastDbError();
-        } else {
-            $db->disconnect();
-
-            // check privileges
-            $db->connect($dbconfig, false);
-            $dbconfig['db_name'] = $postData['db_name'];
-            $dbname = $dbconfig['db_name'];
-            if (!$db->dbExists($dbname)) {
-                switch ($db->dbType) {
-                    case 'pgsql':
-                        $db->createDatabase($dbname, $postData['lc_collate'], $postData['lc_ctype']);
-                        break;
-                    default:
-                        $db->createDatabase($dbname);
-                }
-            }
-            //check if this database is empty
-            switch ($db->dbType) {
-                case 'pgsql':
-                    $dbquery = "SELECT * FROM " . $dbname . ".information_schema.tables WHERE table_schema = 'public'";
-                    break;
-                case 'oci8':
-                    $dbquery = 'SELECT Count(*) FROM DBA_TABLES';
-                    break;
-                default:
-                    $dbquery = "SELECT COUNT(*) as count FROM information_schema.tables WHERE table_schema = '$dbname'";
-            }
-
-            $res = $db->query($dbquery);
-            while ($row = $db->fetchByAssoc($res)) {
-                if ($row['count'] > 0) {
-                    $errors[] = "database is not empty";
-                } else {
-                    $db->dropDatabase($dbconfig['db_name']);
-                }
-
-            }
-        }
-        if (!empty($errors)) {
-            $outcome = false;
-        } else {
-            $outcome = true;
-
-        }
-
-        return ["success" => $outcome,
-            "config" => $dbconfig,
-            "errors" => $errors];
     }
 
     /**
@@ -371,10 +337,10 @@ class SpiceInstaller
 
         $url = $protocol . "://" . $postData['server'] . ":" . $postData['port'] . "/";
 
-        $response = $this->curlCall($url, $postData['sslverify'], $postData['username'], $postData['password']);
+        $response = $this->curlCall($this->curl, $url, $postData['sslverify'], $postData['username'], $postData['password']);
 
         if (!empty($response)) {
-            if (version_compare($response['version']['number'], '7.5', '<') ) {
+            if (version_compare($response->version->number, '7.5', '<') ) {
                 $errors = ['version not supported'];
             } else {
                 $ftsconfig = ['https' => $postData['https'], 'username' => $postData['username'], 'password' => $postData['password'], 'protocol' => $protocol, 'server' => $postData['server'], 'port' => $postData['port'], 'prefix' => $postData['prefix']];
@@ -403,7 +369,7 @@ class SpiceInstaller
         $errors = [];
         $url = SystemDeploymentPackageSource::getPublicSource() . 'config';
 
-        $response = $this->curlCall($url);
+        $response = $this->curlCall($this->curl, $url);
 
         if (!empty($response)) {
             $outcome = true;
@@ -423,7 +389,7 @@ class SpiceInstaller
     public function getLanguages()
     {
         $url = SystemDeploymentPackageSource::getPublicSource() . 'config';
-        $response = $this->curlCall($url);
+        $response = $this->curlCall($this->curl, $url);
         return $response;
     }
 
@@ -447,6 +413,9 @@ class SpiceInstaller
             'import_max_records_per_file' => 500,
             'unique_key' => md5(SpiceUtils::createGuid()),
             'verify_client_ip' => false,
+            'system' => [
+                'encryption_passphrase' => bin2hex(random_bytes(32)),
+            ],
             'krest' => [
                 'error_reporting' => 22517,
                 'display_errors' => 0,
@@ -480,39 +449,68 @@ class SpiceInstaller
     }
 
     /**
-     * creates the database with the contents of post request body, creates and additional user if provided, and returns the database instance
+     * validates the database name, then connects to the target database, creating it if it does not yet exist.
+     * If it already exists it must be empty, otherwise installation is aborted - SpiceInstaller never drops a database.
+     * Creates an additional database user if provided, and returns the database instance
      * @param $postData
      * @return DBManager
      * @throws DatabaseException
+     * @throws Exception
      */
     private function createDatabase($postData): DBManager
     {
-        $dbconfig = ['db_host_name' => $postData['database']['db_host_name'],
+        $dbconfig = [
+            'db_host_name' => $postData['database']['db_host_name'],
             'db_host_instance' => $postData['database']['db_host_instance'],
             'db_port' => $postData['database']['db_port'],
             'db_user_name' => $postData['database']['db_user_name'],
             'db_password' => $postData['database']['db_password'],
             'db_manager' => $postData['database']['db_manager'],
-            'db_type' => $postData['database']['db_type'],];
+            'db_type' => $postData['database']['db_type']
+            ];
 
         $db = $this->dbManagerFactory::getTypeInstance($postData['database']['db_type'], ['dbconfig' => ['db_manager' => $postData['database']['db_manager']]]);
+
         $db->setOptions($postData['dboptions']);
+
+        if (!$db->isDatabaseNameValid($postData['database']['db_name'])) {
+            throw (new DatabaseException('invalid database name'))->setHttpCode(400);
+        }
+
         if ($dbconfig['db_type'] == 'oci8') {
             $dbconfig['db_schema'] = $postData['database']['db_schema'];
             $dbconfig['db_name'] = $postData['database']['db_name'];
         }
-        $db->connect($dbconfig, true);
 
+        try {
+            $db->connect($dbconfig, true);
+        } catch (Exception $e) {
+            throw (new DatabaseException('could not connect to the database server'))
+                ->setHttpCode(400)
+                ->setDetails($e->getMessage());
+        }
 
         $dbconfig['db_name'] = $postData['database']['db_name'];
 
-        if (!$db->dbExists($dbconfig['db_name'])) {
-            $db->createDatabase($dbconfig['db_name']);
+        $databaseAlreadyExisted = $db->dbExists($dbconfig['db_name']);
+
+        if (!$databaseAlreadyExisted) {
+            switch ($db->dbType) {
+                case 'pgsql':
+                    $db->createDatabase($dbconfig['db_name'], $postData['database']['lc_collate'] ?? null, $postData['database']['lc_ctype'] ?? null);
+                    break;
+                default:
+                    $db->createDatabase($dbconfig['db_name']);
+            }
         }
-        
+
         $this->dbManagerFactory::setDBConfigInstaller(['dbconfig' => $dbconfig, 'dbconfigoption'  => $postData['dboptions']]);
 
         $db = $this->dbManagerFactory->getInstance();
+
+        if ($databaseAlreadyExisted && !empty($db->getTablesArray())) {
+            throw (new DatabaseException('database already exists and is not empty'))->setHttpCode(409);
+        }
 
         if (!empty($db) && isset($postData['databaseuser']) && in_array('db_user_name', $postData['databaseuser'])) {
             $db->createDBuser($dbconfig['db_name'], $dbconfig['db_host_name'], $postData['databaseuser']['db_user_name'], $postData['databaseuser']['db_password']);
@@ -525,7 +523,7 @@ class SpiceInstaller
      * @return void
      * @throws Exception|Throwable
      */
-    public static function createSystemTables()
+    public static function createSystemTables(): void
     {
         foreach (SpiceDictionaryDefinitions::getInstance()->getDefinitions() as $definition) {
             SpiceDictionaryDefinitions::getInstance()->repair($definition['id']);
@@ -536,7 +534,7 @@ class SpiceInstaller
      * initialize the dictionary definitions by loading the system package into the cache files to prepare for create tables
      * @return void
      */
-    private static function initializeDictionaryFromSystemPackage()
+    private static function initializeDictionaryFromSystemPackage(): void
     {
         SpiceDictionaryItems::initializeFromSystemPackage(
             self::$systemPackageContent->data->rows->{SpiceDictionaryItems::table}
@@ -563,106 +561,79 @@ class SpiceInstaller
             self::$systemPackageContent->data->rows->{SpiceDictionaryIndexes::table},
             self::$systemPackageContent->data->rows->{SpiceDictionaryIndexes::itemTable}
         );
+
+        SpiceDictionaryRelationships::initializeFromSystemPackage(
+            self::$systemPackageContent->data->rows->{SpiceDictionaryRelationships::typesTable},
+            self::$systemPackageContent->data->rows->{SpiceDictionaryRelationships::table}
+        );
     }
 
     /**
      * inserts defaults into the config table
      * @param $db
+     * @param array $postData
      */
-    public function insertDefaultConfigs($db, $postData = null )
+    public function insertDefaultConfigs($db, array $postData): void
     {
-        $db->query("INSERT INTO config (category, name, value) VALUES ('notify', 'fromaddress', 'do_not_reply@example.com')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ('notify', 'fromname', 'SpiceCRM')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ('notify', 'send_by_default', '1')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ('notify', 'send_from_assigning_user', '0')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ('tracker', 'Tracker', '1')");
+        $defaults = [
+            ['system', 'name', $postData['systemname'] ?: 'SpiceCRM'],
+            ['system', 'version', SpiceConfig::getSystemVersion()],
+            ['system', 'startup_mode', 'install'],
+            ['fts', 'object_based_acl', true]
+        ];
 
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'system', 'name', '".$db->quote( $postData['systemname'] ?: 'SpiceCRM' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'system', 'version', '".SpiceConfig::getSystemVersion()."')");
-
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'timezone', '".$db->quote( $postData['preferences']['timezone'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'datef', '".$db->quote( $postData['preferences']['datef'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'timef', '".$db->quote( $postData['preferences']['timef'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'distance_unit_system', '".$db->quote( $postData['preferences']['distance_unit_system'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'num_grp_sep', '".$db->quote( $postData['preferences']['num_grp_sep'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'dec_sep', '".$db->quote( $postData['preferences']['dec_sep'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'currency_significant_digits', '".$db->quote( $postData['preferences']['currency_significant_digits'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'export_charset', '".$db->quote( $postData['preferences']['export_charset'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'export_delimiter', '".$db->quote( $postData['preferences']['export_delimiter'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'week_day_start', '".$db->quote( $postData['preferences']['week_day_start'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'week_days_count', '".$db->quote( $postData['preferences']['week_days_count'] ?: '' )."')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'locale_name_format', '".$db->quote( $postData['preferences']['locale_name_format'] ?: '' )."')");
-
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'currency', '-99')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'reminder_time', '-1')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'calendar_day_end_hour', '18')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'calendar_day_start_hour', '8')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'help_icon', 'visible')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'default_preferences', 'home_assistant', 'visible')");
-
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'currencies', 'default_currency_iso4217', 'EUR')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'currencies', 'default_currency_name', 'Euro')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'currencies', 'default_currency_significant_digits', 2)");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'currencies', 'default_currency_symbol', '€')");
-
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'passwordsetting', 'minpwdlength', '6')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'passwordsetting', 'oneupper', '1')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'passwordsetting', 'onelower', '1')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'passwordsetting', 'onenumber', '1')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'passwordsetting', 'onespecial', '0')");
-        $db->query("INSERT INTO config (category, name, value) VALUES ( 'passwordsetting', 'pwdvaliditydays', '0')");
-
+        foreach ($defaults as [$category, $name, $value]) {
+            $db->insertQuery('config', ['category' => $category, 'name' => $name, 'value' => $value]);
+        }
     }
 
     /**
-     * creates the current user and assigns the admin role
-     * @param $db
-     * @param $postData
+     * creates the current user and assigns the admin role; the last name is Administrator, name and email are maintained later in the user record
+     * @param DBManager $db
+     * @param array $postData
+     * @throws Exception
      */
-    public function createAdminUser($db, $postData)
+    public function createAdminUser(DBManager $db, array $postData): void
     {
-        $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $user_instance = BeanFactory::getBean('Users');
         $username = $postData['credentials']['username'];
-        $surname = $postData['credentials']['surname'];
+        $surname = !empty($postData['credentials']['surname']) ? $postData['credentials']['surname'] : 'Administrator';
         $password = $postData['credentials']['password'];
-        $user_email = $postData['credentials']['email'];
+        $user_email = !empty($postData['credentials']['email']) ? $postData['credentials']['email'] : null;
         $user_instance->user_hash = User::getPasswordHash($password);
-        $date = date("Y-m-d h:i:s");
-        $user = "INSERT INTO users (id, user_name, user_hash, user_email, last_name, is_admin, date_entered, date_modified, modified_user_id, created_by, status, deleted) 
-            VALUES ('1', '{$username}', '{$user_instance->user_hash}', '{$user_email}', '$surname', 1, '$date','$date', '1', '1', 'Active', 0)";
+        $date = date("Y-m-d H:i:s");
 
-        $userrole = "INSERT INTO sysuiuserroles (id, user_id, sysuirole_id, defaultrole) VALUES (" . $db->getGuidSQL() . ", '1', '3687463f-8ed3-49df-af07-1fa2638505db', 1)";
-        if (!$db->query($user)) {
-            $errors[] = $db->lastDbError();
-        }
-        $db->query($userrole);
-
-//        $current_user = $user_instance->retrieve(1);
-//        $current_user->email1 = $postData['credentials']['email'];
-//        $current_user->save();
+        $db->insertQuery('users', [
+            'id' => '1',
+            'user_name' => $username,
+            'user_hash' => $user_instance->user_hash,
+            'user_email' => $user_email,
+            'last_name' => $surname,
+            'is_admin' => 1,
+            'date_entered' => $date,
+            'date_modified' => $date,
+            'modified_user_id' => '1',
+            'created_by' => '1',
+            'status' => 'Active',
+            'deleted' => 0,
+        ]);
     }
 
     /**
-     * retrieves the core ui config and the languages, sets the default language
-     * @param $db
-     * @param $postData
+     * loads the english language package from the default repository right after the administrator is created, so the first login already has labels
+     * @return array{languageLoaded: bool, languageError?: string}
      */
-
-    public function retrieveLanguages($db, $language )
+    public function loadInitialLanguage(): array
     {
-        $languageLoader = new SpiceLanguageLoader();
-        $languageLoader->loadLanguage( $language );
-        if ( $language != 'en_us') {
-            $languageLoader->loadLanguage('en_us');
+        try {
+            $result = (new SpiceLanguageLoader(SystemDeploymentPackageSource::getPublicSource()))->loadLanguage('en_us');
+        } catch (Throwable $e) {
+            return ['languageLoaded' => false, 'languageError' => $e->getMessage()];
         }
-        $db->query("UPDATE syslangs SET is_default = 1 WHERE language_code = '".$db->quote( $language )."'");
-    }
 
-    private function retrieveSysModules()
-    {
-        $confLoader = new SpiceUIConfLoader();
-        return $confLoader->loadPackageForInstall('core');
+        if (!empty($result['success'])) return ['languageLoaded' => true];
+
+        return ['languageLoaded' => false, 'languageError' => implode(', ', (array) ($result['errors'] ?? [])) ?: 'the language package could not be loaded'];
     }
 
     /**
@@ -670,71 +641,51 @@ class SpiceInstaller
      *
      * @param $body
      * @return array
-     * @throws Exception
+     * @throws Exception|Throwable
      */
     public function install($body): array
     {
         set_time_limit(30000);
 
-        $errors = [];
         $postData = $body->getParsedBody();
 
-        //generate a new spice_config
-        $postData['dboptions']['collation'] = "utf8mb4_unicode_ci";
-        $postData['dboptions']['charset'] = "utf8mb4";
+        # generate a new spice_config - collation and charset stay empty unless posted, every DBManager fills in the defaults of its own database
+        $postData['dboptions']['collation'] = $postData['dboptions']['collation'] ?? '';
+        $postData['dboptions']['charset'] = $postData['dboptions']['charset'] ?? '';
+
         $spice_config = $this->generateSpiceConfig($postData);
 
-        //assign to global instance
+        # assign the config to spice config
         SpiceConfig::getInstance()->config = $spice_config;
 
-        // set to installing
         SpiceConfig::getInstance()->installing = true;
 
         $db = $this->createDatabase($postData);
 
-        if (!empty($db)) {
+        $this->initializeSystem($db);
 
-            $this->initializeSystem($db, $postData['language']);
+        $this->insertDefaultConfigs($db, $postData);
 
-            $this->insertDefaultConfigs( $db, $postData );
-
-            $this->createAdminUser($db, $postData);
-
-        } else {
-            $errors[] = "empty database instance";
-        }
-
-        if (!empty($errors)) {
-            $outcome = false;
-        } else {
-            $outcome = true;
-        }
-
-        // now we switch to database cache
-        $spice_config['systemvardefs'] = ['dictionary' => true, 'domains' => true];
-
-        //write the config.php ... all should be good here
+        # write the config.php
         $this->writeConfig($spice_config);
-        SpiceConfig::getInstance();
+
+        SpiceConfig::getInstance()->reloadConfig(true);
 
         // remove legacy cache/modules folder
         if(file_exists('api/cache/modules')){
             rmdir('api/cache/modules');
         }
 
-        return [
-            "success" => $outcome,
-            "errors" => $errors];
+        return ["success" => true];
     }
 
     /**
      * create system tables and load system package and the passed language
      * @param $db
-     * @param string|null $language
      * @return void
      * @throws Throwable
      */
-    public function initializeSystem($db, ?string $language): void
+    public function initializeSystem($db): void
     {
         self::$systemPackageContent = self::getSystemPackageContent();
 
@@ -743,8 +694,6 @@ class SpiceInstaller
         $this->createSystemTables();
 
         $this->loadSystemPackage($db);
-
-        $this->retrieveLanguages( $db, $language );
     }
 
     /**
@@ -779,7 +728,7 @@ class SpiceInstaller
 
     /**
      * generate system package hash
-     * @return false|string
+     * @return string
      */
     private static function generateSystemPackageHash(): string
     {

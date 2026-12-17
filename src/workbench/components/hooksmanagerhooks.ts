@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, ComponentRef, Injector,
+  Component, ComponentRef, Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
@@ -17,6 +18,7 @@ import {HooksManager} from "./hooksmanager";
 @Component({
     selector: 'hooks-manager-hooks',
     templateUrl: '../templates/hooksmanagerhooks.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HooksManagerHooks {

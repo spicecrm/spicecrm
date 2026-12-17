@@ -1,7 +1,7 @@
 /**
  * @module ModuleOutputTemplates
  */
-import { ChangeDetectorRef, Component, EventEmitter, OnInit, Optional, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, OnInit, Optional, Output, ChangeDetectionStrategy } from '@angular/core';
 import { language } from '../../../services/language.service';
 import { metadata } from '../../../services/metadata.service';
 import { take } from 'rxjs/operators';
@@ -10,6 +10,7 @@ import { model } from '../../../services/model.service';
 
 @Component({
     templateUrl: '../templates/outputtemplatesvariablehelper.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OutputTemplatesVariableHelper implements OnInit {

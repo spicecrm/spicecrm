@@ -3,7 +3,7 @@ namespace SpiceCRM\includes\Middleware;
 
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
-use Slim\Psr7\Response;
+use Psr\Http\Message\ResponseInterface;
 use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSHandler;
@@ -13,7 +13,67 @@ use SpiceCRM\modules\Emails\EmailTransactionHandler;
 
 class TransactionMiddleware
 {
-    public function __invoke(Request $request, RequestHandler $handler): Response {
+    /**
+     * number of requests currently handled inside the transaction, above 1 for in process sub requests such as AI agent tool calls
+     */
+    private static int $depth = 0;
+
+    /**
+     * true when every change of the current request is discarded at its end
+     */
+    private static bool $isReadOnly = false;
+
+    /**
+     * puts the current request in read only mode: at its end the database changes are rolled back and the queued full text indexing, socket events, webhooks and emails are discarded instead of committed
+     * @return void
+     */
+    public static function setReadOnly(): void
+    {
+        self::$isReadOnly = true;
+    }
+
+    /**
+     * true if the current request is in read only mode
+     * @return bool
+     */
+    public static function isReadOnly(): bool
+    {
+        return self::$isReadOnly;
+    }
+
+    /**
+     * runs the request in one transaction; a sub request handled in process joins the transaction of its outer request instead of committing on its own
+     * @param Request $request
+     * @param RequestHandler $handler
+     * @return ResponseInterface
+     * @throws DatabaseException
+     */
+    public function __invoke(Request $request, RequestHandler $handler): ResponseInterface {
+        if (self::$depth > 0) {
+            self::$depth++;
+            try {
+                return $handler->handle($request);
+            } finally {
+                self::$depth--;
+            }
+        }
+
+        self::$depth++;
+        try {
+            return $this->handleInTransaction($request, $handler);
+        } finally {
+            self::$depth--;
+        }
+    }
+
+    /**
+     * runs the request in a new transaction and commits it, rolling back the database on a database error
+     * @param Request $request
+     * @param RequestHandler $handler
+     * @return ResponseInterface
+     * @throws DatabaseException
+     */
+    private function handleInTransaction(Request $request, RequestHandler $handler): ResponseInterface {
         // start the DB Transaction
         $this->startTransaction();
         // start the FTS Transaction
@@ -29,6 +89,12 @@ class TransactionMiddleware
 
         try {
             $response = $handler->handle($request);
+
+            if (self::$isReadOnly) {
+                $this->discardTransaction();
+                return $response;
+            }
+
             $this->commitTransaction();
             EmailTransactionHandler::getInstance()->commitTransaction();
             $this->commitFts();
@@ -63,6 +129,19 @@ class TransactionMiddleware
      */
     public function rollbackTransaction() {
         DBManagerFactory::getInstance()->transactionRollback();
+    }
+
+    /**
+     * Rolls back the DB transaction and the queued full text indexing and socket events of a read only request; webhooks and emails are only sent on commit, so they are dropped
+     * @return void
+     */
+    private function discardTransaction(): void
+    {
+        $this->rollbackTransaction();
+        SpiceFTSHandler::getInstance()->rollbackTransaction();
+        if (class_exists(SpiceSocket::class)) {
+            SpiceSocket::getInstance()->rollbackTransaction();
+        }
     }
 
     /**

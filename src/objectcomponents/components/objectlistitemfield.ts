@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, ViewChild, ViewContainerRef,AfterViewInit} from '@angular/core';
+import {Component, Input, ViewChild, ViewContainerRef, AfterViewInit, ChangeDetectionStrategy} from '@angular/core';
 import { model } from '../../services/model.service';
 import { metadata } from '../../services/metadata.service';
 import { language } from '../../services/language.service';
@@ -9,6 +9,7 @@ import { language } from '../../services/language.service';
 @Component({
     selector: 'object-list-item--field',
     templateUrl: '../templates/objectlistitemfield.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListItemField implements AfterViewInit{

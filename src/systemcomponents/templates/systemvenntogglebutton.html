@@ -1,0 +1,16 @@
+<button #input class="slds-button slds-button_icon slds-button_icon-border" [system-title]="value() ? intersectionTitle() : unionTitle()" [attr.aria-pressed]="!!value()" [disabled]="disabled()" (click)="toggle()">
+  @if (value()) {
+  <svg viewBox="0 0 24 16" width="22" height="15" aria-hidden="true" [style.opacity]="disabled() ? 0.5 : 1">
+    <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="16" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M12 3.53 A6 6 0 0 1 12 12.47 A6 6 0 0 1 12 3.53 Z" fill="var(--brand-primary, var(--slds-g-color-brand-base-50, #0176d3))"/>
+  </svg>
+  } @else {
+  <svg viewBox="0 0 24 16" width="22" height="15" aria-hidden="true" [style.opacity]="disabled() ? 0.5 : 1">
+    <circle cx="8" cy="8" r="6.5" fill="var(--brand-primary, var(--slds-g-color-brand-base-50, #0176d3))"/>
+    <circle cx="16" cy="8" r="6.5" fill="var(--brand-primary, var(--slds-g-color-brand-base-50, #0176d3))"/>
+    <circle cx="8" cy="8" r="5" fill="none" stroke="var(--slds-g-color-neutral-base-100, #fff)" stroke-width="1"/>
+    <circle cx="16" cy="8" r="5" fill="none" stroke="var(--slds-g-color-neutral-base-100, #fff)" stroke-width="1"/>
+  </svg>
+  }
+</button>

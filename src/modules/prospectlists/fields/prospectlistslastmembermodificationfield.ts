@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from "../../../services/backend.service";
 import {model} from "../../../services/model.service";
 import {fieldGeneric} from "../../../objectfields/components/fieldgeneric";
@@ -16,6 +16,7 @@ declare var moment: any;
 @Component({
     selector: 'prospectlists-last-member-modification-field',
     templateUrl: '../templates/prospectlistslastmembermodificationfield.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ProspectlistsLastMemberModificationField extends fieldGeneric implements OnInit {

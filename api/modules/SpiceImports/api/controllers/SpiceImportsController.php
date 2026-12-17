@@ -4,6 +4,8 @@
 namespace SpiceCRM\modules\SpiceImports\api\controllers;
 
 use Psr\Http\Message\ServerRequestInterface as Request;
+use SpiceCRM\includes\ErrorHandlers\DatabaseException;
+use SpiceCRM\includes\ErrorHandlers\Exception as SpiceException;
 use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\SpiceBeans\api\handlers\SpiceBeanHandler;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
@@ -74,11 +76,13 @@ class SpiceImportsController{
     }
 
     /**
-     * saves data from an import
-     * @param $req
-     * @param $res
-     * @param $args
-     * @return mixed
+     * Persists an optional mapping template before executing the import.
+     *
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws DatabaseException
      * @throws ForbiddenException
      */
 
@@ -90,7 +94,48 @@ class SpiceImportsController{
         }
 
         $seed = BeanFactory::getBean('SpiceImports');
-        $seed->saveFromImport($importData);
+        $templateSaved = false;
+
+        if (!empty($importData['templateName'])) {
+            $seed->saveTemplate($importData);
+            $seed->db->transactionCommit();
+            $templateSaved = true;
+        }
+
+        try {
+            if ($templateSaved) {
+                // Resume the request transaction so import rollback cannot affect the committed template.
+                $seed->db->transactionStart();
+            }
+
+            $seed->saveFromImport($importData);
+        } catch (\Throwable $exception) {
+            $message = $exception instanceof SpiceException && !($exception instanceof DatabaseException)
+                ? $exception->getMessage()
+                : 'Import failed.';
+
+            if ($templateSaved) {
+                $message .= ' The mapping template was saved and can be reused.';
+            }
+
+            $errorCode = $exception instanceof SpiceException
+                ? ($exception->getErrorCode() ?: $exception->getCode())
+                : $exception->getCode();
+            $logMessage = $exception instanceof SpiceException
+                ? $exception->getMessageToLog()
+                : $exception->getMessage();
+
+            $importException = (new DatabaseException($message, $errorCode))
+                ->setLbl('ERR_IMPORT_FAILED')
+                ->setLogMessage($logMessage);
+
+            if ($exception instanceof SpiceException && $exception->getHttpCode()) {
+                $importException->setHttpCode($exception->getHttpCode());
+            }
+
+            throw $importException;
+        }
+
         $handler = new SpiceBeanHandler();
         return $res->withJson($handler->mapBean($seed));
     }

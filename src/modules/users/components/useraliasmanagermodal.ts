@@ -1,4 +1,4 @@
-import {Component, ComponentRef} from '@angular/core';
+import {Component, ComponentRef, ChangeDetectionStrategy} from '@angular/core';
 import {ModalComponentI} from "../../../objectcomponents/interfaces/objectcomponents.interfaces";
 import {backend} from "../../../services/backend.service";
 import {model} from "../../../services/model.service";
@@ -10,6 +10,7 @@ import {relatedmodels} from "../../../services/relatedmodels.service";
     selector: 'user-alias-manager-modal',
     templateUrl: '../templates/useraliasmanagermodal.html',
     providers: [relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

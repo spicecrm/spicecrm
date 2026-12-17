@@ -1,11 +1,12 @@
 /**
  * @module SystemComponents
  */
-import {Component, Output, EventEmitter} from '@angular/core';
+import {Component, Output, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'system-link',
     templateUrl: '../templates/systemlink.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemLink {

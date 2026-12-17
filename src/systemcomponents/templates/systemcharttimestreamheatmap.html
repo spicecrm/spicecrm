@@ -1,0 +1,10 @@
+@if (showModes()) {
+<div class="slds-button-group slds-m-bottom_x-small" role="group">
+  @for (option of modes; track option.key) {
+  <button class="slds-button" [class.slds-button_brand]="option.key == mode()" [class.slds-button_neutral]="option.key != mode()" (click)="setMode(option.key)">
+    <system-label [label]="option.label"/>
+  </button>
+  }
+</div>
+}
+<system-heatmap [columns]="columns()" [rows]="rows()"/>

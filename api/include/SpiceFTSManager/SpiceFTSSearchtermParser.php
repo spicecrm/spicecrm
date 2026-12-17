@@ -1,5 +1,5 @@
 <?php
-
+/***** SPICE-HEADER-SPACEHOLDER *****/
 namespace SpiceCRM\includes\SpiceFTSManager;
 
 use SpiceCRM\includes\ErrorHandlers\BadRequestException;
@@ -33,7 +33,11 @@ class SpiceFTSSearchtermParser
         }
     }
 
-    public function sanitizteSearchTerm($searchTerm)
+    /**
+     * lowercases and trims each OR separated part of the search term, keeping the OR separators intact
+     * @param $searchTerm
+     */
+    public function sanitizeSearchTerm($searchTerm): string
     {
         $sanitizedTerms = [];
         $terms = explode(' OR ', $searchTerm);
@@ -44,7 +48,7 @@ class SpiceFTSSearchtermParser
     }
 
     /**
-     * parses the searchterm breaking it in logical pieces and processing each piece
+     * parses the searchterm breaking it in logical pieces and processing each piece, sanitizing it first
      *
      * @param $searchTerm
      * @param $indexSettings
@@ -53,6 +57,9 @@ class SpiceFTSSearchtermParser
      */
     public function parse($searchTerm, $indexSettings, $indexProperties)
     {
+        # sanitize here so every search entry point gets the same treatment - this is the only consumer of the raw term
+        $searchTerm = $this->sanitizeSearchTerm($searchTerm);
+
         // split the string by OR
         $termParts = explode(" OR ", $searchTerm);
         if (count($termParts) == 1) {

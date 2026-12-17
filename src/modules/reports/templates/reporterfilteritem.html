@@ -1,29 +1,46 @@
-<div class="slds-p-bottom--small">
-    <div class="slds-text-heading--label slds-p-bottom--xxx-small">
-        <system-label [label]="wherecondition.label?wherecondition.label:wherecondition.name"></system-label>
+<div class="slds-p-bottom_small">
+  <div class="slds-text-heading_label slds-p-bottom_xxx-small">
+    <system-label [label]="wherecondition.label?wherecondition.label:wherecondition.name"></system-label>
+  </div>
+  <div class="slds-form-element slds-p-vertical_xx-small">
+    <!--label class="slds-form-element__label"><system-label label="LBL_OPERATOR"></system-label></label-->
+    <div class="slds-form-element__control">
+      <div class="slds-select_container">
+        <select class="slds-select" [(ngModel)]="wherecondition.operator" (change)="changeOperator()">
+          <option value="ignore">
+            <system-label label="LBL_OP_IGNORE"></system-label>
+          </option>
+          @for (operator of getOperators(); track operator) {
+          <option [ngValue]="operator.value">{{operator.display}}</option>
+          }
+        </select>
+      </div>
     </div>
-    <div class="slds-form-element slds-p-vertical--xx-small">
-        <!--label class="slds-form-element__label"><system-label label="LBL_OPERATOR"></system-label></label-->
-        <div class="slds-form-element__control">
-            <div class="slds-select_container">
-                <select class="slds-select" [(ngModel)]="wherecondition.operator" (change)="changeOperator()">
-                    <option value="ignore"><system-label label="LBL_OP_IGNORE"></system-label></option>
-                    <option *ngFor="let operator of getOperators()" [ngValue]="operator.value">{{operator.display}}</option>
-                </select>
-            </div>
-        </div>
+  </div>
+  @if (showValue) {
+  <div class="slds-grid slds-p-vertical_xx-small">
+    <div [ngClass]="{'slds-size_1-of-1': !showValueTo, 'slds-size_1-of-2': showValueTo, 'slds-p-right_xxx-small': showValueTo}">
+      @switch (itemType) { @case ('category') {
+      <reporter-filter-item-category [field]="'value'" [wherecondition]="wherecondition" [isMultiSelect]="wherecondition.operator.includes('oneof')"></reporter-filter-item-category>
+      } @case ('enum' || 'multienum' || 'radioenum') {
+      <reporter-filter-item-enum [field]="'value'" [wherecondition]="wherecondition" [isMultiSelect]="wherecondition.operator.includes('oneof')"></reporter-filter-item-enum>
+      } @case ('date') {
+      <reporter-filter-item-date [field]="'valuekey'" [wherecondition]="wherecondition"></reporter-filter-item-date>
+      } @case ('text') {
+      <reporter-filter-item-text [field]="'value'" [wherecondition]="wherecondition"></reporter-filter-item-text>
+      } }
     </div>
-    <div class="slds-grid slds-p-vertical--xx-small" *ngIf="showValue">
-        <div [ngSwitch]="itemType" [ngClass]="{'slds-size--1-of-1': !showValueTo, 'slds-size--1-of-2': showValueTo, 'slds-p-right--xxx-small': showValueTo}">
-            <reporter-filter-item-category *ngSwitchCase="'category'" [field]="'value'" [wherecondition]="wherecondition" [isMultiSelect]="wherecondition.operator.includes('oneof')"></reporter-filter-item-category>
-            <reporter-filter-item-enum *ngSwitchCase="'enum' || 'multienum' || 'radioenum'" [field]="'value'" [wherecondition]="wherecondition" [isMultiSelect]="wherecondition.operator.includes('oneof')"></reporter-filter-item-enum>
-            <reporter-filter-item-date *ngSwitchCase="'date'" [field]="'valuekey'" [wherecondition]="wherecondition"></reporter-filter-item-date>
-            <reporter-filter-item-text *ngSwitchCase="'text'"  [field]="'value'" [wherecondition]="wherecondition"></reporter-filter-item-text>
-        </div>
-        <div *ngIf="showValueTo" class="slds-size--1-of-2 slds-p-left--xxx-small" [ngSwitch]="itemType">
-            <reporter-filter-item-enum *ngSwitchCase="'enum' || 'multienum' || 'radioenum'" [field]="'valueto'" [wherecondition]="wherecondition"></reporter-filter-item-enum>
-            <reporter-filter-item-date *ngSwitchCase="'date'" [field]="'valuetokey'" [wherecondition]="wherecondition"></reporter-filter-item-date>
-            <reporter-filter-item-text *ngSwitchCase="'text'"  [field]="'valueto'" [wherecondition]="wherecondition"></reporter-filter-item-text>
-        </div>
+    @if (showValueTo) {
+    <div class="slds-size_1-of-2 slds-p-left_xxx-small">
+      @switch (itemType) { @case ('enum' || 'multienum' || 'radioenum') {
+      <reporter-filter-item-enum [field]="'valueto'" [wherecondition]="wherecondition"></reporter-filter-item-enum>
+      } @case ('date') {
+      <reporter-filter-item-date [field]="'valuetokey'" [wherecondition]="wherecondition"></reporter-filter-item-date>
+      } @case ('text') {
+      <reporter-filter-item-text [field]="'valueto'" [wherecondition]="wherecondition"></reporter-filter-item-text>
+      } }
     </div>
+    }
+  </div>
+  }
 </div>

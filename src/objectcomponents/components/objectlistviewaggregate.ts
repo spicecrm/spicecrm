@@ -2,13 +2,14 @@
  * @module ObjectComponents
  */
 import {
-    Component, Input, OnInit
+  Component, Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
 import {modellist} from '../../services/modellist.service';
 import {metadata} from "../../services/metadata.service";
-import {ChartJSTypeOneDimensional} from "../../systemcomponents/interfaces/systemcomponents.interfaces";
+import {SpiceChartTypeSelectable} from "../../systemcomponents/interfaces/systemcomponents.interfaces";
 
 declare var _: any;
 
@@ -18,6 +19,7 @@ declare var _: any;
 @Component({
     selector: 'object-listview-aggregate',
     templateUrl: '../templates/objectlistviewaggregate.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewAggregate {
@@ -28,9 +30,14 @@ export class ObjectListViewAggregate {
 
 
     /**
-     * google chart types
+     * the chart types an aggregate can be rendered as
      */
-    public chartTypes: ChartJSTypeOneDimensional[] = ['Bar', 'Column', 'Pie', 'Doughnut', 'Line'];
+    public chartTypes: SpiceChartTypeSelectable[] = ['Bar', 'Column', 'Pie', 'Doughnut', 'Line', 'Spline'];
+
+    /**
+     * true while the pointer is on the tile, the icons acting on the aggregate only show then
+     */
+    public hovered: boolean = false;
 
     /**
      * toggles visibility for metrics
@@ -87,10 +94,10 @@ export class ObjectListViewAggregate {
     }
 
     /**
-     * getter for the charttype
+     * the chart type the aggregate is rendered as, the one the user picked, otherwise the one set as default in the field settings of the aggregate
      */
-    get chartType(): ChartJSTypeOneDimensional{
-        return this.aggregate.chartType ?? this.chartTypes[0];
+    get chartType(): SpiceChartTypeSelectable{
+        return this.aggregate.chartType || this.aggregate.defaultcharttype || this.chartTypes[0];
     }
 
     /**
@@ -98,16 +105,16 @@ export class ObjectListViewAggregate {
      *
      * @param chartType
      */
-    set chartType(chartType:ChartJSTypeOneDimensional){
+    set chartType(chartType: SpiceChartTypeSelectable){
         this.aggregate.chartType = chartType;
         this.modellist.setModuleAggregatePreferences();
     }
 
     /**
-     * getter that toggles visibility for chart
+     * true while the aggregate is rendered as a chart, by default for an aggregate that carries a chart type in its field settings
      */
     get showChart(): boolean{
-        return this.aggregate.showChart ?? false;
+        return this.aggregate.showChart ?? !!this.aggregate.defaultcharttype;
     }
 
     /**
@@ -194,6 +201,51 @@ export class ObjectListViewAggregate {
      */
     get checkdCount() {
         return this.modellist.getCheckedAggregateCount(this.aggregatename);
+    }
+
+    /**
+     * true while values of the aggregate are selected
+     */
+    get hasSelection(): boolean {
+        return this.checkdCount > 0;
+    }
+
+    /**
+     * the opacity of the icons that only show while the pointer is on the tile, they fade in and out and keep their space so that the header does not jump
+     */
+    get hoverIconOpacity(): number {
+        return this.hovered ? 1 : 0;
+    }
+
+    /**
+     * keeps the icons that are faded out from taking clicks
+     */
+    get hoverIconPointerEvents(): 'auto' | 'none' {
+        return this.hovered ? 'auto' : 'none';
+    }
+
+    /**
+     * the icon of the toggle between the chart and the checkbox list, showing the view that is currently rendered
+     */
+    get chartToggleIcon(): 'chart' | 'list' {
+        return this.showChart ? 'chart' : 'list';
+    }
+
+    /**
+     * the color of the icon unselecting the values, dimmed while nothing is selected
+     */
+    get clearIconColor(): 'slds-icon-text-default' | 'slds-icon-text-light' {
+        return this.hasSelection ? 'slds-icon-text-default' : 'slds-icon-text-light';
+    }
+
+    /**
+     * unselects all values of the aggregate and reloads the list, does nothing while nothing is selected
+     */
+    public clearAggregate(): void {
+        if (!this.hasSelection) return;
+
+        this.modellist.removeAggregatesOfField(this.aggregatename);
+        this.modellist.reLoadList();
     }
 
     /**

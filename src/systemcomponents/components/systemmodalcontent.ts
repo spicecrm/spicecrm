@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'system-modal-content',
@@ -10,6 +10,7 @@ import {Component, Input} from '@angular/core';
         '[class]': 'this.contentclass'
     },
     styles: [':host {position:relative}'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemModalContent {
@@ -72,6 +73,6 @@ export class SystemModalContent {
      * returs the margin class and the groth for the modal
      */
     get contentclass() {
-        return 'slds-modal__content' + ( this.grow ? ' slds-grow':'' ) + (!this.scrollable ? ' slds-scrollable--none' : '');
+        return 'slds-modal__content' + ( this.grow ? ' slds-grow':'' ) + (!this.scrollable ? ' slds-scrollable_none' : '');
     }
 }

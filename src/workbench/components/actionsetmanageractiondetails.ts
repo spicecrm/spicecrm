@@ -2,10 +2,11 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    Input,
-    OnChanges,
-    SimpleChanges
+  Component,
+  Input,
+  OnChanges,
+  SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
@@ -17,6 +18,7 @@ import {view} from '../../services/view.service';
     selector: 'actionsetmanager-action-details',
     templateUrl: '../templates/actionsetmanageractiondetails.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActionsetManagerActionDetails implements OnChanges {
@@ -48,7 +50,8 @@ export class ActionsetManagerActionDetails implements OnChanges {
         {display: "CANCEL", value: "CANCEL", component: "ObjectActionCancelButton"},
         {display: "SAVE", value: "SAVE", component: "ObjectActionSaveButton"},
         {display: "SAVERELATED", value: "SAVERELATED", component: "ObjectActionSaveRelatedButton"},
-        {display: "PDF", value: "PDF", component: "ObjectActionPdfExportRelatedButton"}
+        {display: "PDF", value: "PDF", component: "ObjectActionPdfExportRelatedButton"},
+        {display: "NOTE", value: "NOTE", component: "SpiceNotesAddNoteButton"}
     ];
 
     constructor(public backend: backend, public metadata: metadata, public language: language, public view: view) {

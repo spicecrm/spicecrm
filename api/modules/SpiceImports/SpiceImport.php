@@ -6,6 +6,8 @@ namespace SpiceCRM\modules\SpiceImports;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\DataStreams\StreamFactory;
 use SpiceCRM\includes\ErrorHandlers\BadRequestException;
+use SpiceCRM\includes\ErrorHandlers\DatabaseException;
+use SpiceCRM\includes\ErrorHandlers\UnprocessableContentException;
 use SpiceCRM\includes\Logger\LoggerManager;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
@@ -115,14 +117,14 @@ class SpiceImport extends SpiceBean
 
         $filemd5 = $this->file_md5;
 
-        $beanList = $this->get_list("", " file_md5 = '$filemd5' ");
+        $beanList = $this->get_list("", " file_md5 = " . $db->quoted($filemd5) . " ");
 
         if (count($beanList['list']) == 1)
             $this->deleteImportFile($filemd5);
 
         parent::mark_deleted($id);
 
-        $query = $db->query("DELETE FROM spiceimportlogs WHERE import_id = '$id'");
+        $query = $db->query("DELETE FROM spiceimportlogs WHERE import_id = " . $db->quoted($id));
         if (!$query)
             return false;
 
@@ -134,7 +136,7 @@ class SpiceImport extends SpiceBean
     {
         $db = DBManagerFactory::getInstance();
         $imports = [];
-        $savedImports = $db->query("SELECT * FROM spiceimporttemplates WHERE module = '$module' ORDER BY name");
+        $savedImports = $db->query("SELECT * FROM spiceimporttemplates WHERE module = " . $db->quoted($module) . " ORDER BY name");
         while ($savedImport = $db->fetchByAssoc($savedImports)) {
             $savedImport['mappings'] = json_decode(str_replace(["\r", "\n", "&#039;"], ['', '', '"'], html_entity_decode($savedImport['mappings'], ENT_QUOTES)), true) ?: [];
             $savedImport['fixed'] = json_decode(str_replace(["\r", "\n", "&#039;"], ['', '', '"'], html_entity_decode($savedImport['fixed'], ENT_QUOTES)), true) ?: [];
@@ -161,6 +163,7 @@ class SpiceImport extends SpiceBean
         $this->csv_enclosure = $this->objectimport->enclosure;
         $this->csv_delimiter = $this->objectimport->separator;
         $this->import_action = $this->objectimport->importAction;
+        $this->method = $this->objectimport->selectedMethod;
         $this->name = $this->objectimport->module . "_" . gmdate('Y-m-d H:i:s');
         $this->assigned_user_id = $current_user->id;
 
@@ -169,10 +172,6 @@ class SpiceImport extends SpiceBean
         $this->file_mime_type = $data['file']['file_mime_type'];
 
         $this->rows_total = $this->getRowCount();
-
-        if (isset($this->objectimport->templateName)) {
-            $this->saveTemplate();
-        }
 
         $this->status = 'q';
 
@@ -236,67 +235,73 @@ class SpiceImport extends SpiceBean
         $limit = $maxRows;
         if (($handle = fopen(StreamFactory::getPathPrefix('upload') . $this->file_md5, "r")) !== FALSE) {
 
-                // find if the pointer has been set otherwise set it to 0
-                if(!$this->rows_imported) $this->rows_imported = 1;
+            // find if the pointer has been set otherwise set it to 0
+            if(!$this->rows_imported) $this->rows_imported = 1;
 
-                //count rows for the limit
-                $processedRowsCount = 0;
-                $bucketRowsCount = 0;
+            //count rows for the limit
+            $processedRowsCount = 0;
+            $bucketRowsCount = 0;
 
-                while ($row = fgetcsv($handle, 0, $this->delimiter(),$this->enclosure(),'')) {
+            while ($row = fgetcsv($handle, 0, $this->delimiter(),$this->enclosure(),'')) {
 
-                    $processedRowsCount++;
+                $processedRowsCount++;
 
-                    //skip the first row (header row) or empty row and set the pointer to the first data row
-                    if ($processedRowsCount < $this->rows_imported + 1){
-                        continue;
-                    }
+                //skip the first row (header row) or empty row and set the pointer to the first data row
+                if ($processedRowsCount < $this->rows_imported + 1){
+                    continue;
+                }
 
-                    $bucketRowsCount++;
-                    $this->rows_imported++;
+                $bucketRowsCount++;
+                $this->rows_imported++;
 
-                    // increase row count
+                // increase row count
 
-                    $row = array_map(function ($item) {
-                        return !mb_detect_encoding($item, 'utf-8', true) ? mb_convert_encoding($item, 'UTF-8', 'ISO-8859-1') : $item;
-                    }, $row);
+                $row = array_map(function ($item) {
+                    return !mb_detect_encoding($item, 'utf-8', true) ? mb_convert_encoding($item, 'UTF-8', 'ISO-8859-1') : $item;
+                }, $row);
 
-                    $retrieve = [];
-                    if (empty($classMethod)) {
-                        foreach ($this->objectimport->checkFields as $check_field)
-                            $retrieve[$check_field['moduleField']] = $row[array_search($check_field['mappedField'], $fileHeader)];
-                    }
-                    $newBean = BeanFactory::getBean($this->module);
+                $retrieve = [];
+                if (empty($classMethod)) {
+                    foreach ($this->objectimport->checkFields as $check_field)
+                        $retrieve[$check_field['moduleField']] = $row[array_search($check_field['mappedField'], $fileHeader)];
+                }
+                $newBean = BeanFactory::getBean($this->module);
 
+                try {
                     switch ($this->import_action) {
-                        case 'update':
-                            if (!empty($classMethod)) {
-                                $result = $classMethod->class->{$classMethod->method}($row, $fileHeader, $this->objectimport, $list, $this->rows_imported);
-                                $this->addLogEntry('Record Created', $row, $result);
-                            } else {
-                                $this->updateExistingRecord($fileHeader, $newBean, $row, $retrieve, $error, $list);
-                            }
-                            break;
-                        case 'new':
-                            if (!empty($classMethod)) {
-                                $result = $classMethod->class->{$classMethod->method}($row, $fileHeader, $this->objectimport, $list, $this->rows_imported);
-                                $this->addLogEntry('Record Created', $row, $result);
-                            } else {
-                                $this->createNewRecord($newBean, $row, $fileHeader, $error, $list);
-                            }
-                            break;
-                    }
-
-                    // reset the pointer after the rowcount reaches its limit
-                    if ($bucketRowsCount >= $limit) {
+                    case 'update':
+                        if (!empty($classMethod)) {
+                            $result = $classMethod->class->{$classMethod->method}($row, $fileHeader, $this->objectimport, $list, $this->rows_imported);
+                            $this->addLogEntry($result['msg'], $row, ($result['data'] ?? null));
+                        } else {
+                            $this->updateExistingRecord($fileHeader, $newBean, $row, $retrieve, $error, $list);
+                        }
+                        break;
+                    case 'new':
+                        if (!empty($classMethod)) {
+                            $result = $classMethod->class->{$classMethod->method}($row, $fileHeader, $this->objectimport, $list, $this->rows_imported);
+                            $this->addLogEntry($result['msg'], $row, ($result['data'] ?? null));
+                        } else {
+                            $this->createNewRecord($newBean, $row, $fileHeader, $error, $list);
+                        }
                         break;
                     }
+                } catch (DatabaseException $exception) {
+                    $errorCode = $exception->getErrorCode() ?: $exception->getCode();
+                    $message = 'Import failed in row ' . $this->rows_imported . '. The record could not be saved. Please check the values in this row.';
+                    throw (new UnprocessableContentException($message, $errorCode))->setLogMessage($exception->getMessageToLog());
+                }
+
+                // reset the pointer after the rowcount reaches its limit
+                if ($bucketRowsCount >= $limit) {
+                    break;
+                }
             }
 
             // close the file handle
             fclose($handle);
 
-                // set the status to processing or imported
+            // set the status to processing or imported
             $this->status = $processedRowsCount >= $this->rows_total ? 'i' : 'p';
 
             // check if we have an error
@@ -308,12 +313,24 @@ class SpiceImport extends SpiceBean
 
             $sql = "INSERT INTO spiceimportlogs (id, import_id, msg, data) VALUES (".$this->db->getGuidSQL().", '" . $this->id . "', 'Cant open file', 'upload://" . $this->objectimport->fileId . "')";
             $this->db->query($sql);
-            $this->status = 'e';
-            $this->save();
-            return ['status' => 'error', 'list' => $list, 'import_id' => $this->id, 'msg' => 'Cant open file ' . $this->objectimport->file->file_name];
+            throw (new UnprocessableContentException('The import file could not be opened.'))
+                ->setLogMessage('Cannot open import file upload://' . $this->objectimport->fileId);
         }
 
         return ['status' => 'imported', 'list' => $list, 'import_id' => $this->id];
+    }
+
+    /**
+     * tells if the field is a database column of the bean, so it can be used in the duplicate check
+     * @param SpiceBean $bean
+     * @param string|null $fieldName
+     * @return bool
+     */
+    private function isImportDbField(SpiceBean $bean, ?string $fieldName): bool
+    {
+        if (empty($fieldName) || !isset($bean->field_defs[$fieldName])) return false;
+        $source = $bean->field_defs[$fieldName]['source'] ?? '';
+        return empty($source) || $source === 'db';
     }
 
     /**
@@ -331,15 +348,17 @@ class SpiceImport extends SpiceBean
         $existingId = false;
         $newGuidSQL = $this->db->getGuidSQL();
 
-        if ($this->objectimport->idFieldAction == 'have') {
+        if ($this->objectimport->idFieldAction == 'have' && $this->isImportDbField($newBean, $this->objectimport->idField)) {
             $id = $row[array_search($this->objectimport->idField, $fileHeader)];
-            $checkExistingKeys[] = "{$this->objectimport->idField} = '$id'";
+            $checkExistingKeys[] = "{$this->objectimport->idField} = " . $this->db->quoted($id);
         }
 
         if ($this->objectimport->importDuplicateAction == 'reject_existing') {
             [$headerField, $beanField] = explode('::', $this->objectimport->rejectExistingKey);
             $keyIndex = array_search($headerField, $fileHeader);
-            $checkExistingKeys[] = "$beanField = '$row[$keyIndex]'";
+            if ($this->isImportDbField($newBean, $beanField)) {
+                $checkExistingKeys[] = "$beanField = " . $this->db->quoted($row[$keyIndex]);
+            }
         }
         if (!empty($checkExistingKeys)){
             $where = implode(' OR ', $checkExistingKeys);
@@ -439,29 +458,35 @@ class SpiceImport extends SpiceBean
     }
 
     /**
-     * saves an import template
+     * Persists a reusable import mapping template.
+     *
+     * @param array $data
      * @return void
-     * @throws \Exception
+     * @throws DatabaseException
      */
-    public function saveTemplate()
+    public function saveTemplate(array $data)
     {
         $spiceImportTemplates = BeanFactory::newBean("SpiceImportTemplates");
-        if ($spiceImportTemplates) {
-            $spiceImportTemplates->name = $this->objectimport->templateName;
-            $spiceImportTemplates->module = $this->objectimport->module;
-            $spiceImportTemplates->mappings = json_encode($this->objectimport->fileMapping);
-            $spiceImportTemplates->fixed = json_encode($this->objectimport->fixedFields);
-            if ($this->objectimport->importAction == 'update')
-                $spiceImportTemplates->checks = json_encode($this->objectimport->checkFields);
+        if (!$spiceImportTemplates) {
+            throw new DatabaseException('Unable to create import template.');
+        }
 
-            $spiceImportTemplates->save();
+        $spiceImportTemplates->name = $data['templateName'];
+        $spiceImportTemplates->module = $data['module'];
+        $spiceImportTemplates->mappings = json_encode($data['fileMapping']);
+        $spiceImportTemplates->fixed = json_encode($data['fixedFields']);
+        if ($data['importAction'] == 'update')
+            $spiceImportTemplates->checks = json_encode($data['checkFields']);
+
+        if (!$spiceImportTemplates->save()) {
+            throw new DatabaseException('Unable to save import template.');
         }
     }
 
     private function addLogEntry($msg, $row, $newBean = null){
         $newGuidSQL = $this->db->getGuidSQL();
         $date = TimeDate::getInstance()->nowDb();
-        $this->db->query("INSERT INTO spiceimportlogs (id, date_entered, rowpointer, import_id, reference_id, reference_summary, msg, data) VALUES ({$newGuidSQL}, '{$date}', {$this->rows_imported} ,  '{$this->id}', '{$newBean->id}', '". ($newBean ? $newBean->get_summary_text() : '')."', '{$msg}', '" . $this->db->quote('"' . implode('";"', $row) . '"') . "')");
+        $this->db->query("INSERT INTO spiceimportlogs (id, date_entered, rowpointer, import_id, reference_id, reference_type, reference_summary, msg, data) VALUES ({$newGuidSQL}, '{$date}', " . (int) $this->rows_imported . ", " . $this->db->quoted($this->id) . ", " . $this->db->quoted($newBean->id ?? '') . ", " . $this->db->quoted($newBean ? $newBean->_module : '') . ", " . $this->db->quoted($newBean ? $newBean->get_summary_text() : '') . ", " . $this->db->quoted($msg) . ", '" . $this->db->quote('"' . implode('";"', $row) . '"') . "')");
     }
 
     private function delimiter(){
@@ -516,5 +541,4 @@ class SpiceImport extends SpiceBean
     }
 
 }
-
 

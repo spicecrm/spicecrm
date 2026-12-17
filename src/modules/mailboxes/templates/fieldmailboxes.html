@@ -1,29 +1,37 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
-    <ng-container *ngFor="let o of options; trackBy: trackByFn">
-        <ng-container *ngIf="o.value == value">
-            {{o.display}}
-        </ng-container>
-    </ng-container>
-</field-generic-display>
-<div *ngIf="isEditMode()" class="slds-grid slds-grid--vertical-align-center">
-    <div class="slds-form-element__control" [ngClass]="getFieldClass()">
-        <div class="slds-select_container slds-m-vertical--xx-small">
-            <select class="slds-select" [disabled]="options.length == 0" [(ngModel)]="value" (ngModelChange)="onChange($event)">
-                <ng-container *ngFor="let o of options; trackBy: trackByFn">
-                    <option [value]="o.value" >{{o.display}}</option>
-                </ng-container>
-            </select>
-        </div>
-        <field-messages [fieldname]="fieldname"></field-messages>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">@for (o of options; track trackByFn($index, o)) { @if (o.value == value) { {{o.display}} } }</field-generic-display>
+} @if (isEditMode()) {
+<div class="slds-grid slds-grid_vertical-align-center">
+  <div class="slds-form-element__control" [ngClass]="getFieldClass()">
+    <div class="slds-select_container slds-m-vertical_xx-small">
+      <select class="slds-select" [disabled]="options.length == 0" [(ngModel)]="value" (ngModelChange)="onChange($event)">
+        @for (o of options; track trackByFn($index, o)) {
+        <option [value]="o.value">{{o.display}}</option>
+        }
+      </select>
     </div>
-    <div *ngIf="!zipHidden" class="slds-size--1-of-4 slds-truncate slds-p-horizontal--xx-small">
-        <system-checkbox [disabled]="zipDisabled" [ngModel]="model.getField('zip_compress')" (ngModelChange)="setZip($event)" [title]="language.getLabel('LBL_ZIP_COMPRESS', '', 'default')"><system-label label="LBL_ZIP_COMPRESS" length="short"/></system-checkbox>
-    </div>
-    <div *ngIf="!receiptHidden" class="slds-size--1-of-4 slds-truncate slds-p-horizontal--xx-small">
-        <system-checkbox [disabled]="receiptDisabled" [ngModel]="model.getField('send_read_receipt')" (ngModelChange)="setReadReceipt($event)" [title]="language.getLabel('LBL_SEND_READ_RECEIPT', '', 'default')"><system-label label="LBL_SEND_READ_RECEIPT" length="short"/></system-checkbox>
-    </div>
-    <div *ngIf="!downloadLinkHidden" class="slds-size--1-of-4 slds-truncate slds-p-horizontal--xx-small">
-        <system-checkbox [disabled]="downloadLinkDisabled" [ngModel]="model.getField('downloadlink_attachments')" (ngModelChange)="setDownloadLink($event)" [title]="language.getLabel('LBL_SEND_ATTACHMENTS_AS_LINK', '', 'default')"><system-label label="LBL_SEND_ATTACHMENTS_AS_LINK" length="short"/></system-checkbox>
-    </div>
+    <field-messages [fieldname]="fieldname"></field-messages>
+  </div>
+  @if (!zipHidden) {
+  <div class="slds-size_1-of-4 slds-truncate slds-p-horizontal_xx-small">
+    <system-checkbox [disabled]="zipDisabled" [ngModel]="model.getField('zip_compress')" (ngModelChange)="setZip($event)" [title]="language.getLabel('LBL_ZIP_COMPRESS', '', 'default')"><system-label label="LBL_ZIP_COMPRESS" length="short" /></system-checkbox>
+  </div>
+  } @if (!receiptHidden) {
+  <div class="slds-size_1-of-4 slds-truncate slds-p-horizontal_xx-small">
+    <system-checkbox [disabled]="receiptDisabled" [ngModel]="model.getField('send_read_receipt')" (ngModelChange)="setReadReceipt($event)" [title]="language.getLabel('LBL_SEND_READ_RECEIPT', '', 'default')"><system-label label="LBL_SEND_READ_RECEIPT" length="short" /></system-checkbox>
+  </div>
+  } @if (!downloadLinkHidden) {
+  <div class="slds-size_1-of-4 slds-truncate slds-p-horizontal_xx-small">
+    <system-checkbox [disabled]="downloadLinkDisabled" [ngModel]="model.getField('downloadlink_attachments')" (ngModelChange)="setDownloadLink($event)" [title]="language.getLabel('LBL_SEND_ATTACHMENTS_AS_LINK', '', 'default')">
+      <system-label label="LBL_SEND_ATTACHMENTS_AS_LINK" length="short" />
+    </system-checkbox>
+  </div>
+  } @if (hasOptionsMenu) {
+  <div class="slds-shrink-none slds-m-left_xx-small">
+    <system-dynamic-component component="EmailComposerOptionsMenu"/>
+  </div>
+  }
 </div>
+}

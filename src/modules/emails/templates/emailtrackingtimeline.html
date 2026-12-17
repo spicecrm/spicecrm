@@ -1,0 +1,23 @@
+<div class="slds-p-around_x-small slds-height_full">
+  @if (isLoading()) {
+  <system-spinner size="16" class="slds-align_absolute-center"/>
+  } @else if (items().length == 0) {
+  <div class="slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-height_full">
+    <system-illustration-no-records><system-label label="MSG_NO_RECORDS_FOUND"/></system-illustration-no-records>
+  </div>
+  } @else {
+  <ul class="slds-border_left slds-p-left_medium">
+    @for (item of items(); track item.id) {
+    <li class="slds-p-bottom_small">
+      <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+        <span class="slds-truncate">{{item.actionText}}</span>
+        <span class="slds-text-body_small slds-text-color_weak slds-shrink-none slds-m-left_small">{{item.dateText}}</span>
+      </div>
+      @if (item.detailText) {
+      <div class="slds-text-body_small slds-text-color_weak slds-truncate">{{item.detailText}}</div>
+      }
+    </li>
+    }
+  </ul>
+  }
+</div>

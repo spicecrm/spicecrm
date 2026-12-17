@@ -1,7 +1,7 @@
 <?php
 /*********************************************************************************
 * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
-* and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+* and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
 * You can contact us at info@spicecrm.io
 * 
 * SpiceCRM is free software: you can redistribute it and/or modify
@@ -37,8 +37,10 @@
 namespace SpiceCRM\includes\SpiceLanguages;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\Logger\LoggerManager;
+use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceUI\SpiceUILoader;
+use SpiceCRM\includes\SugarObjects\LanguageManager;
 use SpiceCRM\includes\utils\SpiceUtils;
 
 class SpiceLanguageLoader{
@@ -59,7 +61,7 @@ class SpiceLanguageLoader{
     public function loadLanguage($language){
         $package = '*';
         $route = implode("/", [$this->routebase, $language, $package, '*']);
-        return $this->loadDefaultConf($route, ['route' => $this->routebase, 'languages' => $language], false);;
+        return $this->loadDefaultConf($route, ['route' => $this->routebase, 'languages' => $language], false);
     }
 
     /**
@@ -80,17 +82,38 @@ class SpiceLanguageLoader{
         $updateFields = ['system_language' => 0, 'is_default' => 0];
         $db->updateQuery('syslangs', $updateWhere, $updateFields);
 
+        $this->clearLanguageCache();
+
         return true;
     }
 
     /**
+     * clear the cached language list and the cached labels of every language, leaving the rest of the cache untouched
+     * @return void
+     */
+    private function clearLanguageCache(): void
+    {
+        # the cached list has to go first, the loop below reads the languages fresh from syslangs
+        SpiceCache::clear('languages');
+        # every cached /system/language answer carries the list of available languages, so all of them are cleared
+        foreach (LanguageManager::getLanguages()['available'] as $language) {
+            SpiceCache::clear("language{$language['language_code']}");
+            SpiceCache::clear("cachedlanguage{$language['language_code']}");
+            SpiceCache::clear("app_list_strings.{$language['language_code']}");
+        }
+    }
+
+    /**
      * load language labels and translations from reference database
-     * @param $route
-     * @param $params
+     * @param string $route
+     * @param array{languages: string} $params
+     * @param bool $checkopen
+     * @return array
+     * @throws Exception when change requests are open or the package cannot be loaded
      */
     public function loadDefaultConf($route, $params, $checkopen = true){
         $db = DBManagerFactory::getInstance();
-        $inserts = [];
+        $insertCount = 0;
         $errors = [];
         $warnings = [];
         $syslangs = [];
@@ -102,9 +125,12 @@ class SpiceLanguageLoader{
 
         }
 
-        if(!$response = $this->loader->callMethod("GET", $route)){
-//            throw new Exception("REST Call error somewhere... Action aborted");
-            throw (new Exception("Failed to load language package. No response from reference entity", 'packageLoadFailed'));
+        $response = $this->loader->callMethod("GET", $route);
+
+        # the translations of the requested languages are deleted further down before the new ones are written,
+        # so an empty or unexpected answer has to stop here - it would leave the system without any translation
+        if (!is_array($response) || !$response || array_key_exists('nodata', $response) || !array_is_list($response)) {
+            throw (new Exception("Failed to load language package. The reference repository returned no labels - nothing was loaded and nothing was deleted", 'packageLoadFailed'));
         }
 
         // reponse looks like
@@ -121,35 +147,54 @@ class SpiceLanguageLoader{
 
         //delete old translations for selected language: translations without the label since delete above
         $languages = explode(',', $params['languages']);
+        $quotedLanguages = $languages;
+        $db->arrayQuote($quotedLanguages);
         // ORACLE COMPATIBILITY -
-        $delQ = "DELETE FROM $tb_trans WHERE $tb_trans.syslanguage IN ('".implode("','", $languages)."')";
+        $delQ = "DELETE FROM $tb_trans WHERE $tb_trans.syslanguage IN ('".implode("','", $quotedLanguages)."')";
         $db->query($delQ);
 
         // get labels that are already loaded
+        # keyed by id and by name so the checks in the loop below are hash lookups: a language package
+        # carries tens of thousands of labels, and scanning both lists per row made this O(n squared)
         $labelIDs = [];
         $labelNames = [];
         $qL = "SELECT id, name FROM $tb_labels";
         if($resL = $db->query($qL)){
             while($rowL = $db->fetchByAssoc($resL)){
-                $labelIDs[] = $rowL['id'];
-                $labelNames[] = $rowL['name'];
+                $labelIDs[$rowL['id']] = $rowL['name'];
+                $labelNames[$rowL['name']] = true;
             }
         }
 
         foreach($response as $index => $content) {
             $doUpdate = false;
             $decodeData = json_decode($content, true);
+            # a label renamed on the reference keeps its id, so the local row has to take over the new name
+            if(isset($labelIDs[$decodeData['id']]) && $labelIDs[$decodeData['id']] !== $decodeData['name']) {
+                if($db->updateQuery($tb_labels, ['id' => $decodeData['id']], ['name' => $decodeData['name']])){
+                    unset($labelNames[$labelIDs[$decodeData['id']]]);
+                    $labelIDs[$decodeData['id']] = $decodeData['name'];
+                    $labelNames[$decodeData['name']] = true;
+                    $insertCount++;
+                } else {
+                    $errors[] = $db->lastError();
+                }
+            }
+
             //insert command label
-            if(!in_array($decodeData['id'], $labelIDs)) {
+            if(!isset($labelIDs[$decodeData['id']])) {
                 // catch if we have the label under another ID
-                if(in_array($decodeData['name'], $labelNames)){
+                if(isset($labelNames[$decodeData['name']])){
                     // update what we have to avoid duplicate entry error on label name
                     $doUpdate = true;
                     // update custom translation if any
                     $doUpdateActions = $this->remapLanguageLabelIdOnCustomTranslation( $decodeData);
                 }
 
-                $labelIDs[] = $decodeData['id'];
+                $labelIDs[$decodeData['id']] = $decodeData['name'];
+                # the name has to be registered too, otherwise a second row carrying the same name under a
+                # different id is not recognised as a duplicate and hits the unique constraint on the name
+                $labelNames[$decodeData['name']] = true;
                 //run insert
                 $entryL = [
                     'id' => $decodeData['id'],
@@ -158,18 +203,18 @@ class SpiceLanguageLoader{
 
                 if(!$doUpdate){
                     if($dbRes = $db->insertQuery($tb_labels, $entryL)){
-                        $inserts[] = $dbRes;
+                        $insertCount++;
                     } else{
                         $errors[] = $db->lastError();
                     }
                 } else {
                     // update the ID of the label
                     if($dbRes = $db->updateQuery($tb_labels, ['name' =>  $decodeData['name']], $entryL)){
-                        $inserts[] = $dbRes;
+                        $insertCount++;
                         // update the custom translation records
                         if(!empty($doUpdateActions)){
                             if($db->query($doUpdateActions['updateCustomTranslation'])){
-                                $warning[] = $doUpdateActions['warning'];
+                                $warnings[] = $doUpdateActions['warning'];
                             } else {
                                 $errors[] = $db->lastError();
                             }
@@ -192,14 +237,14 @@ class SpiceLanguageLoader{
 
             //run insert
             if($dbRes = $db->insertQuery($tb_trans, $entryT)){
-                $inserts[] = $dbRes;
+                $insertCount++;
             } else{
                 $errors[] = $db->lastError();
             }
         }
 
         //if no inserts where created => abort
-        if(count($inserts) < 1){
+        if($insertCount < 1){
             throw (new Exception("Failed to load language package", 'packageLoadFailed'))->setDetails($errors);
         }
 
@@ -210,13 +255,13 @@ class SpiceLanguageLoader{
             $success = true;
             //check if language is available
             $syslangstatus = DBManagerFactory::getInstance()->query("SELECT * from syslangs 
-                  WHERE language_code IN ('".implode("','", $languages)."') 
+                  WHERE language_code IN ('".implode("','", $quotedLanguages)."') 
                   ORDER BY sort_sequence ASC");
             while($syslangrow = DBManagerFactory::getInstance()->fetchByAssoc($syslangstatus)){
                 $syslangs[$syslangrow['language_code']] = $syslangrow;
             }
             for($i = 0; $i < count($languages); $i++){
-                if(in_array($languages[$i], array_keys($syslangs))){
+                if(isset($syslangs[$languages[$i]])){
                     $updateWhere = ['language_code' => $languages[$i]];
                     $updateFields = ['system_language' => 1];
                     $db->updateQuery('syslangs', $updateWhere, $updateFields);
@@ -242,7 +287,10 @@ class SpiceLanguageLoader{
                 }
             }
         }
-        return ["success" => $success, "queries" => count($inserts), "languages" => $syslangs,  "errors" => $errors, "warnings" => $warnings];
+
+        $this->clearLanguageCache();
+
+        return ["success" => $success, "queries" => $insertCount, "languages" => $syslangs,  "errors" => $errors, "warnings" => $warnings];
     }
 
     /**

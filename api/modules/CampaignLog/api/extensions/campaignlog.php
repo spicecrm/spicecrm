@@ -19,7 +19,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/CampaignLog/{id}/{status}',
-        'oldroute'    => '/module/CampaignLog/{campaignlogid}/{status}',
         'class'       => CampaignLogController::class,
         'function'    => 'getCampaignLogByStatus',
         'description' => 'gets campaign logs by status',

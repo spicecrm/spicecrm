@@ -6,6 +6,9 @@ import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component, EventEmitter,
+    effect,
+    inject,
+    input,
     Input,
     Output,
     ViewChild
@@ -22,10 +25,18 @@ import {toast} from "../../../services/toast.service";
     selector: 'spice-page-builder',
     templateUrl: '../templates/spicepagebuilder.html',
     providers: [SpicePageBuilderService],
+    host: {
+        '(document:keydown)': 'onKeyDown($event)'
+    },
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false
 })
 export class SpicePageBuilder implements AfterViewInit {
+    /**
+     * offers the dynamic form element, set where the page is a landing page
+     */
+    public allowDynamicForms = input<boolean>(false);
+
 
     @Output() public pageBuilderChange$: EventEmitter<{obj: TagElementI, html: string}>;
     /**
@@ -43,10 +54,24 @@ export class SpicePageBuilder implements AfterViewInit {
      */
     public dropListGroupDefined: boolean = false;
 
-    constructor(public spicePageBuilderService: SpicePageBuilderService,
-                private toast: toast,
-                public cdRef: ChangeDetectorRef) {
+    /**
+     * holds the page and the element catalogue
+     */
+    public spicePageBuilderService = inject(SpicePageBuilderService);
+
+    /**
+     * reports a page content that cannot be loaded
+     */
+    private toast = inject(toast);
+
+    /**
+     * change detector of the builder
+     */
+    public cdRef = inject(ChangeDetectorRef);
+
+    constructor() {
         this.pageBuilderChange$ = this.spicePageBuilderService.response;
+        effect(() => this.spicePageBuilderService.allowDynamicForms.set(this.allowDynamicForms()));
     }
 
 
@@ -69,6 +94,30 @@ export class SpicePageBuilder implements AfterViewInit {
             this.spicePageBuilderService._page = val;
         } else {
             this.toast.sendToast('ERR_LOADING_RECORD', 'error');
+        }
+    }
+
+    /**
+     * step through the page history with the usual shortcuts, leaving text inputs and editors to
+     * their own undo
+     * @param event
+     */
+    public onKeyDown(event: KeyboardEvent): void {
+
+        if (!event.ctrlKey && !event.metaKey) return;
+
+        const key = event.key.toLowerCase();
+
+        if (key != 'z' && key != 'y') return;
+
+        if ((event.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+
+        event.preventDefault();
+
+        if (key == 'y' || event.shiftKey) {
+            this.spicePageBuilderService.redo();
+        } else {
+            this.spicePageBuilderService.undo();
         }
     }
 

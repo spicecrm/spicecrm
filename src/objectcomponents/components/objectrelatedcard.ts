@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ViewChildren, QueryList, Input, ViewChild} from "@angular/core";
+import {Component, ViewChildren, QueryList, Input, ViewChild, ChangeDetectionStrategy, input} from "@angular/core";
 import {
     trigger,
     state,
@@ -27,17 +27,27 @@ import {ObjectRelatedCardFooter} from "./objectrelatedcardfooter";
     templateUrl: "../templates/objectrelatedcard.html",
     animations: [
         trigger('displaycard', [
+            state('void', style({
+                height: '0px',
+                opacity: 0,
+                overflow: 'hidden'
+            })),
+            state('*', style({
+                height: '*',
+                opacity: 1,
+                overflow: 'visible'
+            })),
             transition(':enter', [
                 style({ opacity: 0, height: '0px', overflow: 'hidden' }),
-                animate('.5s', style({ height: '*', opacity: 1 })),
-                style({ overflow: 'unset' })
+                animate('.5s ease-out', style({ height: '*', opacity: 1 }))
             ]),
             transition(':leave', [
                 style({ overflow: 'hidden' }),
-                animate('.5s', style({ height: '0px', opacity: 0 }))
+                animate('.5s ease-in', style({ height: '0px', opacity: 0 }))
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedCard {
@@ -57,6 +67,11 @@ export class ObjectRelatedCard {
      * the component config as key paramater into the component
      */
     @Input() public componentconfig;
+
+    /**
+     * shows the page navigation in the footer when the related records span several pages, off for a list that loads more by scrolling
+     */
+    public paginate = input<boolean>(true);
 
     constructor(public language: language, public metadata: metadata, public relatedmodels: relatedmodels, public model: model) {
     }

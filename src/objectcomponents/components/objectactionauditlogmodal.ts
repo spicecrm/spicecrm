@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, OnInit, Optional} from "@angular/core";
+import {Component, OnInit, Optional, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {model} from "../../services/model.service";
 import {language} from "../../services/language.service";
@@ -12,6 +12,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: "object-action-auditlog-modal",
     templateUrl: "../templates/objectactionauditlogmodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionAuditlogModal implements OnInit {

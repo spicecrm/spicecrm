@@ -2,7 +2,7 @@
  * @module SpiceInstaller
  */
 
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {Router} from '@angular/router';
 import {configurationService} from '../../../services/configuration.service';
@@ -13,6 +13,7 @@ import {stepObject} from "../services/spiceinstaller.service";
 @Component({
     selector: 'spice-installer-set-backend',
     templateUrl: '../templates/spiceinstallersetbackend.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

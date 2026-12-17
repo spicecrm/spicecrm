@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {ElementRef, Component, Input, Output, EventEmitter, OnInit} from '@angular/core';
+import {ElementRef, Component, Input, Output, EventEmitter, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {fts} from '../../services/fts.service';
 import {language} from '../../services/language.service';
 import {metadata} from '../../services/metadata.service';
@@ -17,6 +17,7 @@ declare var _;
     selector: 'global-search-module',
     templateUrl: '../templates/globalsearchmodule.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalSearchModule implements OnInit {
@@ -93,7 +94,7 @@ export class GlobalSearchModule implements OnInit {
      */
     public sizeClass(i): string {
         // in case of small view size 1-of-1
-        if (this.view.size == 'small') return 'slds-size--1-of-1';
+        if (this.view.size == 'small') return 'slds-size_1-of-1';
 
         let confWidth = this.listfields[i].fieldconfig.width;
 

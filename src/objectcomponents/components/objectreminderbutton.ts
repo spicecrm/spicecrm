@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, Renderer2, ElementRef, OnDestroy} from '@angular/core';
+import {Component, Input, Renderer2, ElementRef, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {reminder} from '../../services/reminder.service';
@@ -20,6 +20,7 @@ declare var moment: any;
 @Component({
     selector: 'object-reminder-button',
     templateUrl: '../templates/objectreminderbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectReminderButton implements OnDestroy{

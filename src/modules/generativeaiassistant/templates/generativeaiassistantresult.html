@@ -1,0 +1,8 @@
+<div class="slds-grid slds-grid_vertical-align-center">
+  <system-utility-icon [icon]="statusIcon()" size="x-small" [colorclass]="statusColor()" class="slds-p-right_x-small slds-shrink-none"/>
+  @if (showsRecord()) {
+  <generative-ai-assistant-record class="slds-grow" style="min-width: 0;" [module]="result().module ?? ''" [id]="result().id ?? ''"/>
+  } @else {
+  <span class="slds-p-vertical_xx-small">{{text()}}</span>
+  }
+</div>

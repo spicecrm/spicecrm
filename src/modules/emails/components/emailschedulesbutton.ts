@@ -1,7 +1,7 @@
 /**
  * @module ModuleEmails
  */
-import {Component, Injector, OnInit} from '@angular/core';
+import {Component, Injector, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -13,6 +13,7 @@ import {toast} from "../../../services/toast.service";
 @Component({
     selector: "email-schedules-button",
     templateUrl: "../templates/emailschedulesbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailSchedulesButton implements OnInit {

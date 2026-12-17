@@ -36,6 +36,12 @@ import {ACLUserProfiles} from "./components/acluserprofiles";
 import {fieldACLAdditionalUsers} from "./components/fieldacladditionalusers";
 import { ACLUsersFilterPipe } from './pipes/aclusersfilter.pipe';
 import {ACLObjectsManagerObjectFieldsAdd} from "./components/aclobjectsmanagerobjectfieldsadd";
+import {ACLTypesManagerTypesLinkedAccessTypes} from "./components/acltypesmanagertypeslinkedaccesstypes";
+import {ACLTypesManagerTypesAddLinkedAccessType} from "./components/acltypesmanagertypesaddlinkedaccesstype";
+import {ACLTypesManagerTypesReferences} from "./components/acltypesmanagertypesreferences";
+import {ACLTypesManagerTypesAddReference} from "./components/acltypesmanagertypesaddreference";
+import {ACLObjectsManagerObjectReference} from "./components/aclobjectsmanagerobjectreference";
+import {ACLObjectsManagerObjectLinkedAccessTypes} from "./components/aclobjectsmanagerobjectlinkedaccesstypes";
 
 @NgModule({
     imports: [
@@ -55,6 +61,11 @@ import {ACLObjectsManagerObjectFieldsAdd} from "./components/aclobjectsmanagerob
         ACLTypesManagerTypesAddAction,
         ACLTypesManagerTypesFields,
         ACLTypesManagerTypesAddFields,
+        ACLTypesManagerTypesLinkedAccessTypes,
+        ACLTypesManagerTypesAddLinkedAccessType,
+        ACLTypesManagerTypesReferences,
+        ACLTypesManagerTypesAddReference,
+        ACLObjectsManagerObjectReference,
         ACLObjectsManager,
         ACLObjectsManagerObjects,
         ACLObjectsManagerAddObjectModal,
@@ -63,6 +74,7 @@ import {ACLObjectsManagerObjectFieldsAdd} from "./components/aclobjectsmanagerob
         ACLObjectsManagerObjectFieldvalues,
         ACLObjectsManagerObjectFields,
         ACLObjectsManagerObjectFieldsAdd,
+        ACLObjectsManagerObjectLinkedAccessTypes,
         ACLProfilesManager,
         ACLProfilesManagerProfiles,
         ACLProfilesManagerProfile,

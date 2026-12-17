@@ -1,10 +1,10 @@
-import {Component, Injector, OnInit, SkipSelf} from "@angular/core";
+import {Component, inject, Injector, OnInit, SkipSelf, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
 import {relatedmodels} from "../../../services/relatedmodels.service";
 import {language} from "../../../services/language.service";
 import {backend} from "../../../services/backend.service";
-import moment from "moment";
+import {modelutilities} from "../../../services/modelutilities.service";
 
 
 
@@ -12,12 +12,18 @@ import moment from "moment";
     selector: "action-activity-new-occurrence-button",
     templateUrl: "../templates/actionactivitynewoccurrencebutton.html",
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActionActivityNewOccurrenceButton implements OnInit {
 
     public displayasicon: boolean = false;
     public actionconfig: any = {};
+
+    /**
+     * used to convert the backend's UTC datetime strings into moment objects with the user's timezone, matching how every other datetime field is loaded
+     */
+    private modelutilities = inject(modelutilities);
 
     constructor(
         @SkipSelf() public parent: model,
@@ -37,14 +43,11 @@ export class ActionActivityNewOccurrenceButton implements OnInit {
 
         this.backend.getRequest(`module/JourFixes/${parentId}/nextoccurrence`, {}).subscribe(backendResult => {
 
-            let startDateVal = backendResult.date_start ? moment(backendResult.date_start) : null;
-            let endDateVal = backendResult.date_end ? moment(backendResult.date_end) : null;
+            let startDateVal = backendResult.date_start ? this.modelutilities.backend2spice(this.model.module, "date_start", backendResult.date_start) : null;
+            let endDateVal = backendResult.date_end ? this.modelutilities.backend2spice(this.model.module, "date_end", backendResult.date_end) : null;
 
             this.model.id = "";
             this.model.initialize({});
-
-            this.model.setField("date_start", backendResult.date_start);
-            this.model.setField("date_end", backendResult.date_end);
 
             this.model.addModel("", this.parent, {
                     date_start: startDateVal,

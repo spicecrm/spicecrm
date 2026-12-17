@@ -1,7 +1,7 @@
 /**
  * @module ModuleCalendar
  */
-import {Component, ElementRef, HostListener, Injector, Input, OnDestroy} from '@angular/core';
+import {Component, ElementRef, HostListener, Injector, Input, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {footer} from "../../../services/footer.service";
 import {metadata} from "../../../services/metadata.service";
 import {language} from "../../../services/language.service";
@@ -12,6 +12,7 @@ import {language} from "../../../services/language.service";
 @Component({
     selector: 'calendar-more-button',
     templateUrl: '../templates/calendarmorebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

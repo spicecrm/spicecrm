@@ -1,7 +1,10 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+}
 <field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="false">
-    <span *ngIf="categories.length > 0; else nocategories" [title]="display_value">{{display_value}}</span>
-    <ng-template #nocategories>
-        <system-stencil></system-stencil>
-    </ng-template>
+  @if (categories.length > 0) {
+  <span [title]="display_value">{{display_value}}</span>
+  } @else {
+  <system-stencil></system-stencil>
+  }
 </field-generic-display>

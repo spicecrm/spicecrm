@@ -2,8 +2,16 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, ComponentFactoryResolver, Component, Input, NgModule, ViewChild, ViewContainerRef, EventEmitter,
-    OnInit, Output
+  AfterViewInit,
+  Component,
+  Input,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
@@ -15,6 +23,7 @@ import {metadata} from '../../../services/metadata.service';
     selector: 'spice-favorites-item',
     templateUrl: '../templates/spicefavoritesitem.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceFavoritesItem implements OnInit {

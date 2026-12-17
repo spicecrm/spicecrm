@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
 import {backend} from "../../services/backend.service";
@@ -23,6 +23,7 @@ import {animate, state, style, transition, trigger} from "@angular/animations";
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldCategoriesTree{
@@ -100,7 +101,7 @@ export class fieldCategoriesTree{
         for(let level2 of this.categories.filter(c => c.parent_id == level1)){
             if(this.categories.filter(c => c.parent_id == level2.id).length > 0) {
                 return true
-            };
+            }
         }
         return false;
     }

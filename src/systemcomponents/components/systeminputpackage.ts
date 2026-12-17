@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, ElementRef, EventEmitter, forwardRef, HostBinding, HostListener, Input, OnInit, Output
+  Component, ElementRef, EventEmitter, forwardRef, HostBinding, HostListener, Input, OnInit, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -19,6 +20,7 @@ import {configurationService} from "../../services/configuration.service";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputPackage implements ControlValueAccessor, OnInit {
@@ -111,6 +113,15 @@ export class SystemInputPackage implements ControlValueAccessor, OnInit {
      */
     public writeValue(value: any): void {
         this._value = value;
+    }
+
+    /**
+     * takes the value typed into the plain text input that is shown while no options are available
+     * @param value
+     */
+    public setTextValue(value: string): void {
+        this._value = value;
+        this.onChange(value);
     }
 
 }

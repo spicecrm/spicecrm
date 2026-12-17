@@ -1,6 +1,106 @@
-<div class="slds-p-vertical--small slds-p-horizontal--small slds-height_full">
-    <div [class.slds-hide]="!hasData" class="slds-size--1-of-1 slds-height_full" #chartContainer></div>
-    <div *ngIf="!hasData" class="slds-size--1-of-1 slds-height_full slds-align_absolute-center slds-theme--default">
-        <system-illustration-no-data><system-label label="LBL_NO_DATA"></system-label></system-illustration-no-data>
+<div class="slds-height_full" [ngClass]="[legendLayout().containerClass, paddingClass()]">
+  @if (layout().hasData) {
+  <div class="slds-grow" [style.min-height.px]="constants.MIN_PLOT_HEIGHT" (system-size-listener)="onSizeChange($event)">
+    <svg class="slds-size_1-of-1 slds-height_full" [attr.viewBox]="layout().viewBox" (mouseleave)="hovered.set(undefined)">
+      <defs>
+        <clipPath [attr.id]="plotClipId">
+          <rect [attr.x]="layout().plot.left" [attr.y]="layout().plot.top" [attr.width]="layout().plot.width" [attr.height]="layout().plot.height"/>
+        </clipPath>
+      </defs>
+      @if (layout().isDoughnut) {
+      @for (sector of layout().sectors; track $index) {
+      <path style="cursor: pointer; transition: fill 1s; stroke: var(--slds-g-color-neutral-base-100, #ffffff)" stroke-width="1" [attr.d]="sector.path" [style.fill]="sector.color" [attr.opacity]="valueOpacity(sector.series, sector.category)" (mouseenter)="hovered.set({series: sector.series, category: sector.category})" (click)="onValueClick(sector.series, sector.category)"/>
+      }
+      } @else {
+      @if (layout().isPolar) {
+      @for (circle of layout().polarGrid.circles; track $index) {
+      <circle fill="none" stroke-width="1" style="stroke: var(--slds-g-color-neutral-base-90, #e5e5e5)" [attr.cx]="layout().polarFrame.x" [attr.cy]="layout().polarFrame.y" [attr.r]="circle.radius"/>
+      <text text-anchor="start" dominant-baseline="middle" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-50, #747474)" [attr.x]="layout().polarFrame.x + 4" [attr.y]="circle.y">{{ isShowingPlaceholders() ? '' : circle.label }}</text>
+      }
+      @for (spoke of layout().polarGrid.spokes; track $index) {
+      <line stroke-width="1" style="stroke: var(--slds-g-color-neutral-base-90, #e5e5e5)" [attr.x1]="layout().polarFrame.x" [attr.y1]="layout().polarFrame.y" [attr.x2]="spoke.x" [attr.y2]="spoke.y"/>
+      <text dominant-baseline="middle" [attr.text-anchor]="spoke.anchor" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-50, #747474)" [attr.x]="spoke.labelX" [attr.y]="spoke.labelY">{{ isShowingPlaceholders() ? '' : spoke.label }}</text>
+      }
+      } @else {
+      @for (tick of layout().valueTicks; track $index) {
+      @if (layout().isHorizontal) {
+      <line stroke-width="1" style="stroke: var(--slds-g-color-neutral-base-90, #e5e5e5)" [attr.x1]="layout().plot.left + tick.position" [attr.y1]="layout().plot.top" [attr.x2]="layout().plot.left + tick.position" [attr.y2]="layout().plot.top + layout().plot.height"/>
+      <text text-anchor="middle" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-50, #747474)" [attr.x]="layout().plot.left + tick.position" [attr.y]="layout().plot.top + layout().plot.height + constants.MARGIN_BOTTOM / 2 + constants.FONT_SIZE / 2">{{ isShowingPlaceholders() ? '' : tick.label }}</text>
+      } @else {
+      <line stroke-width="1" style="stroke: var(--slds-g-color-neutral-base-90, #e5e5e5)" [attr.x1]="layout().plot.left" [attr.y1]="layout().plot.top + layout().plot.height - tick.position" [attr.x2]="layout().plot.left + layout().plot.width" [attr.y2]="layout().plot.top + layout().plot.height - tick.position"/>
+      <text text-anchor="end" dominant-baseline="middle" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-50, #747474)" [attr.x]="layout().plot.left - 8" [attr.y]="layout().plot.top + layout().plot.height - tick.position">{{ isShowingPlaceholders() ? '' : tick.label }}</text>
+      }
+      }
+      @for (tick of layout().secondaryTicks; track $index) {
+      <text text-anchor="start" dominant-baseline="middle" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-50, #747474)" [attr.x]="layout().plot.left + layout().plot.width + 8" [attr.y]="layout().plot.top + layout().plot.height - tick.position">{{ isShowingPlaceholders() ? '' : tick.label }}</text>
+      }
+      @for (label of layout().categoryLabels; track $index) {
+      @if (layout().isHorizontal) {
+      <text text-anchor="end" dominant-baseline="middle" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-50, #747474)" [attr.x]="layout().plot.left - 8" [attr.y]="layout().plot.top + label.position"><title>{{ label.label }}</title>{{ label.text }}</text>
+      } @else {
+      <text text-anchor="middle" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-50, #747474)" [attr.x]="layout().plot.left + label.position" [attr.y]="layout().plot.top + layout().plot.height + constants.MARGIN_BOTTOM / 2 + constants.FONT_SIZE / 2"><title>{{ label.label }}</title>{{ label.text }}</text>
+      }
+      }
+      }
+      <!-- the series are layered in the order of their definition, the first one in front -->
+      @for (layer of layout().layers; track layer.series) {
+      @for (rectangle of layer.rectangles; track $index) {
+      <rect rx="2" style="cursor: pointer; transition: fill 1s" [attr.x]="rectangle.x" [attr.y]="rectangle.y" [attr.width]="rectangle.width" [attr.height]="rectangle.height" [style.fill]="rectangle.color" [attr.opacity]="valueOpacity(rectangle.series, rectangle.category)" (mouseenter)="hovered.set({series: rectangle.series, category: rectangle.category})" (click)="onValueClick(rectangle.series, rectangle.category)"/>
+      }
+      @for (wedge of layer.wedges; track $index) {
+      <path style="cursor: pointer; transition: fill 1s; stroke: var(--slds-g-color-neutral-base-100, #ffffff)" stroke-width="1" [attr.d]="wedge.path" [style.fill]="wedge.color" [attr.opacity]="valueOpacity(wedge.series, wedge.category)" (mouseenter)="hovered.set({series: wedge.series, category: wedge.category})" (click)="onValueClick(wedge.series, wedge.category)"/>
+      }
+      @if (layer.line; as line) {
+      <g [attr.opacity]="legendOpacity(line.series)">
+        @if (line.area) {
+        <path stroke="none" fill-rule="evenodd" [attr.clip-path]="layout().isPolar ? null : plotClip" [attr.fill-opacity]="constants.AREA_OPACITY" [attr.d]="line.area" [style.fill]="line.color"/>
+        }
+        <path fill="none" stroke-linejoin="round" stroke-linecap="round" [attr.clip-path]="layout().isPolar ? null : plotClip" [attr.stroke-width]="constants.LINE_WIDTH" [attr.d]="line.line" [style.stroke]="line.color"/>
+        @for (point of line.points; track point.category) {
+        <circle style="stroke: var(--slds-g-color-neutral-base-100, #ffffff)" stroke-width="1.5" [attr.cx]="point.x" [attr.cy]="point.y" [attr.r]="hovered()?.series == line.series && hovered()?.category == point.category ? constants.POINT_RADIUS + 1.5 : constants.POINT_RADIUS" [style.fill]="line.color"/>
+        <circle fill="transparent" style="cursor: pointer" [attr.cx]="point.x" [attr.cy]="point.y" r="12" (mouseenter)="hovered.set({series: line.series, category: point.category})" (click)="onValueClick(line.series, point.category)"/>
+        }
+      </g>
+      }
+      }
+      @if (!layout().isPolar && layout().isHorizontal) {
+      <line stroke-width="1" style="stroke: var(--slds-g-color-neutral-base-80, #c9c9c9)" [attr.x1]="layout().plot.left + layout().zeroPosition" [attr.y1]="layout().plot.top" [attr.x2]="layout().plot.left + layout().zeroPosition" [attr.y2]="layout().plot.top + layout().plot.height"/>
+      } @else if (!layout().isPolar) {
+      <line stroke-width="1" style="stroke: var(--slds-g-color-neutral-base-80, #c9c9c9)" [attr.x1]="layout().plot.left" [attr.y1]="layout().plot.top + layout().plot.height - layout().zeroPosition" [attr.x2]="layout().plot.left + layout().plot.width" [attr.y2]="layout().plot.top + layout().plot.height - layout().zeroPosition"/>
+      }
+      }
+      @for (label of layout().valueLabels; track $index) {
+      <text [attr.opacity]="valueLabelOpacity()" dominant-baseline="middle" style="pointer-events: none" [attr.font-size]="constants.FONT_SIZE" [attr.text-anchor]="label.anchor" [attr.x]="label.x" [attr.y]="label.y" [style.fill]="label.color">{{ label.text }}</text>
+      }
+      @if (tooltip(); as hint) {
+      <g style="pointer-events: none">
+        <rect rx="3" style="fill: var(--slds-g-color-neutral-base-20, #2e2e2e)" [attr.x]="hint.x" [attr.y]="hint.y" [attr.width]="hint.width" [attr.height]="constants.TOOLTIP_HEIGHT"/>
+        <text text-anchor="middle" dominant-baseline="middle" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-100, #ffffff)" [attr.x]="hint.x + hint.width / 2" [attr.y]="hint.y + constants.TOOLTIP_HEIGHT / 2">{{ hint.text }}</text>
+      </g>
+      }
+    </svg>
+  </div>
+
+  @if (showLegend()) {
+  <div [ngClass]="legendLayout().legendClass" [style.width.%]="legendLayout().width" [style.justify-content]="legendLayout().justifyContent">
+    @if (isShowingPlaceholders()) { @for (entry of legendItems(); track $index) {
+    <div class="slds-grid slds-grid_vertical-align-center slds-shrink-none" [ngClass]="legendLayout().entryClass" style="overflow: hidden">
+      <span class="slds-m-right_xx-small" style="width: 0.75rem; height: 0.75rem; border-radius: 0.125rem; flex-shrink: 0" [style.background]="entry.color"></span>
+      <span class="slds-text-body_small"><span style="display: inline-block; vertical-align: middle; height: 0.625rem; width: 5rem; border-radius: 0.125rem; background: var(--slds-g-color-neutral-base-90, #e5e5e5)"></span>&nbsp;</span>
     </div>
+    } } @else {
+    @for (entry of legendItems(); track $index) {
+    <div class="slds-grid slds-grid_vertical-align-center slds-shrink-none" [ngClass]="legendLayout().entryClass" style="overflow: hidden; cursor: pointer" [style.opacity]="entry.hidden ? constants.HIDDEN_OPACITY : legendOpacity($index)" (mouseenter)="hoveredLegend.set(entry.hidden ? undefined : $index)" (mouseleave)="hoveredLegend.set(undefined)" (click)="toggleSeries($index)">
+      <span class="slds-m-right_xx-small" style="width: 0.75rem; height: 0.75rem; border-radius: 0.125rem; flex-shrink: 0" [style.background]="entry.color"></span>
+      <span class="slds-text-body_small slds-truncate" [style.text-decoration]="entry.hidden ? 'line-through' : null">{{ entry.label }}</span>
+    </div>
+    }
+    }
+  </div>
+  }
+  } @else {
+  <div class="slds-size_1-of-1 slds-height_full slds-align_absolute-center">
+    <system-illustration-no-data><system-label label="LBL_NO_DATA"/></system-illustration-no-data>
+  </div>
+  }
 </div>

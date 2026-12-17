@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
 import {modal} from "../../services/modal.service";
@@ -10,6 +10,7 @@ import {backend} from "../../services/backend.service";
 @Component({
     selector: 'object-action-output-bean-button',
     templateUrl: '../templates/objectactionvcardbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionVCardButton {

@@ -1,21 +1,117 @@
-<div style="margin: 1rem auto; width: 200px" [ngClass]="{'slds-m-vertical--none' : isStaff, 'slds-m-bottom--none': hasStaff}" class="slds-is-relative">
-    <div class="slds-p-around--small">
-        <div #box class="slds-box slds-align--absolute-center slds-is-relative" [ngStyle]="colorStyle(true)" [ngClass]="{'slds-theme--alert-texture': model.data.alert_texture, 'slds-theme--alt-inverse': nodemodule == 'OrgUnits' && !isStaff, 'slds-theme--shade': nodemodule == 'OrgUnits' && isStaff, 'slds-theme--info': nodemodule == 'OrgCharts'}" (mouseenter)="displayButtons = true" (mouseleave)="displayButtons=false">
-            <div *ngIf="displayButtons" class="slds-is-absolute slds-grid" style="top: 5px; right: 5px;">
-                <button class="slds-button slds-button--icon" (click)="edit()">
-                    <system-button-icon [ngStyle]="colorStyle()" [ngClass]="{'slds-theme--alt-inverse': nodemodule == 'OrgUnits' && !isStaff, 'slds-theme--shade': nodemodule == 'OrgUnits' && isStaff, 'slds-theme--info': nodemodule == 'OrgCharts'}" icon="edit"></system-button-icon>
-                </button>
-            </div>
-            <div class="slds-m-around--small slds-truncate" system-model-popover>
-                {{model.data.name}}
-            </div>
-            <div *ngIf="!isStaff && displayButtons && nodemodule=='OrgUnits'" class="slds-is-absolute slds-grid" style="bottom: 3px; right: calc(50% - 8px);">
-                <orgunits-chart-view-box-add [customStyles]="colorStyle()"/>
-            </div>
-            <!-- adds trhe remark in teh top left corenr -->
-            <div *ngIf="model.data.remark" class="slds-is-absolute slds-text-body--small" [ngStyle]="remarkStyle" style="top: 3px; left: 5px;">
-                {{model.data.remark}}
-            </div>
-        </div>
-    </div>
+@if (compact()) {
+<div
+  #box
+  cdkDragHandle
+  [cdkDragHandleDisabled]="!isSortable()"
+  [attr.data-sortable]="isSortable() || null"
+  [style.cursor]="isSortable() ? 'move' : null"
+  class="slds-box slds-box_xx-small slds-theme_shade slds-grid slds-grid_vertical-align-center slds-is-relative slds-m-bottom_x-small"
+  style="height: 28px"
+  [ngStyle]="nodeStyle()"
+  [title]="remark()"
+  (mouseenter)="displayButtons.set(true)"
+  (mouseleave)="displayButtons.set(false)"
+>
+  <div class="slds-truncate slds-p-horizontal_x-small slds-grow" system-model-popover>{{name()}}</div>
+  @if (isLoadingFigures()) {
+  <span class="slds-show_inline-block slds-m-horizontal_xx-small slds-shrink-none" style="width: 1.5rem; height: 0.75rem; border-radius: 3px; background-color: currentColor; opacity: 0.15"></span>
+  } @else if (figures()?.hc) {
+  <span class="slds-text-body_small slds-text-color_weak slds-p-horizontal_xx-small slds-shrink-none" system-title="LBL_EMPLOYEES">{{figures().hc}}</span>
+  }
+  @if (displayButtons() && !isReadonly()) {
+  <button class="slds-button slds-button_icon slds-shrink-none" (click)="edit()">
+    <system-button-icon [ngStyle]="iconStyle()" icon="edit"/>
+  </button>
+  }
 </div>
+} @else {
+<div style="margin: 1rem auto; width: 200px" [class.slds-m-vertical_none]="isStaff()" [class.slds-m-bottom_none]="hasStaff()" class="slds-is-relative">
+  <div class="slds-p-around_small slds-is-relative">
+    @if (isLinkedChart()) {
+    <!-- a linked org chart shows as a stack of cards, 4 and 8 px behind the node inside the 12 px padding -->
+    <div class="slds-box slds-theme_shade slds-is-absolute" style="top: 20px; left: 20px; right: 4px; bottom: 4px" [ngStyle]="stackStyle()"></div>
+    <div class="slds-box slds-theme_shade slds-is-absolute" style="top: 16px; left: 16px; right: 8px; bottom: 8px" [ngStyle]="stackStyle()"></div>
+    }
+    <div
+      #box
+      cdkDragHandle
+      [cdkDragHandleDisabled]="!isSortable()"
+      [attr.data-sortable]="isSortable() || null"
+      [style.cursor]="isSortable() ? 'move' : null"
+      class="slds-box slds-theme_shade slds-align_absolute-center slds-is-relative"
+      style="box-sizing: border-box; height: 7rem; padding: 2.25rem 0.5rem 1.75rem 0.5rem"
+      [ngStyle]="nodeStyle()"
+      (mouseenter)="displayButtons.set(true)"
+      (mouseleave)="displayButtons.set(false)"
+    >
+      @if (remark()) {
+      <span class="slds-badge slds-is-absolute slds-truncate" style="top: 0.25rem; left: 0.25rem; max-width: calc(100% - 2.5rem)" [ngStyle]="remarkStyle()" [title]="remark()">{{remark()}}</span>
+      }
+      @if (displayButtons() && (canFocus() || (!isLinkedChart() && !isReadonly()))) {
+      <div class="slds-is-absolute slds-grid" style="top: 5px; right: 5px">
+        @if (displayButtons() && canFocus()) {
+        <button class="slds-button slds-button_icon" system-title="LBL_SHOW_BRANCH_ONLY" (click)="focus()">
+          <system-button-icon [ngStyle]="iconStyle()" icon="hierarchy"/>
+        </button>
+        }
+        @if (displayButtons() && !isLinkedChart() && !isReadonly()) {
+        <button class="slds-button slds-button_icon" (click)="edit()">
+          <system-button-icon [ngStyle]="iconStyle()" icon="edit"/>
+        </button>
+        }
+      </div>
+      }
+      <div class="slds-m-around_x-small slds-text-align_center">
+        <div class="slds-line-clamp_x-small" system-model-popover>{{name()}}</div>
+        @if (isAlreadyShown()) {
+        <div class="slds-text-body_small slds-text-color_weak slds-p-top_xx-small"><system-label label="MSG_ORGCHART_ALREADY_SHOWN"/></div>
+        } @else if (chartUnitCount() === 0) {
+        <div class="slds-text-body_small slds-text-color_weak slds-p-top_xx-small"><system-label label="MSG_NO_RECORDS_FOUND"/></div>
+        }
+        @if (figures()?.hasHeadPosition) {
+        <!-- one line for the heads so every box keeps its height, further heads are counted -->
+        <div class="slds-text-body_small slds-p-top_xx-small slds-grid slds-grid_align-center slds-grid_vertical-align-center">
+          @if (firstHead()) {
+          <orgunits-chart-view-head class="slds-truncate" [employee]="firstHead()"/>
+          @if (moreHeads() > 0) {
+          <span class="slds-text-color_weak slds-p-left_xx-small slds-shrink-none">+{{moreHeads()}}</span>
+          }
+          } @else {
+          <span class="slds-text-color_weak"><system-label label="LBL_HEAD_VACANT"/></span>
+          }
+        </div>
+        }
+      </div>
+      @if (hasFooter()) {
+      <div class="slds-is-absolute slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-text-body_small slds-text-color_weak" style="bottom: 0.25rem; left: 0.5rem; right: 0.5rem">
+        @if (isLinkedChart()) {
+        @if (hasChartAccess()) {
+        <a href="javascript:void(0);" class="slds-text-link_reset" (click)="open()"><system-label label="LBL_OPEN"/> ↗</a>
+        } @else {
+        <span><system-label label="LBL_NO_ACCESS"/></span>
+        }
+        } @else {
+        <span>
+          @if (isLoadingFigures()) {
+          <!-- stencil while the figures load, in the text color so it shows on any node color -->
+          <span class="slds-show_inline-block" style="width: 5rem; height: 0.75rem; border-radius: 3px; background-color: currentColor; opacity: 0.15"></span>
+          } @else if (hasFigures()) {
+          <system-label label="LBL_HC"/> {{figures().hc}}
+          <span class="slds-m-left_x-small"><system-label label="LBL_FTE"/> {{figures().fte | number:'1.0-2'}}</span>
+          }
+        </span>
+        }
+        @if (childCount() > 0) {
+        <a href="javascript:void(0);" class="slds-text-link_reset" [system-title]="isCollapsed() ? 'LBL_EXPAND' : 'LBL_COLLAPSE'" (click)="toggleCollapsed()">{{childCount()}} {{isCollapsed() ? '▸' : '▾'}}</a>
+        }
+      </div>
+      }
+      @if (!isStaff() && displayButtons() && !isLinkedChart() && !isReadonly()) {
+      <div class="slds-is-absolute slds-grid" style="bottom: 3px; right: calc(50% - 8px)">
+        <orgunits-chart-view-box-add [customStyles]="iconStyle()"/>
+      </div>
+      }
+    </div>
+  </div>
+</div>
+}

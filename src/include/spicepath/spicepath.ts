@@ -32,6 +32,7 @@ import {SpiceKanbanManagerAddModal} from "./components/spicekanbanmanageraddmoda
 import {SpiceKanbanManagerPreview} from "./components/spicekanbanmanagerpreview";
 import {SystemTextConfiguratorModal} from "./components/systemtextconfiguratormodal";
 import {SpiceKanbanManagerMigrateModal} from "./components/spicekanbanmanagermigratemodal";
+import {fieldSpiceBeanGuideStageTimer} from "./fields/fieldspicebeanguidestagetimer";
 
 @NgModule({
     imports: [
@@ -62,7 +63,8 @@ import {SpiceKanbanManagerMigrateModal} from "./components/spicekanbanmanagermig
         SpiceKanbanManagerAddModal,
         SpiceKanbanManagerPreview,
         SystemTextConfiguratorModal,
-        SpiceKanbanManagerMigrateModal
+        SpiceKanbanManagerMigrateModal,
+        fieldSpiceBeanGuideStageTimer
     ]
 })
 export class ModuleSpicePath {

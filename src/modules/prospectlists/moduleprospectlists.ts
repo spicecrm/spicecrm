@@ -19,6 +19,7 @@ import {ProspectListsPersonEmailAddressField} from "./components/prospectlistspe
 import {ProspectListCountField} from "./fields/prospectlistscountfield";
 import {ProspectListsAnalysis} from "./components/prospectlistsanalysis";
 import {ProspectlistsLastMemberModificationField} from "./fields/prospectlistslastmembermodificationfield";
+import {PropectListImportTargetsFromEmailAddressButton} from "./actions/propectlistimporttargetsfromemailaddressbutton";
 
 @NgModule({
     imports: [
@@ -38,7 +39,8 @@ import {ProspectlistsLastMemberModificationField} from "./fields/prospectlistsla
         ProspectListsPersonEmailAddressField,
         ProspectListCountField,
         ProspectListsAnalysis,
-        ProspectlistsLastMemberModificationField
+        ProspectlistsLastMemberModificationField,
+        PropectListImportTargetsFromEmailAddressButton
     ]
 })
 export class ModuleProspectLists {}

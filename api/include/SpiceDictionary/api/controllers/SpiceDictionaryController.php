@@ -1,7 +1,7 @@
 <?php
 /*********************************************************************************
 * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
-* and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+* and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
 * You can contact us at info@spicecrm.io
 * 
 * SpiceCRM is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@ use SpiceCRM\includes\ErrorHandlers\UnauthorizedException;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionary;
+use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryAnalyzer;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDefinition;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDefinitions;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDomainFields;
@@ -88,6 +89,7 @@ class SpiceDictionaryController
             'domaindefinitions' => array_values(SpiceDictionaryDomains::getInstance()->retrieveDomains()),
             'domainfields' => array_values(SpiceDictionaryDomainFields::getInstance()->retrieveFields()),
             'dictionarydefinitions' => array_values(SpiceDictionaryDefinitions::getInstance()->retrieveDefinitions()),
+            'dictionarydefinitionsprotected' => SpiceDictionaryQueryController::FORBIDDEN_TABLES,
             'dictionaryitems' => array_values(SpiceDictionaryItems::getInstance()->retrieveItems()),
             'dictionaryrelationshiptypes' => array_values(SpiceDictionaryRelationships::getInstance()->retrieveRelationshipTypes()),
             'dictionaryrelationships' => array_values(SpiceDictionaryRelationships::getInstance()->retrieveRelationships()),
@@ -99,7 +101,7 @@ class SpiceDictionaryController
                 'migration_enabled' => SpiceConfig::getInstance()->get('systemvardefs.migration_enabled') == 1,
                 'create_system_file_enabled' => SpiceConfig::getInstance()->get('systemvardefs.create_system_file_enabled') == 1,
                 ],
-            'vardefFields' => SpiceDictionaryHandler::getInstance()->dictionary,
+            'vardefFields' => SpiceDictionaryHandler::isLegacyEnabled() ? SpiceDictionaryHandler::getInstance()->dictionary : [],
         ];
         return $res->withJson($results);
     }
@@ -192,8 +194,10 @@ class SpiceDictionaryController
         $definitionNames = [];
 
         # extract vardef definition names
-        foreach (SpiceDictionaryHandler::getInstance()->dictionary as $name => $dictionary) {
-            $definitionNames[] = $name;
+        if (SpiceDictionaryHandler::isLegacyEnabled()) {
+            foreach (SpiceDictionaryHandler::getInstance()->dictionary as $name => $dictionary) {
+                $definitionNames[] = $name;
+            }
         }
 
 
@@ -231,6 +235,8 @@ class SpiceDictionaryController
      * @throws \Exception
      */
     public function getDictionaryVardefs(Request $req, Response $res, array $args): Response{
+        if (!SpiceDictionaryHandler::isLegacyEnabled()) return $res->withJson([]);
+
         return $res->withJson(SpiceDictionaryVardefs::loadVardefs([$args['dictionaryname']]));
     }
 
@@ -266,6 +272,54 @@ class SpiceDictionaryController
     }
 
     /**
+     * analyzes every database table against the dictionary definition building it
+     *
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws \Exception
+     */
+    public function getDatabaseAnalysis(Request $req, Response $res, array $args): Response {
+        return $res->withJson(['tables' => (new SpiceDictionaryAnalyzer())->analyze()]);
+    }
+
+    /**
+     * drops the given database tables, as far as no dictionary definition builds them
+     *
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws BadRequestException
+     * @throws UnauthorizedException
+     * @throws \Exception
+     */
+    public function dropDatabaseAnalysisTables(Request $req, Response $res, array $args): Response {
+        # dropping a table is irreversible, so the admin flag is checked here as well and not left to the
+        # adminOnly option of the route alone
+        if (!AuthenticationController::getInstance()->getCurrentUser()->is_admin) {
+            throw new UnauthorizedException('Admin Access Only');
+        }
+
+        $params = $req->getQueryParams();
+        $tables = json_decode($params['tables'] ?? '', true);
+
+        if (!is_array($tables) || count($tables) == 0) {
+            throw new BadRequestException('no tables supplied');
+        }
+
+        # the table names reach the database driver unquoted, so nothing but plain identifiers may be passed on
+        foreach ($tables as $table) {
+            if (!is_string($table) || !preg_match('/^[A-Za-z0-9_]+$/', $table)) {
+                throw new BadRequestException('no valid table name supplied');
+            }
+        }
+
+        return $res->withJson((new SpiceDictionaryAnalyzer())->dropTables($tables));
+    }
+
+    /**
      * gets all definitions for a repair
      *
      * @param Request $req
@@ -294,8 +348,9 @@ class SpiceDictionaryController
 
         // get vardefs
         $vardefDictionaryDefinitions = [];
+        $vardefs = SpiceDictionaryHandler::isLegacyEnabled() ? SpiceDictionaryHandler::getInstance()->dictionary : [];
 
-        foreach(SpiceDictionaryHandler::getInstance()->dictionary as $vardefName => $vardefDefinition){
+        foreach($vardefs as $vardefName => $vardefDefinition){
 
             if (!$vardefDefinition['table']) continue;
 
@@ -361,6 +416,8 @@ class SpiceDictionaryController
      * @return Response
      */
     public function repairVardef(Request $req, Response $res, array $args): Response {
+        if (!SpiceDictionaryHandler::isLegacyEnabled()) return $res->withJson(['sql' => null, 'sqlerror' => null]);
+
         $params = $req->getQueryParams();
 
         $sql = SpiceDictionaryDefinitions::getInstance()->repairVardefDefinition($args['name'] ,true);

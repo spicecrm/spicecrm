@@ -2,13 +2,14 @@
  * @module SpiceInstaller
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import { spiceinstaller, stepObject } from "../services/spiceinstaller.service";
 
 
 @Component({
     selector: 'spice-installer-progress-indicator',
     templateUrl: '../templates/spiceinstallerprogressindicator.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

@@ -1,0 +1,16 @@
+<div class="slds-text-body_small" style="display: grid; gap: 2px" [style.grid-template-columns]="gridColumns()">
+    @for (row of cellRows(); track row.key) {
+        @if (row.isStencil) {
+        <div class="slds-p-right_x-small slds-grid slds-grid_vertical-align-center"><div style="width: 4.5rem; height: 0.75rem; border-radius: 2px" [style.background]="'var(--slds-g-color-neutral-base-90, #e5e5e5)'"></div></div>
+        } @else {
+        <div class="slds-truncate slds-p-right_x-small slds-text-color_weak slds-grid slds-grid_vertical-align-center">{{ row.label }}</div>
+        }
+        @for (cell of row.cells; track cell.key) {
+            <div style="min-height: 1.25rem; border-radius: 2px" [style.background]="cell.background" [title]="cell.title"></div>
+        }
+    }
+    <div></div>
+    @for (column of columns(); track column) {
+        <div class="slds-truncate slds-text-align_center slds-text-color_weak">{{ column }}</div>
+    }
+</div>

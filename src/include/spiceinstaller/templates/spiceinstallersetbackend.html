@@ -1,49 +1,61 @@
-<div class="slds-m-horizontal--medium">
-
-    <h2 class="slds-text-heading--medium slds-m-bottom_medium">
-        <div class="slds-text-body--regular slds-p-bottom--xx-small">Welcome to SpiceCRM<br></div>
-        Set Backend
-    </h2>
-
-    <!--div class="slds-form-element slds-p-vertical--xx-small" [ngClass]="{'slds-hide': apiFound}">
-        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr>id</label>
-        <div class="slds-form-element__control">
-            <input type="text" class="slds-input" [disabled]="checking" [(ngModel)]="spiceinstaller.systemid" system-trim-input/>
-        </div>
-    </div-->
-
-    <div class="slds-form-element slds-p-vertical--xx-small" [ngClass]="{'slds-has-error': !systemNameCondition}">
-        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr>Name</label>
-        <div class="slds-form-element__control">
-            <input type="text" class="slds-input" [disabled]="checking" [(ngModel)]="spiceinstaller.systemname" system-trim-input="blur" (change)="selfStep.completed=false"/>
-            <div *ngIf="!systemNameCondition" class="slds-form-element__help">Input required.</div>
-        </div>
+<div class="slds-m-horizontal_medium">
+  <h2 class="slds-text-heading_medium slds-m-bottom_medium">
+    <div class="slds-text-body_regular slds-p-bottom_xx-small">
+      Welcome to SpiceCRM
+      <br />
     </div>
-    <div class="slds-form-element slds-p-vertical--xx-small" [ngClass]="{'slds-hide': apiFound}">
-        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr>Show Forgot Password on Login Screen</label>
-        <div class="slds-form-element__control">
-            <div class="slds-select_container">
-                <select class="slds-select" [disabled]="checking" [(ngModel)]="spiceinstaller.systemallowforgotpass">
-                    <option value="1">Yes</option>
-                    <option value="0">No</option>
-                </select>
-            </div>
-        </div>
-    </div>
-    <div class="slds-form-element slds-p-vertical--xx-small" [ngClass]="{'slds-hide': apiFound}">
-        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr>Show LoginSidebar</label>
-        <div class="slds-form-element__control">
-            <div class="slds-select_container">
-                <select class="slds-select" [disabled]="checking" [(ngModel)]="spiceinstaller.systemloginsidebar">
-                    <option value="0">No</option>
-                    <option value="1">Yes</option>
-                </select>
-            </div>
-        </div>
-    </div>
+    Set Backend
+  </h2>
 
-    <div class="slds-p-vertical--small slds-text-align--right">
-        <button class="slds-button slds-button--brand" (click)="spiceinstaller.jumpSubject.next({ from: selfStep, to: selfStep.next })">next</button>
-    </div>
+  <!--div class="slds-form-element slds-p-vertical_xx-small" [ngClass]="{'slds-hide': apiFound}">
+  <label class="slds-form-element__label"><abbr class="slds-required">*</abbr>id</label>
+  <div class="slds-form-element__control">
+    <input type="text" class="slds-input" [disabled]="checking" [(ngModel)]="spiceinstaller.systemid" system-trim-input/>
+  </div>
+</div-->
 
+  <div class="slds-form-element slds-p-vertical_xx-small" [ngClass]="{'slds-has-error': !systemNameCondition}">
+    <label class="slds-form-element__label">
+      <abbr class="slds-required">*</abbr>
+      Name
+    </label>
+    <div class="slds-form-element__control">
+      <input type="text" class="slds-input" [disabled]="checking" [(ngModel)]="spiceinstaller.systemname" system-trim-input="blur" (change)="selfStep.completed=false" />
+      @if (!systemNameCondition) {
+      <div class="slds-form-element__help">Input required.</div>
+      }
+    </div>
+  </div>
+  <div class="slds-form-element slds-p-vertical_xx-small" [ngClass]="{'slds-hide': apiFound}">
+    <label class="slds-form-element__label">
+      <abbr class="slds-required">*</abbr>
+      Show Forgot Password on Login Screen
+    </label>
+    <div class="slds-form-element__control">
+      <div class="slds-select_container">
+        <select class="slds-select" [disabled]="checking" [(ngModel)]="spiceinstaller.systemallowforgotpass">
+          <option value="1">Yes</option>
+          <option value="0">No</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="slds-form-element slds-p-vertical_xx-small" [ngClass]="{'slds-hide': apiFound}">
+    <label class="slds-form-element__label">
+      <abbr class="slds-required">*</abbr>
+      Show LoginSidebar
+    </label>
+    <div class="slds-form-element__control">
+      <div class="slds-select_container">
+        <select class="slds-select" [disabled]="checking" [(ngModel)]="spiceinstaller.systemloginsidebar">
+          <option value="0">No</option>
+          <option value="1">Yes</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="slds-p-vertical_small slds-text-align_right">
+    <button class="slds-button slds-button_brand" (click)="spiceinstaller.jumpSubject.next({ from: selfStep, to: selfStep.next })">next</button>
+  </div>
 </div>

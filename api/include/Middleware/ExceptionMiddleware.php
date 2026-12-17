@@ -36,7 +36,7 @@ class ExceptionMiddleware extends FailureMiddleware
             LoggerManager::getLogger()->fatal($exception->getMessageToLog() . ' in ' . $exception->getFile()
                 . ':' . $exception->getLine() );
         }
-        $responseData = $exception->getValidationErrors();
+        $responseData = $exception->getResponseData();
 
         $httpCode = $exception->getHttpCode();
         $specialResponseHeaders = $exception->getHttpHeaders();
@@ -57,8 +57,7 @@ class ExceptionMiddleware extends FailureMiddleware
                 . ':' . $exception->getLine() );
         }
         $responseData = $exception->getResponseData();
-        // todo does this if even make sense at this point?
-        if (get_class($exception) === Exception::class) {
+        if (get_class($exception) === Exception::class && SpiceUtils::getResponseStackTraceLevel() > 0) {
             $responseData['line']  = $exception->getLine();
             $responseData['file']  = $exception->getFile();
             $responseData['trace'] = $exception->getTraceAsString();
@@ -77,7 +76,7 @@ class ExceptionMiddleware extends FailureMiddleware
      * @return ResponseInterface
      */
     private function handleException(\Exception $exception): ResponseInterface {
-        $stackTraceLevel = SpiceUtils::getStackTrace();
+        $stackTraceLevel = SpiceUtils::getResponseStackTraceLevel();
         if ($stackTraceLevel) {
             $responseData = [
                 'code'    => $exception->getCode(),

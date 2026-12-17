@@ -1,6 +1,8 @@
 <?php
 namespace SpiceCRM\modules\Campaigns;
 
+use SpiceCRM\includes\ErrorHandlers\Exception;
+use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 
@@ -130,5 +132,34 @@ class Campaign extends SpiceBean {
         global $mod_strings;
         //return success message
         return $mod_strings['LBL_DEFAULT_LIST_ENTRIES_WERE_PROCESSED'];
+    }
+
+    public function addToSuppressionList($campaignId, $module, $id)
+    {
+        $campaign = BeanFactory::getBean('Campaigns', $campaignId);
+        if(!$campaign){
+            throw new Exception('No Campaign found');
+        }
+
+        $target = BeanFactory::getBean($module, $id);
+        if(!$target){
+            throw new Exception('No Target found');
+        }
+
+        if(!empty($campaign->prospectlist_id)){
+            $suppressionList = BeanFactory::getBean('ProspectLists', $campaign->prospectlist_id);
+        }
+        else {
+            $suppressionList = BeanFactory::newBean('ProspectLists');
+            $suppressionList->name = "$campaign->name Suppression List";
+            $suppressionList->list_type = 'suppression';
+            $suppressionList->save();
+
+            $campaign->prospectlist_id = $suppressionList->id;
+            $campaign->save();
+        }
+
+        $target->load_relationship('prospect_lists');
+        $target->prospect_lists->add($suppressionList);
     }
 }

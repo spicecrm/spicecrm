@@ -1,34 +1,44 @@
 <div class="slds-combobox_container">
-    <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click " [ngClass]="{'slds-is-open': isOpen}" role="combobox">
-        <div *ngIf="label" class="slds-form-element__control">
-            <div class="slds-pill_container">
-              <span class="slds-pill slds-size--1-of-1 slds-p-horizontal--xx-small" [ngClass]="{'slds-theme--shade': _disabled}">
-                  <span class="slds-pill__label"><system-label [label]="label"/><span *ngIf="!_hideTechnicalName">&nbsp;({{label}})</span></span>
-                <button *ngIf="!_disabled" class="slds-button slds-button--icon slds-pill__remove" (click)="clearField()">
-                  <system-button-icon icon='close'/>
-                </button>
-              </span>
-            </div>
-        </div>
-        <div *ngIf="!label" class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
-            <input id="inputField" [disabled]="_disabled" autocomplete="off" type="search" class="slds-input slds-combobox__input" [(ngModel)]="searchterm" (keyup)="keyup($event)" (blur)="onBlur()" system-placeholder="LBL_SEARCH" role="combobox"/>
-        </div>
-        <div class="slds-dropdown slds-dropdown_fluid slds-dropdown--length-7" role="listbox" >
-            <ul class="slds-listbox slds-listbox_vertical" role="presentation">
-                <li *ngFor="let foundlabel of foundlabels; let i = index" role="presentation" [ngClass]="{'slds-theme_shade': activeLabel == i}" (mouseover)="activeLabel = i" (mouseleave)="activeLabel = -1" class="slds-listbox__item" (mousedown)="selectLabel(foundlabel.label)">
-                    <div class="slds-media slds-listbox__option slds-listbox__option_plain" role="option">
-                          <span class="slds-truncate">{{foundlabel.label}} [{{foundlabel.translation}}]</span>
-                    </div>
-                </li>
-                @if (allowAddLabel) {
-                    <li class="slds-listbox__item slds-border_top slds-p-vertical--xx-small" role="presentation"
-                        (mousedown)="addLabel()">
-                        <button class="slds-button slds-button--icon slds-align_absolute-center">
-                            <system-utility-icon icon='add' size='x-small'/>
-                        </button>
-                    </li>
-                }
-            </ul>
-        </div>
+  <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" [ngClass]="{'slds-is-open': isOpen}" role="combobox">
+    @if (label) {
+    <div class="slds-form-element__control">
+      <div class="slds-pill_container">
+        <span class="slds-pill slds-size_1-of-1 slds-p-horizontal_xx-small" [ngClass]="{'slds-theme_shade': _disabled}">
+          <span class="slds-pill__label">
+            <system-label [label]="label" />
+            @if (!_hideTechnicalName) {
+            <span>&nbsp;({{label}})</span>
+            }
+          </span>
+          @if (!_disabled) {
+          <button class="slds-button slds-button_icon slds-pill__remove" (click)="clearField()">
+            <system-button-icon icon="close" />
+          </button>
+          }
+        </span>
+      </div>
     </div>
+    } @if (!label) {
+    <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
+      <input #labelSearchInput id="inputField" [disabled]="_disabled" autocomplete="off" type="search" class="slds-input slds-combobox__input" [(ngModel)]="searchterm" (keyup)="keyup($event)" (blur)="onBlur()" system-placeholder="LBL_SEARCH" role="combobox" />
+    </div>
+    }
+    <div class="slds-dropdown slds-dropdown_fluid slds-dropdown_length-7" role="listbox">
+      <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+        @for (foundlabel of foundlabels; track foundlabel; let i = $index) {
+        <li role="presentation" [ngClass]="{'slds-theme_shade': activeLabel == i}" (mouseover)="activeLabel = i" (mouseleave)="activeLabel = -1" class="slds-listbox__item" (mousedown)="selectLabel(foundlabel.label)">
+          <div class="slds-media slds-listbox__option slds-listbox__option_plain" role="option">
+            <span class="slds-truncate">{{foundlabel.label}} [{{foundlabel.translation}}]</span>
+          </div>
+        </li>
+        } @if (allowAddLabel) {
+        <li class="slds-listbox__item slds-border_top slds-p-vertical_xx-small" role="presentation" (mousedown)="addLabel()">
+          <button class="slds-button slds-button_icon slds-align_absolute-center">
+            <system-utility-icon icon="add" size="x-small" />
+          </button>
+        </li>
+        }
+      </ul>
+    </div>
+  </div>
 </div>

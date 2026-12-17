@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, OnDestroy, OnInit, SkipSelf, ViewContainerRef} from '@angular/core';
+import {Component, OnDestroy, OnInit, SkipSelf, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -14,6 +14,7 @@ import {backend} from "../../../services/backend.service";
 @Component({
     selector: 'action-generate-tasks-modal',
     templateUrl: '../templates/actiongeneratetasksmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActionGenerateTasksModal implements OnInit{

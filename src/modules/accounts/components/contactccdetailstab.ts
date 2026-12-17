@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {AfterViewInit, Component, Input, OnChanges, OnInit, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, Input, OnChanges, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -15,6 +15,7 @@ declare var moment: any;
     selector: 'contact-cc-details-tab',
     templateUrl: '../templates/contactccdetailstab.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ContactCCDetailsTab implements OnChanges, OnInit, AfterViewInit {

@@ -79,6 +79,14 @@ export class SpicePageBuilderElementCode extends SpicePageBuilderElement impleme
     }
 
     /**
+     * re-render this element after the inspector changed it, keeping the sanitized content in sync
+     */
+    public applyExternalChange(): void {
+        this.sanitizeContent();
+        super.applyExternalChange();
+    }
+
+    /**
      * sanitize the html content
      */
     public sanitizeContent() {

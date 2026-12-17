@@ -3,11 +3,17 @@
 
 namespace SpiceCRM\modules\SpiceACLObjects;
 
+use SpiceCRM\includes\ErrorHandlers\BadRequestException;
+use SpiceCRM\includes\ErrorHandlers\ConflictException;
+use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\SpiceBeans\api\handlers\SpiceBeanHandler;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\utils\SpiceUtils;
+use SpiceCRM\modules\SpiceACL\SpiceACLLinkedAccess;
+use SpiceCRM\modules\SpiceACL\SpiceACLModuleReferences;
+use SpiceCRM\modules\SpiceACLObjects\interfaces\SpiceACLObjectFieldHandlerI;
 use stdClass;
 
 class SpiceACLObjectsRESTHandler
@@ -22,12 +28,14 @@ class SpiceACLObjectsRESTHandler
     }
 
     /**
+     * the acl module with its fields, actions, linked access types and references
      * @param string $id sysmoduleid
      * @return array
      * @throws \Exception
      */
     public function getACLModule($id) {
         $db = DBManagerFactory::getInstance();
+        $quotedId = $db->quoted((string) $id);
 
         $details = SpiceModules::getInstance()->getModuleDetails(moduleId: $id);
 
@@ -42,26 +50,34 @@ class SpiceACLObjectsRESTHandler
         ];
 
         // get field values
-        $authTypeFields = $db->query("SELECT id, name, 'g' scope FROM spiceaclmodulefields WHERE sysmodule_id = '$id'");
+        $authTypeFields = $db->query("SELECT id, name, 'g' scope, (SELECT count(v.id) FROM spiceaclobjectvalues v INNER JOIN spiceaclobjects o ON o.id = v.spiceaclobject_id AND o.deleted = 0 WHERE v.spiceaclmodulefield_id = spiceaclmodulefields.id) usagecount FROM spiceaclmodulefields WHERE sysmodule_id = {$quotedId}");
         while ($authTypeField = $db->fetchByAssoc($authTypeFields)) {
             // get the dictionary info for the field
             $retArray['authtypefields'][] = $authTypeField;
         }
 
         // get custom field values
-        $authTypeCustomFields = $db->query("SELECT id, name, 'c' scope FROM spiceaclcustommodulefields WHERE sysmodule_id = '$id'");
+        $authTypeCustomFields = $db->query("SELECT id, name, 'c' scope, (SELECT count(v.id) FROM spiceaclobjectvalues v INNER JOIN spiceaclobjects o ON o.id = v.spiceaclobject_id AND o.deleted = 0 WHERE v.spiceaclmodulefield_id = spiceaclcustommodulefields.id) usagecount FROM spiceaclcustommodulefields WHERE sysmodule_id = {$quotedId}");
         while ($authTypeCustomField = $db->fetchByAssoc($authTypeCustomFields)) {
             $retArray['authtypefields'][] = $authTypeCustomField;
         }
 
+        // get the linked access types and the links that qualify for one
+        $retArray['authtypelinks'] = $this->getACLModuleLinkedAccessTypes($id);
+        $retArray['eligiblelinks'] = SpiceACLLinkedAccess::getEligibleLinks($details['module']);
+
+        // get the acl references and the links that qualify for one
+        $retArray['authtypereferences'] = $this->getACLModuleReferences($id);
+        $retArray['eligiblereferences'] = SpiceACLModuleReferences::getEligibleLinks($details['module']);
+
         // get action values
-        $authTypeActions = $db->query("SELECT id, action, description,'g' scope FROM spiceaclmoduleactions WHERE sysmodule_id = '$id'");
+        $authTypeActions = $db->query("SELECT id, action, description,'g' scope, (SELECT count(oa.id) FROM spiceaclobjectactions oa INNER JOIN spiceaclobjects o ON o.id = oa.spiceaclobject_id AND o.deleted = 0 WHERE oa.spiceaclaction_id = spiceaclmoduleactions.id) usagecount FROM spiceaclmoduleactions WHERE sysmodule_id = {$quotedId}");
         while ($authTypeAction = $db->fetchByAssoc($authTypeActions)) {
             $retArray['authtypeactions'][] = $authTypeAction;
         }
 
         // get custom action values
-        $authTypeCustomActions = $db->query("SELECT id, action, description,'c' scope FROM spiceaclcustommoduleactions WHERE sysmodule_id = '$id'");
+        $authTypeCustomActions = $db->query("SELECT id, action, description,'c' scope, (SELECT count(oa.id) FROM spiceaclobjectactions oa INNER JOIN spiceaclobjects o ON o.id = oa.spiceaclobject_id AND o.deleted = 0 WHERE oa.spiceaclaction_id = spiceaclcustommoduleactions.id) usagecount FROM spiceaclcustommoduleactions WHERE sysmodule_id = {$quotedId}");
         while ($authTypeCustomAction = $db->fetchByAssoc($authTypeCustomActions)) {
             $retArray['authtypeactions'][] = $authTypeCustomAction;
         }
@@ -89,12 +105,249 @@ class SpiceACLObjectsRESTHandler
      *
      * @param $id
      * @return bool[]
+     * @throws ConflictException
      * @throws \Exception
      */
     public function deleteACLModuleField($id)
     {
-        DBManagerFactory::getInstance()->query("DELETE FROM spiceaclmodulefields WHERE id = '$id'");
-        DBManagerFactory::getInstance()->query("DELETE FROM spiceaclcustommodulefields WHERE id = '$id'");
+        $this->assertUnused('spiceaclobjectvalues', 'spiceaclmodulefield_id', $id);
+
+        $db = DBManagerFactory::getInstance();
+        $quotedId = $db->quoted((string) $id);
+        $db->query("DELETE FROM spiceaclmodulefields WHERE id = {$quotedId}");
+        $db->query("DELETE FROM spiceaclcustommodulefields WHERE id = {$quotedId}");
+        return ['success' => true];
+    }
+
+    /**
+     * returns the linked access types configured for a module, global and custom ones
+     * @param string $sysmoduleId
+     * @return array<int, array{id: string, sysmodule_id: string, linkname: string, linkedaccesstype: string, rolefield: ?string, rolevalues: ?string, scope: string}>
+     * @throws DatabaseException
+     */
+    public function getACLModuleLinkedAccessTypes(string $sysmoduleId): array
+    {
+        $module = SpiceModules::getInstance()->moduleMap[$sysmoduleId] ?? '';
+
+        $linkedAccessTypes = [];
+        foreach (SpiceACLLinkedAccess::getModuleLinks($module) as $linkId => $linkedAccessType) {
+            $linkedAccessTypes[] = array_merge($linkedAccessType, ['usagecount' => $this->getUsageCount('spiceaclobjectlinkedaccesstypes', 'spiceaclmodulelink_id', $linkId)]);
+        }
+
+        return $linkedAccessTypes;
+    }
+
+    /**
+     * returns the acl references of a module, each with the referenced module, the key field and in how many acl objects it is used
+     * @param string $sysmoduleId
+     * @return array<int, array{id: string, sysmodule_id: string, linkname: string, scope: string, module: string, sysmodule_reference_id: string, fieldname: string, usagecount: int}>
+     * @throws DatabaseException
+     */
+    public function getACLModuleReferences(string $sysmoduleId): array
+    {
+        $module = SpiceModules::getInstance()->moduleMap[$sysmoduleId] ?? '';
+
+        $references = [];
+        foreach (SpiceACLModuleReferences::getModuleReferences($module) as $referenceId => $reference) {
+            $references[] = array_merge($reference, ['usagecount' => $this->getReferenceUsageCount($referenceId)]);
+        }
+
+        return $references;
+    }
+
+    /**
+     * returns in how many conditions of acl objects that are not deleted an acl reference is used: field values, user access links and owner flags
+     * @param string $referenceId
+     * @return int
+     * @throws DatabaseException
+     */
+    private function getReferenceUsageCount(string $referenceId): int
+    {
+        return $this->getUsageCount('spiceaclobjectvalues', 'spiceaclmodulereference_id', $referenceId)
+            + $this->getUsageCount('spiceaclobjectlinkedaccesstypes', 'spiceaclmodulereference_id', $referenceId)
+            + $this->getUsageCount('spiceaclobjectreferences', 'spiceaclmodulereference_id', $referenceId);
+    }
+
+    /**
+     * adds an acl reference to a module, the link has to qualify and must not be referenced yet
+     * @param string $sysmoduleId
+     * @param string $referenceId
+     * @param array{scope: string, linkname: string, package?: string, version?: string} $referenceData
+     * @return array the stored acl reference
+     * @throws BadRequestException
+     * @throws DatabaseException
+     */
+    public function addACLModuleReference(string $sysmoduleId, string $referenceId, array $referenceData): array
+    {
+        $module = SpiceModules::getInstance()->moduleMap[$sysmoduleId] ?? '';
+
+        $eligibleLinks = array_column(SpiceACLModuleReferences::getEligibleLinks($module), null, 'linkname');
+        $eligibleLink = $eligibleLinks[$referenceData['linkname'] ?? ''] ?? null;
+        if (!$eligibleLink) {
+            throw new BadRequestException('The link is not a many-to-one link to a module under acl that stores the id of the referenced record on the record itself.');
+        }
+
+        if (in_array($referenceData['linkname'], array_column(SpiceACLModuleReferences::getModuleReferences($module), 'linkname'))) {
+            throw new BadRequestException('The module already references this link.');
+        }
+
+        $record = [
+            'id' => $referenceId,
+            'sysmodule_id' => $sysmoduleId,
+            'linkname' => $referenceData['linkname'],
+            'package' => ($referenceData['package'] ?? null) ?: null,
+            'version' => ($referenceData['version'] ?? null) ?: null
+        ];
+
+        $table = $referenceData['scope'] == 'g' ? 'spiceaclmodulereferences' : 'spiceaclcustommodulereferences';
+        DBManagerFactory::getInstance()->insertQuery($table, $record);
+
+        SpiceACLModuleReferences::clearCache();
+
+        return array_merge($record, $eligibleLink, ['scope' => $referenceData['scope'] == 'g' ? 'g' : 'c', 'usagecount' => 0]);
+    }
+
+    /**
+     * deletes an acl reference of a module, refused while an acl object that is not deleted uses it; conditions left in deleted acl objects are removed with it
+     * @param string $referenceId
+     * @return array{success: bool}
+     * @throws ConflictException
+     * @throws DatabaseException
+     */
+    public function deleteACLModuleReference(string $referenceId): array
+    {
+        if ($this->getReferenceUsageCount($referenceId) > 0) {
+            throw new ConflictException('It is still used in an ACL object and cannot be deleted.');
+        }
+
+        $db = DBManagerFactory::getInstance();
+        $referenceId = $db->quote($referenceId);
+
+        $db->query("DELETE FROM spiceaclmodulereferences WHERE id = '$referenceId'");
+        $db->query("DELETE FROM spiceaclcustommodulereferences WHERE id = '$referenceId'");
+        $db->query("DELETE FROM spiceaclobjectvalues WHERE spiceaclmodulereference_id = '$referenceId'");
+        $db->query("DELETE FROM spiceaclobjectlinkedaccesstypes WHERE spiceaclmodulereference_id = '$referenceId'");
+        $db->query("DELETE FROM spiceaclobjectreferences WHERE spiceaclmodulereference_id = '$referenceId'");
+
+        SpiceACLModuleReferences::clearCache();
+
+        return ['success' => true];
+    }
+
+    /**
+     * returns in how many acl objects that are not deleted a field, action or user access link of an acl type is used
+     * @param string $table the table holding the selection per acl object
+     * @param string $column the column of that table referencing the field, action or user access link
+     * @param string $id the id of the field, action or user access link
+     * @return int
+     * @throws DatabaseException
+     */
+    private function getUsageCount(string $table, string $column, string $id): int
+    {
+        $db = DBManagerFactory::getInstance();
+        $row = $db->fetchByAssoc($db->query("SELECT count($table.id) usagecount FROM $table INNER JOIN spiceaclobjects o ON o.id = $table.spiceaclobject_id AND o.deleted = 0 WHERE $table.$column = '{$db->quote($id)}'"));
+
+        return (int)($row['usagecount'] ?? 0);
+    }
+
+    /**
+     * throws if a field, action or user access link of an acl type is still used in an acl object
+     * @param string $table the table holding the selection per acl object
+     * @param string $column the column of that table referencing the field, action or user access link
+     * @param string $id the id of the field, action or user access link
+     * @return void
+     * @throws ConflictException
+     * @throws DatabaseException
+     */
+    private function assertUnused(string $table, string $column, string $id): void
+    {
+        if ($this->getUsageCount($table, $column, $id) > 0) {
+            throw new ConflictException('It is still used in an ACL object and cannot be deleted.');
+        }
+    }
+
+    /**
+     * adds a linked access type to a module, the link has to qualify and the name has to be unique within the module
+     * @param string $sysmoduleId
+     * @param string $linkId
+     * @param array{scope: string, linkname: string, linkedaccesstype: string, rolefield?: string, rolevalues?: string, package?: string, version?: string} $linkData
+     * @return array the stored linked access type
+     * @throws BadRequestException
+     * @throws DatabaseException
+     */
+    public function addACLModuleLinkedAccessType(string $sysmoduleId, string $linkId, array $linkData): array
+    {
+        $module = SpiceModules::getInstance()->moduleMap[$sysmoduleId] ?? '';
+        $this->validateLinkedAccessType($module, $linkData);
+
+        $record = [
+            'id' => $linkId,
+            'sysmodule_id' => $sysmoduleId,
+            'linkname' => $linkData['linkname'],
+            'linkedaccesstype' => $linkData['linkedaccesstype'],
+            'rolefield' => ($linkData['rolefield'] ?? null) ?: null,
+            'rolevalues' => ($linkData['rolevalues'] ?? null) ?: null,
+            'package' => ($linkData['package'] ?? null) ?: null,
+            'version' => ($linkData['version'] ?? null) ?: null
+        ];
+
+        $table = $linkData['scope'] == 'g' ? 'spiceaclmodulelinks' : 'spiceaclcustommodulelinks';
+        DBManagerFactory::getInstance()->insertQuery($table, $record);
+
+        SpiceACLLinkedAccess::clearCache();
+
+        return array_merge($record, ['scope' => $linkData['scope'] == 'g' ? 'g' : 'c', 'usagecount' => 0]);
+    }
+
+    /**
+     * checks that a linked access type points at a qualifying link, uses a role field of that link and has a unique, index safe name
+     * @param string $module
+     * @param array $linkData
+     * @return void
+     * @throws BadRequestException
+     * @throws DatabaseException
+     */
+    private function validateLinkedAccessType(string $module, array $linkData): void
+    {
+        if (!preg_match('/^[a-z][a-z0-9_]*$/', $linkData['linkedaccesstype'] ?? '')) {
+            throw new BadRequestException('The linked access type name may only contain lowercase letters, digits and underscores and has to start with a letter.');
+        }
+
+        if (in_array($linkData['linkedaccesstype'], SpiceACLLinkedAccess::getIndexFieldNames($module))) {
+            throw new BadRequestException('A linked access type with this name already exists for the module.');
+        }
+
+        $eligibleLinks = array_column(SpiceACLLinkedAccess::getEligibleLinks($module), null, 'linkname');
+        $eligibleLink = $eligibleLinks[$linkData['linkname'] ?? ''] ?? null;
+        if (!$eligibleLink) {
+            throw new BadRequestException('The link does not point at a module a user can be represented by.');
+        }
+
+        if (!empty($linkData['rolefield']) && !in_array($linkData['rolefield'], array_column($eligibleLink['rolefields'], 'name'))) {
+            throw new BadRequestException('The role field is not a field of the link table.');
+        }
+    }
+
+    /**
+     * deletes a user access link of a module, refused while an acl object uses it; selections left in deleted acl objects are removed with it
+     * @param string $linkId
+     * @return array{success: bool}
+     * @throws ConflictException
+     * @throws DatabaseException
+     */
+    public function deleteACLModuleLinkedAccessType(string $linkId): array
+    {
+        $this->assertUnused('spiceaclobjectlinkedaccesstypes', 'spiceaclmodulelink_id', $linkId);
+
+        $db = DBManagerFactory::getInstance();
+        $linkId = $db->quote($linkId);
+
+        $db->query("DELETE FROM spiceaclmodulelinks WHERE id = '$linkId'");
+        $db->query("DELETE FROM spiceaclcustommodulelinks WHERE id = '$linkId'");
+        $db->query("DELETE FROM spiceaclobjectlinkedaccesstypes WHERE spiceaclmodulelink_id = '$linkId'");
+
+        SpiceACLLinkedAccess::clearCache();
+
         return ['success' => true];
     }
 
@@ -108,8 +361,9 @@ class SpiceACLObjectsRESTHandler
     public function getACLModuleActions($sysmoduleid) {
         $db = DBManagerFactory::getInstance();
         $actions = [];
+        $quotedModuleId = $db->quoted((string) $sysmoduleid);
 
-        $actionsObj = $db->query("SELECT * FROM spiceaclmoduleactions WHERE sysmodule_id ='$sysmoduleid'");
+        $actionsObj = $db->query("SELECT * FROM spiceaclmoduleactions WHERE sysmodule_id = {$quotedModuleId}");
         while($action = $db->fetchByassoc($actionsObj)){
             $actions[] = [
                 'id' => $action['id'],
@@ -118,7 +372,7 @@ class SpiceACLObjectsRESTHandler
             ];
         }
 
-        $customActionsObj = $db->query("SELECT * FROM spiceaclcustommoduleactions WHERE sysmodule_id ='$sysmoduleid'");
+        $customActionsObj = $db->query("SELECT * FROM spiceaclcustommoduleactions WHERE sysmodule_id = {$quotedModuleId}");
         while($customAction = $db->fetchByassoc($customActionsObj)){
             $actions[] = [
                 'id' => $customAction['id'],
@@ -148,31 +402,38 @@ class SpiceACLObjectsRESTHandler
     /**
      * @param $id
      * @return bool[]
+     * @throws ConflictException
      * @throws \Exception
      */
     public function deleteACLModuleAction($id)
     {
-        DBManagerFactory::getInstance()->query("DELETE FROM spiceaclmoduleactions WHERE id = '$id'");
-        DBManagerFactory::getInstance()->query("DELETE FROM spiceaclcustommoduleactions WHERE id = '$id'");
+        $this->assertUnused('spiceaclobjectactions', 'spiceaclaction_id', $id);
+
+        $db = DBManagerFactory::getInstance();
+        $quotedId = $db->quoted((string) $id);
+        $db->query("DELETE FROM spiceaclmoduleactions WHERE id = {$quotedId}");
+        $db->query("DELETE FROM spiceaclcustommoduleactions WHERE id = {$quotedId}");
         return ['success' => true];
     }
 
     /**
-     * get SpiceACLObjects all | by module | by search term
-     * @param $params
+     * get SpiceACLObjects all | by module | by search term, each with used_by_profile telling whether a profile uses it
+     * @param array{moduleid?: string, searchterm?: string} $params
      * @return array
+     * @throws \Exception when the acl objects cannot be read
      */
     public function getSpiceACLObjects($params)
     {
+        $db = DBManagerFactory::getInstance();
         $addFilter = '';
 
         if (isset($params['moduleid'])){
-            $addFilter= "spiceaclobjects.sysmodule_id = '" . $params['moduleid'] . "'";
+            $addFilter= "spiceaclobjects.sysmodule_id = " . $db->quoted((string) $params['moduleid']);
         }
 
         if (isset($params['searchterm'])) {
             if($addFilter != '') $addFilter .= ' AND ';
-            $addFilter .= "spiceaclobjects.name like '%" . $params['searchterm'] . "%'";
+            $addFilter .= "spiceaclobjects.name like " . $db->quoted('%' . $params['searchterm'] . '%');
         }
 
         $seed = BeanFactory::getBean('SpiceACLObjects');
@@ -180,8 +441,10 @@ class SpiceACLObjectsRESTHandler
 
         $retArray = [];
         $resthandler = new SpiceBeanHandler();
+        $usedObjectIds = SpiceACLObject::getObjectIdsUsedByProfiles();
         foreach($list as $aclObject){
-            $retArray[] = $resthandler->mapBeanToArray('SpiceACLObjects', $aclObject);
+            # the manager offers to delete an inactive object no profile uses
+            $retArray[] = array_merge($resthandler->mapBeanToArray('SpiceACLObjects', $aclObject), ['used_by_profile' => in_array($aclObject->id, $usedObjectIds)]);
         }
 
         return $retArray;
@@ -653,4 +916,25 @@ class SpiceACLObjectsRESTHandler
 //        return true;
 //    }
 
+
+    /**
+     * returns the names of the system handler classes an acl object field value can use: every class in an ACLObjectFieldHandlers directory of a module that implements SpiceACLObjectFieldHandlerI
+     * @return string[] the fully qualified class names, sorted
+     */
+    public function getFieldHandlerClasses(): array
+    {
+        $rootPaths = ['include', 'modules', 'extensions/include', 'extensions/modules', 'custom/modules', 'custom/extensions/modules', 'custom/include', 'custom/extensions/include'];
+        foreach ($rootPaths as $rootPath) {
+            foreach (glob("./$rootPath/*/ACLObjectFieldHandlers/*.php") ?: [] as $handlerFile) {
+                require_once $handlerFile;
+            }
+        }
+
+        $handlerClasses = array_values(array_filter(get_declared_classes(), function (string $className): bool {
+            return is_subclass_of($className, SpiceACLObjectFieldHandlerI::class) && !(new \ReflectionClass($className))->isAbstract();
+        }));
+        sort($handlerClasses);
+
+        return $handlerClasses;
+    }
 }

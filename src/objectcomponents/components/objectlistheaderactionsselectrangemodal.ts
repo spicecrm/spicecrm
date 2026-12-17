@@ -2,13 +2,14 @@
  * @module ObjectComponents
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {modellist} from '../../services/modellist.service';
 
 @Component({
     selector: 'object-list-header-actions-select-range-modal',
     templateUrl: '../templates/objectlistheaderactionsselectrangemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionsSelectRangeModal implements OnInit {

@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import { Component, OnInit, Input, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, Input, ViewChild, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { backend } from '../../services/backend.service';
 import { modal } from '../../services/modal.service';
 import { toast } from '../../services/toast.service';
@@ -17,6 +17,7 @@ declare var _: any;
 @Component({
     selector: 'administration-login-restriction-ip-addresses',
     templateUrl: '../templates/administrationloginrestrictionipaddresses.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationLoginRestrictionIpAddresses implements OnInit {

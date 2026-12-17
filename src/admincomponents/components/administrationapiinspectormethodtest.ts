@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {libloader} from '../../services/libloader.service';
 import {administrationapiinspectorService} from "../services/administrationapiinspector.service";
@@ -8,6 +8,7 @@ declare var js_beautify: any;
 @Component({
     selector: 'administration-api-inspector-method-test',
     templateUrl: '../templates/administrationapiinspectormethodtest.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

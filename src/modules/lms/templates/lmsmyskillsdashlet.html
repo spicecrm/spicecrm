@@ -1,0 +1,25 @@
+<div class="slds-grid slds-grid_vertical slds-size_1-of-1" style="height: 100%">
+  <div class="slds-grid slds-grid_vertical-align-center slds-border_bottom slds-p-around_x-small slds-no-flex">
+    <system-icon module="LMSCourseSkills" size="small"/>
+    <h2 class="slds-text-heading_medium"><system-label label="LBL_LMS_MY_SKILLS"/></h2>
+  </div>
+  <div class="slds-col slds-scrollable_y" style="min-height: 0">
+    @if (isLoading()) {
+    <div class="slds-is-relative slds-p-around_large"><system-spinner/></div>
+    } @else {
+    @for (row of rows(); track $index) {
+    <div class="slds-grid slds-grid_vertical-align-center slds-p-horizontal_small slds-p-vertical_x-small">
+      <span class="slds-col slds-truncate">{{row.name}}</span>
+      @if (row.levelShort) {
+      <span class="slds-badge slds-badge_lightest slds-shrink-none" [title]="row.levelLabel">{{row.levelShort}}</span>
+      }
+      @if (row.expiryLabel) {
+      <span class="slds-shrink-none slds-m-left_x-small slds-text-body_small" [class.slds-badge]="row.expiryTheme != 'neutral'" [class.slds-theme_warning]="row.expiryTheme == 'warning'" [class.slds-theme_error]="row.expiryTheme == 'error'">{{row.expiryLabel}}</span>
+      }
+    </div>
+    } @empty {
+    <div class="slds-p-around_large slds-text-align_center slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND"/></div>
+    }
+    }
+  </div>
+</div>

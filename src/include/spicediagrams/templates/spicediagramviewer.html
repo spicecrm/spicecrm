@@ -1,5 +1,9 @@
-<svg #svgContainer [attr.width]="svgAttributes()?.width" [attr.height]="svgAttributes()?.height" [attr.viewBox]="svgAttributes()?.viewBox" xmlns="http://www.w3.org/2000/svg">
-    @for (shapeElement of svgShapeElements(); track shapeElement.id) {
-        <g [system-model-popover] [id]="shapeElement.id" [module]="module()" [innerHTML]="shapeElement.html" class="djs-group"></g>
+<svg #svgContainer class="slds-shrink-none" [style.margin]="fill() ? 'auto' : null" [attr.width]="svgWidth()" [attr.height]="svgHeight()" [attr.viewBox]="svgAttributes()?.viewBox" xmlns="http://www.w3.org/2000/svg">
+    @for (shape of shapes(); track $index) {
+        @if (shape.recordId) {
+        <g [system-model-popover] [id]="shape.recordId" [module]="shape.module" [innerHTML]="shape.html" class="djs-group"></g>
+        } @else {
+        <g [innerHTML]="shape.html" class="djs-group"></g>
+        }
     }
 </svg>

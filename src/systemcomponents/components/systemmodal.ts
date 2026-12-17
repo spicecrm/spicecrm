@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {animate, state, style, transition, trigger} from "@angular/animations";
 import {metadata} from '../../services/metadata.service';
 import {layout} from '../../services/layout.service';
@@ -20,8 +20,8 @@ import {layout} from '../../services/layout.service';
  * <system-modal-content margin="none" #modalContent viewprovider>
  * </system-modal-content>
  * <system-modal-footer>
- * <button class="slds-button slds-button--neutral" (click)="closeModal()">{{language.getLabel('LBL_CANCEL')}}</button>
- * <button class="slds-button slds-button--brand" (click)="save()">{{language.getLabel('LBL_SAVE')}}</button>
+ * <button class="slds-button slds-button_neutral" (click)="closeModal()">{{language.getLabel('LBL_CANCEL')}}</button>
+ * <button class="slds-button slds-button_brand" (click)="save()">{{language.getLabel('LBL_SAVE')}}</button>
  * </system-modal-footer>
  * </system-modal>
  * ``
@@ -40,6 +40,7 @@ import {layout} from '../../services/layout.service';
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemModal {

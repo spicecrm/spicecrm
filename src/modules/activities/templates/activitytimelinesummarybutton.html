@@ -1,3 +1,6 @@
-<button [disabled]="!hasItems" class="slds-button slds-button--neutral slds-is-absolute" style="right:.5rem; top:-3px;" type="button" (click)="displaySummary()">
-    <system-label label="LBL_SUMMARY"/>
-</button>
+<div class="slds-grid slds-grid_vertical-align-center slds-is-absolute" style="right: 0.5rem; top: -3px">
+  <activitytimeline-ai-summary-button [disabled]="!hasItems"/>
+  <button [disabled]="!hasItems" class="slds-button slds-button_neutral" type="button" (click)="displaySummary()">
+    <system-label label="LBL_SUMMARY" />
+  </button>
+</div>

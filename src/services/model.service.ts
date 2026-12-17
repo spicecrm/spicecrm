@@ -347,6 +347,14 @@ export class model implements OnDestroy {
      * @param val
      */
     set module(val: string) {
+        // the field definitions are cached, and the getter only looks them up again while the cache is
+        // empty - a model moved from one module to another would otherwise keep the definitions of the
+        // module it came from, which is what initializeFieldStates() reads two lines below
+        if (this._module != val) {
+            this._fields = [];
+            this.relateFieldsRequired.clear();
+        }
+
         this._module = val;
         this.initializeFieldStates();
         this.registerModel();
@@ -492,7 +500,7 @@ export class model implements OnDestroy {
         if (this.checkAccess("detail")) {
             let objectlink = "/module/" + this.module + "/" + this.id;
             // if we have a tabid and it is not th emain tab add it
-            if (tabid) objectlink = '/tab/' + tabid + '/' + objectlink;
+            if (tabid) objectlink = '/tab/' + tabid + objectlink;
             // navigate to the route
             this.router.navigate([objectlink]);
         } else {
@@ -1228,6 +1236,8 @@ export class model implements OnDestroy {
         this.backend.save(this.module, this.id, changedData, this.savingProgress, this.templateId, this.httpRequestsRefID)
             .subscribe({
                 next: (res) => {
+                    // the saved values can change what the user may still do with the record, e.g. after it was submitted
+                    this.takeOverAcl(res as {acl?: Record<string, boolean>, acl_fieldcontrol?: Record<string, string>});
                     this.data = res;
                     this.isNew = false;
                     this.data$.next(res);
@@ -1411,10 +1421,11 @@ export class model implements OnDestroy {
             this.data.assigned_user = this.session.authData.user;
         }
 
-        if (moduleFields.assigned_orgunit_id && this.session.authData.user.orgunit) {
-            this.data.assigned_orgunit_id = this.session.authData.user.orgunit.id;
-            this.data.assigned_orgunit_name = this.session.authData.user.orgunit.name;
-            this.data.assigned_orgunit = this.session.authData.user.orgunit;
+        const orgunit = this.session.authData.orgunit;
+        if (moduleFields.assigned_orgunit_id && orgunit?.id) {
+            this.data.assigned_orgunit_id = orgunit.id;
+            this.data.assigned_orgunit_name = orgunit.name;
+            this.data.assigned_orgunit = {...orgunit};
         }
 
         this.data.modified_by_id = this.session.authData.userId;
@@ -1459,13 +1470,7 @@ export class model implements OnDestroy {
      * @param silent .. st to true to not emit data after setting the data on teh model
      */
     public setData(data: any, transform = true, silent?: boolean) {
-        if (data.acl) {
-            this.acl = data.acl;
-        }
-        if (data.acl_fieldcontrol) {
-            this.acl_fieldcontrol = data.acl_fieldcontrol;
-            delete data.acl_fieldcontrol;
-        }
+        this.takeOverAcl(data);
         this.data = transform ? this.utils.backendModel2spice(this.module, data) : data;
 
         // emit the data changes
@@ -1475,6 +1480,20 @@ export class model implements OnDestroy {
         }
 
         this.initializeFieldStates();
+    }
+
+    /**
+     * takes the acl and the field control the backend sent with the record data over into the model, the field control is removed from the data
+     * @param data the record data as returned by the backend
+     */
+    private takeOverAcl(data: {acl?: Record<string, boolean>, acl_fieldcontrol?: Record<string, string>}): void {
+        if (data.acl) {
+            this.acl = data.acl;
+        }
+        if (data.acl_fieldcontrol) {
+            this.acl_fieldcontrol = data.acl_fieldcontrol;
+            delete data.acl_fieldcontrol;
+        }
     }
 
     /**
@@ -1622,7 +1641,7 @@ export class model implements OnDestroy {
         const moduleFields = this.metadata.getModuleFields(this.module);
         if (!moduleFields) return;
         _.each(moduleFields, fieldDefs => {
-            if (!('default' in fieldDefs) || this.data[fieldDefs.name] != undefined || fieldDefs.type == 'link' || fieldDefs.source == 'non-db') return;
+            if (!('default' in fieldDefs) || this.data[fieldDefs.name] != undefined || fieldDefs.type == 'link' || fieldDefs.source == 'non-db' || !fieldDefs.default) return;
             this.setFixedValue(fieldDefs.name, fieldDefs.default);
         });
     }
@@ -1766,6 +1785,11 @@ export class model implements OnDestroy {
                 return moment({hour: this.userpreferences.toUse.calendar_day_end_hour});
             case "currentUserId":
                 return this.session.authData.userId;
+            // the employee the current user is linked to, empty for a user without employee
+            case "currentemployee_id":
+                return this.session.authData.parent_type == 'Employees' ? this.session.authData.parent_id : '';
+            case "currentemployee_name":
+                return this.session.authData.parent_type == 'Employees' ? (this.session.authData.parent?.summary_text ?? '') : '';
         }
         return "";
     }
@@ -1778,6 +1802,9 @@ export class model implements OnDestroy {
         if (!this.checkAccess("edit")) {
             return of(false);
         }
+
+        // a model of a list row never ran its initialize rules, which set the model states the dialog depends on
+        this.evaluateValidationRules(null, 'initialize');
 
         // create a response subject
         let responseSubject = new Subject<any>();
@@ -2252,7 +2279,8 @@ export class model implements OnDestroy {
         _.each(object, (value, key) => {
             if (_.isObject(value)) {
                 if (_.isArray(value)) {
-                    clone[key] = value.map(item => this.buildBackup(item));
+                    // a plain entry is copied as it is: cloning a string would iterate it into a map of its characters
+                    clone[key] = value.map(item => _.isObject(item) ? this.buildBackup(item) : item);
                 } else if (moment.isMoment(value)) {
                     clone[key] = moment(value);
                 } else {

@@ -2,21 +2,23 @@
  * @module AdminComponentsModule
  */
 import {
-    AfterViewInit,
-    ComponentFactoryResolver,
-    Component,
-    Input,Output,
-    NgModule,
-    ViewChild,
-    OnInit,
-    ViewContainerRef,
-    EventEmitter
+  AfterViewInit,
+  Component,
+  Input,
+  Output,
+  NgModule,
+  ViewChild,
+  OnInit,
+  ViewContainerRef,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 
 @Component({
     selector: 'administration-configurator-item-role',
     templateUrl: '../templates/administrationconfiguratoritemrole.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationConfiguratorItemRole implements OnInit{

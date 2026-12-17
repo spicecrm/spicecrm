@@ -1,0 +1,37 @@
+<ng-template #panes>
+    @if (ermviewer.isListOpen()) {
+    <div class="slds-size_1-of-6 slds-border_right slds-grid slds-grid_vertical slds-shrink-none" style="min-height: 0">
+      <dictionary-erm-viewer-list class="slds-grow slds-grid slds-grid_vertical" style="min-height: 0" />
+    </div>
+    }
+    <div class="slds-col slds-grid slds-grid_vertical" style="min-height: 0; min-width: 0">
+      <dictionary-erm-viewer-canvas class="slds-grow slds-grid slds-grid_vertical" style="min-height: 0" />
+    </div>
+    @if (hasSelection()) {
+    <div class="slds-size_1-of-4 slds-border_left slds-scrollable_y slds-shrink-none slds-is-relative">
+      <dictionary-erm-viewer-details />
+    </div>
+    }
+</ng-template>
+@if (isEmbedded()) {
+<div class="slds-grid slds-theme_default" style="height: 75vh">
+  <ng-container *ngTemplateOutlet="panes" />
+</div>
+} @else {
+<div [class.slds-is-fixed]="isFullscreen()" [class.slds-theme_default]="isFullscreen()" [style.inset]="isFullscreen() ? '0' : null" [style.z-index]="isFullscreen() ? 9000 : null">
+  <workbench-header titlelabel="LBL_ERM_VIEWER" icon="data_graph">
+    <span class="slds-p-right_x-small">{{moduleCount()}} <system-label label="LBL_MODULES" /></span>
+    <span class="slds-p-right_x-small">· {{definitionCount()}} <system-label label="LBL_ERM_DEFINITIONS" /></span>
+    <span class="slds-p-right_x-small">· {{ermviewer.relationships().length}} <system-label label="LBL_RELATIONSHIPS" /></span>
+    <span>· {{fieldCount()}} <system-label label="LBL_FIELDS" /></span>
+    <workbench-header-controls>
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" [system-title]="isFullscreen() ? 'LBL_ERM_EXIT_FULLSCREEN' : 'LBL_FULLSCREEN'" (click)="isFullscreen.set(!isFullscreen())">
+        <system-button-icon [icon]="isFullscreen() ? 'contract_alt' : 'expand_alt'" />
+      </button>
+    </workbench-header-controls>
+  </workbench-header>
+  <div class="slds-grid slds-theme_default" system-to-bottom-noscroll>
+    <ng-container *ngTemplateOutlet="panes" />
+  </div>
+</div>
+}

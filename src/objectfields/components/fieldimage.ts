@@ -2,12 +2,13 @@
  * @module ObjectFields
  */
 import {
-    Component,
-    ElementRef,
-    OnInit,
-    AfterViewInit,
-    ChangeDetectorRef,
-    Renderer2, ViewChild
+  Component,
+  ElementRef,
+  OnInit,
+  AfterViewInit,
+  ChangeDetectorRef,
+  Renderer2, ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { model } from '../../services/model.service';
 import { view } from '../../services/view.service';
@@ -24,6 +25,7 @@ import { SystemInputMedia } from '../../systemcomponents/components/systeminputm
 @Component({
     selector: 'field-image',
     templateUrl: '../templates/fieldimage.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldImage extends fieldGeneric implements OnInit, AfterViewInit {
@@ -91,8 +93,12 @@ export class fieldImage extends fieldGeneric implements OnInit, AfterViewInit {
     public editImage( droppedFiles: FileList = null ): void {
         this.modalservice.openModal('SystemImageModal').subscribe( modalRef => {
 
+            /*
             if ( this.field_defs.maxWidth ) modalRef.instance.maxWidth = this.field_defs.maxWidth;
             if ( this.field_defs.maxHeight ) modalRef.instance.maxHeight = this.field_defs.maxHeight;
+             */
+            if ( this.fieldconfig.maxSize ) modalRef.instance.maxSize = this.fieldconfig.maxSize;
+            if ( this.fieldconfig.quality ) modalRef.instance.quality = parseFloat( this.fieldconfig.quality );
 
             let modalTitle = this.labelComponent.label; // As window title use the label from the field.
             if ( !modalTitle ) modalTitle = this.language.getLabel('LBL_IMAGE'); // use lbl_image when no label available

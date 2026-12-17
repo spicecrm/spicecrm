@@ -1,0 +1,101 @@
+<system-modal size="medium">
+    <system-modal-header (close)="close()">
+        <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-center">
+            <generative-ai-assistant-icon variant="mark" size="20px"/>
+            <span class="slds-p-left_x-small"><system-label [label]="task()?.titleLabel"/></span>
+        </div>
+    </system-modal-header>
+    @if (isUploading() && !messages().length) {
+        <system-modal-content margin="none">
+            <div class="slds-grid slds-grid_vertical-align-center slds-p-around_medium" style="min-height: 6rem;">
+                <system-spinner size="14"/>
+                <span class="slds-p-left_x-small"><system-label label="LBL_AI_ASSISTANT_UPLOADING_FILES"/></span>
+            </div>
+        </system-modal-content>
+    }
+    @if (messages().length) {
+        <system-modal-content margin="none">
+            <section role="log" class="slds-chat spice-ai-assistant-chat">
+                <ul class="slds-chat-list slds-p-around_x-small">
+                    @for (chatMessage of messages(); track chatMessage.id) {
+                        @if (chatMessage.role == 'user') {
+                            <li class="slds-chat-listitem slds-chat-listitem_outbound">
+                                <div class="slds-chat-message">
+                                    <div class="slds-chat-message__body">
+                                        <div class="slds-chat-message__text slds-chat-message__text_outbound" style="white-space: pre-wrap;">{{chatMessage.text}}</div>
+                                    </div>
+                                </div>
+                            </li>
+                        } @else {
+                            <li class="slds-chat-listitem slds-chat-listitem_inbound">
+                                <div class="slds-chat-message slds-size_1-of-1">
+                                    <div class="slds-chat-message__body slds-grow" style="min-width: 0;">
+                                        @if (chatMessage.steps?.length) {
+                                            <generative-ai-assistant-steps [steps]="chatMessage.steps" [running]="!!chatMessage.pending"/>
+                                        }
+                                        @if (!chatMessage.pending || !chatMessage.steps?.length) {
+                                            <div class="slds-chat-message__text slds-chat-message__text_inbound">
+                                                @if (chatMessage.pending) {
+                                                    <div class="slds-grid slds-grid_vertical-align-center">
+                                                        <system-spinner size="14"/>
+                                                        <span class="slds-p-left_x-small"><system-label label="LBL_AI_ASSISTANT_THINKING"/></span>
+                                                    </div>
+                                                } @else if (chatMessage.labelKey) {
+                                                    <system-label [label]="chatMessage.labelKey"/>
+                                                } @else if (chatMessage.questions?.length) {
+                                                    <system-label label="LBL_QUESTIONS"/>
+                                                } @else {
+                                                    <generative-ai-assistant-answer [text]="chatMessage.text" [charts]="chatMessage.charts"/>
+                                                }
+                                            </div>
+                                        }
+                                        @if (chatMessage.questions?.length) {
+                                            <generative-ai-assistant-questions
+                                                [questions]="chatMessage.questions"
+                                                [disabled]="busy() || !!chatMessage.questionsAnswered"
+                                                (answers$)="answerQuestions(chatMessage, $event)"
+                                            />
+                                        }
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                    }
+                </ul>
+            </section>
+        </system-modal-content>
+    }
+    <system-modal-footer>
+        @if (task()?.promptPlaceholder) {
+            <div class="slds-p-bottom_x-small slds-text-align_left">
+                <system-input-textarea
+                    [rows]="3"
+                    [placeholder]="task().promptPlaceholder"
+                    [ngModel]="inputText()"
+                    (ngModelChange)="inputText.set($event)"
+                    [disabled]="busy()"
+                    (keydown.enter)="$event.preventDefault(); send()"
+                />
+            </div>
+        }
+        <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+            <div class="slds-text-body_small slds-text-color_weak">
+                <span>{{runningSeconds()}} s</span>
+                @if (usageText()) {
+                    <span class="slds-p-left_small" [title]="usageTitle()">{{usageText()}}</span>
+                }
+            </div>
+            @if (isRunnable()) {
+                <button class="slds-button slds-button_brand" [disabled]="!canSend()" (click)="send()">
+                    <system-button-icon icon="play" position="left"/>
+                    <system-label label="LBL_EXECUTE"/>
+                </button>
+            } @else {
+                <button class="slds-button slds-button_neutral" (click)="stopTask()">
+                    <system-button-icon icon="stop" position="left"/>
+                    <system-label label="LBL_STOP"/>
+                </button>
+            }
+        </div>
+    </system-modal-footer>
+</system-modal>

@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -11,6 +11,7 @@ import {ftsconfiguration} from '../services/ftsconfiguration.service';
 @Component({
     selector: 'administration-ftsmanager-fields-add',
     templateUrl: '../templates/administrationftsmanagerfieldsadd.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationFTSManagerFieldsAdd {

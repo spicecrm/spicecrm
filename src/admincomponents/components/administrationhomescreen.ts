@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -9,6 +9,7 @@ import {administration} from "../services/administration.service";
 
 @Component({
     templateUrl: '../templates/administrationhomescreen.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

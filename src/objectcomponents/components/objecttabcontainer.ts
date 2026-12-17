@@ -2,14 +2,16 @@
  * @module ObjectComponents
  */
 import {
-    AfterViewInit,
-    Component, ElementRef, OnDestroy,
-    OnInit, QueryList, Renderer2, ViewChild, ViewChildren, ViewContainerRef
+  AfterViewInit,
+  Component, ElementRef, OnDestroy,
+  OnInit, QueryList, Renderer2, ViewChild, ViewChildren, ViewContainerRef,
+  ChangeDetectionStrategy, signal, viewChild, inject
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
 import {session} from '../../services/session.service';
+import {TabSelectionService} from '../../services/tabselection.service';
 import {Subscription} from "rxjs";
 
 /**
@@ -18,17 +20,31 @@ import {Subscription} from "rxjs";
 @Component({
     selector: 'object-tab-container',
     templateUrl: '../templates/objecttabcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class ObjectTabContainer implements OnInit, OnDestroy, AfterViewInit {
-    @ViewChildren('maintabs', {read: ViewContainerRef}) public maintabs: QueryList<any>;
-    @ViewChildren('moretabs', {read: ViewContainerRef}) public moretabs: QueryList<any>;
+export class ObjectTabContainer implements OnInit, OnDestroy {
+    /**
+     * whether the overflow dropdown under the more button is open
+     */
+    public moreOpen = signal<boolean>(false);
 
-    @ViewChild('moretab', {read: ViewContainerRef, static: false}) public moretab: ViewContainerRef;
+    /**
+     * the more button, a click outside of it closes the overflow dropdown
+     */
+    private moreButton = viewChild<ElementRef>('moreButton');
 
-    public resizeListener: any;
-    public moreOpen: boolean = false;
+    /**
+     * removes the document click listener registered while the overflow dropdown is open
+     */
+    private documentClickListener: () => void;
+
     private subscription = new Subscription();
+
+    /**
+     * the tab selection of a surrounding component, its requested tabs are opened here
+     */
+    private tabSelection = inject(TabSelectionService, {optional: true});
 
     /**
      * the index of the active tab
@@ -64,16 +80,14 @@ export class ObjectTabContainer implements OnInit, OnDestroy, AfterViewInit {
         protected session: session) {
 
         // add a resize listener
-        this.resizeListener = this.renderer.listen('window', 'resize', e => {
-            this.handleOverflow();
-        });
+
 
         // add a subscription so we ge the information when the model is loaded to han dle ACL visibility
         this.subscription.add(
             this.model.loaded$.subscribe({
                 next: (loaded) => {
-                    if(loaded){
-                        this.handleOverflow();
+                    if (loaded) {
+                        this.refreshExcluded();
                     }
                 }
             })
@@ -85,6 +99,10 @@ export class ObjectTabContainer implements OnInit, OnDestroy, AfterViewInit {
      */
     public ngOnInit() {
         this.buildTabs();
+
+        if (this.tabSelection) {
+            this.subscription.add(this.tabSelection.tabRequested$.subscribe(tabLabel => this.setActiveTabByLabel(tabLabel)));
+        }
     }
 
     /**
@@ -92,7 +110,7 @@ export class ObjectTabContainer implements OnInit, OnDestroy, AfterViewInit {
      */
     public ngOnDestroy() {
         this.subscription.unsubscribe();
-        this.resizeListener();
+        this.removeDocumentClickListener();
     }
 
     /**
@@ -120,6 +138,7 @@ export class ObjectTabContainer implements OnInit, OnDestroy, AfterViewInit {
             if ((item.componentconfig.adminonly && !this.session.isAdmin)) continue;
             let cItem = {...item.componentconfig};
             cItem.tabid = item.id;
+            cItem.excluded = this.isHidden(item.componentconfig);
             this.tabs.push(cItem);
         }
 
@@ -128,10 +147,13 @@ export class ObjectTabContainer implements OnInit, OnDestroy, AfterViewInit {
     }
 
     /**
-     * handle overflow after we initially rendered
+     * whether each tab is kept out of the row by an ACL or a state of the model
+     *
+     * Recorded on the tab rather than asked for from the template: the check reads the model, and a
+     * binding would run it on every change detection cycle of every tab.
      */
-    public ngAfterViewInit(): void {
-        this.handleOverflow();
+    public refreshExcluded(): void {
+        this.tabs.forEach(tab => tab.excluded = this.isHidden(tab));
     }
 
     /**
@@ -155,9 +177,15 @@ export class ObjectTabContainer implements OnInit, OnDestroy, AfterViewInit {
     public setActiveTab(tabid) {
         this.activatedTabs.push(tabid);
         this.activeTab = tabid;
+    }
 
-        // handle the overflow
-        this.handleOverflow();
+    /**
+     * opens the tab with the given label, nothing happens when there is no such tab
+     * @param tabLabel
+     */
+    public setActiveTabByLabel(tabLabel: string): void {
+        const tab = this.tabs.find(containerTab => containerTab.name == tabLabel);
+        if (tab) this.setActiveTab(tab.tabid);
     }
 
     /**
@@ -168,80 +196,36 @@ export class ObjectTabContainer implements OnInit, OnDestroy, AfterViewInit {
         return tabid == this.activeTab || this.activatedTabs.indexOf(tabid) > -1 || (this.tabs && this.tabs.find(t => t.tabid == tabid).forcerender);
     }
 
-    get moreactive() {
-        return false; //this.moreModules.indexOf(this.activeTab) >= 0;
-    }
+    /**
+     * opens or closes the overflow dropdown, while open a click anywhere outside the more button closes it
+     */
+    public toggleOpen(): void {
+        this.moreOpen.update(isOpen => !isOpen);
 
-    public toggleOpen() {
-        this.moreOpen = !this.moreOpen;
-    }
-
-    public handleOverflow() {
-
-        // check that we have the tabs loaded
-        if(!this.maintabs) return;
-
-        // make sure we set all to hidden
-        this.maintabs.forEach(thisitem => {
-            thisitem.element.nativeElement.classList.remove('slds-hide');
-            thisitem.element.nativeElement.classList.add('slds-hidden');
-        });
-        this.moretab.element.nativeElement.classList.add('slds-hidden');
-        this.moretab.element.nativeElement.classList.remove('slds-hide');
-
-        // get the total width and the more tab with
-        let totalwidth = this.elementRef.nativeElement.getBoundingClientRect().width;
-        let morewidth = this.moretab.element.nativeElement.getBoundingClientRect().width;
-        let showmore = false;
-
-        let moreTabIds = [];
-
-        let usedWidth = 0;
-
-        // get the active tab and display in any case
-        let at = this.maintabs.find(t => t.element.nativeElement.attributes.getNamedItem('data-tabid').value == this.activeTab);
-        if(at){
-            let itemwidth = at.element.nativeElement.getBoundingClientRect().width;
-            usedWidth += itemwidth;
+        if (!this.moreOpen()) {
+            this.removeDocumentClickListener();
+            return;
         }
 
-        this.maintabs.forEach((thisitem) => {
-            if(thisitem.element.nativeElement.attributes.getNamedItem('data-tabid').value == this.activeTab){
-                thisitem.element.nativeElement.classList.remove('slds-hidden');
-            } else {
-                // check if the tab is to be hidden in any case
-                let item = this.items.find(i => i.id == thisitem.element.nativeElement.attributes.getNamedItem('data-tabid').value);
-                if(this.isHidden(item.componentconfig)){
-                    thisitem.element.nativeElement.classList.add('slds-hide');
-                } else {
-                    let itemwidth = thisitem.element.nativeElement.getBoundingClientRect().width;
-                    usedWidth += itemwidth;
-                    if (showmore || usedWidth > totalwidth - morewidth) {
-                        thisitem.element.nativeElement.classList.add('slds-hide');
-                        moreTabIds.push(thisitem.element.nativeElement.attributes.getNamedItem('data-tabid').value);
-                        showmore = true;
-                    }
-                    thisitem.element.nativeElement.classList.remove('slds-hidden');
-                }
-            }
-        });
+        this.documentClickListener = this.renderer.listen('document', 'click', (event: MouseEvent) => this.closeOnOutsideClick(event));
+    }
 
-        // handle the more element hidden attribute
-        if (showmore) {
-            this.moretab.element.nativeElement.classList.remove('slds-hidden');
+    /**
+     * closes the overflow dropdown if the click happened outside the more button
+     * @param event
+     */
+    private closeOnOutsideClick(event: MouseEvent): void {
+        if (this.moreButton()?.nativeElement.contains(event.target as Node)) return;
 
-            this.moretabs.forEach(moreitem => {
-                if (moreTabIds.indexOf(moreitem.element.nativeElement.attributes.getNamedItem('data-tabid').value) >= 0) {
-                    moreitem.element.nativeElement.classList.remove('slds-hide');
-                } else {
-                    moreitem.element.nativeElement.classList.add('slds-hide');
-                }
-            });
+        this.moreOpen.set(false);
+        this.removeDocumentClickListener();
+    }
 
-        } else {
-            this.moretab.element.nativeElement.classList.remove('slds-hidden');
-            this.moretab.element.nativeElement.classList.add('slds-hide');
-        }
-
+    /**
+     * removes the document click listener if one is registered
+     */
+    private removeDocumentClickListener(): void {
+        this.documentClickListener?.();
+        this.documentClickListener = undefined;
     }
 }

@@ -1,37 +1,166 @@
-<div *ngIf="!isHidden" class="slds-box slds-m-around--xx-small" (system-drop-file)="fileDrop($event)">
-    <div>
-        <div class="slds-card__body--inner slds-grid slds-wrap slds-grid--pull-padded">
-            <spice-attachment-file *ngFor="let file of modelattachments.files" [modelattachments]="modelattachments" [file]="file" [editmode]="editing" [forceModalPreview]="forceModalPreview" class="slds-media slds-size--1-of-1"></spice-attachment-file>
-        </div>
-        <div *ngIf="modelattachments.loading" class="slds-p-around--x-small slds-align--absolute-center">
-            <div class="slds-grid slds-grid--vertical-align-center">
-                <system-spinner [size]="14"></system-spinner>
-                <system-label class="slds-p-left--x-small" label="LBL_INITIALIZING"></system-label>
-            </div>
-        </div>
-    </div>
-    @if(!modelattachments.loading){
-        <div class="slds-grid slds-grid--align-center slds-grid--vertical-align-center" [ngClass]="{'slds-p-top--x-small': modelattachments.files.length > 0}">
-            <div *ngIf="editing && !componentconfig.disableupload" class="slds-grid slds-grid--align-center slds-grid--vertical-align-center slds-gutters_direct-xx-small slds-wrap">
-                @if ((modelattachments.files.length == 0 || !displaySizeInfo) && width >= 500){
-                    <div class="slds-col"><system-label label="LBL_DROP_FILES"></system-label></div>
-                    <div class="slds-col"><system-label label="LBL_OR"></system-label></div>
-                }
-                <button *ngIf="!componentconfig.disableupload" class="slds-col slds-button slds-button--icon-border slds-button--neutral" (click)="selectFile()" system-title="LBL_UPLOAD"><system-button-icon icon="upload"/></button>
-                <div class="slds-col"><system-label label="LBL_OR"></system-label></div>
-                <button *ngIf="!componentconfig.disableupload" class="slds-col slds-button slds-button--icon-border slds-button--neutral" (click)="addImage()" system-title="LBL_ADD_IMAGE"><system-button-icon icon="image"/></button>
-                <input #fileupload style="display:none" type="file" multiple (click)="fileupload.value = null" (change)="uploadFile()"/>
-                @if (hasParentAttachments){
-                    <div class="slds-col"><system-label label="LBL_OR"></system-label></div>
-                    <button *ngIf="!componentconfig.disableupload" [disabled]="_modelattachments.module =='Tasks'" class="slds-col slds-button slds-button--icon-border slds-button--neutral" (click)="addFromRecord()" system-title="LBL_ADD_FROM_RECORD"><system-button-icon icon="link"/></button>
-                }
-            </div>
-            @if (displaySizeInfo){
-                <div class="slds-col--bump-left slds-card__body--inner">
-                    <div class="slds-text-align--right"><system-label label="LBL_TOTAL_ATTACHMENTS_SIZE"></system-label></div>
-                    <div class="slds-text-align--right">{{modelattachments.totalHumanFileSize}}<span *ngIf="maxUpload">&nbsp;/&nbsp;{{maxUpload}}</span></div>
-                </div>
-            }
-        </div>
-    }
+@if (!isHidden && componentconfig.tiles && hiddenTileCount > 0) {
+<div class="slds-grid slds-grid_vertical-align-center slds-p-horizontal_small slds-p-bottom_x-small">
+  @for (file of modelattachments.files; track file; let index = $index) {
+  @if (index < componentconfig.collapsedTileCount) {
+  <div class="slds-col slds-has-flexi-truncate slds-p-right_x-small">
+    <spice-attachment-file [modelattachments]="modelattachments" [file]="file" [editmode]="false" [showActions]="true" [forceModalPreview]="forceModalPreview" class="slds-box slds-box_x-small slds-media slds-media_center"/>
+  </div>
+  }
+  }
+  <button class="slds-button slds-button_neutral slds-shrink-none" system-title="LBL_SHOW_ALL" (click)="toggleAllTiles()">+{{hiddenTileCount}}&nbsp;<system-label label="LBL_MORE"/></button>
 </div>
+} @else if (!isHidden && componentconfig.tiles) {
+<div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-gutters_direct-x-small slds-p-horizontal_small">
+  @for (file of modelattachments.files; track file) {
+  <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-3 slds-p-bottom_x-small">
+    <spice-attachment-file [modelattachments]="modelattachments" [file]="file" [editmode]="false" [showActions]="true" [forceModalPreview]="forceModalPreview" class="slds-box slds-box_x-small slds-media slds-media_center"/>
+  </div>
+  }
+  @if (isShowingAllTiles()) {
+  <div class="slds-col slds-grow-none slds-p-bottom_x-small">
+    <button class="slds-button slds-button_neutral" (click)="toggleAllTiles()"><system-label label="LBL_LESS"/></button>
+  </div>
+  }
+</div>
+} @else if (!isHidden) {
+<div class="slds-box" [class.slds-m-around_xx-small]="!componentconfig.compact" [class.slds-box_x-small]="componentconfig.compact" (system-drop-file)="fileDrop($event)">
+  <div>
+    @if (componentconfig.compact) {
+    <div class="slds-grid slds-grid_vertical-align-center" [class.slds-wrap]="!isCollapsedTiles">
+      @for (file of modelattachments.files; track file; let index = $index) {
+      @if (!isCollapsedTiles || index < collapsedTileCount) {
+      <div class="slds-p-bottom_xx-small" [class.slds-col]="isCollapsedTiles" [class.slds-has-flexi-truncate]="isCollapsedTiles" [class.slds-size_1-of-1]="!isCollapsedTiles">
+        <spice-attachment-file [modelattachments]="modelattachments" [file]="file" [editmode]="editing" [forceModalPreview]="forceModalPreview" class="slds-box slds-box_x-small slds-media slds-media_center"/>
+      </div>
+      }
+      }
+      @if (canCollapseTiles) {
+      <div class="slds-shrink-none slds-p-bottom_xx-small" [class.slds-p-left_x-small]="isCollapsedTiles">
+        <button class="slds-button slds-button_neutral" (click)="toggleAllTiles()">
+          @if (isShowingAllTiles()) {
+          <system-label label="LBL_LESS"/>
+          } @else {
+          +{{hiddenTileCount}}&nbsp;<system-label label="LBL_MORE"/>
+          }
+        </button>
+      </div>
+      }
+    </div>
+    } @else {
+    <div class="slds-grid slds-wrap slds-card__body_inner slds-grid_pull-padded">
+      @for (file of modelattachments.files; track file) {
+      <spice-attachment-file [modelattachments]="modelattachments" [file]="file" [editmode]="editing" [forceModalPreview]="forceModalPreview" class="slds-media slds-size_1-of-1"></spice-attachment-file>
+      }
+    </div>
+    }
+    @if (modelattachments.loading && !componentconfig.compact) {
+    <div class="slds-p-around_x-small slds-align_absolute-center">
+      <div class="slds-grid slds-grid_vertical-align-center">
+        <system-spinner [size]="14"></system-spinner>
+        <system-label class="slds-p-left_x-small" label="LBL_INITIALIZING"></system-label>
+      </div>
+    </div>
+    }
+  </div>
+  @if (componentconfig.compact) {
+  <div class="spice-email-attachments__toolbar slds-grid slds-grid_vertical-align-center" [class.slds-border_top]="modelattachments.files.length > 0" [class.slds-p-top_xx-small]="modelattachments.files.length > 0">
+    @if (editing && !componentconfig.disableupload) {
+    <button class="slds-button slds-button_icon slds-m-right_x-small" (click)="selectFile()" system-title="LBL_UPLOAD">
+      <system-button-icon icon="upload"/>
+    </button>
+    <button class="slds-button slds-button_icon slds-m-right_x-small" (click)="addImage()" system-title="LBL_ADD_IMAGE">
+      <system-button-icon icon="image"/>
+    </button>
+    @if (isMobileUploadEnabled) {
+    <button class="slds-button slds-button_icon slds-m-right_x-small" (click)="addFromPhone()" system-title="LBL_ADD_FROM_PHONE">
+      <system-button-icon icon="phone_portrait"/>
+    </button>
+    }
+    @if (canAddDocument) {
+    <button class="slds-button slds-button_icon slds-m-right_x-small" (click)="addDocument()" system-title="LBL_ADD_DOCUMENT">
+      <system-button-icon icon="file"/>
+    </button>
+    }
+    @if (hasParentAttachments) {
+    <button [disabled]="_modelattachments.module =='Tasks'" class="slds-button slds-button_icon slds-m-right_x-small" (click)="addFromRecord()" system-title="LBL_ADD_FROM_RECORD">
+      <system-button-icon icon="link"/>
+    </button>
+    }
+    <input #fileupload class="slds-hide" type="file" multiple (click)="fileupload.value = null" (change)="uploadFile()"/>
+    }
+    @if (displaySizeInfo) {
+    <span class="slds-col_bump-left slds-text-body_small slds-shrink-none" [class.slds-text-color_error]="isMaxUploadExceeded" [class.slds-text-color_weak]="!isMaxUploadExceeded" system-title="LBL_TOTAL_ATTACHMENTS_SIZE">{{ modelattachments.totalHumanFileSize }}@if (maxUpload) { / {{ maxUpload }}}</span>
+    } @else if (editing && !componentconfig.disableupload) {
+    <span class="slds-text-color_weak slds-truncate"><system-label label="LBL_DROP_FILES"/></span>
+    }
+    @if (modelattachments.loading) {
+    <span class="slds-col_bump-left slds-grid slds-p-left_x-small" system-title="LBL_INITIALIZING"><system-spinner [size]="12"/></span>
+    }
+  </div>
+  } @else if (!modelattachments.loading) {
+  <div class="slds-grid slds-grid_align-center slds-grid_vertical-align-center" [ngClass]="{'slds-p-top_x-small': modelattachments.files.length > 0}">
+    @if (editing && !componentconfig.disableupload) {
+    <div class="slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-gutters_direct-xx-small slds-wrap">
+      @if ((modelattachments.files.length == 0 || !displaySizeInfo) && width >= 500) {
+      <div class="slds-col">
+        <system-label label="LBL_DROP_FILES"></system-label>
+      </div>
+      <div class="slds-col">
+        <system-label label="LBL_OR"></system-label>
+      </div>
+      } @if (!componentconfig.disableupload) {
+      <button class="slds-col slds-button slds-button_icon-border slds-button_neutral" (click)="selectFile()" system-title="LBL_UPLOAD">
+        <system-button-icon icon="upload" />
+      </button>
+      }
+      <div class="slds-col">
+        <system-label label="LBL_OR"></system-label>
+      </div>
+      @if (!componentconfig.disableupload) {
+      <button class="slds-col slds-button slds-button_icon-border slds-button_neutral" (click)="addImage()" system-title="LBL_ADD_IMAGE">
+        <system-button-icon icon="image" />
+      </button>
+      }
+      @if (isMobileUploadEnabled) {
+      <div class="slds-col">
+        <system-label label="LBL_OR"></system-label>
+      </div>
+      <button class="slds-col slds-button slds-button_icon-border slds-button_neutral" (click)="addFromPhone()" system-title="LBL_ADD_FROM_PHONE">
+        <system-button-icon icon="phone_portrait"/>
+      </button>
+      }
+      <input #fileupload style="display: none" type="file" multiple (click)="fileupload.value = null" (change)="uploadFile()" />
+      @if (canAddDocument && !componentconfig.disableupload) {
+      <div class="slds-col">
+        <system-label label="LBL_OR"></system-label>
+      </div>
+      <button class="slds-col slds-button slds-button_icon-border slds-button_neutral" (click)="addDocument()" system-title="LBL_ADD_DOCUMENT">
+        <system-button-icon icon="file"/>
+      </button>
+      }
+      @if (hasParentAttachments) {
+      <div class="slds-col">
+        <system-label label="LBL_OR"></system-label>
+      </div>
+      @if (!componentconfig.disableupload) {
+      <button [disabled]="_modelattachments.module =='Tasks'" class="slds-col slds-button slds-button_icon-border slds-button_neutral" (click)="addFromRecord()" system-title="LBL_ADD_FROM_RECORD">
+        <system-button-icon icon="link" />
+      </button>
+      } }
+    </div>
+    } @if (displaySizeInfo) {
+    <div class="slds-col_bump-left slds-card__body_inner">
+      <div class="slds-text-align_right">
+        <system-label label="LBL_TOTAL_ATTACHMENTS_SIZE"></system-label>
+      </div>
+      <div class="slds-text-align_right">
+        {{ modelattachments.totalHumanFileSize }}@if (maxUpload) {
+        <span>&nbsp;/&nbsp;{{ maxUpload }}</span>
+        }
+      </div>
+    </div>
+    }
+  </div>
+  }
+</div>
+}

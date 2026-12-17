@@ -1,9 +1,10 @@
 /**
  * @module services
  */
-import {Injectable} from '@angular/core';
+import {inject, Injectable, signal, WritableSignal} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
-import {Subject, Observable} from 'rxjs';
+import {Subject, Observable, of, throwError} from 'rxjs';
+import {catchError, finalize, map, switchMap, take, tap} from 'rxjs/operators';
 
 import {configurationService} from './configuration.service';
 import {session} from './session.service';
@@ -11,6 +12,8 @@ import {language} from './language.service';
 import {broadcast} from './broadcast.service';
 import {StoreService} from "./store.service";
 import {backend} from "./backend.service";
+import {modal} from './modal.service';
+import {toast} from './toast.service';
 
 @Injectable({
     providedIn: 'root'
@@ -23,12 +26,27 @@ export class loader {
     public loadComplete: Subject<boolean>;
     public start: any = '';
     public counterCompleted = 0;
-    public progress = 0;
-    public activeLoader: string = '';
+    /**
+     * the load progress in percent, capped at 100
+     */
+    public progress: WritableSignal<number> = signal(0);
+    /**
+     * the display name of the currently active load task
+     */
+    public activeLoader: WritableSignal<string> = signal('');
     public loadPhase: string = 'system';
 
     public loadElements: any = {
         system: [
+            {
+                name: 'getSessionSysinfo',
+                display: 'System',
+                status: 'initial',
+                sequence: 30,
+                action: (loader) => {
+                    loader.configuration.loadSessionSysinfo(loader.loaderHandler);
+                }
+            },
             {
                 name: 'getLanguage',
                 display: 'Language',
@@ -44,6 +62,21 @@ export class loader {
     };
 
     private storeDBName = 'loaddata';
+
+    /**
+     * broadcast message type that resets the server cache and reloads all load tasks, e.g. after the AI assistant changed configuration
+     */
+    public static readonly RESET_AND_RELOAD_MESSAGE = 'loader.resetandreload';
+
+    /**
+     * the modal service for the waiting and the reload modal
+     */
+    private modal = inject(modal);
+
+    /**
+     * the toast service for the outcome of a reload
+     */
+    private toast = inject(toast);
 
     constructor(
         public http: HttpClient,
@@ -63,6 +96,8 @@ export class loader {
             this.handleLogout(message);
             if (message.messagetype == 'configuration.reloadtaskdata') {
                 this.loadTaskItemFromBackendByName(message.messagedata);
+            } else if (message.messagetype == loader.RESET_AND_RELOAD_MESSAGE) {
+                this.resetAndReload().subscribe();
             }
         });
     }
@@ -152,7 +187,7 @@ export class loader {
      */
     public load(refresh: boolean = true): Observable<boolean> {
         // set active loadtask to Loadtasks
-        this.activeLoader = 'Loadtasks'
+        this.activeLoader.set('Loadtasks');
 
         // clean the DBs for the config and also for the languages and config
         if(refresh){
@@ -170,6 +205,31 @@ export class loader {
         return this.loadComplete.asObservable();
     }
 
+    /**
+     * resets the server cache and reloads all load tasks behind the reload modal, toasting the outcome; emits true if the reload succeeded
+     */
+    public resetAndReload(): Observable<boolean> {
+        const loadingModal = this.modal.await('LBL_LOADING');
+
+        return this.backend.deleteRequest('system/cache').pipe(
+            tap(() => loadingModal.emit(true)),
+            switchMap(isReset => isReset ? this.modal.openModal('GlobalHeaderReloadModal', false) : throwError(() => new Error('cache reset failed'))),
+            switchMap(modalRef => this.load().pipe(
+                take(1),
+                finalize(() => modalRef.instance.self.destroy())
+            )),
+            map(isLoaded => {
+                isLoaded ? this.toast.sendToast('LBL_DATA_RELOADED') : this.toast.sendToast('LBL_ERROR', 'error');
+                return !!isLoaded;
+            }),
+            catchError(() => {
+                loadingModal.emit(true);
+                this.toast.sendToast('LBL_ERROR', 'error');
+                return of(false);
+            })
+        );
+    }
+
     public reloadPrimary() {
         this.loadComplete = new Subject<boolean>();
 
@@ -177,7 +237,7 @@ export class loader {
         this.loadPhase = 'primary';
 
         // reset the progress
-        this.progress = 0;
+        this.progress.set(0);
         this.counterCompleted = 0;
 
         // reset the primary load elements
@@ -196,7 +256,7 @@ export class loader {
     public resetLoader() {
         // reset the progress
         this.counterCompleted = 0;
-        this.progress = 0;
+        this.progress.set(0);
 
         this.loadPhase = 'system';
 
@@ -215,7 +275,7 @@ export class loader {
 
     public reset() {
         this.counterCompleted = 0;
-        this.progress = 0;
+        this.progress.set(0);
 
         for (let loaditem of this.loadElements.system) {
             loaditem.status = 'initial';
@@ -253,10 +313,7 @@ export class loader {
             if (loadElement.status === 'active') {
                 loadElement.status = 'completed';
                 let p = ++this.counterCompleted / (this.loadElements.primary.length + this.loadElements.system.length) * 100
-                if (p > 100) {
-                    p == 100;
-                }
-                this.progress = p;
+                this.progress.set(Math.min(p, 100));
             } else if (loadElement.status === 'initial') {
                 loadElement.status = 'active';
                 if (loadElement.action) {
@@ -265,7 +322,7 @@ export class loader {
                     this.handleRouteElement(loadElement);
                 }
                 loadActive = true;
-                this.activeLoader = loadElement.display;
+                this.activeLoader.set(loadElement.display);
                 break;
             }
         }

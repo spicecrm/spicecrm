@@ -1,4 +1,4 @@
-import { Component, DestroyRef, EventEmitter, inject, Injector, OnInit, Output } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, inject, Injector, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import { take } from 'rxjs/operators';
 import { toast } from '../../services/toast.service';
@@ -9,6 +9,7 @@ import { language } from '../../services/language.service';
 @Component({
     selector: 'administration-api-inspector-method-ipclients',
     templateUrl: '../templates/administrationapiinspectormethodipclients.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

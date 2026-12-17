@@ -1,2 +1,4 @@
-<ng-container *ngIf="displayName"><system-label [label]="tab.name"></system-label></ng-container>
+@if (displayName) {
+<system-label [label]="tab.name"></system-label>
+}
 <system-dynamic-component [component]="tab.headercomponent"></system-dynamic-component>

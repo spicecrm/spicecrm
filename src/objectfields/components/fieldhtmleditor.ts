@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import { AfterViewInit, Component, OnDestroy, Input, OnChanges, Output, EventEmitter, OnInit } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, Input, OnChanges, Output, EventEmitter, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {modal} from '../../services/modal.service';
 import {metadata} from '../../services/metadata.service';
 import {configurationService} from '../../services/configuration.service';
@@ -27,6 +27,7 @@ declare var _;
         ':host  .mce-tinymce{border-radius: 4px}',
         ':host  .mce-widget{font-family: \'Titillium Web\', sans-serif;}'
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldHtmlEditor implements AfterViewInit, OnDestroy, OnChanges, OnInit {

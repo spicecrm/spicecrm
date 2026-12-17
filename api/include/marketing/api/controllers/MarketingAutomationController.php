@@ -11,6 +11,7 @@ use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
+use SpiceCRM\includes\utils\SecurityUtils;
 use SpiceCRM\modules\EmailAddresses\EmailAddress;
 use SpiceCRM\modules\Emails\Email;
 
@@ -203,9 +204,7 @@ class MarketingAutomationController
      */
     private function decryptEncryptionKey($key)
     {
-        $encryptionKey = SpiceConfig::getInstance()->get('emailtracking.encryptionkey') ?? SpiceConfig::getInstance()->config['unique_key'];
-        $method = 'DES-EDE3-CBC';
-        return openssl_decrypt($key, $method, $encryptionKey);
+        return SecurityUtils::decrypt($key);
     }
 
     /**
@@ -241,7 +240,7 @@ class MarketingAutomationController
     private function findBeanByPrimaryEmailAddress($emailAddress): array {
         $db = DBManagerFactory::getInstance();
         $q = "SELECT * FROM email_addr_bean_rel eabl INNER JOIN email_addresses ea ON ea.id = eabl.email_address_id ";
-        $q .= "WHERE ea.email_address = '$emailAddress' and eabl.deleted = 0 and eabl.primary_address = 1";
+        $q .= "WHERE ea.email_address = " . $db->quoted($emailAddress) . " and eabl.deleted = 0 and eabl.primary_address = 1";
         $query = $db->query($q);
         while ($row = $db->fetchByAssoc($query)) {
             $result['bean'] =  BeanFactory::getBean($row['bean_module'], $row['bean_id']);

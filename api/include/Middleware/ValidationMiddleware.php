@@ -68,6 +68,8 @@ class ValidationMiddleware
     const VOPT_INVERSE_REGEX = 'inverseRegex';
 
     public function __invoke(Request $request, RequestHandler $handler): Response {
+        # the container hands out one instance for all requests, so the errors of an earlier request in the same process, e.g. an agent's tool call, must not fail this one
+        $this->validationErrors = [];
         $this->request = $request;
         $routeContext = RouteContext::fromRequest($request);
         $this->route = $routeContext->getRoute();
@@ -165,6 +167,8 @@ class ValidationMiddleware
             if (!isset($this->routeDefinition['parameters'][$paramName]) &&
                 !(is_integer($paramName) && isset($this->routeDefinition['parameters'][self::ANONYMOUS_ARRAY]))) {
                 $this->validationErrors[] = 'Unknown parameter: ' . $paramName;
+                # an undeclared parameter has no definition to validate against
+                continue;
             }
 
             if (is_numeric($paramName) && isset($this->routeDefinition['parameters'][self::ANONYMOUS_ARRAY])) {

@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    ChangeDetectorRef
+  Component,
+  ChangeDetectorRef,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {relatedmodels} from "../../services/relatedmodels.service";
 import {model} from "../../services/model.service";
@@ -16,6 +17,7 @@ import {view} from "../../services/view.service";
     selector: "object-relatedlist-cards",
     templateUrl: "../templates/objectrelatedlistcards.html",
     providers: [relatedmodels, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedlistCards extends ObjectRelatedList {

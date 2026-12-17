@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, Injector, Input, Output
+  Component, EventEmitter, Injector, Input, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modal} from '../../services/modal.service';
@@ -20,6 +21,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'dictionary-manager-add-definition-modal',
     templateUrl: '../templates/dictionarymanageradddefinitionmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerAddDefinitionModal {
@@ -72,6 +74,13 @@ export class DictionaryManagerAddDefinitionModal {
             status: 'd',
             audited: 1
         };
+    }
+
+    /**
+     * returns if the content type is a config table
+     */
+    get isConfig(){
+        return this.dictionarydefinition.sysdictionary_contenttype == 'config' || this.dictionarydefinition.sysdictionary_contenttype == 'custom_config';
     }
 
     /**

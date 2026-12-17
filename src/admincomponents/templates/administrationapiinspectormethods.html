@@ -1,21 +1,25 @@
-<div *ngFor="let apimethod of apiinspector.apiMethods" class="slds-m-around--x-small slds-p-around--none slds-box" >
-    <div class="slds-p-around--small slds-grid slds-grid--vertical-align-center slds-p-bottom--small slds-border--bottom">
-        <div class="slds-badge slds-m-right--x-small" [ngStyle]="apiinspector.getMethodStyle(apimethod.method)">
-            <div class="slds-size--1-of-1 slds-text-align--center">{{apimethod.method}}</div>
-        </div>
-        <div class="slds-truncate slds-text-heading--small slds-grow">{{apimethod.route}}</div>
-        <system-utility-icon class="slds-p-left--xx-small" icon="ribbon" size="x-small" [colorclass]="apimethod.options?.validate ? 'slds-icon-text-success' : 'slds-icon-text-light'"></system-utility-icon>
-        <system-utility-icon class="slds-p-left--xx-small" icon="unlock" size="x-small" [colorclass]="apimethod.options?.noAuth ? 'slds-icon-text-error' : 'slds-icon-text-light'"></system-utility-icon>
-        <system-utility-icon class="slds-p-left--xx-small" icon="user_role" size="x-small" [colorclass]="apimethod.options?.adminOnly ? 'slds-icon-text-error' : 'slds-icon-text-light'"></system-utility-icon>
-        <system-custom-icon class="slds-p-left--xx-small slds-text-link--reset" icon="wan" size="x-small" (click)="selectIpClients(apimethod, $event)" [color]="apimethod.options?.adminOnly ? 'red' : 'grey'" addclasses="slds-icon slds-icon-text-light" title="IP Cient Access"></system-custom-icon>
-        <system-utility-icon class="slds-p-left--xx-small slds-text-link--reset" (click)="test(apimethod, $event)" icon="play" size="x-small"></system-utility-icon>
+@for (apimethod of apiinspector.apiMethods; track apimethod) {
+<div class="slds-m-around_x-small slds-p-around_none slds-box">
+  <div class="slds-p-around_small slds-grid slds-grid_vertical-align-center slds-p-bottom_small slds-border_bottom">
+    <div class="slds-badge slds-m-right_x-small" [ngStyle]="apiinspector.getMethodStyle(apimethod.method)">
+      <div class="slds-size_1-of-1 slds-text-align_center">{{apimethod.method}}</div>
     </div>
-    <div class="slds-p-around--small">
-        <div class="slds-p-bottom--small slds-text-heading--small"><system-label label="LBL_SUMMARY"></system-label></div>
-        <div>{{apimethod.description}}</div>
+    <div class="slds-truncate slds-text-heading_small slds-grow">{{apimethod.route}}</div>
+    <system-utility-icon class="slds-p-left_xx-small" icon="ribbon" size="x-small" [colorclass]="apimethod.options?.validate ? 'slds-icon-text-success' : 'slds-icon-text-light'"></system-utility-icon>
+    <system-utility-icon class="slds-p-left_xx-small" icon="unlock" size="x-small" [colorclass]="apimethod.options?.noAuth ? 'slds-icon-text-error' : 'slds-icon-text-light'"></system-utility-icon>
+    <system-utility-icon class="slds-p-left_xx-small" icon="user_role" size="x-small" [colorclass]="apimethod.options?.adminOnly ? 'slds-icon-text-error' : 'slds-icon-text-light'"></system-utility-icon>
+    <system-custom-icon class="slds-p-left_xx-small slds-text-link_reset" icon="wan" size="x-small" (click)="selectIpClients(apimethod, $event)" [color]="apimethod.options?.adminOnly ? 'red' : 'grey'" addclasses="slds-icon slds-icon-text-light" title="IP Cient Access"></system-custom-icon>
+    <system-utility-icon class="slds-p-left_xx-small slds-text-link_reset" (click)="test(apimethod, $event)" icon="play" size="x-small"></system-utility-icon>
+  </div>
+  <div class="slds-p-around_small">
+    <div class="slds-p-bottom_small slds-text-heading_small">
+      <system-label label="LBL_SUMMARY"></system-label>
     </div>
-    <administration-api-inspector-method-parameters [apimethod]="apimethod" in="path"></administration-api-inspector-method-parameters>
-    <administration-api-inspector-method-parameters [apimethod]="apimethod" in="query"></administration-api-inspector-method-parameters>
-    <administration-api-inspector-method-parameters [apimethod]="apimethod" in="body"></administration-api-inspector-method-parameters>
-    <administration-api-inspector-method-responses  [apimethod]="apimethod"></administration-api-inspector-method-responses>
+    <div>{{apimethod.description}}</div>
+  </div>
+  <administration-api-inspector-method-parameters [apimethod]="apimethod" in="path"></administration-api-inspector-method-parameters>
+  <administration-api-inspector-method-parameters [apimethod]="apimethod" in="query"></administration-api-inspector-method-parameters>
+  <administration-api-inspector-method-parameters [apimethod]="apimethod" in="body"></administration-api-inspector-method-parameters>
+  <administration-api-inspector-method-responses [apimethod]="apimethod"></administration-api-inspector-method-responses>
 </div>
+}

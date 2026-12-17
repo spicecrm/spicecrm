@@ -1,13 +1,25 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [title]="value" [fieldid]="fieldid">
-    <div class="slds-grid slds-grid--vertical-align-center">
-        <div *ngIf="telephonyActive && value" (click)="initiateCall($event)" class="slds-p-right--x-small slds-text-link--reset">
-            <system-utility-icon icon="outbound_call" size="xx-small"></system-utility-icon>
-        </div>
-        <div class="slds-truncate"><a *ngIf="value && !telephonyActive" [href]="'tel:'+value">{{value}}</a><span *ngIf="value && telephonyActive">{{value}}</span></div>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [title]="value" [fieldid]="fieldid">
+  <div class="slds-grid slds-grid_vertical-align-center">
+    @if (telephonyActive && value) {
+    <div (click)="initiateCall($event)" class="slds-p-right_x-small slds-text-link_reset">
+      <system-utility-icon icon="outbound_call" size="xx-small"></system-utility-icon>
     </div>
+    }
+    <div class="slds-truncate">
+      @if (value && !telephonyActive) {
+      <a [href]="'tel:'+value">{{value}}</a>
+      }@if (value && telephonyActive) {
+      <span>{{value}}</span>
+      }
+    </div>
+  </div>
 </field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control slds-m-vertical--xx-small" [ngClass]="css_classes">
-    <input #focus type="text" class="slds-input" [(ngModel)]="value" [maxlength]="fieldlength" [autocomplete]="fieldid" [ngModelOptions]="modelOptions" />
-    <field-messages [fieldname]="fieldname"></field-messages>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control slds-m-vertical_xx-small" [ngClass]="css_classes">
+  <input #focus type="text" class="slds-input" [(ngModel)]="value" [maxlength]="fieldlength" [autocomplete]="fieldid" [ngModelOptions]="modelOptions" />
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

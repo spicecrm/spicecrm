@@ -1,0 +1,11 @@
+<system-modal size="prompt">
+  <system-modal-header (close)="close()">
+    <system-label [label]="titleLabel"/>
+  </system-modal-header>
+  <system-modal-content margin="medium" [system-overlay-loading-spinner]="isProcessing()">
+    <div class="slds-p-bottom_small">
+      <system-label [label]="messageLabel"/>
+    </div>
+    <global-login-form [fixedUsername]="session.authData.userName" [issuer]="session.authData.issuer" [disabled]="isProcessing()" [showStartupModeBanners]="false" [submitLabel]="submitLabel" (credentials$)="submit($event)"/>
+  </system-modal-content>
+</system-modal>

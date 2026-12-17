@@ -2,8 +2,11 @@
  * @module ObjectComponents
  */
 import {
-    ComponentFactoryResolver, Component,
-    ElementRef, OnInit, OnDestroy
+  Component,
+  ElementRef,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {ActivatedRoute} from '@angular/router';
@@ -19,6 +22,7 @@ import {Subscription} from "rxjs";
     selector: 'object-recordview',
     templateUrl: '../templates/objectrecordview.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordView implements OnInit, OnDestroy {

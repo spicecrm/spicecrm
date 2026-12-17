@@ -55,6 +55,59 @@ class OpenApiResponse
     }
 
     /**
+     * generate a JSON response whose top-level shape is an array of the given item type
+     * @param string $description
+     * @param string $itemType
+     * @param int $code
+     * @return array[]
+     */
+    public function arrayAsJson(string $description, string $itemType, int $code = 200): array
+    {
+        return [
+            $code => [
+                'description' => $description,
+                'content' => [
+                    'application/json' => [
+                        'schema' => [
+                            'type' => 'array',
+                            'items' => ['type' => $itemType]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+    }
+
+    /**
+     * generate a JSON response whose top-level shape is an object keyed by a dynamic value
+     * (e.g. a map keyed by id), with every value sharing the given type
+     * @param string $description
+     * @param string $valueType
+     * @param string|null $valueDescription
+     * @param int $code
+     * @return array[]
+     */
+    public function mapAsJson(string $description, string $valueType, ?string $valueDescription = null, int $code = 200): array
+    {
+        return [
+            $code => [
+                'description' => $description,
+                'content' => [
+                    'application/json' => [
+                        'schema' => [
+                            'type' => 'object',
+                            'additionalProperties' => array_filter([
+                                'type' => $valueType,
+                                'description' => $valueDescription
+                            ])
+                        ]
+                    ]
+                ]
+            ]
+        ];
+    }
+
+    /**
      * define a property
      * @param string $name
      * @param string $type

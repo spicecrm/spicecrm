@@ -1,1 +1,3 @@
-<global-login-oauth2-button *ngFor="let service of services" [service]="service" [authenticatedUser]="authenticatedUser"></global-login-oauth2-button>
+@for (service of services; track service) {
+<global-login-oauth2-button [service]="service" [authenticatedUser]="authenticatedUser"></global-login-oauth2-button>
+}

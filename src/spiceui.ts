@@ -1,20 +1,21 @@
 /**
  * @module SpiceUI
  */
-import {platformBrowserDynamic} from "@angular/platform-browser-dynamic";
-import {BrowserModule, Title} from "@angular/platform-browser";
+import {BrowserModule, platformBrowser, Title} from "@angular/platform-browser";
 import {BrowserAnimationsModule} from "@angular/platform-browser/animations";
 import {environment} from 'environments/environment';
 import {
-    NgModule,
-    Component,
-    Renderer2,
-    enableProdMode, ViewChild, ApplicationRef
+  NgModule,
+  Component,
+  Renderer2,
+  enableProdMode, ViewChild,
+  provideZoneChangeDetection, inject,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {FormsModule} from "@angular/forms";
-import {RouterModule, UrlMatchResult, UrlSegment} from "@angular/router";
-import {HttpClientModule} from "@angular/common/http";
+import {RouterModule, Routes, UrlMatchResult, UrlSegment} from "@angular/router";
 import {LocationStrategy, HashLocationStrategy} from "@angular/common";
+import {provideHttpClient, withXhr} from "@angular/common/http";
 
 // spicecrm generic modules
 import {SystemComponents} from "./systemcomponents/systemcomponents";
@@ -22,13 +23,13 @@ import {GlobalComponents} from "./globalcomponents/globalcomponents";
 import {ObjectComponents} from "./objectcomponents/objectcomponents";
 
 // various services we need on global app level
-import {GlobalLogin} from "./globalcomponents/components/globallogin";
-import {SystemDynamicRouteInterceptor} from "./systemcomponents/components/systemdynamicrouteinterceptor";
 import {GlobalHeader} from "./globalcomponents/components/globalheader";
 import {SpiceInstallerModule} from "./include/spiceinstaller/spiceinstallermodule";
-import {loginCheck} from "./services/login.service";
 import {ModuleTOTPAuthentication} from "./include/totpauthentication/moduletotpauthentication";
 import {ModuleSpiceDiagrams} from "./include/spicediagrams/modulespicediagrams";
+import {configurationService} from "./services/configuration.service";
+import {appRoutes} from "./approutes";
+import {lazyModules} from "virtual:spice-lazy-modules";
 
 // declarations for TS
 /**
@@ -43,14 +44,51 @@ declare global {
 
 moment.defaultFormat = "YYYY-MM-DD HH:mm:ss";
 
-const bootstrap = (document.querySelector('meta[name="bootstrap"]') as HTMLMetaElement)?.content;
+/**
+ * the bootstrap target from the meta tag of the html page; a dev server serves only one page, so there it can also be passed as ?bootstrap=
+ */
+const bootstrap = (document.querySelector('meta[name="bootstrap"]') as HTMLMetaElement)?.content
+    ?? (!environment.production ? new URLSearchParams(location.search).get('bootstrap') ?? undefined : undefined);
+
+/**
+ * gives the page the root element of the bootstrapped module when the page was written for another one, i.e. the dev page bootstrapped via ?bootstrap=
+ * @param selector
+ */
+function ensureRootElement(selector: string): void {
+    if (document.querySelector(selector)) return;
+    document.querySelector('spicecrm')?.replaceWith(document.createElement(selector));
+}
+
+/**
+ * resolves a lazy ngModule file registered in the system dynamic module registry by its full path
+ * @param path
+ */
+function resolveLazyModule(path: string): () => Promise<any> {
+
+    if (!lazyModules[path]) {
+        throw new Error(`no lazy module file registered for path ${path}`);
+    }
+    return lazyModules[path];
+}
 
 /**
  * the main component that gets bootstrapped withthe main module
  */
 @Component({
     selector: "spicecrm",
-    template: "<global-header></global-header><div [ngStyle]='outletstyle'><router-outlet></router-outlet><system-navigation-manager></system-navigation-manager></div><global-footer></global-footer>",
+    template: `
+        @if (configuration.data.startupMode === 'install') {
+            <spice-installer-first-startup/>
+        } @else {
+            <global-header></global-header>
+            <div [ngStyle]='outletstyle'>
+                <router-outlet></router-outlet>
+                <system-navigation-manager></system-navigation-manager>
+            </div>
+        }
+        <global-footer></global-footer>
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceUI {
@@ -58,6 +96,8 @@ export class SpiceUI {
      * reference to the module menu item
      */
     @ViewChild(GlobalHeader) public globalHeader: GlobalHeader;
+
+    public configuration = inject(configurationService);
 
     constructor(public render: Renderer2) {
         // stop just dropping files on the app
@@ -90,37 +130,26 @@ export class SpiceUI {
     imports: [
         BrowserModule,
         BrowserAnimationsModule,
-        HttpClientModule,
         FormsModule,
         SystemComponents,
         GlobalComponents,
         ObjectComponents,
         ModuleTOTPAuthentication,
         SpiceInstallerModule,
-        RouterModule.forRoot(
-            [
-                {path: "login", component: GlobalLogin},
-                {path: "", redirectTo: "/module/Home", pathMatch: "full"},
-                {path: '**', component: SystemDynamicRouteInterceptor, canActivate: [loginCheck]},
-            ]
-        ),
+        RouterModule.forRoot(appRoutes),
         ModuleSpiceDiagrams
     ],
     declarations: [SpiceUI],
+    bootstrap: [SpiceUI],
     providers: [
 
         {provide: LocationStrategy, useClass: HashLocationStrategy},
         Title,
+        // Angular 22 defaults to fetch, which reports no upload progress and hides large response bodies in DevTools
+        provideHttpClient(withXhr()),
     ]
 })
 export class SpiceUIModule {
-
-    public ngDoBootstrap(appRef: ApplicationRef) {
-
-        let bootstrapComponent: unknown = SpiceUI;
-
-        appRef.bootstrap(bootstrapComponent as any);
-    }
 }
 
 /**
@@ -128,7 +157,7 @@ export class SpiceUIModule {
  */
 if (environment.production) {
     enableProdMode();
-    console.log('production mode enabled');
+    // console.log('production mode enabled');
 }
 
 /**
@@ -148,12 +177,27 @@ if (/*@cc_on!@*/false || !!document.documentMode) {
     // ToDo: Prep for Angular 9 - ZoneEventCoalsecing - to be tried for reduced change detection cycles
     // platformBrowserDynamic().bootstrapModule(SpiceUIModule, { ngZoneEventCoalescing: true });
 
-    if (bootstrap == 'outlook') {
-        window['Office'].onReady().then(() => {
-            platformBrowserDynamic().bootstrapModule(SpiceUIModule).catch(error => console.error(error));
-        });
-    } else {
-        platformBrowserDynamic().bootstrapModule(SpiceUIModule).catch(error => console.error(error));
+    switch (bootstrap) {
+        case 'gsuite':
+            resolveLazyModule('extensions/include/gsuite/gsuite')()
+                .then(m => platformBrowser().bootstrapModule(m.ModuleGSuite, {applicationProviders: [provideZoneChangeDetection()]}))
+                .catch(error => console.error(error));
+            break;
+        case 'outlook':
+            window['Office'].onReady()
+                .then(() => resolveLazyModule('extensions/include/outlook/outlook')())
+                .then(m => platformBrowser().bootstrapModule(m.Outlook, {applicationProviders: [provideZoneChangeDetection()]}))
+                .catch(error => console.error(error));
+            break;
+        case 'landingpages':
+            ensureRootElement('landingpages');
+            resolveLazyModule('extensions/modules/landingpages/landingpagecomponents')()
+                .then(m => platformBrowser().bootstrapModule(m.LandingPageComponents, {applicationProviders: [provideZoneChangeDetection()]}))
+                .catch(error => console.error(error));
+            break;
+        default:
+            platformBrowser().bootstrapModule(SpiceUIModule, {applicationProviders: [provideZoneChangeDetection()]}).catch(error => console.error(error));
+            break;
     }
 }
 

@@ -7,7 +7,7 @@
  */
 declare var moment: any;
 
-import {Component, OnInit, Injector} from '@angular/core';
+import {Component, OnInit, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -20,6 +20,7 @@ import {modal} from '../../services/modal.service';
 @Component({
     selector: 'object-list-header-actions-export-targetlist-button',
     templateUrl: '../templates/objectlistheaderactionsexporttargetlistbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionsExportTargetlistButton {

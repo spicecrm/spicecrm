@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, Input, SkipSelf, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, Input, SkipSelf, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -16,6 +16,7 @@ declare var _: any;
     selector: 'account-territory-details-tab',
     templateUrl: '../templates/accountterritorydetailstab.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

@@ -1,4 +1,6 @@
-<div class="slds-grid slds-grid--vertical-align-center">
-    <span><system-label label="LBL_FILES"></system-label></span>
-    <span *ngIf="hasAttachments" class="slds-theme_warning slds-m-horizontal--xx-small slds-align--absolute-center spice-counter">{{attachmentcount}}</span>
+<div class="slds-grid slds-grid_vertical-align-center">
+  <span><system-label label="LBL_FILES"></system-label></span>
+  @if (hasAttachments) {
+  <span class="slds-theme_warning slds-m-horizontal_xx-small slds-align_absolute-center spice-counter">{{attachmentcount}}</span>
+  }
 </div>

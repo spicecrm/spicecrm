@@ -21,7 +21,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Contacts/{id}/newsletters/subscriptions',
-        'oldroute'    => '/newsletters/subscriptions/{contactid}',
         'class'       => CampaignsController::class,
         'function'    => 'getSubscriptionList',
         'description' => 'get newsletters subscriptions for specific contact where a newsletter corresponds to a campaign in CRM',
@@ -39,7 +38,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Contacts/{id}/newsletters/subscriptions',
-        'oldroute'    => '/newsletters/subscriptions/{contactid}',
         'class'       => CampaignsController::class,
         'function'    => 'changeSubscriptionType',
         'description' => 'subscribe or unsubscribe to newsletters for specific contact where a newsletter corresponds to a campaign in CRM',

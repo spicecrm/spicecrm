@@ -1,4 +1,4 @@
-import {Component, ComponentRef} from '@angular/core';
+import {Component, ComponentRef, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from "../../services/backend.service";
 import {dictionarymanager} from "../services/dictionarymanager.service";
 import {DictionaryItem, Relationship, RelationshipType} from "../interfaces/dictionarymanager.interfaces";
@@ -6,6 +6,7 @@ import {DictionaryItem, Relationship, RelationshipType} from "../interfaces/dict
 @Component({
     selector: 'dictionary-manager-relationship-add-user',
     templateUrl: '../templates/dictionarymanagerrelationshipadduser.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

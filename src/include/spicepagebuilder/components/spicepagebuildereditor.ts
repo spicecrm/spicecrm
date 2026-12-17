@@ -12,6 +12,7 @@ import {
     RSSI,
     SectionI,
     SpacerI,
+    PAGE_BUILDER_EDITING_COPY,
     TextI
 } from "../interfaces/spicepagebuilder.interfaces";
 
@@ -21,6 +22,7 @@ import {
 @Component({
     selector: 'spice-page-builder-editor',
     templateUrl: '../templates/spicepagebuildereditor.html',
+    providers: [{provide: PAGE_BUILDER_EDITING_COPY, useValue: true}],
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false
 })

@@ -4,25 +4,28 @@
 
 // from https://github.com/kolkov/angular-editor
 import {
-    ApplicationRef, booleanAttribute,
-    Component, createComponent, effect,
-    ElementRef,
-    EventEmitter,
-    forwardRef,
-    Inject, Injector, input,
-    Input, InputSignalWithTransform,
-    NgZone,
-    OnDestroy,
-    OnInit,
-    Optional,
-    Output,
-    Renderer2,
-    ViewChild,
-    ViewContainerRef
+  afterNextRender, ApplicationRef, booleanAttribute, DestroyRef,
+  Component, createComponent, effect,
+  ElementRef,
+  EventEmitter,
+  forwardRef,
+  Inject, Injector, input,
+  Input, InputSignalWithTransform,
+  NgZone,
+  OnDestroy,
+  OnInit,
+  Optional,
+  Output,
+  Renderer2,
+  ViewChild,
+  ViewContainerRef,
+  DOCUMENT,
+  ChangeDetectionStrategy,
+  signal,
+  WritableSignal
 } from '@angular/core';
 
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
-import {DOCUMENT} from "@angular/common";
 
 import {modal} from "../../services/modal.service";
 import {systemrichtextservice} from "../services/systemrichtext.service";
@@ -31,14 +34,15 @@ import {metadata} from "../../services/metadata.service";
 import {model} from '../../services/model.service';
 import {helper} from '../../services/helper.service';
 import {DomSanitizer} from "@angular/platform-browser";
-import * as less from 'less'
 import {configurationService} from "../../services/configuration.service";
-import {MentionCustomization} from "../../../vendor/ckeditor/spice/MentionCustomizer";
+import {SystemCKEditor, SystemCKEditorMentionCustomization} from "./systemckeditor";
+import {HeadingOption, MatcherObjectPattern, MentionFeedItem} from "ckeditor5";
 import {fts} from "../../services/fts.service";
 import {SystemRichTextEditorMentionDropdown} from "./systemrichtexteditormentiondropdown";
 import {SystemGenerativeAIPromptModal} from "./systemgenerativeaipromptmodal";
+import {RichTextToolbarGroupI} from "../interfaces/systemcomponents.interfaces";
+import {SystemDropdownTriggerDirective} from "../../directives/directives/systemdropdowntrigger";
 
-declare var ClassicEditor;
 
 @Component({
     selector: "system-richtext-editor",
@@ -50,6 +54,7 @@ declare var ClassicEditor;
             multi: true
         }, systemrichtextservice
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAccessor {
@@ -101,6 +106,16 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
      * if true, hide the border in view mode
      */
     public disableReadonlyBorder: InputSignalWithTransform<boolean, unknown> = input(false, {transform: booleanAttribute});
+
+    /**
+     * shows the toolbar while read only, with all its tools disabled
+     */
+    public readOnlyToolbar = input<boolean>(false);
+
+    /**
+     * true to offer a save button in the toolbar that emits save$
+     */
+    public showSave = input<boolean>(false);
 
     get displayTemplateVariableHelper() {
         return this.model?.module in {
@@ -156,6 +171,16 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
         { model: 'heading6', view: 'h6', title: 'Heading 6', class: 'ck-heading_heading6' }
     ];
 
+    /**
+     * the action groups of the toolbar in their order
+     */
+    public toolbarGroups: WritableSignal<RichTextToolbarGroupI[]> = signal<RichTextToolbarGroupI[]>([]);
+
+    /**
+     * the active state of the editor commands at the cursor, marks the matching toolbar actions
+     */
+    public activeCommands: WritableSignal<Record<string, boolean>> = signal<Record<string, boolean>>({});
+
     constructor(public modal: modal,
                 public renderer: Renderer2,
                 public metadata: metadata,
@@ -198,7 +223,8 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
             'z-index': 9999,
             border: this.readOnly && this.disableReadonlyBorder() ? 'none' : undefined
         } : {
-            height: this.innerheight?.endsWith('%') ? this.innerheight : (+this.innerHeight + (this.readOnly ? 0 : 50)) + 'px',
+            // a plain number (or px) is the height of the text area, any other css length (%, calc(), vh) the height of the whole editor
+            height: /^\d+$/.test(this.innerHeight) ? (+this.innerHeight + (this.readOnly ? 0 : 50)) + 'px' : this.innerheight,
             resize: this.resizeable ? 'vertical' : 'none',
             border: this.readOnly && this.disableReadonlyBorder() ? 'none' : undefined
         };
@@ -211,7 +237,7 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
     public editor: {
         execute: (command: string, params?: any) => void,
         setData: (data: string) => void,
-        getData: () => string,
+        getData: (options?: {skipListItemIds?: boolean}) => string,
         model: any,
         commands: {get: (command: string) => any},
         data: any,
@@ -225,19 +251,22 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
     public ngOnInit() {
 
         this.loadCustomStyleDefinitions();
+        this.toolbarGroups.set(this.buildToolbarGroups());
 
-        this.zone.runOutsideAngular(() => {
+        // ckeditor only starts on an element that is attached to the document, a view rendered detached is attached later
+        afterNextRender(() => SystemCKEditor.whenAttached(this.ckEditor.element.nativeElement, this.injector.get(DestroyRef)).then(() => this.zone.runOutsideAngular(() => {
 
-            ClassicEditor.create(this.ckEditor.element.nativeElement, {
+            SystemCKEditor.create(this.ckEditor.element.nativeElement, {
                 removePlugins: ['Markdown', 'Title'],
-                extraPlugins: [MentionCustomization],
+                extraPlugins: [SystemCKEditorMentionCustomization],
                 heading: {
-                    options: this.headings                },
+                    options: this.headings as HeadingOption[]
+                },
                 mention: {
                     feeds: [
                         {
                             marker: '@',
-                            feed: (term: string) => this.getMentionItems(term),
+                            feed: (term: string) => this.getMentionItems(term) as Promise<MentionFeedItem[]>,
                             minimumCharacters: 2,
                             itemRenderer: item => this.customMentionRenderer(item)
                         }
@@ -251,11 +280,9 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
                     }))
                 },
                 image: {
-                    styles: [
-                        'alignCenter',
-                        'alignLeft',
-                        'alignRight'
-                    ],
+                    styles: {
+                        options: ['alignCenter', 'alignLeft', 'alignRight']
+                    },
                     resizeOptions: [
                         {
                             name: 'resizeImage:original',
@@ -281,12 +308,13 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
                 },
                 toolbar: [],
                 htmlSupport: {
-                    allow: this.generateHtmlTagsAllowAttributes(['div', 'img', 'span', 'table', 'p', 'h1', 'h2', 'h3', 'h4', 'input', 'fieldset', 'button', 'label', 'textarea', 'select', 'option', 'optgroup'])
+                    allow: this.generateHtmlTagsAllowAttributes(['a', 'div', 'img', 'span', 'table', 'p', 'h1', 'h2', 'h3', 'h4', 'input', 'fieldset', 'button', 'label', 'textarea', 'select', 'option', 'optgroup'])
                     // hr
                 },
                 autosave: {
                     save: (editor) => {
-                        return this.onChange(editor.getData());
+                        this.onChange(editor.getData({skipListItemIds: true}));
+                        return Promise.resolve();
                     }
                 },
             }).then(res => {
@@ -300,8 +328,10 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
 
                 this.setData(this._html);
 
+                // the toolbar shows the commands active at the cursor
+                this.editor.ui.on('update', () => this.updateActiveCommands());
             });
-        });
+        })), {injector: this.injector});
         this.handleKeyboardShortcuts();
     }
 
@@ -440,7 +470,7 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
      * @param tags
      * @protected
      */
-    protected generateHtmlTagsAllowAttributes(tags: string[]) {
+    protected generateHtmlTagsAllowAttributes(tags: string[]): MatcherObjectPattern[] {
         return tags.map(tag => {
 
             return {
@@ -448,6 +478,7 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
                 attributes: {
                     'data-trackinglink': true,
                     'data-marketingaction': true,
+                    'data-emailaction': true,
                     'data-spicefor': true,
                     'data-spiceif': true,
                     'data-spicefor-first': true,
@@ -550,6 +581,88 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
      */
     public toggleFullscreen() {
         this.isExpanded = !this.isExpanded;
+        this.toolbarGroups.set(this.buildToolbarGroups());
+    }
+
+    /**
+     * the action groups of the toolbar for the current settings and permissions
+     */
+    private buildToolbarGroups(): RichTextToolbarGroupI[] {
+        const groups: RichTextToolbarGroupI[] = [];
+
+        if (this.extendedmode) {
+            groups.push({id: 'history', items: [
+                ...(this.showSave() ? [{icon: 'save', label: 'LBL_SAVE', execute: () => this.save$.emit(this._html)}] : []),
+                {icon: 'undo', label: 'LBL_UNDO', execute: () => this.executeCommand('undo')},
+                {icon: 'redo', label: 'LBL_REDO', execute: () => this.executeCommand('redo')}
+            ]});
+        }
+
+        groups.push(
+            {id: 'format', items: [
+                {icon: 'bold', label: 'LBL_BOLD', activeCommand: 'bold', execute: () => this.executeCommand('bold')},
+                {icon: 'italic', label: 'LBL_ITALIC', activeCommand: 'italic', execute: () => this.executeCommand('italic')},
+                {icon: 'underline', label: 'LBL_UNDERLINE', activeCommand: 'underline', execute: () => this.executeCommand('underline')},
+                {icon: 'strikethrough', label: 'LBL_STRIKETHROUGH', activeCommand: 'strikethrough', execute: () => this.executeCommand('strikethrough')}
+            ]},
+            {id: 'lists', items: [
+                {icon: 'richtextbulletedlist', label: 'LBL_BULLETED_LIST', activeCommand: 'bulletedList', execute: () => this.executeCommand('bulletedList')},
+                {icon: 'richtextnumberedlist', label: 'LBL_NUMBERED_LIST', activeCommand: 'numberedList', execute: () => this.executeCommand('numberedList')},
+                {icon: 'table', label: 'LBL_TABLE', activeCommand: 'insertTable', execute: () => this.openTable()}
+            ]},
+            {id: 'indent', items: [
+                {icon: 'richtextindent', label: 'LBL_TEXT_INDENT', activeCommand: 'indentBlock', execute: () => this.executeCommand('indent')},
+                {icon: 'richtextoutdent', label: 'LBL_TEXT_OUTDENT', activeCommand: 'outdentBlock', execute: () => this.executeCommand('outdent')}
+            ]},
+            {id: 'align', items: [
+                {icon: 'left_align_text', label: 'LBL_LEFT_ALIGN', activeCommand: 'justifyLeft', execute: () => this.alignment('left')},
+                {icon: 'center_align_text', label: 'LBL_CENTER_ALIGN', activeCommand: 'justifyCenter', execute: () => this.alignment('center')},
+                {icon: 'right_align_text', label: 'LBL_RIGHT_ALIGN', activeCommand: 'justifyRight', execute: () => this.alignment('right')},
+                {icon: 'justify_text', label: 'LBL_ALIGN_TEXT', activeCommand: 'justifyFull', execute: () => this.alignment('justify')}
+            ]},
+            {id: 'link', items: [
+                {icon: 'link', label: 'LBL_LINK', execute: () => this.insertLink()},
+                {icon: 'remove_link', label: 'LBL_REMOVE_LINK', execute: () => this.executeCommand('unlink')}
+            ]}
+        );
+
+        if (this.extendedmode) {
+            groups.push({id: 'media', items: [
+                {icon: 'image', label: 'LBL_NEW_IMAGE', execute: () => this.insertImage()},
+                ...(this.useMedialFile ? [{icon: 'ad_set', label: 'LBL_NEW_IMAGE', execute: () => this.openMediaFilePicker()}] : []),
+                {icon: 'snippet', label: 'LBL_ADD_CODE_SNIPPET', execute: () => this.addCodeSnippet()}
+            ]});
+        }
+
+        const insertItems: RichTextToolbarGroupI['items'] = [
+            ...(this.displayTemplateVariableHelper ? [{icon: 'variable', label: 'LBL_TEMPLATE_VARIABLE_HELPER', execute: () => this.openTemplateVariableHelper()}] : []),
+            ...(this.displayTextSnippet ? [{icon: 'quick_text', label: 'LBL_INSERT_TEXT_SNIPPET', execute: () => this.openTextSnippetModal()}] : [])
+        ];
+        if (insertItems.length > 0) groups.push({id: 'insert', items: insertItems});
+
+        groups.push(
+            {id: 'assist', items: [
+                {icon: 'unmuted', label: 'LBL_SPEECH_RECOGNITION', execute: () => this.speechRecognitionStart()},
+                ...(this.configurationService.getCapabilityConfig('generative_ai')?.isActive ? [{icon: 'ai_app', label: 'LBL_AI_PROMPT', execute: () => this.openAIPrompt()}] : [])
+            ]},
+            {id: 'clear', items: [{icon: 'remove_formatting', label: 'LBL_REMOVE_FORMATTING', execute: () => this.executeCommand('removeFormat')}]},
+            {id: 'expand', items: [{icon: this.expandIcon, label: 'LBL_EXPAND', execute: () => this.toggleFullscreen()}]}
+        );
+
+        return groups;
+    }
+
+    /**
+     * reads which commands are active at the cursor for the toolbar
+     */
+    private updateActiveCommands(): void {
+        const activeCommands: Record<string, boolean> = {};
+        for (const group of this.toolbarGroups()) {
+            for (const item of group.items) {
+                if (item.activeCommand) activeCommands[item.activeCommand] = this.commandIsActive(item.activeCommand);
+            }
+        }
+        this.activeCommands.set(activeCommands);
     }
 
     /**
@@ -610,14 +723,19 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
      *  focus the text area when the editor is focussed
      */
     public onEditorClick(e) {
-        // check if we are active already
-        if (!this.isActive) {
-            this.isActive = true;
-
-            // listen to the click event if it is ousoide of the current elements scope
-            this.clickListener = this.renderer.listen('document', 'click', (event) => this.onDocumentClick(event));
-        }
+        this.activate();
+        SystemDropdownTriggerDirective.handleStoppedClick(e);
         e.stopPropagation();
+    }
+
+    /**
+     * makes the editor active, on mousedown already so a toolbar or menu item clicked first acts on it, and inactive again on a click outside of it
+     */
+    public activate(): void {
+        if (this.isActive) return;
+
+        this.isActive = true;
+        this.clickListener = this.renderer.listen('document', 'click', (event) => this.onDocumentClick(event));
     }
 
     public onDocumentClick(event: MouseEvent) {
@@ -634,7 +752,7 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
         this.modal.input(this.language.getLabel('LBL_IMAGE_LINK', this.language.getLabel('LBL_IMAGE')))
             .subscribe(url => {
                 if (!url) return;
-                this.editor.execute('imageInsert', {source: [{src: url}]});
+                this.editor.execute('insertImage', {source: [{src: url}]});
             });
     }
 
@@ -655,14 +773,14 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
                         this.modal.openModal('MediaFileUploader').subscribe(uploadComponentRef => {
                             uploadComponentRef.instance.answer.subscribe(uploadimage => {
                                 if (uploadimage) {
-                                    this.editor.execute('imageInsert', {source: [{src: mediaFileConfig.public_url + uploadimage}]});
+                                    this.editor.execute('insertImage', {source: [{src: mediaFileConfig.public_url + uploadimage}]});
                                 }
                                 this.modalOpen = false;
                             });
                         });
                     } else {
                         if (image.id) {
-                            this.editor.execute('imageInsert', {source: [{src: mediaFileConfig.public_url + image.id}]});
+                            this.editor.execute('insertImage', {source: [{src: mediaFileConfig.public_url + image.id}]});
                         }
                         this.modalOpen = false;
                     }
@@ -876,7 +994,7 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
      * emit save event with the editor data
      */
     public save() {
-        this.save$.emit(this.editor.getData());
+        this.save$.emit(this.editor.getData({skipListItemIds: true}));
     }
 
     /**
@@ -892,16 +1010,13 @@ export class SystemRichTextEditor implements OnInit, OnDestroy, ControlValueAcce
     set css(val) {
 
         if (!val) return;
-
-        less.render(`.slds-rich-text-editor__textarea {${val}}`).then(res =>
-            this.cssContent = this.sanitizer.bypassSecurityTrustResourceUrl('data:text/css;base64,' + btoa(res.css))
-        );
+        this.editorService.scopeEditorCss(val).then(url => this.cssContent = this.sanitizer.bypassSecurityTrustResourceUrl(url));
     }
 
     public speechRecognitionStart() {
 
         // extracting the text content from the ckEditor
-        let currentEditorContent = this.editor.getData();
+        let currentEditorContent = this.editor.getData({skipListItemIds: true});
         let temporaryElement = document.createElement('div');
         temporaryElement.innerHTML = currentEditorContent;
         let editorTextContent = temporaryElement.textContent || temporaryElement.innerText || "";

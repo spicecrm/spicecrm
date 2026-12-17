@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, SkipSelf} from '@angular/core';
+import {Component, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {toast} from "../../../services/toast.service";
 import {language} from "../../../services/language.service";
 import {helper} from "../../../services/helper.service";
@@ -15,6 +15,7 @@ import {session} from "../../../services/session.service";
     selector: 'activity-timeline-drop-zone-wrapper',
     templateUrl: '../templates/activitytimelinedropzonewrapper.html',
     viewProviders: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineDropZoneWrapper {

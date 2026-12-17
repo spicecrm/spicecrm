@@ -1,0 +1,34 @@
+# SpiceCRM Socket Server (Node.js)
+#
+# socket/SocketServer.js is a pre-built esbuild bundle (npm run build in
+# socket/) with all dependencies (express, socket.io, ...) inlined, so no
+# node_modules/npm install is needed at runtime.
+#
+# config.json is generated on every start from environment variables by
+# docker/socket/entrypoint.sh, following the shape of socket/config.example.json.
+# A self-signed TLS certificate is generated on first start if none is
+# mounted into CERT_DIR, so the server can run over https out of the box.
+
+FROM node:20-alpine
+
+RUN apk add --no-cache openssl jq
+
+WORKDIR /app
+
+COPY socket/SocketServer.js ./SocketServer.js
+COPY docker/socket/entrypoint.sh /usr/local/bin/socket-entrypoint.sh
+
+# strip Windows line endings (safety net next to .gitattributes, a CRLF shebang line does not start)
+RUN sed -i 's/\r$//' /usr/local/bin/socket-entrypoint.sh \
+    && chmod +x /usr/local/bin/socket-entrypoint.sh \
+    && mkdir -p /app/certs \
+    && chown -R node:node /app
+
+USER node
+
+VOLUME ["/app/certs"]
+
+EXPOSE 3012 3013
+
+ENTRYPOINT ["socket-entrypoint.sh"]
+CMD ["node", "SocketServer.js"]

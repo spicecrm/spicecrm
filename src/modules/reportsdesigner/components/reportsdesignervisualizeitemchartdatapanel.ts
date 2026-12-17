@@ -1,18 +1,34 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component, Input, OnChanges} from '@angular/core';
+import {Component, Input, OnChanges, ChangeDetectionStrategy, computed, input} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {model} from '../../../services/model.service';
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
-import {CdkDragDrop} from "@angular/cdk/drag-drop";
+import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
+import {ReportsDesignerRendererOptionI} from "../interfaces/reportsdesigner.interfaces";
 
 @Component({
     selector: 'reports-designer-visualize-item-chart-data-panel',
     templateUrl: '../templates/reportsdesignervisualizeitemchartdatapanel.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerVisualizeItemChartDataPanel implements OnChanges {
+
+    /**
+     * the types a data series can be rendered as, the ones every chart plugin knows unless a plugin passes its own
+     */
+    public rendererOptions = input<ReportsDesignerRendererOptionI[]>([
+        {value: 'bars', label: 'LBL_BAR_CHART'},
+        {value: 'line', label: 'LBL_LINE_CHART'},
+        {value: 'area', label: 'LBL_AREA_CHART'}
+    ]);
+
+    /**
+     * the render types with their translated names as the select lists them
+     */
+    public rendererSelectOptions = computed<{value: string, name: string}[]>(() => this.rendererOptions().map(option => ({value: option.value, name: this.language.getLabel(option.label)})));
 
     /**
      * @input properties: object
@@ -34,12 +50,18 @@ export class ReportsDesignerVisualizeItemChartDataPanel implements OnChanges {
     }
 
     /**
-     * remove the placeholder element and push dropped item to dataseries array
-     * @param event: CdkDragDrop
+     * moves a series within the list to change the order the series are displayed in, or adds a dropped field as series where it is dropped
+     * @param event
      */
     public onDrop(event: CdkDragDrop<any>) {
 
-        this.properties.dataseries.push({
+        // a series moved within the list changes the order the series are displayed in
+        if (event.previousContainer === event.container) {
+            moveItemInArray(this.properties.dataseries, event.previousIndex, event.currentIndex);
+            return;
+        }
+
+        this.properties.dataseries.splice(event.currentIndex, 0, {
             id: this.reportsDesignerService.generateGuid(),
             fieldid: event.item.data.fieldid,
             name: event.item.data.name,

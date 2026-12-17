@@ -14,7 +14,7 @@ $routes = [
         'class' => IpAddressesController::class,
         'function' => 'getIpAddresses',
         'description' => '',
-        'options' => ['noAuth' => false, 'adminOnly' => false, 'validation' => true],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'validate' => true],
         'parameters' => [
             'color' => [
                 'in' => 'path',
@@ -22,7 +22,7 @@ $routes = [
                 'type' => ValidationMiddleware::TYPE_STRING,
                 'required' => true,
                 'validationOptions' => [
-                    ValidationMiddleware::VOPT_REGEX => '#^black|white$#'
+                    ValidationMiddleware::VOPT_REGEX => '#^(black|white)$#'
                 ]
             ]
         ]
@@ -33,7 +33,7 @@ $routes = [
         'class' => IpAddressesController::class,
         'function' => 'addIpAddress',
         'description' => 'Creates an IP address.',
-        'options' => ['noAuth' => false, 'adminOnly' => false, 'validation' => true],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'validate' => true, 'denyImpersonation' => true],
         'parameters' => [
             'ipAddress' => [
                 'in' => 'path',
@@ -41,7 +41,7 @@ $routes = [
                 'type' => ValidationMiddleware::TYPE_STRING,
                 'required' => true,
                 'validationOptions' => [
-                    ValidationMiddleware::VOPT_REGEX => '#^[1-9]{1,2}\.[1-9]\d{1,2}\.[1-9]\d{1,2}$#'
+                    ValidationMiddleware::VOPT_REGEX => '#^[0-9a-fA-F:.]{2,45}$#'
                 ]
             ],
             'color' => [
@@ -50,8 +50,13 @@ $routes = [
                 'type' => ValidationMiddleware::TYPE_STRING,
                 'required' => true,
                 'validationOptions' => [
-                    ValidationMiddleware::VOPT_REGEX => '#^w|b$#'
+                    ValidationMiddleware::VOPT_REGEX => '#^(w|b)$#'
                 ]
+            ],
+            'description' => [
+                'in' => 'body',
+                'description' => 'Description of the IP address.',
+                'type' => ValidationMiddleware::TYPE_STRING
             ]
         ]
     ],
@@ -61,7 +66,7 @@ $routes = [
         'class' => IpAddressesController::class,
         'function' => 'alterIpAddress',
         'description' => 'Alters the description of an IP address.',
-        'options' => ['noAuth' => false, 'adminOnly' => false, 'validation' => true],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'validate' => true, 'denyImpersonation' => true],
         'parameters' => [
             'ipAddress' => [
                 'in' => 'path',
@@ -69,7 +74,7 @@ $routes = [
                 'type' => ValidationMiddleware::TYPE_STRING,
                 'required' => true,
                 'validationOptions' => [
-                    ValidationMiddleware::VOPT_REGEX => '#^[1-9]{1,2}\.[1-9]\d{1,2}\.[1-9]\d{1,2}$#'
+                    ValidationMiddleware::VOPT_REGEX => '#^[0-9a-fA-F:.]{2,45}$#'
                 ]
             ],
             'description' => [
@@ -85,7 +90,7 @@ $routes = [
         'class' => IpAddressesController::class,
         'function' => 'moveIpAddress',
         'description' => 'Moves an IP Address from one color/list to the other color/list.',
-        'options' => ['noAuth' => false, 'adminOnly' => false, 'validation' => true],
+        'options' => ['noAuth' => false, 'adminOnly' => false, 'validate' => true, 'denyImpersonation' => true],
         'parameters' => [
             'ipAddress' => [
                 'in' => 'path',
@@ -93,7 +98,7 @@ $routes = [
                 'type' => ValidationMiddleware::TYPE_STRING,
                 'required' => true,
                 'validationOptions' => [
-                    ValidationMiddleware::VOPT_REGEX => '#^[1-9]{1,2}\.[1-9]\d{1,2}\.[1-9]\d{1,2}$#'
+                    ValidationMiddleware::VOPT_REGEX => '#^[0-9a-fA-F:.]{2,45}$#'
                 ]
             ],
             'color' => [
@@ -102,7 +107,7 @@ $routes = [
                 'type' => ValidationMiddleware::TYPE_STRING,
                 'required' => true,
                 'validationOptions' => [
-                    ValidationMiddleware::VOPT_REGEX => '#^white|black$#'
+                    ValidationMiddleware::VOPT_REGEX => '#^(white|black)$#'
                 ]
             ]
         ]

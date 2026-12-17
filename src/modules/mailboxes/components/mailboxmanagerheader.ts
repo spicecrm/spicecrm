@@ -1,7 +1,7 @@
 /**
  * @module ModuleMailboxes
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {metadata} from '../../../services/metadata.service';
 import {navigationtab} from '../../../services/navigationtab.service';
@@ -12,6 +12,7 @@ import {configurationService} from "../../../services/configuration.service";
 @Component({
     selector: 'mailbox-manager-header',
     templateUrl: '../templates/mailboxmanagerheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxManagerHeader implements OnInit {

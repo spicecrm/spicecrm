@@ -2,9 +2,10 @@
  * @module ObjectComponents
  */
 import {
-    Component, Input, OnInit, Optional,
-    ViewChild,
-    ViewContainerRef,
+  Component, Input, OnInit, Optional,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {Subject, Observable} from 'rxjs';
@@ -23,6 +24,7 @@ import {navigationtab} from "../../services/navigationtab.service";
 @Component({
     templateUrl: '../templates/objecteditmodal.html',
     providers: [view, modalwindow],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectEditModal implements OnInit {

@@ -1,11 +1,12 @@
 /**
  * @module SystemComponents
  */
-import {Component, ViewChild, ViewContainerRef, EventEmitter, AfterViewInit} from "@angular/core";
+import {Component, ViewChild, ViewContainerRef, EventEmitter, AfterViewInit, ChangeDetectionStrategy} from "@angular/core";
 
 @Component({
     selector: "system-component-container",
     templateUrl: "../templates/systemcomponentcontainer.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemComponentContainer implements AfterViewInit {

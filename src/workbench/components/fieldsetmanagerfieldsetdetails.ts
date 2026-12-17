@@ -1,74 +1,42 @@
 /**
  * @module WorkbenchModule
  */
-import {
-    Component,
-    Input,
-    OnChanges,
-    SimpleChanges
-} from '@angular/core';
-import {backend} from '../../services/backend.service';
-import {metadata} from '../../services/metadata.service';
-import {language} from '../../services/language.service';
+import {ChangeDetectionStrategy, Component, computed, inject, Signal} from '@angular/core';
 import {view} from '../../services/view.service';
 
-import {Subject} from 'rxjs';
+import {FieldsetI, FieldsetItemI} from "../interfaces/systemui.interfaces";
+import {FieldsetManagerService} from "../services/fieldsetmanager.service";
 
+/**
+ * detail form for editing the currently selected sub-fieldset reference within the fieldset manager tree
+ */
 @Component({
     selector: 'fieldsetmanager-fieldset-details',
     templateUrl: '../templates/fieldsetmanagerfieldsetdetails.html',
     providers: [view],
-    standalone: false
+    standalone: false,
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class FieldsetManagerFieldsetDetails implements OnChanges {
+export class FieldsetManagerFieldsetDetails {
 
-    @Input() fieldset: any = {};
+    public view = inject(view);
+    public fieldsetManager = inject(FieldsetManagerService);
 
-    currentFieldSet: any = {};
-    currentFieldSetConfig: any = {};
+    /**
+     * the item data - a live tracked record, editing any of its top-level properties is tracked automatically
+     */
+    public itemData: Signal<FieldsetItemI> = this.fieldsetManager.selectedItemData;
 
-    constructor(public backend: backend, public metadata: metadata, public language: language, public view: view) {
+    /**
+     * the fieldset the selected item belongs to - a live tracked record from the 'fieldsets' dataset.
+     * uses `equal: () => false` for the same reason as selectedItemData - see FieldsetManagerService.
+     */
+    public fieldsetData: Signal<FieldsetI> = computed(() =>
+        this.fieldsetManager.currentFieldsets.find(f => f.id == this.fieldsetManager.selectedDisplayItem().data.fieldset)
+    , {equal: () => false});
 
-    }
-
-    ngOnChanges(changes: SimpleChanges){
-        if(this.fieldset.isViewMode) {
-            this.view.setViewMode();
-        }else{
-            this.view.setEditMode();
-        }
-
-        try {
-            let currentFieldsetItem;
-            this.metadata.getFieldSetItems(this.fieldset.fieldset).some(item => {
-                if(item.id == this.fieldset.id){
-                    this.currentFieldSet = this.metadata.getFieldset(item.fieldset);
-                    this.currentFieldSetConfig = item.fieldconfig;
-                    return true;
-                }
-            })
-
-        } catch(e){
-            this.currentFieldSet = {};
-        }
-    }
-
-    get fieldsetname(){
-        try {
-            let currentFieldsetItem;
-            this.metadata.getFieldSetItems(this.fieldset.fieldset).some(fieldset => {
-                if(fieldset.id == this.fieldset.id){
-                    currentFieldsetItem = fieldset;
-                    return true;
-                }
-            })
-            return this.metadata.getFieldsetName(currentFieldsetItem.fieldset)
-        } catch(e){
-            return '';
-        }
-    }
-
-    set fieldsetname(value){
-
-    }
+    /**
+     * fieldconfig as a trackable draft, since it's nested inside itemData and must be replaced wholesale on edit
+     */
+    public fieldConfig = computed(() => this.fieldsetManager.generateTrackableItem<any>(this.itemData(), 'fieldconfig'));
 }

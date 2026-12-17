@@ -2,15 +2,15 @@
  * @module AdminComponentsModule
  */
 import {
-    AfterViewInit,
-    ComponentFactoryResolver,
-    Component,
-    Input,
-    NgModule,
-    ViewChild,
-    ViewContainerRef,
-    OnInit,
-    EventEmitter
+  AfterViewInit,
+  Component,
+  Input,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  OnInit,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {navigation} from '../../services/navigation.service';
@@ -27,6 +27,7 @@ declare var moment: any;
 
 @Component({
     templateUrl: '../templates/administrationsystrashcanrecover.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationSysTrashcanRecover implements OnInit {

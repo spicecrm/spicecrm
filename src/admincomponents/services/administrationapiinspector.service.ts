@@ -1,12 +1,14 @@
 /**
  * @module AdminComponentsModule
  */
-import {Injectable, Injector} from '@angular/core';
+import {Injectable, Injector, signal} from '@angular/core';
 
 import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
 import {modelutilities} from '../../services/modelutilities.service';
 import {HttpClient} from "@angular/common/http";
+import {from, Observable} from "rxjs";
+import {finalize, switchMap} from "rxjs/operators";
 
 @Injectable({providedIn: 'root'})
 
@@ -104,6 +106,10 @@ export class administrationapiinspectorService {
      * @public
      */
     public selectedAPI;
+    /**
+     * stores the scope
+     */
+    public scope = signal<'global' | 'custom'>(undefined);
 
     constructor(
         private http: HttpClient,
@@ -202,6 +208,15 @@ export class administrationapiinspectorService {
     }
 
     /**
+     * set the scope
+     * @param val
+     */
+    public setScope(val: 'global' | 'custom') {
+        this.scope.set(val);
+        this.buildTree();
+    }
+
+    /**
      * loads all available endpoints from the backend
      *
      * @public
@@ -240,17 +255,22 @@ export class administrationapiinspectorService {
         // if applicable filter and process the tree
         for (let apiendpoint of this.apiEndpoints.filter(a => {
             // check for unauthorized in the options
-            if (this._apiFilterUnauthorized  && a.options.noAuth !== true) {
+            if (this._apiFilterUnauthorized  && a.options?.noAuth !== true) {
                 return false;
             }
 
             // check for adminonly
-            if (this._apiFilterAdminOnly && a.options.adminOnly !== true) {
+            if (this._apiFilterAdminOnly && a.options?.adminOnly !== true) {
                 return false;
             }
 
             // check for adminonly
-            if (this._apiFilterValidatedOnly && a.options.validate === true) {
+            if (this._apiFilterValidatedOnly && a.options?.validate === true) {
+                return false;
+            }
+
+            // filter by scope
+            if (this.scope() && ((this.scope() == 'custom') !== !!a.custom)) {
                 return false;
             }
 
@@ -463,10 +483,22 @@ export class administrationapiinspectorService {
         };
     }
 
-    public exportSwagger(route: string, includeSubroutes: boolean, modules?: string[]) {
-            const payload = { selectedRoute: route, includeSubroutes: includeSubroutes, modules };
+    /**
+     * generates the swagger definition for a route and returns it as yaml text
+     *
+     * @param route
+     * @param includeSubroutes
+     * @param modules
+     */
+    public exportSwagger(route: string, includeSubroutes: boolean, modules?: string[]): Observable<string> {
+        const payload = {selectedRoute: route, includeSubroutes: includeSubroutes, modules};
 
-        return this.backend.getLinkToDownload('common/swagger', 'POST', null, payload);
+        return this.backend.getLinkToDownload('common/swagger', 'POST', null, payload).pipe(
+            // the backend hands the generated file over as an object url, read it back so it can be displayed
+            switchMap((objectUrl: string) => from(fetch(objectUrl).then(response => response.text())).pipe(
+                finalize(() => window.URL.revokeObjectURL(objectUrl))
+            ))
+        );
     }
 
 }

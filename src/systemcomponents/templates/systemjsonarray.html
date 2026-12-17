@@ -1,0 +1,150 @@
+<div>
+  @if (value().length > 0) {
+  <table class="slds-table slds-table_fixed-layout slds-table_cell-buffer slds-table_bordered" style="border: 0">
+    @if (!isPrimitiveItems()) {
+    <thead>
+      <tr class="slds-text-title_caps">
+        @if (!disabled()) {
+        <th scope="col" style="width: 2rem; border-top: 0"></th>
+        } @for (field of fields(); track field.name) {
+        <th scope="col" style="border-top: 0" [style.width]="field.type == 'radio' ? '5rem' : null" [class.slds-text-align_center]="field.type == 'radio'">
+          <div class="slds-truncate">
+            @if (field.isRequired && !disabled()) {
+            <abbr class="slds-required" title="required">*</abbr>
+            }
+            {{field.name}}
+          </div>
+        </th>
+        } @if (!disabled()) {
+        <th scope="col" style="width: 2.5rem; border-top: 0"></th>
+        }
+      </tr>
+    </thead>
+    }
+    <tbody cdkDropList [cdkDropListData]="value()" [cdkDropListDisabled]="disabled()" (cdkDropListDropped)="dropRow($event)" class="spice-json-array-rows">
+      @for (item of value(); track $index; let i = $index) {
+      <tr cdkDrag cdkDragLockAxis="y" cdkDragBoundary=".spice-json-array-rows" [cdkDragDisabled]="disabled()">
+        @if (!disabled()) {
+        <td [style.border-top]="$first && isPrimitiveItems() ? 0 : undefined" class="slds-cell-shrink slds-text-align_center">
+          <system-utility-icon cdkDragHandle icon="drag_and_drop" size="x-small" style="cursor: move" system-title="LBL_MOVE" />
+        </td>
+        } @if (isPrimitiveItems()) {
+        <td [style.border-top]="$first ? 0 : undefined">
+          @if (disabled()) {
+          <div class="slds-size_1-of-1 slds-grid slds-grid_vertical-align-center slds-grid_align-spread" style="min-height: 19px">
+            <div class="slds-grow slds-truncate">
+              @switch (primitiveItemType()) { @case ('number') {
+              <div class="slds-text-align_right">{{item}}</div>
+              } @case ('boolean') {
+              <system-checkbox disabled [ngModel]="item" />
+              } @default {
+              <div class="slds-text-align_left">{{item}}</div>
+              } }
+            </div>
+          </div>
+          } @else { @switch (primitiveItemType()) { @case ('number') {
+          <system-input-number #input [asNumber]="true" [ngModel]="item" (ngModelChange)="setPrimitiveItem(i, $event)" />
+          } @case ('boolean') {
+          <system-checkbox #input [ngModel]="item" (ngModelChange)="setPrimitiveItem(i, $event)" />
+          } @default {
+          <system-input-text #input [ngModel]="item" (ngModelChange)="setPrimitiveItem(i, $event)" />
+          } } }
+        </td>
+        } @else { @for (field of fields(); track field.name) {
+        <td [class.slds-text-align_center]="field.type == 'radio'" [class.slds-has-error]="isMissingCell(field.isRequired, item[field.name])">
+          @if (disabled()) {
+          <div class="slds-size_1-of-1 slds-grid slds-grid_vertical-align-center slds-grid_align-spread" style="min-height: 19px">
+            <div class="slds-grow slds-truncate">
+              @if (field.kind || field.options) {
+              <div class="slds-text-align_left">{{displayCells()[i]?.[field.name]}}</div>
+              } @else {
+              @switch (field.type) { @case ('number') {
+              <div class="slds-text-align_right">{{item[field.name]}}</div>
+              } @case ('integer') {
+              <div class="slds-text-align_right">{{item[field.name]}}</div>
+              } @case ('boolean') {
+              <system-checkbox disabled [ngModel]="item[field.name]" />
+              } @case ('color') {
+              <span class="slds-swatch" [style.background]="item[field.name]"></span>
+              } @case ('radio') {
+              <system-input-radio [value]="true" [disabled]="true" [ngModel]="!!item[field.name]" />
+              } @case ('object') {
+              <div class="slds-text-align_left">{{getObjectJson(item, field)}}</div>
+              } @case ('options') {
+              <div class="slds-text-align_left">{{getOptionsJson(item, field)}}</div>
+              } @default {
+              <div class="slds-text-align_left">{{item[field.name]}}</div>
+              } }
+              }
+            </div>
+          </div>
+          } @else if (field.kind == 'date') {
+          <system-input-date #input system-input-date-formatted [showCalendarButton]="false" [ngModel]="item[field.name]" (ngModelChange)="setCellDate(item, field.name, $event)" />
+          } @else if (field.kind == 'time') {
+          <system-input-time #input [ngModel]="momentOf(item[field.name], 'time')" (ngModelChange)="setCellMoment(item, field.name, $event, 'time')" />
+          } @else if (field.kind == 'datetime') {
+          <div class="slds-grid">
+            <system-input-date #input class="slds-size_1-of-2 slds-p-right_xxx-small" [ngModel]="momentOf(item[field.name], 'datetime')" (ngModelChange)="setCellMoment(item, field.name, $event, 'datetime')" />
+            <system-input-time class="slds-size_1-of-2 slds-p-left_xxx-small" [ngModel]="momentOf(item[field.name], 'datetime')" (ngModelChange)="setCellMoment(item, field.name, $event, 'datetime')" />
+          </div>
+          } @else if (field.options) {
+          <system-select #input [idOnly]="true" [ngModel]="item[field.name]" (ngModelChange)="setCell(item, field.name, $event || null)">
+            @for (option of field.options; track option.value) {
+            <system-select-option [value]="option.value" [display]="option.display" />
+            }
+          </system-select>
+          } @else { @switch (field.type) { @case ('number') {
+          <system-input-number #input [asNumber]="true" [(ngModel)]="item[field.name]" (ngModelChange)="onCellChange()" />
+          } @case ('integer') {
+          <system-input-integer #input [(ngModel)]="item[field.name]" (ngModelChange)="onCellChange()" />
+          } @case ('boolean') {
+          <system-checkbox #input [(ngModel)]="item[field.name]" (ngModelChange)="onCellChange()" />
+          } @case ('label') {
+          <system-input-label #input [(ngModel)]="item[field.name]" (ngModelChange)="onCellChange()" />
+          } @case ('color') {
+          <system-input-color #input [(ngModel)]="item[field.name]" (ngModelChange)="onCellChange()" />
+          } @case ('radio') {
+          <system-input-radio #input [value]="true" [ngModel]="!!item[field.name]" (ngModelChange)="selectRadio(i, field.name)" />
+          } @case ('options') {
+          <div class="slds-grid slds-grid_vertical-align-center">
+            <system-input-text #input [ngModel]="getOptionsJson(item, field)" (ngModelChange)="setOptionsJson(item, field, $event)" class="slds-grow" />
+            <button class="slds-button slds-button_icon-border slds-m-left_xx-small" (click)="openOptionsEditor(item, field)">
+              <system-button-icon icon="new_window" size="small" />
+            </button>
+          </div>
+          } @case ('object') {
+          <div class="slds-grid slds-grid_vertical-align-center">
+            <system-input-text #input [ngModel]="getObjectJson(item, field)" (ngModelChange)="setObjectJson(item, field, $event)" class="slds-grow" />
+            <button class="slds-button slds-button_icon-border slds-m-left_xx-small" (click)="openObjectEditor(item, field)">
+              <system-button-icon icon="new_window" size="small" />
+            </button>
+          </div>
+          } @default { @if (field.enum?.length) {
+          <system-select #input system-select-id-only [(ngModel)]="item[field.name]" (ngModelChange)="onCellChange()">
+            @for (opt of field.enum; track opt) {
+            <system-select-option [value]="opt" [display]="opt" />
+            }
+          </system-select>
+          } @else {
+          <system-input-text #input [(ngModel)]="item[field.name]" (ngModelChange)="onCellChange()" />
+          } } } }
+        </td>
+        } } @if (!disabled()) {
+        <td [style.border-top]="$first && isPrimitiveItems() ? 0 : undefined" class="slds-cell-shrink">
+          <button class="slds-button slds-button_icon" [disabled]="isAtMinItems()" (click)="removeRow(i)">
+            <system-button-icon icon="delete" size="small" />
+          </button>
+        </td>
+        }
+      </tr>
+      }
+    </tbody>
+  </table>
+  } @if (!disabled()) {
+  <div class="slds-m-top_x-small slds-grid slds-grid_align-center slds-p-bottom_x-small">
+    <button class="slds-button slds-button_icon-border" [disabled]="isAtMaxItems()" (click)="addRow()">
+      <system-button-icon icon="add" />
+    </button>
+  </div>
+  }
+</div>

@@ -2,11 +2,12 @@
  * @module DirectivesModule
  */
 import {
+    AfterViewInit,
     ChangeDetectorRef, ComponentRef,
     Directive,
     ElementRef,
     HostBinding,
-    HostListener, input,
+    HostListener, inject, input,
     Input,
     OnDestroy, OnInit,
     Renderer2
@@ -16,8 +17,6 @@ import {layout} from "../../services/layout.service";
 import {modal} from "../../services/modal.service";
 import {SystemDropdownMobileModal} from "../../systemcomponents/components/systemdropdownmobilemodal";
 import {DomPortal} from "@angular/cdk/portal";
-import {fromEvent} from "rxjs";
-import {take} from "rxjs/operators";
 
 /**
  * This directive can be added to an element to handle show/hide the dropdown element
@@ -35,9 +34,10 @@ import {take} from "rxjs/operators";
     standalone: false,
     host: {
         'class': 'slds-dropdown-trigger'
-    }
+    },
+    exportAs: 'systemDropdownTrigger'
 })
-export class SystemDropdownTriggerDirective implements OnInit, OnDestroy {
+export class SystemDropdownTriggerDirective implements OnInit, OnDestroy, AfterViewInit {
 
     @HostBinding('class.slds-is-open') public dropDownOpen: boolean = false;
     public hasTriggerButton = false;
@@ -87,6 +87,30 @@ export class SystemDropdownTriggerDirective implements OnInit, OnDestroy {
      * the selector for the dropdown element.
      */
     public dropdownSelectorClass = input('slds-dropdown');
+    /**
+     * register the nested dropdown container element from a child trigger directive to later validate
+     * if the click outside the current dropdown element is still inside the nested dropdown element
+     */
+    public nestedDropdownTriggerContainer: HTMLElement;
+    /**
+     * reference to the parent dropdown trigger
+     * @private
+     */
+    private parent = inject(SystemDropdownTriggerDirective, {skipSelf: true, optional: true});
+
+    /**
+     * the triggers whose dropdown is open. A trigger stops the click on its host from bubbling, so the document
+     * listener of an already open dropdown never sees it, which is what would have closed it
+     */
+    private static openTriggers = new Set<SystemDropdownTriggerDirective>();
+
+    /**
+     * lets the open dropdowns handle a click that a component stops from bubbling to the document, so they still close on it
+     * @param event
+     */
+    public static handleStoppedClick(event: MouseEvent): void {
+        for (const trigger of [...SystemDropdownTriggerDirective.openTriggers]) trigger.onClick(event);
+    }
 
     constructor(
         public renderer: Renderer2,
@@ -113,7 +137,17 @@ export class SystemDropdownTriggerDirective implements OnInit, OnDestroy {
         this.setDropdownElement();
     }
 
+    /**
+     * register the dropdown container element on the parent trigger
+     */
+    public ngAfterViewInit() {
+        if (this.parent) {
+            this.parent.nestedDropdownTriggerContainer = this.dropdownElement;
+        }
+    }
+
     public ngOnDestroy() {
+        SystemDropdownTriggerDirective.openTriggers.delete(this);
         this.removeScrollListener();
         this.restoreDropdownFromFooter();
         if (this.clickListener) this.clickListener();
@@ -156,6 +190,10 @@ export class SystemDropdownTriggerDirective implements OnInit, OnDestroy {
      * open dropdown
      */
     public open() {
+
+        this.closeOtherDropdowns();
+
+        SystemDropdownTriggerDirective.openTriggers.add(this);
 
         this.dropDownOpen = true;
         this.renderer.removeClass(this.dropdownElement, 'slds-hidden');
@@ -248,8 +286,28 @@ export class SystemDropdownTriggerDirective implements OnInit, OnDestroy {
         } else if (this.dropdownElement && this.footer.footercontainer.element.nativeElement.contains(this.dropdownElement)) {
             this.renderer.removeChild(this.footer.footercontainer.element.nativeElement, this.dropdownElement);
             this.renderer.appendChild(this.elementRef.nativeElement, this.dropdownElement);
-            this.renderer.setStyle(this.dropdownElement, 'inset', undefined);
+            this.clearDropdownElementPosition();
         }
+    }
+
+    /**
+     * drops what positioning in the footer wrote onto the dropdown, so it takes no space of its own where it is
+     * rendered again and is positioned afresh the next time it is opened
+     */
+    public clearDropdownElementPosition(): void {
+
+        const styles = ['transform', 'top', 'bottom', 'left', 'right', 'max-height', 'z-index'];
+        // the width is only this directive's to clear where it fitted the dropdown to its trigger, a dropdown that
+        // states a width of its own keeps it: a binding of the same value is not written to the DOM a second time
+        if (this.fitTriggerWidth) styles.push('max-width');
+
+        for (const style of styles) {
+            this.renderer.removeStyle(this.dropdownElement, style);
+        }
+
+        this.renderer.removeClass(this.dropdownElement, 'slds-scrollable');
+        // the position is only recomputed for a trigger that moved, which the one it was positioned for no longer is
+        this.previousTriggerRect = undefined;
     }
 
     /*
@@ -357,15 +415,47 @@ export class SystemDropdownTriggerDirective implements OnInit, OnDestroy {
     * @remove global click listener
     */
     public onClick(event): void {
+
+        if (this.nestedDropdownTriggerContainer?.contains(event.target)) {
+            return;
+        }
+
         if (this.autoClose || (!this.elementRef.nativeElement.contains(event.target) && !this.dropdownElement.contains(event.target))) {
             this.close();
         }
     }
 
     /**
+     * closes every open dropdown this one does not hang in, so only one menu of a level is open at a time while a
+     * dropdown nested in another one leaves the one it was opened from alone
+     */
+    private closeOtherDropdowns(): void {
+
+        for (const trigger of SystemDropdownTriggerDirective.openTriggers) {
+            if (trigger != this && !this.hangsIn(trigger)) trigger.close();
+        }
+    }
+
+    /**
+     * true when the dropdown of this trigger is rendered inside the dropdown of the given one
+     * @param trigger
+     */
+    private hangsIn(trigger: SystemDropdownTriggerDirective): boolean {
+
+        for (let ancestor = this.parent; !!ancestor; ancestor = ancestor.parent) {
+            if (ancestor == trigger) return true;
+        }
+
+        return false;
+    }
+
+    /**
      * close dropdown
      */
     public close() {
+
+        SystemDropdownTriggerDirective.openTriggers.delete(this);
+
         this.dropDownOpen = false;
         if (!this.dropdownElement.classList.contains('slds-hidden')) {
             this.renderer.addClass(this.dropdownElement, 'slds-hidden');

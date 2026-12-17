@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {Observable, Subject} from "rxjs";
 import {metadata} from "../../../services/metadata.service";
@@ -14,6 +14,7 @@ import {view} from "../../../services/view.service";
 @Component({
     selector: 'reports-designer-select-module-modal',
     templateUrl: '../templates/reportsdesignerselectmodulemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerSelectModuleModal implements OnInit {

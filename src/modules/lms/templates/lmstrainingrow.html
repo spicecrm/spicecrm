@@ -1,0 +1,43 @@
+@let item = row();
+<div class="slds-p-around_small slds-border_bottom" [class.slds-theme_shade]="item.isUrgent || isSelected()" [style.box-shadow]="isSelected() ? 'inset 3px 0 0 #0176d3' : null">
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <div class="slds-shrink-none slds-m-right_small slds-text-heading_small slds-text-color_inverse slds-text-align_center" style="width: 2.5rem; height: 2.5rem; line-height: 2.5rem; border-radius: 0.5rem;" [style.background-color]="item.color">{{item.initials}}</div>
+    <div class="slds-col slds-has-flexi-truncate">
+      @if (modelProvider() && fieldsets()?.fieldset) {
+      <div class="slds-grid slds-grid_vertical-align-center slds-wrap" [style.cursor]="'pointer'" [system-model-provider]="modelProvider()" (click)="open$.emit()">
+        <div class="slds-col slds-size_1-of-1 slds-text-heading_small slds-truncate"><object-record-fieldset-horizontal-list [fieldset]="fieldsets().fieldset"/></div>
+        @if (fieldsets().subfieldset) {
+        <div class="slds-col slds-size_1-of-1 slds-text-color_weak"><object-record-fieldset-horizontal-list [fieldset]="fieldsets().subfieldset"/></div>
+        }
+      </div>
+      } @else {
+      <div class="slds-grid slds-grid_vertical-align-center slds-wrap">
+        <a href="javascript:void(0);" class="slds-text-heading_small slds-truncate slds-m-right_x-small" (click)="open$.emit()">{{item.enrollment.courseName}}</a>
+        @if (item.badge && showActions()) {
+        <span class="slds-badge" [class.slds-theme_info]="item.badgeTheme == 'info'" [class.slds-theme_error]="item.badgeTheme == 'error'" [class.slds-theme_warning]="item.badgeTheme == 'warning'" [class.slds-badge_lightest]="item.badgeTheme == 'neutral'">{{item.badge}}</span>
+        }
+      </div>
+      <p class="slds-truncate slds-text-color_weak">{{item.line}}</p>
+      }
+      <div class="slds-grid slds-grid_vertical-align-center slds-p-top_xx-small">
+        <div class="slds-progress-bar slds-progress-bar_x-small slds-progress-bar_circular" style="width: 12rem;" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="item.percent">
+          <span class="slds-progress-bar__value" [style.width.%]="item.percent"></span>
+        </div>
+        <span class="slds-p-left_x-small slds-text-body_small slds-text-color_weak">{{item.progressLabel}}</span>
+      </div>
+    </div>
+    @if (item.actionLabel && showActions()) {
+    <button class="slds-button slds-shrink-none slds-m-left_small" [class.slds-button_brand]="item.isUrgent" [class.slds-button_neutral]="!item.isUrgent" (click)="step$.emit(undefined)"><system-label [label]="item.actionLabel"/></button>
+    }
+  </div>
+  @if (item.sessions.length > 0 && showActions()) {
+  <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-p-top_x-small" style="padding-left: 3.25rem;">
+    <span class="slds-text-body_small slds-text-color_weak slds-m-right_x-small"><system-label label="LBL_LMS_CHOOSE_SESSION"/></span>
+    @for (session of item.sessions; track session.id) {
+    <button class="slds-button slds-button_neutral slds-m-right_x-small slds-m-bottom_xx-small" [disabled]="!session.isBookable" (click)="step$.emit(session.id)">
+      <strong>{{session.label}}</strong>&nbsp;· {{session.seatsLabel}}
+    </button>
+    }
+  </div>
+  }
+</div>

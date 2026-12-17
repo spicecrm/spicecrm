@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceImports
  */
-import {Component, EventEmitter, Input, OnInit} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 
 import {modellist} from "../../../services/modellist.service";
@@ -11,6 +11,7 @@ import {model} from "../../../services/model.service";
     selector: 'spice-imports-view-item',
     templateUrl: '../templates/spiceimportsviewitem.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceImportsViewItem implements OnInit{

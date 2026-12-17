@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'system-richtext-editor-mention-dropdown',
@@ -6,6 +6,7 @@ import {Component} from '@angular/core';
     host: {
         class: 'ck-reset_all-excluded'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

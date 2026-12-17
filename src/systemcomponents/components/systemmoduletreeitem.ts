@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, EventEmitter, Host, Inject, Input, Output, SimpleChanges} from "@angular/core";
+import {Component, EventEmitter, Host, Inject, Input, OnInit, Output, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
 import {modelutilities} from "../../services/modelutilities.service";
@@ -17,10 +17,11 @@ declare var _: any;
 @Component({
     selector: "system-module-tree-item",
     templateUrl: "../templates/systemmoduletreeitem.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
-export class SystemModuleTreeItem {
+export class SystemModuleTreeItem implements OnInit {
 
     /**
      * enable displaying the relationship fields
@@ -92,12 +93,39 @@ export class SystemModuleTreeItem {
      */
     @Output() public itemSelected: EventEmitter<any> = new EventEmitter<any>();
 
+    /**
+     * marks the item for check once its nodes are loaded, so it also repaints inside an OnPush parent
+     */
+    private changeDetectorRef = inject(ChangeDetectorRef);
+
     constructor(public backend: backend,
                 public language: language,
                 public metadata: metadata,
                 @Inject(SystemModuleTree) private moduleTree: SystemModuleTree,
                 public modelUtilities: modelutilities) {
 
+    }
+
+    /**
+     * expands the start node right away when the tree asks for it
+     */
+    public ngOnInit(): void {
+        if (this.level == 1 && this.moduleTree.expandRoot()) this.expandItem();
+    }
+
+    /**
+     * true if the node can be selected: every node, or only the nodes of the selectable module when the tree restricts it
+     */
+    get isSelectable(): boolean {
+        const selectableModule = this.moduleTree.selectableModule();
+        return !selectableModule || (this.nodedata.nodeId != 'root' && this.module == selectableModule);
+    }
+
+    /**
+     * true if the tree restricts the selection and this node is one that can be selected
+     */
+    get isHighlighted(): boolean {
+        return !!this.moduleTree.selectableModule() && this.isSelectable;
     }
 
     get isSelected() {
@@ -160,6 +188,7 @@ export class SystemModuleTreeItem {
             } else {
                 this.disabled = true;
             }
+            this.changeDetectorRef.markForCheck();
         });
     }
 
@@ -182,6 +211,8 @@ export class SystemModuleTreeItem {
      * handler to emit when a node is selected
      */
     public nodeSelected() {
+        if (!this.isSelectable) return;
+
         this.itemSelected.emit({
             path: this.path,
             module: this.module,

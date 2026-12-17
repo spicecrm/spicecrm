@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import { AfterViewInit, Component, ViewChild, ViewContainerRef } from '@angular/core';
+import { AfterViewInit, Component, ViewChild, ViewContainerRef, ChangeDetectionStrategy } from '@angular/core';
 import { metadata } from '../../services/metadata.service';
 import { language } from '../../services/language.service';
 import { GlobalObtainGDPRConsent } from './globalobtaingdprconsent';
@@ -10,6 +10,7 @@ import { loginService } from '../../services/login.service';
 @Component({
     selector: 'global-obtain-gdpr-consent-container',
     templateUrl: '../templates/globalobtaingdprconsentcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalObtainGDPRConsentContainer implements AfterViewInit {

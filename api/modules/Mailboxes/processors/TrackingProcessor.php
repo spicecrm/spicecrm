@@ -5,11 +5,9 @@
 namespace SpiceCRM\modules\Mailboxes\processors;
 
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
-use SpiceCRM\includes\SugarObjects\SpiceConfig;
+use SpiceCRM\includes\utils\SecurityUtils;
 
 class TrackingProcessor extends Processor {
-    private $method = 'DES-EDE3-CBC';
-    private $key ;
     private $pattern = '/img src="([^"]+)"/';
     private $httpPattern = '/img src="http:\/\/([^"]+)"/';
 
@@ -31,8 +29,7 @@ class TrackingProcessor extends Processor {
      * @return false|string
      */
     private function decryptEncryptionKeyHash($encrypted) {
-        $this->key = SpiceConfig::getInstance()->get('emailtracking.encryptionkey') ?? SpiceConfig::getInstance()->config['unique_key'];
-        return openssl_decrypt($encrypted, $this->method, $this->key);
+        return SecurityUtils::decrypt($encrypted);
     }
 
     /** decodes the tracking pixel and assigns its contents as parent type and parent id of the fetched email

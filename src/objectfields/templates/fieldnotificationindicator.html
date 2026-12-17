@@ -1,4 +1,8 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+}
 <field-generic-display [fielddisplayclass]="fielddisplayclass">
-    <system-utility-icon *ngIf="hasNotification" icon="warning" size="x-small" colorclass="slds-icon-text-warning"></system-utility-icon>
+  @if (hasNotification) {
+  <system-utility-icon icon="warning" size="x-small" colorclass="slds-icon-text-warning"></system-utility-icon>
+  }
 </field-generic-display>

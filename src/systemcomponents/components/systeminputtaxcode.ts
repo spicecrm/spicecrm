@@ -2,7 +2,8 @@
  * @module SystemComponents
  */
 import {
-    Component, forwardRef, Input,  OnInit
+  Component, forwardRef, Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {configurationService} from '../../services/configuration.service';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -17,6 +18,7 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputTaxCode implements OnInit, ControlValueAccessor {

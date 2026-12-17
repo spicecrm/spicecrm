@@ -1,7 +1,8 @@
 /**
  * @module services
  */
-import { ApplicationRef, Injectable } from "@angular/core";
+import { Injectable, signal } from "@angular/core";
+import {ToastI} from "./interfaces.service";
 import {modelutilities} from "./modelutilities.service";
 
 /**
@@ -13,16 +14,11 @@ import {modelutilities} from "./modelutilities.service";
 export class toast {
 
     /**
-     * array holding the current active toasts that are rendered in the toast container
+     * the current active toasts that are rendered in the toast container, a signal so the container also repaints for toasts sent outside the angular zone
      */
-    public activeToasts: any[] = [];
+    public activeToasts = signal<ToastI[]>([]);
 
-    /*  Showing toasts is based on the array "activeToasts" and the angular change detection cares for displaying the toasts.
-     *  But sometimes the change detection is not triggered automatically. For example: getAsString() of ClipboardEvent.
-     *  Therefore the toast service triggers the change detection manually, with appref.tick().
-     */
-
-    constructor(public modelutilities: modelutilities, public appref: ApplicationRef ) { }
+    constructor(public modelutilities: modelutilities) { }
 
     /**
      * a generic function to send a toast
@@ -72,7 +68,7 @@ export class toast {
      */
     public addToast(text: string, theme: 'toast' | 'alert' = 'toast', type: "default" | "warning" | "info" | "success" | "error" = "default", description: string = "", autoClose: boolean | number = true, uniqueMessageCode?: string): string {
         // check if a unique message code has been passed in .. if that is the case check if a toast with this unique id is active already
-        if (uniqueMessageCode && this.activeToasts.filter(toast => toast.code == uniqueMessageCode).length > 0) {
+        if (uniqueMessageCode && this.activeToasts().some(toast => toast.code == uniqueMessageCode)) {
             return '';
         }
 
@@ -86,15 +82,14 @@ export class toast {
         }
 
         let messageId = this.modelutilities.generateGuid();
-        this.activeToasts.push({
+        this.activeToasts.update(toasts => [...toasts, {
             id: messageId,
             type: type,
             theme: theme,
             text: text,
             description: description,
             code: uniqueMessageCode
-        });
-        this.appref.tick();
+        }]);
 
         // set a timeout to automatically clear the toast
         if (autoClose) {
@@ -109,23 +104,16 @@ export class toast {
      *
      * @param messageId
      */
-    public clearToast(messageId) {
+    public clearToast(messageId: string): void {
         if (!messageId) return;
-        this.activeToasts.some((item, index) => {
-            if (item.id === messageId) {
-                this.activeToasts.splice(index, 1);
-                this.appref.tick();
-                return true;
-            }
-        });
+        this.activeToasts.update(toasts => toasts.filter(item => item.id !== messageId));
     }
 
     /**
      * clears all toasts
      */
-    public clearAll() {
-        this.activeToasts = [];
-        this.appref.tick();
+    public clearAll(): void {
+        this.activeToasts.set([]);
     }
 
 }

@@ -1,7 +1,7 @@
 /**
  * @module ModuleACL
  */
-import {Component, ElementRef, OnChanges, OnInit, ViewChild, ViewContainerRef} from "@angular/core";
+import {Component, ElementRef, OnChanges, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {modelutilities} from "../../../services/modelutilities.service";
 import {aclobjectsmanager} from "../services/aclobjectsmanager.service";
@@ -10,6 +10,7 @@ import {aclobjectsmanager} from "../services/aclobjectsmanager.service";
     selector: 'aclobjects-manager',
     templateUrl: "../templates/aclobjectsmanager.html",
     providers: [aclobjectsmanager, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLObjectsManager implements OnInit {

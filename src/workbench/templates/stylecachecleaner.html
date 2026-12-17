@@ -1,8 +1,12 @@
-<div class="slds-p-around--medium">
-    <div class="slds-m-around--medium">
-        <button class="slds-button slds-button--brand" (click)="cleanCache()"><system-label label="LBL_CLEAN_STYLE_CACHE"></system-label></button>
-    </div>
-    <div *ngIf="is_loading">
-        <system-spinner></system-spinner>
-    </div>
+<div class="slds-p-around_medium">
+  <div class="slds-m-around_medium">
+    <button class="slds-button slds-button_brand" (click)="cleanCache()">
+      <system-label label="LBL_CLEAN_STYLE_CACHE"></system-label>
+    </button>
+  </div>
+  @if (is_loading) {
+  <div>
+    <system-spinner></system-spinner>
+  </div>
+  }
 </div>

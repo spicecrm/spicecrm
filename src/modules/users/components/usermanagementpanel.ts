@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component, Injector, OnDestroy, OnInit, SkipSelf} from "@angular/core";
+import {Component, Injector, OnDestroy, OnInit, SkipSelf, ChangeDetectionStrategy} from "@angular/core";
 import {modal} from "../../../services/modal.service";
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
@@ -17,6 +17,7 @@ import {Subscription} from "rxjs";
     selector: 'user-management-panel',
     templateUrl: "../templates/usermanagementpanel.html",
 
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

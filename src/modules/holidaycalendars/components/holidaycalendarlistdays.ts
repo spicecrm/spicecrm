@@ -1,7 +1,7 @@
 /**
  * @module ModuleHolidayCalendars
  */
-import {Component, OnChanges, Input, SimpleChanges} from '@angular/core';
+import {Component, OnChanges, Input, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {model} from '../../../services/model.service';
 import {metadata} from "../../../services/metadata.service";
@@ -13,6 +13,7 @@ declare var moment: any;
     selector: 'holiday-calendar-list-days',
     templateUrl: '../templates/holidaycalendarlistdays.html',
     providers: [relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HolidayCalendarListDays implements OnChanges {

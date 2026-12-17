@@ -1,12 +1,13 @@
 /**
  * @module ObjectComponents
  */
-import {Component, EventEmitter, Output} from '@angular/core';
+import {Component, EventEmitter, Output, ChangeDetectionStrategy} from '@angular/core';
 import {ObjectActionOutputBeanButton} from "./objectactionoutputbeanbutton";
 
 @Component({
     selector: 'object-action-live-compile-bean-button',
     templateUrl: '../templates/objectactionlivecompilebeanbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionLiveCompileBeanButton extends ObjectActionOutputBeanButton {

@@ -59,6 +59,12 @@ class CampaignTask extends SpiceBean
         );
     }
 
+    public function getCampaignSuppressionList()
+    {
+        $campaign = BeanFactory::getBean('Campaigns', $this->campaign_id);
+        return $campaign->prospectlist_id;
+    }
+
     /**
      * get all targets count
      * @return int
@@ -131,10 +137,9 @@ class CampaignTask extends SpiceBean
         }
 
         $this->activated = true;
-        if($this->campaigntask_type = 'Email') {
+        if ($this->campaigntask_type === 'Email') {
             $this->status = $status;
-        }
-        else {
+        } else {
             $this->status = 'Active';
         }
 
@@ -378,14 +383,13 @@ class CampaignTask extends SpiceBean
      */
     public function getListsTargets(array $listIds, ?string $status): array
     {
-        $listIdsString = implode(',', array_map(function ($e) {return "'$e'";}, $listIds));
+        $listIdsString = implode(',', array_map(fn($listId) => $this->db->quoted($listId), $listIds));
 
-        // overwrite sql_mode=only_full_group_by on the server
-        $this->db->query("SET sql_mode=(SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''))");
+        $this->db->relaxGroupByMode();
 
         $query = $this->db->query("
             SELECT related_id, GROUP_CONCAT(prospect_list_id) AS listsIds, st.status, st.date_modified AS status_date_changed FROM prospect_lists_prospects plp
-            LEFT JOIN campaigntask_targets_status st on plp.related_id = st.prospect_id and st.campaigntask_id = '$this->id'
+            LEFT JOIN campaigntask_targets_status st on plp.related_id = st.prospect_id and st.campaigntask_id = {$this->db->quoted($this->id)}
             WHERE prospect_list_id IN ($listIdsString) AND deleted != 1 GROUP BY related_id"
         );
 
@@ -921,6 +925,8 @@ class CampaignTask extends SpiceBean
     {
         $exclusionListIds = self::getListIdsByType($this->id, 'exclude');
 
+        $suppressionList = $this->getCampaignSuppressionList();
+
         $query = 'SELECT ' . ($countOnly ? 'COUNT(distinct plp.related_id) ' : "plp.related_id, plp.related_type, plp.prospect_list_id, plp.email_addr_bean_rel_id ");
         $query .= "FROM prospect_lists pl INNER JOIN prospect_lists_prospects plp ON plp.prospect_list_id = pl.id ";
         $query .= "INNER JOIN prospect_list_campaigntasks plc ON plc.prospect_list_id = pl.id ";
@@ -930,6 +936,9 @@ class CampaignTask extends SpiceBean
         if (!empty($exclusionListIds)) {
             $exclusionListIds = implode("','", $exclusionListIds);
             $query .= " AND NOT EXISTS(SELECT id FROM prospect_lists_prospects WHERE prospect_list_id in ('$exclusionListIds') AND plp.related_id = related_id AND deleted != 1)";
+        }
+        if (!empty($suppressionList)) {
+            $query .= " AND NOT EXISTS(SELECT id FROM prospect_lists_prospects WHERE prospect_list_id = '$suppressionList' AND plp.related_id = related_id AND deleted != 1)";
         }
         // check its not in unsubscribe group
         $query.= " AND plp.unsubscribegroup_status = 0";

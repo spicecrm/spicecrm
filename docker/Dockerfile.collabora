@@ -1,0 +1,52 @@
+# Office Editor (Collabora Online CODE) for SpiceCRM
+#
+# Browser editing of Word, Excel and PowerPoint files embedded in SpiceCRM
+# (Documents with the editor type "Office-Editor"). Collabora never stores a
+# file: it reads and writes it through SpiceCRM's WOPI routes
+# (api/include/SpiceOfficeEditor/), authorized by a signed access token per
+# user, record and field. See the "Office Editor" section in docker/readme.md.
+#
+# The base image reads its whole configuration from environment variables at
+# start (coolwsd --use-env-vars), so this image only pins the version and sets
+# the defaults; the installation specific values come with docker run / the
+# Cloud Run service:
+#
+#   aliasgroup1    the SpiceCRM host Collabora accepts WOPI sources from,
+#                  scheme + host (+ port), e.g. https://crm.example.com
+#   server_name    host (+ port) the browser reaches Collabora under, e.g.
+#                  collabora.example.com - the editor urls are built from it
+#   extra_params   coolwsd options; set it completely, it replaces the default
+#                  below. The frame-ancestors entry lists the SpiceCRM frontend
+#                  origin allowed to embed the editor, e.g.
+#                  --o:ssl.enable=false --o:ssl.termination=true --o:admin_console.enable=false
+#                  --o:net.content_security_policy=frame-ancestors https://crm.example.com;
+#
+# TLS is terminated in front of the container (Cloud Run, a load balancer or a
+# reverse proxy), hence ssl.enable=false with ssl.termination=true.
+#
+# The image has no shell and no curl, so there is no HEALTHCHECK here; probe
+# GET /hosting/discovery (200) from the platform instead.
+#
+# collabora/code is the development edition (CODE): it shows a notice beyond a
+# small number of open documents and connections. Production use needs a
+# Collabora Online subscription image instead of this base.
+
+# WOPI proof key: Collabora signs every call to SpiceCRM's WOPI routes with it, and SpiceCRM rejects calls without
+# a valid signature as soon as the discovery publishes the key. Every build creates a new key - the base image has
+# no shell, so it is generated in a stage of its own. Keep the built image in a private registry.
+# The stage runs on the build platform, so a multi-platform build generates ONE key that both the amd64 and the
+# arm64 image get - otherwise each platform variant would carry its own key under the same image name.
+FROM --platform=$BUILDPLATFORM alpine:3.20 AS proofkey
+RUN apk add --no-cache openssh-keygen \
+    && ssh-keygen -t rsa -b 2048 -N "" -m PEM -f /proof_key
+
+FROM collabora/code:26.04.6.1.1
+
+COPY --from=proofkey --chown=1001:1001 --chmod=600 /proof_key /etc/coolwsd/proof_key
+
+# the admin console is switched off; Collabora is reached through the token gate (Dockerfile.collaboragate)
+ENV dictionaries="de_DE de_AT de_CH en_US en_GB" \
+    DONT_GEN_SSL_CERT=1 \
+    extra_params="--o:ssl.enable=false --o:ssl.termination=true --o:admin_console.enable=false"
+
+EXPOSE 9980

@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, ViewChild, ViewContainerRef, Input, Output, EventEmitter} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, Input, Output, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {relatedmodels} from '../../../services/relatedmodels.service';
 import {model} from '../../../services/model.service';
 import {metadata} from '../../../services/metadata.service';
@@ -12,6 +12,7 @@ import {view} from '../../../services/view.service';
     selector: 'accounts-contacts-manager-list',
     templateUrl: '../templates/accountscontactsmanagerlist.html',
     providers: [view, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AccountsContactsManagerList {

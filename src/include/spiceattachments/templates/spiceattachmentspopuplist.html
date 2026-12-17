@@ -1,5 +1,7 @@
-<div class="slds-p-around--x-small">
-    <div *ngFor="let file of modelattachments.files" class="slds-p-vertical--x-small">
-        <spice-attachment-file  [file]="file" [modelattachments]="modelattachments" [editmode]="false" class="slds-media slds-size--1-of-1"></spice-attachment-file>
-    </div>
+<div class="slds-p-around_x-small">
+  @for (file of modelattachments.files; track file) {
+  <div class="slds-p-vertical_x-small">
+    <spice-attachment-file [file]="file" [modelattachments]="modelattachments" [editmode]="false" class="slds-media slds-size_1-of-1"></spice-attachment-file>
+  </div>
+  }
 </div>

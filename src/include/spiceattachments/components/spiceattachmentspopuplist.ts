@@ -2,7 +2,8 @@
  * @module ModuleSpiceAttachments
  */
 import {
-    Component, OnInit, Input, NgZone, Output, EventEmitter, ViewChild, ViewContainerRef, Renderer2
+  Component, OnInit, Input, NgZone, Output, EventEmitter, ViewChild, ViewContainerRef, Renderer2,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
@@ -23,6 +24,7 @@ declare var moment: any;
     selector: 'spice-attachments-popup-list',
     templateUrl: '../templates/spiceattachmentspopuplist.html',
     providers: [modelattachments],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceAttachmentsPopupList implements OnInit{

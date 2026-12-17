@@ -56,6 +56,7 @@ import {ReporterIntegrationTargetlistexportButton} from "./components/reporterin
 import {ReporterIntegrationExportMask} from "./components/reporterintegrationexportmask";
 import {ReporterIntegrationTargetlistexportModal} from "./components/reporterintegrationtargetlistexportmodal";
 import {ReporterIntegrationCSVexportButton} from "./components/reporterintegrationcsvexportbutton";
+import {ReporterIntegrationBigQueryExportButton} from "./components/reporterintegrationbigqueryexportbutton";
 
 import {ReporterIntegrationToolsButton} from "./components/reporterintegrationtoolsbutton";
 import {ReporterNewButton} from "./components/reporternewbutton";
@@ -127,6 +128,7 @@ declare var moment: any;
         ReporterIntegrationTargetlistexportButton,
         ReporterIntegrationTargetlistexportModal,
         ReporterIntegrationCSVexportButton,
+        ReporterIntegrationBigQueryExportButton,
         ReporterIntegrationToolsButton,
         ReporterNewButton,
     ],

@@ -2,7 +2,8 @@
  * @module ModuleActivities
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ActivityTimelineAggregates} from './activitytimelineaggregates';
 
@@ -12,6 +13,7 @@ import {ActivityTimelineAggregates} from './activitytimelineaggregates';
 @Component({
     selector: 'activity-timeline-summary-aggregates',
     templateUrl: '../templates/activitytimelinesummaryaggregates.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineSummaryAggregates extends ActivityTimelineAggregates {

@@ -8,10 +8,12 @@ use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceDictionary\database\DBManager;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use SpiceCRM\includes\Logger\LoggerManager;
 use SpiceCRM\includes\SpiceUI\api\controllers\SpiceUIModulesController;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\SugarObjects\VardefManager;
 use SpiceCRM\includes\utils\SpiceUtils;
+use Throwable;
 
 class SpiceDictionaryDefinition
 {
@@ -66,7 +68,7 @@ class SpiceDictionaryDefinition
      * @param bool $execute
      * @return string|null
      * @throws Exception
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function repair(bool $execute = true): ?string
     {
@@ -79,9 +81,9 @@ class SpiceDictionaryDefinition
 
         try {
             $sql = DBManagerFactory::getInstance()->repairTableParams($this->tablename, $fields, $buildFields->indexes, $execute);
-        } catch (\Throwable $exception) {
+        } catch (Throwable $exception) {
 
-            $mismatch = self::getDBColumnsMismatch($this->name, $fields);
+            $mismatch = self::getDBColumnsMismatch($this->name, $fields, $this->tablename);
 
             if ($mismatch) {
                 $exception = new Exception($exception->getMessage());
@@ -96,8 +98,8 @@ class SpiceDictionaryDefinition
             $sql .= $this->repairAuditTable();
         }
 
-        // do the reshuffle
-        if($execute) {
+        // do the reshuffle, only drivers that can reposition a column in place implement it
+        if ($execute && method_exists(DBManagerFactory::getInstance(), 'reshuffleFields')) {
             $this->reshuffle();
         }
 
@@ -116,7 +118,7 @@ class SpiceDictionaryDefinition
     {
         $items = SpiceDictionaryItems::getInstance()->getItemsForDictionary($this->id);
 
-        usort($items, function($a, $b){ return (int) $a['sequence'] > (int)$b['sequence'];});
+        usort($items, function($a, $b){ return (int) $a['sequence'] <=> (int) $b['sequence'];});
 
         [$definitions, $indexes] = $this->getItemsDefinitionsAndIndexes($items);
         $fields = [];
@@ -125,7 +127,7 @@ class SpiceDictionaryDefinition
         if ($includeFieldsWithoutId || $includeIndexes) {
             try {
                 $vardefDetails = $this->loadVardefs();
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $vardefDetails = null;
             }
 
@@ -137,9 +139,20 @@ class SpiceDictionaryDefinition
             }
         }
 
+        # the dictionary order has to be captured here: assigning to an existing key in $fields
+        # overwrites the value but keeps the key at its original position, so $fields ends up in
+        # vardef order and cannot be used to tell what the dictionary order is
+        $fieldOrder = [];
+
         foreach ($definitions as $definition) {
             $fields[$definition->name] = (array) $definition;
             $fieldsById[$definition->sysdictionaryitem_id] = $definition;
+
+            # a field can be defined twice, once by a template and once by an item of its own. the later
+            # definition overrides the earlier one, so it also decides the position. unset first, because
+            # re-adding an existing key would otherwise leave it at the position of the template
+            unset($fieldOrder[$definition->name]);
+            $fieldOrder[$definition->name] = true;
         }
 
         # get relationships for this dictionary and generate the link fields
@@ -164,7 +177,7 @@ class SpiceDictionaryDefinition
             $indexes = SpiceDictionaryIndexes::getInstance()->mergeIndexes($repairIndexes, $vardefDetails['indices'] ?: []);
 
         }
-        return (object) ['fields' => $fields, 'fieldsById' => $fieldsById, 'indexes' => $indexes];
+        return (object) ['fields' => $fields, 'fieldsById' => $fieldsById, 'indexes' => $indexes, 'fieldOrder' => array_keys($fieldOrder)];
     }
 
     /**
@@ -194,7 +207,9 @@ class SpiceDictionaryDefinition
         $retVal = DBManagerFactory::getInstance()->repairTableParams("{$this->tablename}_audit", $fields, $indexes);
 
         // do the reshuffle if the DB supports it
-        DBManagerFactory::getInstance()->reshuffleFields("{$this->tablename}_audit", array_map(function ($f){return $f['name'];}, $fields));
+        if (method_exists(DBManagerFactory::getInstance(), 'reshuffleFields')) {
+            DBManagerFactory::getInstance()->reshuffleFields("{$this->tablename}_audit", array_map(function ($f){return $f['name'];}, $fields));
+        }
 
         return $retVal;
     }
@@ -203,29 +218,46 @@ class SpiceDictionaryDefinition
      * get db columns mismatch
      * @param string $dictionaryName
      * @param array $fields
+     * @param string|null $tableName
      * @return object|null
      */
-    public static function getDBColumnsMismatch(string $dictionaryName, array $fields): ?object
+    public static function getDBColumnsMismatch(string $dictionaryName, array $fields, ?string $tableName = null): ?object
     {
         try {
-            $definition = (object) SpiceDictionary::getInstance()->getDefs($dictionaryName);
+            # a caller that already holds the table passes it in - resolving the name a second time is what
+            # lets the reported table drift away from the one the failing statement actually used, since a
+            # dictionary name and its table name are allowed to differ
+            $table = $tableName ?: (SpiceDictionary::getInstance()->getDefs($dictionaryName)['table'] ?? null);
             $db = DBManagerFactory::getInstance();
-        } catch (\Throwable $ex) {
+        } catch (Throwable $ex) {
             return null;
         }
 
-        if (empty($definition->table)) return null;
+        if (empty($table)) return null;
 
-        $dbColumns = $db->get_columns($definition->table);
+        # this runs while an exception is in flight, so it must not raise one of its own and replace it.
+        # there is also nothing to compare against before the table exists - probing anyway fires one
+        # doomed query per required field, which is what a fresh install would do for every table
+        try {
+            if (!$db->tableExists($table)) return null;
+
+            $dbColumns = $db->get_columns($table);
+        } catch (Throwable $ex) {
+            return null;
+        }
+
         $result = (object) ['requiredColumnsWithNullRows' => [], 'columnsWithTruncateRows' => []];
 
         foreach ($fields as $field) {
 
-            if ($field['source'] == 'non-db') continue;
+            if (($field['source'] ?? '') == 'non-db') continue;
 
-            self::appendRequiredColumnWithNullValues($db, $definition->table, $field, $dbColumns, $result);
+            # a field that has no column yet cannot have offending rows, and both checks below read $dbColumns[name]
+            if (empty($field['name']) || !isset($dbColumns[$field['name']])) continue;
 
-            self::appendColumnWithTruncateRows($db, $definition->table, $field, $dbColumns, $result);
+            self::appendRequiredColumnWithNullValues($db, $table, $field, $dbColumns, $result);
+
+            self::appendColumnWithTruncateRows($db, $table, $field, $dbColumns, $result);
         }
 
         return !empty($result->requiredColumnsWithNullRows) || !empty($result->columnsWithTruncateRows) ? $result : null;
@@ -250,7 +282,7 @@ class SpiceDictionaryDefinition
 
         try {
             $count = $db->getOne("SELECT COUNT(0) FROM $table WHERE $lengthSql > {$field['len']}");
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $count = 0;
         }
 
@@ -270,13 +302,16 @@ class SpiceDictionaryDefinition
      */
     private static function appendRequiredColumnWithNullValues(DBManager $db, string $table, array $field, array $dbColumns, object $result): void
     {
-        if (!empty($field['default']) || ($field['required'] != 1 && $field['required'] !== true && $field['required'] !== 'true' && $field['isnull'] !== false && $field['isnull'] !== 'false')) {
+        $required = $field['required'] ?? null;
+        $isnull = $field['isnull'] ?? null;
+
+        if (!empty($field['default']) || ($required != 1 && $required !== true && $required !== 'true' && $isnull !== false && $isnull !== 'false')) {
             return;
         }
 
         try {
             $count = $db->getOne("SELECT COUNT(0) FROM $table WHERE {$field['name']} IS NULL");
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $count = 0;
         }
 
@@ -340,13 +375,166 @@ class SpiceDictionaryDefinition
      * @return string|null
      * @throws Exception
      */
+    /**
+     * what the reshuffle confirmation needs to know: how many rows are at stake and whether the driver
+     * can reposition the columns in place instead of rebuilding the table
+     */
+    public function getReshuffleInfo(): array
+    {
+        $db = DBManagerFactory::getInstance();
+        $tableExists = $db->tableExists($this->tablename);
+
+        return [
+            'tablename' => $this->tablename,
+            'tableExists' => $tableExists,
+            'supportsDirectReshuffle' => method_exists($db, 'reshuffleFields'),
+            'recordCount' => $tableExists ? (int) $db->getOne("SELECT count(*) FROM {$this->tablename}") : 0,
+            'reshuffleNeeded' => $tableExists ? $this->columnOrderDiffersFromDictionary() : false,
+        ];
+    }
+
+    /**
+     * whether the physical column order of the table differs from the dictionary order.
+     * only the columns both sides know about are compared, the position of a column the dictionary
+     * does not define cannot be influenced by a reshuffle anyway
+     */
+    private function columnOrderDiffersFromDictionary(): bool
+    {
+        $db = DBManagerFactory::getInstance();
+
+        $buildFields = $this->buildDictionaryFields(false, true);
+
+        $dictionaryColumns = [];
+
+        foreach ($buildFields->fieldOrder as $name) {
+            $field = $buildFields->fields[$name] ?? null;
+            if (!$field || ($field['source'] ?? 'db') == 'non-db') continue;
+            $dictionaryColumns[] = strtolower($name);
+        }
+
+        $physicalColumns = array_keys($db->get_columns($this->tablename));
+
+        # array_intersect keeps the order of its first argument, so each side stays in its own order
+        $inDictionaryOrder = array_values(array_intersect($dictionaryColumns, $physicalColumns));
+        $inPhysicalOrder = array_values(array_intersect($physicalColumns, $dictionaryColumns));
+
+        return $inDictionaryOrder !== $inPhysicalOrder;
+    }
+
+    /**
+     * rebuild the table so its columns follow the dictionary order, for backends that cannot reposition a column
+     * the table is renamed aside, recreated from the dictionary, the rows are copied over and the copy is dropped.
+     * the copy is only dropped once every row arrived, and the whole thing runs in one transaction
+     */
+    public function rebuildInDictionaryOrder(): bool
+    {
+        $db = DBManagerFactory::getInstance();
+
+        if (!$db->tableExists($this->tablename)) return false;
+
+        $backupTable = $db->getValidDBName($this->tablename . '_reshuffle', false, 'table', true);
+
+        $buildFields = $this->buildDictionaryFields(false, true);
+        $fields = $this->orderFieldsByDictionary($buildFields);
+
+        if (empty($fields)) return false;
+
+        $db->transactionStart();
+
+        try {
+            # a copy left behind by an interrupted run would block the rename
+            if ($db->tableExists($backupTable)) $db->dropTable($backupTable);
+
+            # index names are unique per schema on postgres and oracle, so they have to be freed
+            # before the table is recreated, otherwise the new indexes collide or get a suffixed name
+            $db->dropIndexes($this->tablename, $db->get_indices($this->tablename));
+
+            if (!$db->renameTable($this->tablename, $backupTable)) {
+                throw new Exception("could not rename {$this->tablename}");
+            }
+
+            # recreated from the dictionary, which is what puts the columns in the wanted order
+            $db->repairTableParams($this->tablename, $fields, $buildFields->indexes);
+
+            if (!$db->tableExists($this->tablename)) {
+                throw new Exception("{$this->tablename} was not recreated");
+            }
+
+            $this->copyTableData($backupTable, $this->tablename);
+
+            # never drop the original unless every row made it across
+            $originalRows = (int) $db->getOne("SELECT count(*) FROM {$backupTable}");
+            $copiedRows = (int) $db->getOne("SELECT count(*) FROM {$this->tablename}");
+
+            if ($originalRows != $copiedRows) {
+                throw new Exception("copied {$copiedRows} of {$originalRows} rows of {$this->tablename}");
+            }
+
+            $db->dropTable($backupTable);
+        } catch (Throwable $e) {
+            $db->transactionRollback();
+            LoggerManager::getLogger()->error('reshuffle failed: ' . $e->getMessage());
+            return false;
+        }
+
+        $db->transactionCommit();
+
+        return true;
+    }
+
+    /**
+     * put the db fields into dictionary order, the dictionary is the only thing that defines an order
+     * @param object $buildFields result of buildDictionaryFields()
+     */
+    private function orderFieldsByDictionary(object $buildFields): array
+    {
+        $ordered = [];
+
+        foreach ($buildFields->fieldOrder as $name) {
+            if (isset($buildFields->fields[$name])) $ordered[$name] = $buildFields->fields[$name];
+        }
+
+        # anything the dictionary does not define still has to be part of the recreated table or its
+        # column would be lost, its position carries no meaning so it simply follows
+        foreach ($buildFields->fields as $name => $field) {
+            if (!isset($ordered[$name])) $ordered[$name] = $field;
+        }
+
+        return array_filter($ordered, fn($f) => ($f['source'] ?? 'db') != 'non-db');
+    }
+
+    /**
+     * copy the rows of every column the two tables have in common
+     * @param string $fromTable
+     * @param string $toTable
+     */
+    private function copyTableData(string $fromTable, string $toTable): void
+    {
+        $db = DBManagerFactory::getInstance();
+
+        $commonColumns = array_intersect(
+            array_keys($db->get_columns($toTable)),
+            array_keys($db->get_columns($fromTable))
+        );
+
+        if (empty($commonColumns)) return;
+
+        $columnList = implode(', ', $commonColumns);
+
+        $db->query("INSERT INTO {$toTable} ({$columnList}) SELECT {$columnList} FROM {$fromTable}");
+    }
+
     public function reshuffle($fields = []): bool
     {
+        $db = DBManagerFactory::getInstance();
+
+        // only a driver that can reposition a column in place implements this
+        if (!method_exists($db, 'reshuffleFields')) return false;
+
         // get the fields
         $fields = array_map(function ($f){return $f['name'];}, $this->buildDictionaryFields(false, true)->fields);
 
-        // do the reshuffle if the DB supports it
-        return DBManagerFactory::getInstance()->reshuffleFields($this->tablename, $fields);
+        return $db->reshuffleFields($this->tablename, $fields);
     }
 
     /**
@@ -638,7 +826,7 @@ class SpiceDictionaryDefinition
         $enumOptions = SpiceUtils::returnAppListStringsLanguage();
 
         foreach ($defs['fields'] as $field) {
-            if ($field['type'] == 'linked') continue;
+            if (in_array($field['type'], ['linked', 'linkeduser'])) continue;
             $fields->{$field['name']} = $this->generateExportFieldProperties($field, $enumOptions);
         }
 
@@ -665,6 +853,11 @@ class SpiceDictionaryDefinition
 
         if ($fieldDef['required']) {
             $properties->required = true;
+        }
+
+        $comment = $this->resolveFieldComment($fieldDef);
+        if ($comment) {
+            $properties->comment = $comment;
         }
 
         $this->setExportFieldLength($fieldDef, $properties);
@@ -727,6 +920,45 @@ class SpiceDictionaryDefinition
         }
 
         return $properties;
+    }
+
+    /**
+     * resolves a human-readable usage note for a field, checked in order: the field's own
+     * static vardef 'comment' (legacy PHP vardef fields only), the domain field template's own
+     * description (e.g. a country domain field commented "iso2 country code"), and finally the
+     * parent domain's own description - so consumers of the export (such as the CRM Specialist
+     * AI assistant) learn format/encoding conventions that are documented only once at the
+     * domain level rather than repeated on every field built from it
+     */
+    private function resolveFieldComment(array $fieldDef): ?string
+    {
+        if (!empty($fieldDef['comment'])) {
+            return $fieldDef['comment'];
+        }
+
+        if (!empty($fieldDef['sysdictionarydomainfield_id'])) {
+            try {
+                $domainField = new SpiceDictionaryDomainField($fieldDef['sysdictionarydomainfield_id']);
+                if (!empty($domainField->domainField->description)) {
+                    return $domainField->domainField->description;
+                }
+            } catch (Exception $e) {
+                // stale/removed domain field reference - ignore
+            }
+        }
+
+        if (!empty($fieldDef['sysdomaindefinition_id'])) {
+            try {
+                $domain = new SpiceDictionaryDomain($fieldDef['sysdomaindefinition_id']);
+                if (!empty($domain->getDefinition()->description)) {
+                    return $domain->getDefinition()->description;
+                }
+            } catch (Exception $e) {
+                // stale/removed domain reference - ignore
+            }
+        }
+
+        return null;
     }
 
     /**

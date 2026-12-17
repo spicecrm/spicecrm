@@ -1,1 +1,3 @@
-<activity-participation-status *ngIf="partcipationRecord" [model]="{id:partcipationRecord.id, module: 'Users'}" [(ngModel)]="value" [parent]="model"></activity-participation-status>
+@if (partcipationRecord) {
+<activity-participation-status [model]="{id:partcipationRecord.id, module: 'Users'}" [(ngModel)]="value" [parent]="model"></activity-participation-status>
+}

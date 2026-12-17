@@ -91,7 +91,7 @@ class UserRelationship extends One2MBeanRelationship
         if ($relationship->relationship->rhs_relatename) {
             $fields[$relationship->relationship->rhs_relatename] = [
                 'name' => $relationship->relationship->rhs_relatename,
-                'type' => 'linked',
+                'type' => 'linkeduser',
                 'rname' => 'user_name',
                 'id_name' => $rightField->name,
                 'link' => $relationship->relationship->rhs_linkname,

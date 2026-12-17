@@ -1,4 +1,4 @@
-import {Component, forwardRef, output, signal, WritableSignal} from '@angular/core';
+import {Component, forwardRef, output, signal, WritableSignal, ChangeDetectionStrategy} from '@angular/core';
 import {modal} from "../../../services/modal.service";
 import {take} from "rxjs/operators";
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -13,6 +13,7 @@ import {SpicePageBuilderMediaArticleService} from "../services/spicepagebuilderm
         useExisting: forwardRef(() => SpicePageBuilderInputArticle)
 
     }],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpicePageBuilderInputArticle implements ControlValueAccessor {

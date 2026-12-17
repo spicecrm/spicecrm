@@ -1,28 +1,24 @@
 <div>
-    <div class="slds-p-around--xx-small slds-scrollable--x slds-border--bottom">
-      <div *ngIf="!isLoading; else isLoadingContainer">
-          <system-input-radio-button-group [inputOptions]="dashboardsList" [(ngModel)]="activeDashboardId"></system-input-radio-button-group>
-      </div>
-        <ng-template #isLoadingContainer>
-            <div class="slds-grid">
-                <div class="slds-p-right--xx-small">
-                    <system-stencil style="line-height: 1.6rem"></system-stencil>
-                </div>
-                <div class="slds-p-right--xx-small">
-                    <system-stencil style="line-height: 1.6rem"></system-stencil>
-                </div>
-                <div class="slds-p-right--xx-small">
-                    <system-stencil style="line-height: 1.6rem"></system-stencil>
-                </div>
-                <div>
-                    <system-stencil style="line-height: 1.6rem"></system-stencil>
-                </div>
-            </div>
-        </ng-template>
-    </div>
-    <div #activeDashboardContainer></div>
+  <!-- the horizontal scrolling belongs on the tabs element, not on the nav: an overflow on the nav clips
+       its children to its padding box, so the active tab can no longer paint over the nav's baseline -->
+  <div class="slds-tabs_scoped slds-scrollable_x">
+    @if (!isLoading) {
+    <ul class="slds-tabs_scoped__nav" role="tablist">
+      @for (dashboard of dashboardsList; track dashboard.value) {
+      <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': dashboard.value == activeDashboardId}" role="presentation">
+        <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" [attr.aria-selected]="dashboard.value == activeDashboardId" (click)="activeDashboardId = dashboard.value">{{dashboard.label}}</a>
+      </li>
+      }
+    </ul>
+    } @else {
+    <ul class="slds-tabs_scoped__nav" role="tablist">
+      @for (stencil of loadingStencils; track stencil) {
+      <li class="slds-tabs_scoped__item slds-p-horizontal_xx-small" role="presentation">
+        <system-stencil style="line-height: 1.6rem"/>
+      </li>
+      }
+    </ul>
+    }
+  </div>
+  <div #activeDashboardContainer></div>
 </div>
-
-
-
-

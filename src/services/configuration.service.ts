@@ -1,7 +1,7 @@
 /**
  * @module services
  */
-import {EventEmitter, Injectable} from '@angular/core';
+import {EventEmitter, Injectable, inject} from '@angular/core';
 
 import {session} from './session.service';
 import {broadcast} from './broadcast.service';
@@ -9,9 +9,25 @@ import {broadcast} from './broadcast.service';
 import {Router} from '@angular/router';
 import {HttpClient} from "@angular/common/http";
 import {Title} from "@angular/platform-browser";
-import {BehaviorSubject} from "rxjs";
+import {BehaviorSubject, Subject} from "rxjs";
 import {SpiceInstaller} from "../include/spiceinstaller/components/spiceinstaller";
 import {StoreService} from "./store.service";
+import {SLDS_STYLESHEET_ASSET, SldsService} from "./slds.service";
+import {JsonSchemaI, ObjectJsonSchemaDefinitionI, SessionSysinfoI} from "./interfaces.service";
+
+/**
+ * component styling hooks that moved out of the --sds-c-* namespace, keyed by the name SLDS reads today
+ */
+export const RENAMED_STYLING_HOOKS: {[currentName: string]: string} = {
+    'slds-c-button-brand-color-background': 'sds-c-button-brand-color-background',
+    'slds-c-button-neutral-color-background-hover': 'sds-c-button-neutral-color-background-hover',
+    'slds-c-button-brand-color-border-hover': 'sds-c-button-brand-color-border-hover',
+    'slds-c-button-brand-color-background-active': 'sds-c-button-brand-color-background-active',
+    'slds-c-button-brand-color-border-active': 'sds-c-button-brand-color-border-active',
+    'slds-c-button-brand-color-background-hover': 'sds-c-button-brand-color-background-hover',
+    'slds-c-select-shadow-focus': 'sds-c-select-shadow-focus',
+    'slds-c-button-text-color-hover': 'sds-c-button-text-color-hover'
+};
 
 /**
  * holds application configuration
@@ -20,6 +36,11 @@ import {StoreService} from "./store.service";
     providedIn: 'root'
 })
 export class configurationService {
+
+    /**
+     * renders the application with the SLDS stylesheet the installation is configured for
+     */
+    private sldsService = inject(SldsService);
 
     /**
      * set to true if sysinfo returned 503/crmNotInstalled so the installer can run
@@ -77,6 +98,11 @@ export class configurationService {
 
     private storeDBName: string = 'config';
 
+    /**
+     * holds the app data keys set by setVolatileData
+     */
+    private volatileKeys = new Set<string>();
+
     constructor(public http: HttpClient,
                 public session: session,
                 public broadcast: broadcast,
@@ -94,8 +120,10 @@ export class configurationService {
                 this.storeService.readStoreAll(this.storeDBName, 'appdata')
             )
             .then((data: { id: string, data }[]) => {
-                data.forEach(d => this.appdata[d.id] = d.data)
-            });
+                data.filter(d => !this.volatileKeys.has(d.id)).forEach(d => this.appdata[d.id] = d.data)
+            })
+            // readStoreAll rejects when the store is still empty, which is the regular case on a first load
+            .catch(() => {});
 
 
         // add a listener to the broadcast to catch the logout
@@ -160,7 +188,7 @@ export class configurationService {
     }
 
     /**
-     * calls sysinfo on the backend and stores the data
+     * calls the unauthenticated sysinfo on the backend and stores the data the login screen needs
      */
     public getSysinfo() {
         this.reloading = true;
@@ -171,9 +199,6 @@ export class configurationService {
                     this.data.startupMode = res.startup_mode;
                     this.data.languages = res.languages;
                     this.data.backendextensions = res.extensions;
-                    this.data.systemparameters = res.systemsettings;
-                    this.data.socket_frontend = res.socket_frontend;
-                    this.data.unique_key = res.unique_key;
                     this.data.displayloginsidebar = res.displayloginsidebar;
                     this.data.loginSidebarUrl = res.loginSidebarUrl;
                     this.data.allowForgotPass = res.allowForgotPass;
@@ -208,6 +233,7 @@ export class configurationService {
                             });
                             this.router.navigate(['/install']);
                             break;
+                        case 'systemPackageLoading':
                         case 'systemVersionChange':
                             this.storeService.clearAllDBs();
                             localStorage.clear();
@@ -224,6 +250,23 @@ export class configurationService {
             }
         });
         return sysinfo;
+    }
+
+    /**
+     * loads the sysinfo of the authenticated session, replacing the login extensions with the full set, and reports to the loader when done
+     * @param loadHandler
+     */
+    public loadSessionSysinfo(loadHandler: Subject<string>): void {
+        this.http.get<SessionSysinfoI>(this.getBackendUrl() + '/sysinfo/session', {headers: this.session.getSessionHeader()}).subscribe({
+            next: res => {
+                this.data.version = res.version;
+                this.data.backendextensions = res.extensions;
+                this.data.systemparameters = res.systemsettings;
+                this.data.socket_frontend = res.socket_frontend;
+                loadHandler.next('getSessionSysinfo');
+            },
+            error: () => loadHandler.next('getSessionSysinfo')
+        });
     }
 
     /**
@@ -262,6 +305,9 @@ export class configurationService {
      */
     public setAssets(assets, emit = false) {
         this.assets = assets;
+
+        // render with the stylesheet the installation is configured for
+        this.sldsService.apply(this.getAsset(SLDS_STYLESHEET_ASSET));
 
         // set the color
         this.setColors();
@@ -344,6 +390,17 @@ export class configurationService {
     }
 
     /**
+     * stores data in the internal key store for this page load only, never persisting it and never letting the cached store data overwrite it
+     * @param key
+     * @param data
+     */
+    public setVolatileData(key: string, data: unknown): void {
+        this.volatileKeys.add(key);
+        this.appdata[key] = data;
+        this.datachanged$.emit(key);
+    }
+
+    /**
      * set the app data from the store and save the load task id, which the passed data are related to
      * @param id
      * @param key
@@ -362,6 +419,32 @@ export class configurationService {
     public getData(key) {
         // console.log('appdata',this.appdata);
         return this.appdata.hasOwnProperty(key) ? this.appdata[key] : false;
+    }
+
+    /**
+     * the json schemas loaded by the sysjsonschemas load task
+     */
+    public getJsonSchemas(): JsonSchemaI[] {
+        const data = this.getData('sysjsonschemas');
+
+        return !data ? [] : (Array.isArray(data) ? data : Object.values(data));
+    }
+
+    /**
+     * the parsed definition of the object json schema with the given id, undefined when it is missing, not valid json or no object schema
+     * @param schemaId
+     */
+    public getObjectJsonSchemaDefinition(schemaId: string): ObjectJsonSchemaDefinitionI | undefined {
+        if (!schemaId) return undefined;
+
+        const schema = this.getJsonSchemas().find(item => item.id == schemaId);
+
+        try {
+            const definition = JSON.parse(schema?.schema_definition);
+            return definition?.type == 'object' && definition.properties ? definition : undefined;
+        } catch {
+            return undefined;
+        }
     }
 
     public updateThemeColors() {
@@ -389,16 +472,16 @@ export class configurationService {
             'brand-primary-transparent',
             'color-background-alt-inverse',
             'color-border-brand',
-            'sds-c-button-brand-color-background',
-            'sds-c-button-neutral-color-background-hover',
-            'sds-c-button-brand-color-border-hover',
-            'sds-c-button-brand-color-background-active',
-            'sds-c-button-brand-color-border-active',
-            'sds-c-button-brand-color-background-hover',
+            'slds-c-button-brand-color-background',
+            'slds-c-button-neutral-color-background-hover',
+            'slds-c-button-brand-color-border-hover',
+            'slds-c-button-brand-color-background-active',
+            'slds-c-button-brand-color-border-active',
+            'slds-c-button-brand-color-background-hover',
             'sds-c-input-shadow-focus',
             'sds-c-textarea-shadow-focus',
-            'sds-c-select-shadow-focus',
-            'sds-c-button-text-color-hover',
+            'slds-c-select-shadow-focus',
+            'slds-c-button-text-color-hover',
             'sds-c-icon-color-foreground',
             'slds-c-slider-track-color-background',
             'spice-alert-color-error',
@@ -419,7 +502,8 @@ export class configurationService {
         }
         // Set all possible colors, either with the value of the config or with null. In case of null the browser uses the value set in the css file.
         for (let colorname of allColors) {
-            document.documentElement.style.setProperty('--' + colorname, colorsOfTheme[colorname] ? colorsOfTheme[colorname] : null);
+            let colorvalue = colorsOfTheme[colorname] ?? colorsOfTheme[RENAMED_STYLING_HOOKS[colorname]];
+            document.documentElement.style.setProperty('--' + colorname, colorvalue ? colorvalue : null);
         }
 
         // color brand-primary may be set also by css file. we need it now to set the theme color in meta tag:
@@ -452,8 +536,17 @@ export class configurationService {
         // get the color object
         let colorObj = JSON.parse(this.getAsset('colors'));
         for (let assetColor in colorObj) {
-            document.documentElement.style.setProperty('--' + assetColor, colorObj[assetColor]);
+            document.documentElement.style.setProperty('--' + this.resolveColorName(assetColor), colorObj[assetColor]);
         }
+    }
+
+    /**
+     * translates a stored color name to the styling hook SLDS reads today, so a theme saved under an --sds-c-* name keeps applying
+     * @param colorName
+     */
+    private resolveColorName(colorName: string): string {
+        let currentName = Object.keys(RENAMED_STYLING_HOOKS).find(name => RENAMED_STYLING_HOOKS[name] == colorName);
+        return currentName ?? colorName;
     }
 
     /**

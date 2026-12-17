@@ -4,23 +4,31 @@
 
 // from https://github.com/kolkov/angular-editor
 import {
-    Component,
-    ComponentRef,
-    ElementRef,
-    EventEmitter,
-    forwardRef,
-    Inject,
-    Input,
-    OnDestroy,
-    OnInit,
-    Optional,
-    Output,
-    Renderer2,
-    ViewChild,
-    ViewContainerRef
+  Component,
+  ComponentRef,
+  effect,
+  inject,
+  input,
+  signal,
+  WritableSignal,
+  ElementRef,
+  EventEmitter,
+  forwardRef,
+  Inject,
+  Input,
+  OnDestroy,
+  OnInit,
+  Optional,
+  Output,
+  Renderer2,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 import {DOCUMENT} from "@angular/common";
+import {RichTextToolbarGroupI} from "../interfaces/systemcomponents.interfaces";
+import {SystemDropdownTriggerDirective} from "../../directives/directives/systemdropdowntrigger";
 
 import {modal} from "../../services/modal.service";
 import {systemrichtextservice} from "../services/systemrichtext.service";
@@ -31,8 +39,8 @@ import {model} from '../../services/model.service';
 import {helper} from '../../services/helper.service';
 import {configurationService} from "../../services/configuration.service";
 import {SystemRichTextLink} from "./systemrichtextlink";
-import {ObjectModalModuleLookup} from "../../objectcomponents/components/objectmodalmodulelookup";
 import { backend } from '../../services/backend.service';
+import {DomSanitizer, SafeResourceUrl} from "@angular/platform-browser";
 
 @Component({
     selector: "system-html-editor",
@@ -44,6 +52,7 @@ import { backend } from '../../services/backend.service';
             multi: true
         }, systemrichtextservice
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemHtmlEditor implements OnInit, OnDestroy, ControlValueAccessor {
@@ -74,6 +83,43 @@ export class SystemHtmlEditor implements OnInit, OnDestroy, ControlValueAccessor
      * @private
      */
     @Input() public useMedialFile: boolean = false;
+
+    /**
+     * shows the content without editing it, the toolbar stays visible with all its tools disabled
+     */
+    public readOnly = input<boolean>(false);
+
+    /**
+     * true to offer a save button in the toolbar that emits save$
+     */
+    public showSave = input<boolean>(false);
+
+    /**
+     * css applied to the content, scoped to the content area
+     */
+    public css = input<string>('');
+
+    /**
+     * the scoped css as stylesheet url for the content area
+     */
+    public cssContent: WritableSignal<SafeResourceUrl | undefined> = signal<SafeResourceUrl | undefined>(undefined);
+
+    /**
+     * marks the scoped css url as trusted
+     */
+    private sanitizer = inject(DomSanitizer);
+
+    /**
+     * scopes the css to the content area whenever it changes
+     */
+    private cssEffect = effect(() => {
+        const css = this.css();
+        if (!css) {
+            this.cssContent.set(undefined);
+            return;
+        }
+        this.editorService.scopeEditorCss(css).then(url => this.cssContent.set(this.sanitizer.bypassSecurityTrustResourceUrl(url)));
+    });
     // for the value accessor
     public onChange: (value: string) => void;
     public onTouched: () => void;
@@ -144,12 +190,24 @@ export class SystemHtmlEditor implements OnInit, OnDestroy, ControlValueAccessor
             position: 'fixed',
             'z-index': 9999
         } : {
-            height: this.innerheight?.endsWith('%') ? this.innerheight : (+this.innerHeight + 50) + 'px',
+            // a plain number is the height of the text area, any other css length (%, calc(), vh) the height of the whole editor
+            height: /^\d+$/.test(this.innerHeight) ? (+this.innerHeight + 50) + 'px' : this.innerheight,
             resize: this.resizeable ? 'vertical' : 'none'
         };
     }
 
+    /**
+     * the action groups of the toolbar in their order
+     */
+    public toolbarGroups: WritableSignal<RichTextToolbarGroupI[]> = signal<RichTextToolbarGroupI[]>([]);
+
+    /**
+     * the active state of the editor commands at the cursor, marks the matching toolbar actions
+     */
+    public activeCommands: WritableSignal<Record<string, boolean>> = signal<Record<string, boolean>>({});
+
     public ngOnInit() {
+        this.toolbarGroups.set(this.buildToolbarGroups());
         this.handleKeyboardShortcuts();
         this.editorService.editorContainer = this.htmlEditor.element.nativeElement;
     }
@@ -204,6 +262,7 @@ export class SystemHtmlEditor implements OnInit, OnDestroy, ControlValueAccessor
                 break;
             case 'toggleFullscreen':
                 this.isExpanded = !this.isExpanded;
+                this.toolbarGroups.set(this.buildToolbarGroups());
                 break;
             case 'openMediaFilePicker':
                 this.openMediaFilePicker();
@@ -228,18 +287,130 @@ export class SystemHtmlEditor implements OnInit, OnDestroy, ControlValueAccessor
      *  focus the text area when the editor is focussed
      */
     public onEditorClick(e) {
-        // check if we are active already
-        if (!this.isActive) {
-            this.isActive = true;
-            this.focusEditor();
-
-            // listen to the click event if it is ousoide of the current elements scope
-            this.clickListener = this.renderer.listen('document', 'click', (event) => this.onDocumentClick(event));
-        }
+        this.activateEditor();
+        SystemDropdownTriggerDirective.handleStoppedClick(e);
         e.stopPropagation();
     }
 
-    public onDocumentClick(event: MouseEvent) {
+    /**
+     * the action groups of the toolbar for the current settings and permissions
+     */
+    private buildToolbarGroups(): RichTextToolbarGroupI[] {
+        const groups: RichTextToolbarGroupI[] = [];
+
+        if (this.extendedmode) {
+            groups.push({id: 'history', items: [
+                ...(this.showSave() ? [{icon: 'save', label: 'LBL_SAVE', execute: () => this.save$.emit(this._html)}] : []),
+                {icon: 'undo', label: 'LBL_UNDO', execute: () => this.executeCommand('undo')},
+                {icon: 'redo', label: 'LBL_REDO', execute: () => this.executeCommand('redo')}
+            ]});
+        }
+
+        groups.push(
+            {id: 'format', items: [
+                {icon: 'bold', label: 'LBL_BOLD', activeCommand: 'bold', execute: () => this.executeCommand('bold')},
+                {icon: 'italic', label: 'LBL_ITALIC', activeCommand: 'italic', execute: () => this.executeCommand('italic')},
+                {icon: 'underline', label: 'LBL_UNDERLINE', activeCommand: 'underline', execute: () => this.executeCommand('underline')},
+                {icon: 'strikethrough', label: 'LBL_STRIKETHROUGH', activeCommand: 'strikethrough', execute: () => this.executeCommand('strikethrough')}
+            ]},
+            {id: 'lists', items: [
+                {icon: 'richtextbulletedlist', label: 'LBL_BULLETED_LIST', activeCommand: 'insertUnorderedList', execute: () => this.executeCommand('insertUnorderedList')},
+                {icon: 'richtextnumberedlist', label: 'LBL_NUMBERED_LIST', activeCommand: 'insertOrderedList', execute: () => this.executeCommand('insertOrderedList')}
+            ]},
+            {id: 'indent', items: [
+                {icon: 'richtextindent', label: 'LBL_TEXT_INDENT', activeCommand: 'indent', execute: () => this.executeCommand('indent')},
+                {icon: 'richtextoutdent', label: 'LBL_TEXT_OUTDENT', activeCommand: 'outdent', execute: () => this.executeCommand('outdent')}
+            ]},
+            {id: 'align', items: [
+                {icon: 'left_align_text', label: 'LBL_LEFT_ALIGN', activeCommand: 'justifyLeft', execute: () => this.executeCommand('justifyLeft')},
+                {icon: 'center_align_text', label: 'LBL_CENTER_ALIGN', activeCommand: 'justifyCenter', execute: () => this.executeCommand('justifyCenter')},
+                {icon: 'right_align_text', label: 'LBL_RIGHT_ALIGN', activeCommand: 'justifyRight', execute: () => this.executeCommand('justifyRight')},
+                {icon: 'justify_text', label: 'LBL_ALIGN_TEXT', activeCommand: 'justifyFull', execute: () => this.executeCommand('justifyFull')}
+            ]},
+            {id: 'link', items: [
+                {icon: 'link', label: 'LBL_LINK', execute: () => this.insertAnchor()},
+                {icon: 'remove_link', label: 'LBL_REMOVE_LINK', execute: () => this.removeAnchor()}
+            ]}
+        );
+
+        if (this.extendedmode) {
+            groups.push({id: 'media', items: [
+                {icon: 'image', label: 'LBL_NEW_IMAGE', execute: () => this.executeCommand('insertImage')},
+                ...(this.useMedialFile ? [{icon: 'ad_set', label: 'LBL_NEW_IMAGE', execute: () => this.executeCommand('openMediaFilePicker')}] : []),
+                {icon: 'snippet', label: 'LBL_ADD_CODE_SNIPPET', execute: () => this.addCodeSnippet()}
+            ]});
+        }
+
+        groups.push(
+            {id: 'insert', items: [
+                ...(this.useTemplateVariableHelper ? [{icon: 'variable', label: 'LBL_TEMPLATE_VARIABLE_HELPER', execute: () => this.executeCommand('openTemplateVariableHelper')}] : []),
+                ...(this.useTextSnippet ? [{icon: 'quick_text', label: 'LBL_INSERT_TEXT_SNIPPET', execute: () => this.openTextSnippetModal()}] : []),
+                {icon: 'unmuted', label: 'LBL_SPEECH_RECOGNITION', execute: () => this.speechRecognitionStart()}
+            ]},
+            {id: 'clear', items: [{icon: 'remove_formatting', label: 'LBL_REMOVE_FORMATTING', execute: () => this.executeCommand('removeFormat')}]},
+            {id: 'view', items: [
+                {icon: 'insert_tag_field', label: 'LBL_SOURCE_EDITOR', execute: () => this.executeCommand('openSourceEditor')},
+                {icon: this.expandIcon, label: 'LBL_EXPAND', execute: () => this.executeCommand('toggleFullscreen')}
+            ]}
+        );
+
+        return groups;
+    }
+
+    /**
+     * reads which commands are active at the cursor for the toolbar
+     */
+    private updateActiveCommands(): void {
+        const activeCommands: Record<string, boolean> = {};
+        for (const group of this.toolbarGroups()) {
+            for (const item of group.items) {
+                if (item.activeCommand) activeCommands[item.activeCommand] = this.commandIsActive(item.activeCommand);
+            }
+        }
+        this.activeCommands.set(activeCommands);
+    }
+
+    /**
+     * activates and focuses the editor and listens for clicks outside of it, does nothing while it is active already
+     */
+    private activateEditor(): void {
+        if (this.isActive) return;
+
+        this.isActive = true;
+        this.focusEditor();
+
+        // listen to the click event if it is ousoide of the current elements scope
+        this.clickListener = this.renderer.listen('document', 'click', (event) => this.onDocumentClick(event));
+    }
+
+    /**
+     * whether the current selection lies inside the editor content
+     */
+    private isCursorInEditor(): boolean {
+        const anchorNode = this._document.getSelection()?.anchorNode;
+        return !!anchorNode && this.htmlEditor.element.nativeElement.contains(anchorNode);
+    }
+
+    /**
+     * places the cursor at the end of the editor content
+     */
+    private placeCursorAtEnd(): void {
+        const range = this._document.createRange();
+        range.selectNodeContents(this.htmlEditor.element.nativeElement);
+        range.collapse(false);
+
+        const selection = this._document.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+
+    /**
+     * deactivates the editor on a click outside of it, ignoring the click on a modal button that closed the modal and is already removed
+     * @param event
+     */
+    public onDocumentClick(event: MouseEvent): void {
+        if (!(event.target as Node)?.isConnected) return;
+
         if (!this.modalOpen && !this.elementRef.nativeElement.contains(event.target)) {
             this.isActive = false;
             this.clickListener();
@@ -280,6 +451,7 @@ export class SystemHtmlEditor implements OnInit, OnDestroy, ControlValueAccessor
 
         // this.editorToolbar.triggerBlocks(els);
         this.triggerBlocks(els);
+        this.updateActiveCommands();
     }
 
     /**
@@ -590,57 +762,31 @@ export class SystemHtmlEditor implements OnInit, OnDestroy, ControlValueAccessor
     }
 
     /**
-     * open the text snippet select modal and insert the parsed snippet html
+     * open the text snippet picker and insert the compiled snippet html at the cursor, appended to the text when the cursor is not in the editor
      */
-    public openTextSnippetModal() {
-        if (!this.isActive) return;
+    public openTextSnippetModal(): void {
+        // without a cursor in the text, e.g. before the editor was clicked into, the snippet is appended
+        this.activateEditor();
+        if (!this.isCursorInEditor()) this.placeCursorAtEnd();
 
-        const config = this.metadata.getComponentConfig('SystemHtmlEditor', 'TextSnippets');
+        const moduleFilter = this.metadata.getComponentConfig('SystemHtmlEditor', 'TextSnippets')?.textSnippetsModuleFilter;
 
         this.editorService.saveSelection();
         this.modalOpen = true;
-        this.modal.openModal('ObjectModalModuleLookup', null, this.viewContainerRef.injector)
-            .pipe(take(1))
-            .subscribe((modal: ComponentRef<ObjectModalModuleLookup>) => {
-                modal.instance.module = 'TextSnippets';
-                modal.instance.multiselect = false;
+        this.helper.addTextSnippet('HTML', moduleFilter, this.modal, this.model, this.viewContainerRef.injector).subscribe({
+            next: snippet => {
+                this.modalOpen = false;
+                if (snippet === undefined) return;
 
-                if (this.model) {
-                    modal.instance.modulefilter = config.textSnippetsModuleFilter;
-                    modal.instance.filtercontext = {
-                        module: this.model.module
-                    };
-                }
-
-                modal.instance.selectedItems
-                    .pipe(take(1))
-                    .subscribe((items) => {
-
-                        this.isLoading = true;
-
-                        const body = !this.model ? null : {
-                            module: this.model.module,
-                            beanData: this.model.utils.spiceModel2backend(this.model.module, this.model.data)
-                        };
-
-                        this.backend.postRequest(`module/TextSnippets/${items[0].id}/liveCompile`, null, body)
-                            .pipe(take(1))
-                            .subscribe({
-                                next: res => {
-                                    this.focusEditor();
-                                    this.editorService.restoreSelection();
-                                    this._document.execCommand('insertHTML', false, res.html);
-                                    this.modalOpen = false;
-                                    this.isLoading = false;
-                                },
-                                error: () => {
-                                    this.model.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error');
-                                    this.modalOpen = false;
-                                    this.isLoading = false;
-                                }
-                            });
-                    });
-            });
+                this.focusEditor();
+                this.editorService.restoreSelection();
+                this._document.execCommand('insertHTML', false, snippet);
+            },
+            error: () => {
+                this.model.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error');
+                this.modalOpen = false;
+            }
+        });
     }
 
 

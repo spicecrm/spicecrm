@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../../services/backend.service';
 import {modellist} from "../../../services/modellist.service";
 import {metadata} from "../../../services/metadata.service";
@@ -17,6 +17,7 @@ import {skip} from "rxjs/operators";
 @Component({
     selector: 'reporter-cockpit',
     templateUrl: '../templates/reportercockpit.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterCockpit implements OnInit, OnDestroy {

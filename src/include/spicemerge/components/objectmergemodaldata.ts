@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {modellist} from '../../../services/modellist.service';
 import {model} from '../../../services/model.service';
@@ -18,6 +18,7 @@ declare var _;
     selector: 'object-merge-modal-data',
     templateUrl: '../templates/objectmergemodaldata.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectMergeModalData {
@@ -121,9 +122,10 @@ export class ObjectMergeModalData {
      * A function that defines how to track changes for items in the iterable (ngForOf).
      * https://angular.io/api/common/NgForOf#properties
      * @param i
+     * @param _
      * @return number
      */
-    public trackByFn(i: number): number {
+    public trackByFn(i: number, _): number {
         return i;
     }
 }

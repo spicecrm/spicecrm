@@ -2,14 +2,15 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input,
-    ElementRef,
-    QueryList,
-    ViewChildren,
-    ChangeDetectorRef,
-    OnDestroy,
-    OnInit, Output
+  Component,
+  Input,
+  ElementRef,
+  QueryList,
+  ViewChildren,
+  ChangeDetectorRef,
+  OnDestroy,
+  OnInit, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {modellist} from '../../services/modellist.service';
@@ -27,6 +28,7 @@ import {ObjectListItem} from "./objectlistitem";
     selector: '[object-list-header]',
     templateUrl: '../templates/objectlistheader.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeader implements OnDestroy {

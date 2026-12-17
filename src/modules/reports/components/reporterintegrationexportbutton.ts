@@ -51,7 +51,7 @@ export class ReporterIntegrationExportButton implements OnChanges, AfterViewInit
     get isDisabled() {
         if (!this.model.checkAccess('export')) return false;
 
-        if (this.integrationParams.activePlugins) {
+        if (this.integrationParams?.activePlugins) {
             for (let plugin in this.integrationParams.activePlugins) {
                 if (!this.integrationParams.activePlugins.hasOwnProperty(plugin)) continue;
                 // check if the plugin is active
@@ -63,6 +63,7 @@ export class ReporterIntegrationExportButton implements OnChanges, AfterViewInit
                     case 'kexcelexport':
                     case 'kpdfexport':
                     case 'kplannerexport':
+                    case 'kbigqueryexport':
                         if (this.integrationParams.activePlugins[plugin] == 1) return false;
                 }
             }
@@ -92,7 +93,7 @@ export class ReporterIntegrationExportButton implements OnChanges, AfterViewInit
         this.actionComponentRefs.forEach(ref => ref.destroy());
         this.actionComponentRefs = [];
 
-        if (!this.integrationParams.activePlugins) return;
+        if (!this.integrationParams?.activePlugins) return;
 
         for (let plugin in this.integrationParams.activePlugins) {
 
@@ -124,6 +125,11 @@ export class ReporterIntegrationExportButton implements OnChanges, AfterViewInit
                 case 'kplannerexport':
                     if (this.integrationParams.activePlugins.kplannerexport == 1) {
                         this.renderActionItem('SalesPlanningReporterIntegrationExportButton');
+                    }
+                    break;
+                case 'kbigqueryexport':
+                    if (this.integrationParams.activePlugins.kbigqueryexport == 1) {
+                        this.renderActionItem('ReporterIntegrationBigQueryExportButton');
                     }
                     break;
             }

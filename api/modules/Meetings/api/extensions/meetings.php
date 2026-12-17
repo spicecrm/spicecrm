@@ -18,7 +18,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Meetings/{id}/status/{userid}/{value}',
-        'oldroute'       => '/modules/Meetings/{id}/setstatus/{userid}/{value}',
         'class'       => MeetingsController::class,
         'function'    => 'setStatus',
         'description' => 'set meeting participation status for a participant',

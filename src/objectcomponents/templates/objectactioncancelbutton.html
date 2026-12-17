@@ -1,2 +1,5 @@
-<system-button-icon *ngIf="displayasicon" [title]="language.getLabel('LBL_CANCEL')" icon="close"></system-button-icon>
-<span *ngIf="!displayasicon"><system-label label="LBL_CANCEL"></system-label></span>
+@if (displayasicon) {
+<system-button-icon [title]="language.getLabel('LBL_CANCEL')" icon="close"></system-button-icon>
+} @if (!displayasicon) {
+<span><system-label label="LBL_CANCEL"></system-label></span>
+}

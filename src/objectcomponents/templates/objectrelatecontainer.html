@@ -1,19 +1,19 @@
-@if (componentset) {
-    @if (model.isLoading) {
-        <div class="slds-grid slds-grid--vertical">
-            <system-card-stencil *ngFor="let stencil of stencils"/>
-        </div>
-    } @else if (!hasAccess) {
-        <div class="slds-box slds-box--border slds-align--absolute-center">
-            <system-illustration-no-access class="slds-m-around--medium"/>
-        </div>
-    } @else {
-        <system-componentset [componentset]="componentset"></system-componentset>
-    }
+@if (componentset) { @if (model.isLoading) {
+<div class="slds-grid slds-grid_vertical">
+     @for (_stencil of stencils; track $index) {
+     <system-card-stencil [system-card-stencil-no-header]="componentconfig.stencilsnoheaders" />
+     }
+</div>
+} @else if (!hasAccess) {
+<div class="slds-box slds-box_border slds-align_absolute-center">
+     <system-illustration-no-access class="slds-m-around_medium" />
+</div>
 } @else {
-    <div class="slds-box slds-box--border slds-align--absolute-center">
-        <system-illustration-no-data class="slds-m-around--medium">
-            <system-label label="LBL_NO_RELATED_ITEMS"/>
-        </system-illustration-no-data>
-    </div>
+<system-componentset [componentset]="componentset"></system-componentset>
+} } @else {
+<div class="slds-box slds-box_border slds-align_absolute-center">
+     <system-illustration-no-data class="slds-m-around_medium">
+          <system-label label="LBL_NO_RELATED_ITEMS" />
+     </system-illustration-no-data>
+</div>
 }

@@ -1,22 +1,40 @@
 <ul role="listbox">
-    <li role="presentation" (click)="goSearch()">
-           <span class="slds-lookup__item-action slds-media slds-media--center" role="option">
-               <system-spinner *ngIf="fts.runningmodulesearch" [size]="24" class="slds-p-right--x-small"></system-spinner>
-               <system-icon *ngIf="!fts.runningmodulesearch" icon="search" size="small" sprite="utility"></system-icon>
-               <div class="slds-media__body">
-                    <div class="slds-lookup__result-text"><system-label label="LBL_SEARCH"></system-label> "{{searchTerm}}" {{searchModuleName}} <span *ngIf="!fts.runningmodulesearch">({{searchResults.total}} <system-label label="LBL_RECORDS"/>)</span></div>
-               </div>
-           </span>
-    </li>
-    <ng-container *ngIf="fts.runningmodulesearch">
-        <li style="opacity: 1"><system-searchresult-stencil></system-searchresult-stencil></li>
-        <li style="opacity: 0.6"><system-searchresult-stencil></system-searchresult-stencil></li>
-        <li style="opacity: 0.2"><system-searchresult-stencil></system-searchresult-stencil></li>
-    </ng-container>
-    <div *ngIf="!fts.runningmodulesearch && searchResults.total == 0" class="slds-align--absolute-center slds-p-around--small">
-        <system-illustration-no-records><system-label label="MSG_NO_RECORDS_FOUND"></system-label></system-illustration-no-records>
-    </div>
-    <ng-container *ngIf="!fts.runningmodulesearch">
-        <li global-header-search-results-item *ngFor="let searchResult of searchResults.hits" [hit]="searchResult" (selected)="selected.emit(true)"></li>
-    </ng-container>
+  <li role="presentation" (click)="goSearch()">
+    <span class="slds-lookup__item-action slds-media slds-media_center" role="option">
+      @if (fts.runningmodulesearch) {
+      <system-spinner [size]="24" class="slds-p-right_x-small"></system-spinner>
+      } @if (!fts.runningmodulesearch) {
+      <system-icon icon="search" size="small" sprite="utility"></system-icon>
+      }
+      <div class="slds-media__body">
+        <div class="slds-lookup__result-text">
+          <system-label label="LBL_SEARCH"></system-label>
+          "{{searchTerm}}" {{searchModuleName}} @if (!fts.runningmodulesearch) {
+          <span>
+            ({{searchResults.total}}
+            <system-label label="LBL_RECORDS" />
+            )
+          </span>
+          }
+        </div>
+      </div>
+    </span>
+  </li>
+  @if (fts.runningmodulesearch) {
+  <li style="opacity: 1">
+    <system-searchresult-stencil></system-searchresult-stencil>
+  </li>
+  <li style="opacity: 0.6">
+    <system-searchresult-stencil></system-searchresult-stencil>
+  </li>
+  <li style="opacity: 0.2">
+    <system-searchresult-stencil></system-searchresult-stencil>
+  </li>
+  } @if (!fts.runningmodulesearch && searchResults.total == 0) {
+  <div class="slds-align_absolute-center slds-p-around_small">
+    <system-illustration-no-records><system-label label="MSG_NO_RECORDS_FOUND"></system-label></system-illustration-no-records>
+  </div>
+  } @if (!fts.runningmodulesearch) { @for (searchResult of searchResults.hits; track searchResult) {
+  <li global-header-search-results-item [hit]="searchResult" (selected)="selected.emit(true)"></li>
+  } }
 </ul>

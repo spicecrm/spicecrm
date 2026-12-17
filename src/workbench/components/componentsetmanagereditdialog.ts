@@ -2,11 +2,12 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    Input,
-    Output,
-    OnInit,
-    EventEmitter,
+  Component,
+  Input,
+  Output,
+  OnInit,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -14,6 +15,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'componensetmanager-edit-dialog',
     templateUrl: '../templates/componentsetmanagereditdialog.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ComponentsetManagerEditDialog implements OnInit{

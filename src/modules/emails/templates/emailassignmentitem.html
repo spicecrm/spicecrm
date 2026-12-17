@@ -1,0 +1,33 @@
+@if (isAssigned()) {
+<div class="slds-media">
+  <system-icon [module]="moduleConfig().module" size="small"/>
+  <div class="slds-media__body slds-has-flexi-truncate">
+    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-start">
+      <div class="slds-has-flexi-truncate">
+        <div class="slds-truncate">
+          <a href="javascript:void(0);" class="slds-text-heading_small" system-model-popover [module]="moduleConfig().module" [id]="recordId()">{{summaryText()}}</a>
+        </div>
+        @if (headerFields.length > 0) {
+        <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-text-color_weak">
+          @for (field of headerFields; track field.field; let isFirst = $first) {
+          @if (!isFirst) {<span class="slds-m-horizontal_xx-small">·</span>}
+          <field-container [field]="field.field" [fieldconfig]="field.fieldconfig" fielddisplayclass="slds-truncate"/>
+          }
+        </div>
+        }
+      </div>
+      @if (entryActionset()) {
+      <object-action-menu class="slds-shrink-none slds-m-left_x-small" buttonsize="x-small" [actionset]="entryActionset()"/>
+      }
+    </div>
+    @if (detailFields.length > 0) {
+    <dl class="slds-dl_horizontal slds-text-body_small slds-m-top_x-small">
+      @for (field of detailFields; track field.field) {
+      <dt class="slds-dl_horizontal__label slds-truncate"><system-label-fieldname [module]="moduleConfig().module" [field]="field.field"/></dt>
+      <dd class="slds-dl_horizontal__detail"><field-container [field]="field.field" [fieldconfig]="field.fieldconfig" fielddisplayclass="slds-truncate"/></dd>
+      }
+    </dl>
+    }
+  </div>
+</div>
+}

@@ -2,14 +2,14 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit,
-    ComponentFactoryResolver,
-    Component,
-    Input,
-    ElementRef,
-    NgModule,
-    ViewChild,
-    ViewContainerRef
+  AfterViewInit,
+  Component,
+  Input,
+  ElementRef,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router}   from '@angular/router';
 import {broadcast} from '../../services/broadcast.service';
@@ -27,6 +27,7 @@ interface menuItem {
     host: {
         '[class.slds-context-bar__item]': 'true'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationMenuMore implements AfterViewInit{

@@ -6,7 +6,10 @@ use DateInterval;
 use Exception;
 use libphonenumber\PhoneNumberUtil;
 use SpiceCRM\extensions\modules\TextMessages\TextMessage;
+use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\authentication\TOTPAuthentication\TOTPAuthentication;
+use SpiceCRM\includes\ErrorHandlers\Exception as SpiceException;
+use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\ErrorHandlers\UnauthorizedException;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
@@ -66,6 +69,45 @@ class SpiceCRM2FAUtils
 
         if ($requireOn != 'always' && $authData->rememberDevice) {
             self::saveDeviceID($userId, $authData->deviceID);
+        }
+    }
+
+    /**
+     * check the 2FA code of a re-authentication, sends a new code and throws the 2FA required error as forbidden if no code was provided
+     * @param User $user
+     * @param string|null $code2fa
+     * @return void
+     * @throws ForbiddenException | SpiceException | Exception
+     */
+    public static function handleReAuth2FA(User $user, ?string $code2fa): void
+    {
+        $config2FA = self::get2FAConfig();
+
+        if ($user->system_generated_password == 1 || (empty($user->user_2fa_method) && !in_array($config2FA->require_on, ['always', 'device_change']))) {
+            return;
+        }
+
+        $method = $user->user_2fa_method ?: $config2FA->method;
+
+        if (!empty($code2fa)) {
+            try {
+                self::check2FACode($user, $method, $code2fa);
+            } catch (UnauthorizedException $e) {
+                throw new SpiceException('Invalid token', 'invalid2FACode');
+            }
+            return;
+        }
+
+        try {
+
+            self::handleRequire2FAException($user, $method);
+
+        } catch (UnauthorizedException $e) {
+            # keep the generated code although the request fails
+            DBManagerFactory::getInstance()->transactionCommit();
+
+            # forbidden instead of unauthorized, the session itself is still valid
+            throw (new ForbiddenException($e->getMessage(), $e->getErrorCode()))->setDetails($e->getDetails());
         }
     }
 
@@ -156,8 +198,8 @@ class SpiceCRM2FAUtils
      * @param string $method
      * @param string|null $code2fa
      * @return true
-     * @throws UnauthorizedException | Exception
-     * @throws
+     * @throws UnauthorizedException when the code is empty or does not match
+     * @throws Exception
      */
     public static function check2FACode(User $user, string $method, ?string $code2fa): bool
     {
@@ -167,11 +209,11 @@ class SpiceCRM2FAUtils
 
         $db = DBManagerFactory::getInstance();
 
-        $userId = empty($user->impersonating_user_id) ? $user->id : $user->impersonating_user_id;
+        $userId = self::getTOTPUserId($user);
         $tokenMatch = TOTPAuthentication::checkTOTPCode($userId, $code2fa);
 
         if (!$tokenMatch) {
-            $code = $db->getOne("SELECT id FROM user_2fa_codes WHERE id ='$code2fa' AND user_id = '$user->id' AND expires_in > {$db->now()}");
+            $code = $db->getOne("SELECT id FROM user_2fa_codes WHERE id ={$db->quoted($code2fa)} AND user_id = {$db->quoted($user->id)} AND expires_in > {$db->now()}");
             $tokenMatch = (bool) $code;
         }
 
@@ -184,13 +226,29 @@ class SpiceCRM2FAUtils
 
 
     /**
+     * get the user whose TOTP is checked, the impersonating user when the given user is the impersonated current user
+     * @param User $user
+     * @return string
+     */
+    private static function getTOTPUserId(User $user): string
+    {
+        $authController = AuthenticationController::getInstance();
+
+        if ($authController->isImpersonated() && $user->id === $authController->getCurrentUser()?->id) {
+            return $authController->getImpersonatingUserId();
+        }
+
+        return $user->id;
+    }
+
+    /**
      * throw an exception if the time-based one-time password is required and was not activated
      * @param User $userObj
      * @throws UnauthorizedException
      */
     private static function checkActiveOneTimePassword(User $userObj)
     {
-        $userId = empty($userObj->impersonating_user_id) ? $userObj->id : $userObj->impersonating_user_id;
+        $userId = self::getTOTPUserId($userObj);
         if (TOTPAuthentication::checkTOTPActive($userId)) {
             return;
         }
@@ -211,13 +269,13 @@ class SpiceCRM2FAUtils
         $code = random_int(100000, 999999);
         $now = $db->now();
 
-        $db->query("DELETE FROM user_2fa_codes WHERE user_id = '$userId' AND expires_in < $now");
+        $db->query("DELETE FROM user_2fa_codes WHERE user_id = {$db->quoted($userId)} AND expires_in < $now");
 
         $date = TimeDate::getInstance()->getNow();
         $date->add(new DateInterval("PT{$expiresInDurationMin}M"));
         $date = TimeDate::getInstance()->asDb($date);
 
-        $db->query("INSERT INTO user_2fa_codes (id, user_id, expires_in) VALUES ('$code', '$userId', '$date')");
+        $db->query("INSERT INTO user_2fa_codes (id, user_id, expires_in) VALUES ({$db->quoted($code)}, {$db->quoted($userId)}, {$db->quoted($date)})");
 
         return $code;
     }
@@ -234,7 +292,7 @@ class SpiceCRM2FAUtils
         $db = DBManagerFactory::getInstance();
         $code = self::generateCode($userId);
 
-        $phoneNumber = (string) $db->getOne("SELECT phone_mobile FROM users WHERE id = '$userId'");
+        $phoneNumber = (string) $db->getOne("SELECT phone_mobile FROM users WHERE id = {$db->quoted($userId)}");
 
         if (!$phoneNumber) {
             throw new UnauthorizedException("User mobile phone number missing", 5);
@@ -331,13 +389,14 @@ class SpiceCRM2FAUtils
      * save the device id with the user ip to check for 2FA require
      * @param string $userId
      * @param string $deviceID
+     * @return void
      * @throws Exception
      */
     public static function saveDeviceID(string $userId, string $deviceID)
     {
         $db = DBManagerFactory::getInstance();
 
-        $db->query("DELETE FROM user_device_ids WHERE user_id = '$userId' AND expires_in < {$db->now()}");
+        $db->query("DELETE FROM user_device_ids WHERE user_id = {$db->quoted($userId)} AND expires_in < {$db->now()}");
 
         $ip = SpiceUtils::getClientIP();
         $date = TimeDate::getInstance()->getNow();
@@ -345,7 +404,7 @@ class SpiceCRM2FAUtils
         $date->add(new DateInterval("P{$expiresInDays}D"));
         $date = TimeDate::getInstance()->asDbDate($date);
 
-        $db->query("REPLACE INTO user_device_ids (id, user_id, user_ip, expires_in) VALUES ('$deviceID', '$userId', '$ip', '$date')");
+        $db->query("REPLACE INTO user_device_ids (id, user_id, user_ip, expires_in) VALUES ({$db->quoted($deviceID)}, {$db->quoted($userId)}, {$db->quoted($ip)}, {$db->quoted($date)})");
     }
 
     /**
@@ -360,7 +419,7 @@ class SpiceCRM2FAUtils
         $db = DBManagerFactory::getInstance();
         $userIp = SpiceUtils::getClientIP();
 
-        $deviceID = $db->getOne("SELECT id FROM user_device_ids WHERE id = '{$db->quote($deviceID)}' AND user_id = '$userId' AND user_ip = '$userIp' AND expires_in > {$db->now()}");
+        $deviceID = $db->getOne("SELECT id FROM user_device_ids WHERE id = {$db->quoted($deviceID)} AND user_id = {$db->quoted($userId)} AND user_ip = {$db->quoted($userIp)} AND expires_in > {$db->now()}");
 
         return (bool)$deviceID;
     }

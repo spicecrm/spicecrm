@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, forwardRef, Input, OnChanges, OnInit, Output, SimpleChanges
+  Component, EventEmitter, forwardRef, Input, OnChanges, OnInit, Output, SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
@@ -12,6 +13,7 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 @Component({
     selector: 'system-filter-builder-expression-values',
     templateUrl: '../templates/systemfilterbuilderfilterexpressionvalues.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemFilterBuilderFilterExpressionValues implements OnChanges {

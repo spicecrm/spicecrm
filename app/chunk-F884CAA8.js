@@ -1,0 +1,4 @@
+import{m as init_chunk_7KMPTWXF,r as C}from"./chunk-D4F7D326.js?ipVKWbZL";import{Gi as un,Kt as T,ir as et,t as $}from"./chunk-D56C99AF.js?B1nrdAIq";
+/*! ©SpiceCRM FlexCo All rights reserved.
+release: 2026.02.001 */
+init_chunk_7KMPTWXF();var r=(()=>{class i{static{C(this,`ObjectActionSetItemBase`)}constructor(t,e){this.metadata=t,this.model=e,this.aclAction=`edit`,this.aclActionScope=`model`,this._hidden=!1}set hidden(t){this._hidden=t}get hidden(){return this._hidden}get disabled(){let t=this.aclActionScope==`model`&&this.model.checkAccess(this.aclAction),e=this.aclActionScope==`module`&&this.metadata.checkModuleAcl(this.model.module,this.aclAction);return!t&&!e}execute(){throw new Error(`Method not implemented.`)}static{this.ɵfac=C(function(e){return new(e||i)(T(et),T(un))},`ObjectActionSetItemBase_Factory`)}static{this.ɵdir=$({type:i,standalone:!1})}}return i})();export{r as t};

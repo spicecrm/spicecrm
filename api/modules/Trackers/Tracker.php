@@ -41,23 +41,30 @@ use SpiceCRM\includes\SugarObjects\SpiceConfig;
 class Tracker extends SpiceBean
 {
 
-    /*
-     * Return the most recently viewed items for this user.
-     * The number of items to return is specified in spice_config['history_max_viewed']
-     * @param uid user_id
-     * @param mixed module_name Optional - return only items from this module, a string of the module or array of modules
-     * @return array list
+    /**
+     * the most recently viewed items of the given user, limited by spice_config['history_max_viewed'] when no module is given
+     * @param string $user_id
+     * @param string|string[] $modules optional module name or list of module names
+     * @param int $count
+     * @return array|null
+     * @throws \Exception
      */
     function get_recently_viewed($user_id, $modules = '', $count = 10)
     {
         $module_query = '';
         if (!empty($modules)) {
             $history_max_viewed = 10;
-            $module_query = is_array($modules) ? ' AND module_name IN (\'' . implode("','", $modules) . '\')' : ' AND module_name = \'' . $modules . '\'';
+            if (is_array($modules)) {
+                $quotedModules = array_values($modules);
+                $this->db->arrayQuote($quotedModules);
+                $module_query = ' AND module_name IN (\'' . implode("','", $quotedModules) . '\')';
+            } else {
+                $module_query = ' AND module_name = ' . $this->db->quoted($modules);
+            }
         } else {
             $history_max_viewed = (!empty(SpiceConfig::getInstance()->config['history_max_viewed'])) ? SpiceConfig::getInstance()->config['history_max_viewed'] : 50;
         }
-        $rows = $this->db->limitQuery("SELECT item_id, module_name, date_modified FROM tracker WHERE user_id = '{$user_id}' AND visible = 1 AND deleted=0 $module_query ORDER BY date_modified DESC", 0, $history_max_viewed);
+        $rows = $this->db->limitQuery("SELECT item_id, module_name, date_modified FROM tracker WHERE user_id = {$this->db->quoted($user_id)} AND visible = 1 AND deleted=0 $module_query ORDER BY date_modified DESC", 0, $history_max_viewed);
         while (($row = $this->db->fetchByAssoc($rows))) {
             $list[] = $row;
 

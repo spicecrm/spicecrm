@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 
 import {model} from "../../../services/model.service";
@@ -15,6 +15,7 @@ import {backend} from "../../../services/backend.service";
 @Component({
     selector: 'reports-designer-details',
     templateUrl: '../templates/reportsdesignerdetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerDetails implements OnInit {

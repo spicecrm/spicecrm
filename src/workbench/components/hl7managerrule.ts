@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, Input, Output
+  Component, EventEmitter, Input, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Subject} from 'rxjs';
 
@@ -28,6 +29,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
         '.slds-is-selected td.hl7-first-col { border-left:2px solid #e5e5e5; padding-left:calc(0.5rem - 2px)}',
         '.slds-is-selected td.hl7-last-col { border-right:2px solid #e5e5e5;padding-right:calc(0.5rem - 2px)}',
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HL7ManagerRule {

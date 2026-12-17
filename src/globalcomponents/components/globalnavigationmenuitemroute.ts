@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router}   from '@angular/router';
 import {model} from '../../services/model.service';
@@ -20,6 +21,7 @@ interface menuItem {
 @Component({
     selector: 'global-navigation-menu-item-route',
     templateUrl: '../templates/globalnavigationmenuitemroute.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationMenuItemRoute {

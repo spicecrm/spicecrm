@@ -1,11 +1,12 @@
 /**
  * @module ModuleEmails
  */
-import {Component, EventEmitter, OnInit} from '@angular/core';
+import {Component, EventEmitter, inject, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modal} from '../../../services/modal.service';
 import {toast} from '../../../services/toast.service';
 import {backend} from "../../../services/backend.service";
+import {EmailRecipientsService} from "../../../services/emailrecipients.service";
 
 
 /**
@@ -14,6 +15,7 @@ import {backend} from "../../../services/backend.service";
 @Component({
     selector: 'email-parent-addresses-modal',
     templateUrl: '../templates/emailparentaddressesmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailParentAddressesModal implements OnInit {
@@ -39,6 +41,11 @@ export class EmailParentAddressesModal implements OnInit {
      */
     public addAddresses: EventEmitter<any[]> = new EventEmitter<any[]>();
 
+    /**
+     * loads the email addresses of the parent
+     */
+    private emailRecipients = inject(EmailRecipientsService);
+
     constructor(
         public model: model,
         public modal: modal,
@@ -53,7 +60,7 @@ export class EmailParentAddressesModal implements OnInit {
      */
     public ngOnInit() {
         let loading = this.modal.await('LBL_LOADING');
-        this.backend.getRequest(`module/EmailAddresses/${this.model.getField('parent_type')}/${this.model.getField('parent_id')}`).subscribe(
+        this.emailRecipients.getRecordAddresses(this.model.getField('parent_type'), this.model.getField('parent_id')).subscribe(
             addresses => {
                 this.addresses = addresses;
                 if (this.addresses.length == 0) {

@@ -126,22 +126,15 @@ export class ReporterDetailView implements OnInit, OnDestroy {
     }
 
     /**
-     * subscribe to broadcast message and refresh the results if the model match
-     * and reset the views
+     * subscribe to broadcast message and, if the currently displayed model was saved,
+     * reload it from the backend and rerender the complete view from that fresh data
      */
     public subscribeToBroadcast() {
         this.subscriptions.add(
             this.broadcast.message$.subscribe(msg => {
                 if (msg.messagetype == 'model.save' && msg.messagedata.module == this.model.module && msg.messagedata.id == this.model.id) {
                     this.showFilters = false;
-                    // load the where conditions
-                    this.reporterconfig.resetUserFilters();
-                    this.whereConditions = msg.messagedata.data.whereconditions;
-                    this.setIntegrationParams(msg.messagedata.data.integration_params);
-                    this.setVisualizationProperties(msg.messagedata.data.visualization_params);
-                    this.renderPresentation(msg.messagedata.data.presentation_params);
-                    this.reporterconfig.refresh();
-                    this.cdRef.detectChanges();
+                    this.reloadModelData();
                 }
             })
         );
@@ -158,15 +151,20 @@ export class ReporterDetailView implements OnInit, OnDestroy {
     }
 
     /**
-     * get the model data and set the navigation tab infos
-     * redefine the where conditions
-     * reset the integration params
-     * set the hasVisualization to true and set the height of the visualization component
+     * set the module/id from the route and load the model data
      */
     public setModelData() {
         this.model.module = this.navigationtab.activeRoute.params.module;
         this.model.id = this.navigationtab.activeRoute.params.id;
 
+        this.reloadModelData();
+    }
+
+    /**
+     * get the model data from the backend and rerender the complete view: navigation
+     * tab infos, where conditions, visualization, presentation and integration params
+     */
+    public reloadModelData() {
         this.model.getData(true, 'detailview', true, true).subscribe(data => {
 
             this.setNavigationTabInfos(data.summary_text);
@@ -180,6 +178,7 @@ export class ReporterDetailView implements OnInit, OnDestroy {
             // render the presentation
             this.renderPresentation(data.presentation_params);
             this.setIntegrationParams(data.integration_params);
+            this.reporterconfig.refresh();
             this.cdRef.detectChanges();
         });
     }
@@ -188,9 +187,7 @@ export class ReporterDetailView implements OnInit, OnDestroy {
      * set the integration params
      */
     public setIntegrationParams(integrationParams) {
-        this.integrationParams = undefined;
-        if (!(!!integrationParams)) return;
-        this.integrationParams = integrationParams;
+        this.integrationParams = integrationParams || {};
     }
 
     /**

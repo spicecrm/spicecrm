@@ -1,13 +1,14 @@
 /**
  * @module ObjectFields
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {fieldGeneric} from './fieldgeneric';
 import {EnumDisplayOptionArray} from "../../services/language.service";
 
 @Component({
     selector: 'field-title',
     templateUrl: '../templates/fieldtitle.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldTitle extends fieldGeneric implements OnInit {

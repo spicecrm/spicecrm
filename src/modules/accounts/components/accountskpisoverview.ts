@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, Renderer2} from '@angular/core';
+import {Component, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../../services/backend.service';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -17,6 +17,7 @@ declare var moment: any;
  */
 @Component({
     templateUrl: '../templates/accountskpisoverview.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AccountsKPIsOverview {

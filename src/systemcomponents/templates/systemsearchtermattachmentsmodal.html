@@ -1,0 +1,14 @@
+<system-modal size="small">
+    <system-modal-header (close)="close()"><system-label label="LBL_SEARCH_IN_ATTACHMENTS"/></system-modal-header>
+  <system-modal-content margin="x-small">
+    <system-input-textarea [ngModel]="term()" (ngModelChange)="term.set($event)" placeholder="LBL_ATTACHMENT_SEARCHTERM" [speechRecognition]="false"/>
+  </system-modal-content>
+  <system-modal-footer>
+    <button type="button" class="slds-button slds-button_neutral" [disabled]="!searchTerm()" (click)="clear()">
+      <system-label label="LBL_CLEAR"/>
+    </button>
+    <button type="button" class="slds-button slds-button_brand" (click)="confirm()">
+      <system-label label="LBL_SEARCH"/>
+    </button>
+  </system-modal-footer>
+</system-modal>

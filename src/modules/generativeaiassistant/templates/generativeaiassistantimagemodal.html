@@ -1,0 +1,25 @@
+<system-modal size="large">
+    <system-modal-header (close)="close()">{{image()?.caption}}</system-modal-header>
+    <system-modal-content margin="none" [scrollableXY]="isActualSize()">
+        <div class="slds-p-around_small" [class.slds-text-align_center]="!isActualSize()">
+            <img class="spice-ai-assistant-image-viewer" [class.is-actual-size]="isActualSize()" [src]="image()?.url" [alt]="image()?.caption"
+                 [system-title]="isActualSize() ? 'LBL_AI_ASSISTANT_IMAGE_FIT' : 'LBL_AI_ASSISTANT_IMAGE_ACTUAL_SIZE'" (click)="toggleSize()"/>
+        </div>
+    </system-modal-content>
+    <system-modal-footer>
+        <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+            <a [href]="'#/docs/' + image()?.documentId" (click)="close()"><system-label label="LBL_AI_ASSISTANT_OPEN_DOCUMENTATION"/></a>
+            @if (images().length > 1) {
+                <div class="slds-grid slds-grid_vertical-align-center">
+                    <button class="slds-button slds-button_icon slds-button_icon-border-filled" [disabled]="index() === 0" [system-title]="'LBL_AI_ASSISTANT_IMAGE_PREVIOUS'" (click)="move(-1)">
+                        <system-button-icon icon="chevronleft"/>
+                    </button>
+                    <span class="slds-p-horizontal_small slds-text-color_weak">{{position()}}</span>
+                    <button class="slds-button slds-button_icon slds-button_icon-border-filled" [disabled]="index() === images().length - 1" [system-title]="'LBL_AI_ASSISTANT_IMAGE_NEXT'" (click)="move(1)">
+                        <system-button-icon icon="chevronright"/>
+                    </button>
+                </div>
+            }
+        </div>
+    </system-modal-footer>
+</system-modal>

@@ -2,11 +2,12 @@
  * @module GlobalComponents
  */
 import {
-    Component,
-    Input,
-    ViewChild,
-    ViewContainerRef,
-    OnInit
+  Component,
+  Input,
+  ViewChild,
+  ViewContainerRef,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {dockedComposer} from '../../services/dockedcomposer.service';
 import {language} from '../../services/language.service';
@@ -21,6 +22,7 @@ declare var _: any;
     selector: 'global-docked-composer',
     templateUrl: '../templates/globaldockedcomposer.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalDockedComposer implements OnInit {

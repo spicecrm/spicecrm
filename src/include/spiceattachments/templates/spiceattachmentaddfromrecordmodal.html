@@ -1,80 +1,72 @@
 <system-modal>
-    <system-modal-header (close)="close()">
-        <system-label [label]="label"></system-label>
-    </system-modal-header>
-    <system-modal-content margin="xx-small">
-        <ng-container *ngIf=" modelattachments.files.length == 0 else showAttachments">
-            <div class="slds-align--absolute-center slds-p-around--small">
-                <system-illustration-no-records>
-                    <system-label label="LBL_NO_RECORDS_FOUND"></system-label>
-                </system-illustration-no-records>
-            </div>
-        </ng-container>
-        <ng-template #showAttachments>
-            @if(!showSelected) {
-                <div class="slds-grid slds-grid_vertical-align-center slds-p-around--xx-small">
-                    <system-checkbox [(ngModel)]="selectAll"
-                                     [indeterminate]="indeterminate">
-                        <system-label label="LBL_SELECT_ALL"></system-label>
-                    </system-checkbox>
-                </div>
-            }
-            <div *ngFor="let file of visibleFiles" [ngClass]="{'slds-theme_shade': file.selected}"
-                 class="slds-grid slds-grid_vertical-align-center slds-p-around--xx-small"
-                 (click)="toggleSelect(file)">
-                <system-checkbox [indeterminate]="getIndeterminateFile(file)" [ngModel]="file.selected" [disabled]="false" (click)="toggleSelect(file)"/>
-                <spice-attachment-file [modelattachments]="modelattachments" [file]="file" [editmode]="false"
-                                       [disabled]="true" class="slds-media"
-                                       (click)="openFolder(file)">
-                </spice-attachment-file>
-            </div>
-        </ng-template>
-    </system-modal-content>
-    <system-modal-footer>
-        <div class="slds-grid slds-grid--align-spread slds-grid--vertical-align-center">
-            @if(!showSelected) {
-                <nav role="navigation" aria-label="Breadcrumbs">
-                    <ol class="slds-breadcrumb slds-list_horizontal slds-wrap">
-                        <li class="slds-breadcrumb__item slds-p-right--x-small">
-                            <a href="javascript:void(0);" (click)="resetFolderId()">
-                                <system-icon divClass="slds-p-right--xx-small" [module]="parent.module" size="xx-small"/>
-                            </a>
-                        </li>
-                        @for (folderBreadCrumb of modelattachments.folderBreadCrumbs; track folderBreadCrumb.id) {
-                            <li class="slds-breadcrumb__item slds-p-horizontal--x-small">
-                                <a href="javascript:void(0);"
-                                   (click)="modelattachments.folderId = folderBreadCrumb.id">{{ folderBreadCrumb.name }}</a>
-                            </li>
-                        }
-                    </ol>
-                </nav>
-            }
-            <div class="slds-grid slds-grid--align-spread slds-col--bump-left">
-                @if (selectedFiles.total.length > 0 || showSelected) {
-                    <div class="slds-grid slds-grid_vertical-align-center slds-p-right--medium">
-                        <button class="slds-button slds-button--icon-border slds-button--icon"
-                                [disabled]="selectedFiles.total.length == 0 && !showSelected"
-                                (click)="toggleShowSelected()">
-                            <system-button-icon [icon]="showSelected ? 'chevrondown' : 'chevronup'"/>
-                        </button>
-                        <div class="slds-p-left--x-small">{{ selectedFiles.total.length }}
-                            <system-label label="LBL_SELECTED"/>
-                        </div>
-                        @if (isFolderSelected && !showSelected) {
-                            <span class="slds-p-left--x-small">({{selectedFiles.folders.length}} <system-label label="LBL_FOLDERS"/>)</span>
-                        }
-                        <div class="slds-p-left--x-small">
-                            / {{ selectedFilesSize }}
-                        </div>
-                    </div>
-                }
-                <button class="slds-button slds-button--neutral" (click)="close()">
-                    <system-label label="LBL_CANCEL"></system-label>
-                </button>
-                <button class="slds-col--bump-left slds-button slds-button--brand" (click)="save()">
-                    <system-label label="LBL_SAVE"></system-label>
-                </button>
-            </div>
+  <system-modal-header (close)="close()">
+    <system-label [label]="label"></system-label>
+  </system-modal-header>
+  <system-modal-content margin="xx-small">
+    @if ( modelattachments.files.length == 0) {
+    <div class="slds-align_absolute-center slds-p-around_small">
+      <system-illustration-no-records>
+        <system-label label="LBL_NO_RECORDS_FOUND"></system-label>
+      </system-illustration-no-records>
+    </div>
+    } @else { @if(!showSelected) {
+    <div class="slds-grid slds-grid_vertical-align-center slds-p-around_xx-small">
+      <system-checkbox [(ngModel)]="selectAll" [indeterminate]="indeterminate">
+        <system-label label="LBL_SELECT_ALL"></system-label>
+      </system-checkbox>
+    </div>
+    } @for (file of visibleFiles; track file) {
+    <div [ngClass]="{'slds-theme_shade': file.selected}" class="slds-grid slds-grid_vertical-align-center slds-p-around_xx-small" (click)="toggleSelect(file)">
+      <system-checkbox [indeterminate]="getIndeterminateFile(file)" [ngModel]="file.selected" [disabled]="false" (click)="toggleSelect(file)" />
+      <spice-attachment-file [modelattachments]="modelattachments" [file]="file" [editmode]="false" [disabled]="true" class="slds-media" (click)="openFolder(file)"></spice-attachment-file>
+    </div>
+    } }
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+      @if(!showSelected) {
+      <nav role="navigation" aria-label="Breadcrumbs">
+        <ol class="slds-breadcrumb slds-list_horizontal slds-wrap">
+          <li class="slds-breadcrumb__item slds-p-right_x-small">
+            <a href="javascript:void(0);" (click)="resetFolderId()">
+              <system-icon divClass="slds-p-right_xx-small" [module]="parent.module" size="xx-small" />
+            </a>
+          </li>
+          @for (folderBreadCrumb of modelattachments.folderBreadCrumbs; track folderBreadCrumb.id) {
+          <li class="slds-breadcrumb__item slds-p-horizontal_x-small">
+            <a href="javascript:void(0);" (click)="modelattachments.folderId = folderBreadCrumb.id">{{ folderBreadCrumb.name }}</a>
+          </li>
+          }
+        </ol>
+      </nav>
+      }
+      <div class="slds-grid slds-grid_align-spread slds-col_bump-left">
+        @if (selectedFiles.total.length > 0 || showSelected) {
+        <div class="slds-grid slds-grid_vertical-align-center slds-p-right_medium">
+          <button class="slds-button slds-button_icon-border slds-button_icon" [disabled]="selectedFiles.total.length == 0 && !showSelected" (click)="toggleShowSelected()">
+            <system-button-icon [icon]="showSelected ? 'chevrondown' : 'chevronup'" />
+          </button>
+          <div class="slds-p-left_x-small">
+            {{ selectedFiles.total.length }}
+            <system-label label="LBL_SELECTED" />
+          </div>
+          @if (isFolderSelected && !showSelected) {
+          <span class="slds-p-left_x-small">
+            ({{selectedFiles.folders.length}}
+            <system-label label="LBL_FOLDERS" />
+            )
+          </span>
+          }
+          <div class="slds-p-left_x-small">/ {{ selectedFilesSize }}</div>
         </div>
-    </system-modal-footer>
+        }
+        <button class="slds-button slds-button_neutral" (click)="close()">
+          <system-label label="LBL_CANCEL"></system-label>
+        </button>
+        <button class="slds-col_bump-left slds-button slds-button_brand" (click)="save()">
+          <system-label label="LBL_SAVE"></system-label>
+        </button>
+      </div>
+    </div>
+  </system-modal-footer>
 </system-modal>

@@ -28,6 +28,7 @@ import {view} from "../../services/view.service";
     selector: 'object-list-split-container',
     templateUrl: '../templates/objectlistsplitcontainer.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListSplitContainer implements OnInit, OnDestroy {

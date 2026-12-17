@@ -1,10 +1,14 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
-    <div *ngIf="!displayLink()" class="slds-truncate">
-        {{value}}
-    </div>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
+  @if (!displayLink()) {
+  <div class="slds-truncate">{{value}}</div>
+  }
 </field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control slds-p-around--xx-small" [ngClass]="getFieldClass()">
-    <system-input-timezone system-select [(ngModel)]="value"/>
-    <field-messages fieldname="{{fieldname}}"></field-messages>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control slds-p-around_xx-small" [ngClass]="getFieldClass()">
+  <system-input-timezone system-select [(ngModel)]="value" />
+  <field-messages fieldname="{{fieldname}}"></field-messages>
 </div>
+}

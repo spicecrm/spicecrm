@@ -1,13 +1,14 @@
 /**
  * @module ObjectComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from "../../services/model.service";
 import {toast} from "../../services/toast.service";
 import {modal} from "../../services/modal.service";
 import {language} from "../../services/language.service";
 import {backend} from "../../services/backend.service";
 import {configurationService} from "../../services/configuration.service";
+import {metadata} from "../../services/metadata.service";
 
 /**
  * sets the value of is_inactive field
@@ -15,6 +16,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'object-set-inactive-icon',
     templateUrl: '../templates/objectsetinactiveicon.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
@@ -30,10 +32,19 @@ export class ObjectSetInactiveIcon {
         private backend: backend,
         private model: model,
         private modal: modal,
+        private metadata: metadata,
         public language: language,
         private toast: toast,
         private configuration: configurationService
     ) {
+    }
+
+    /**
+     * checks if the field "is_inactive" exists on the Bean & it's not hidden
+     * if true the ObjectSetInactiveIcon is displayed
+     */
+    get hidden(): boolean {
+        return !(this.metadata.hasField(this.model._module, 'is_inactive') && !this.model.getFieldStates('is_inactive').hidden);
     }
 
     /**

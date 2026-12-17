@@ -1,15 +1,22 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [fieldid]="fieldid">
-    <div class="slds-grid slds-grid--vertical-align-center">
-        <div [system-title]="statusLabel" class="slds-m-right--x-small">
-            <system-utility-icon [icon]="statusIcon" size="x-small"></system-utility-icon>
-        </div>
-        <div [title]="value" [ngStyle]="{'text-decoration': model.data.openness == 'user_closed' || model.data.openness == 'system_closed' ? 'line-through' : 'initial', 'font-weight': model.data.status == 'unread' ? 'bold' : 'initial'}" class="slds-truncate">
-            {{value}}
-        </div>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [fieldid]="fieldid">
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <div [system-title]="statusLabel" class="slds-m-right_x-small">
+      <system-utility-icon [icon]="statusIcon" size="x-small"></system-utility-icon>
     </div>
+    <div [title]="value" [ngStyle]="{'text-decoration': model.data.openness == 'user_closed' || model.data.openness == 'system_closed' ? 'line-through' : 'initial', 'font-weight': model.data.status == 'unread' ? 'bold' : 'initial'}" class="slds-truncate">{{value}}</div>
+  </div>
 </field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control slds-is-relative" [ngClass]="getFieldClass()" style="position:relative;">
-    <input system-placeholder="" type="text" class="slds-input" [(ngModel)]="value" [maxlength]="fieldlength" [autocomplete]="fieldid" [ngModelOptions]="modelOptions">
-    <field-messages [fieldname]="fieldname"></field-messages>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control slds-is-relative" [ngClass]="getFieldClass()" style="position: relative">
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <input system-placeholder="" type="text" class="slds-input slds-col" [(ngModel)]="value" [maxlength]="fieldlength" [autocomplete]="fieldid" [ngModelOptions]="modelOptions" />
+    <div class="slds-m-left_xx-small">
+      <email-composer-template-picker [parentType]="model.getField('parent_type')" [isIconButton]="true" [isBordered]="true" [isPickedInModal]="true"/>
+    </div>
+  </div>
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

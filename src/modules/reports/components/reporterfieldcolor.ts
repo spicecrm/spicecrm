@@ -2,12 +2,14 @@
  * @module ModuleReports
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 @Component({
     selector: 'reporter-field-Color',
     templateUrl: '../templates/reporterfieldcolor.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFieldColor {

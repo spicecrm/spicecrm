@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { backend } from '../../services/backend.service';
 import { modal } from '../../services/modal.service';
 import { toast } from '../../services/toast.service';
@@ -16,6 +16,7 @@ declare var _: any;
 @Component({
     selector: 'administration-blocked-users',
     templateUrl: '../templates/administrationblockedusers.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationBlockedUsers implements OnInit {

@@ -2,13 +2,15 @@
  * @module GlobalComponents
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 
 @Component({
     selector: 'global-navigation',
     templateUrl: '../templates/globalnavigation.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigation {

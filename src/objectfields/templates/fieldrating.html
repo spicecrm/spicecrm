@@ -1,28 +1,52 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<div *ngIf="!isEditMode()" [ngClass]="fielddisplayclass">
-    <system-stencil *ngIf="model.isLoading; else displaycontent"></system-stencil>
-    <ng-template #displaycontent>
-        <div class="slds-grid slds-grid--vertical-align-center slds-grid--align-spread">
-            <div *ngIf="!displayLink()" class="slds-truncate"><system-utility-icon *ngIf="value" [icon]="ratingIcon" [size]="'x-small'"></system-utility-icon><span *ngIf="value">&nbsp;({{value}})</span></div>
-            <div *ngIf="displayLink()" class="slds-truncate"><a href="javascript:void(0);" (click)="goRecord()"><system-utility-icon [icon]="ratingIcon" [size]="'x-small'"></system-utility-icon><span *ngIf="value">&nbsp;({{value}})</span></a></div>
-            <button *ngIf="isEditable()" style="float: right" class="slds-button slds-button--icon slds-m-left--xx-small" (click)="setEditMode()">
-                <system-button-icon [icon]="'edit'"></system-button-icon>
-            </button>
-        </div>
-    </ng-template>
-</div>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control slds-grid slds-grid--align-spread slds-p-around--xx-small"[ngClass]="css_classes">
-    <div class="slds-grid slds-grid--vertical-align-center">
-        <system-utility-icon [icon]="'sentiment_negative'" [size]="'xx-small'" class="slds-p-right--x-small"></system-utility-icon>
-        <div class="slds-form-element__control" *ngFor="let option of options">
-            <div class="slds-radio" (click)="setRatingValue(option)">
-                <input type="radio" id="fieldid + option" [checked]="option == value"/>
-                <label class="slds-radio__label" [attr.for]="fieldid + option">
-                    <span class="slds-radio_faux"></span>
-                </label>
-            </div>
-        </div>
-        <system-utility-icon [icon]="'smiley_and_people'" [size]="'xx-small'"></system-utility-icon>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<div [ngClass]="fielddisplayclass">
+  @if (model.isLoading) {
+  <system-stencil></system-stencil>
+  } @else {
+  <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+    @if (!displayLink()) {
+    <div class="slds-truncate">
+      @if (value) {
+      <system-utility-icon [icon]="ratingIcon" [size]="'x-small'"></system-utility-icon>
+      }@if (value) {
+      <span>&nbsp;({{value}})</span>
+      }
     </div>
-    <field-messages [fieldname]="fieldname"></field-messages>
+    } @if (displayLink()) {
+    <div class="slds-truncate">
+      <a href="javascript:void(0);" (click)="goRecord()">
+        <system-utility-icon [icon]="ratingIcon" [size]="'x-small'"></system-utility-icon>
+        @if (value) {
+        <span>&nbsp;({{value}})</span>
+        }
+      </a>
+    </div>
+    } @if (isEditable()) {
+    <button style="float: right" class="slds-button slds-button_icon slds-m-left_xx-small" (click)="setEditMode()">
+      <system-button-icon [icon]="'edit'"></system-button-icon>
+    </button>
+    }
+  </div>
+  }
 </div>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control slds-grid slds-grid_align-spread slds-p-around_xx-small" [ngClass]="css_classes">
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <system-utility-icon [icon]="'sentiment_negative'" [size]="'xx-small'" class="slds-p-right_x-small"></system-utility-icon>
+    @for (option of options; track option) {
+    <div class="slds-form-element__control">
+      <div class="slds-radio" (click)="setRatingValue(option)">
+        <input type="radio" id="fieldid + option" [checked]="option == value" />
+        <label class="slds-radio__label" [attr.for]="fieldid + option">
+          <span class="slds-radio_faux"></span>
+        </label>
+      </div>
+    </div>
+    }
+    <system-utility-icon [icon]="'smiley_and_people'" [size]="'xx-small'"></system-utility-icon>
+  </div>
+  <field-messages [fieldname]="fieldname"></field-messages>
+</div>
+}

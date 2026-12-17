@@ -1,7 +1,7 @@
 /**
  * @module ModuleMailboxes
  */
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {navigation} from "../../../services/navigation.service";
 import {navigationtab} from "../../../services/navigationtab.service";
 import {mailboxesEmails} from "../services/mailboxesemail.service";
@@ -13,6 +13,7 @@ import {mailboxesEmails} from "../services/mailboxesemail.service";
     providers: [mailboxesEmails],
     selector: 'mailbox-manager',
     templateUrl: '../templates/mailboxmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxManager {

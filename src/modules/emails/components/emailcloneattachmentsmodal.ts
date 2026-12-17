@@ -1,4 +1,4 @@
-import {ChangeDetectorRef, Component, ComponentRef} from '@angular/core';
+import {ChangeDetectorRef, Component, ComponentRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from "../../../services/model.service";
 import {backend} from "../../../services/backend.service";
 import {toast} from "../../../services/toast.service";
@@ -17,6 +17,7 @@ declare var moment: any;
     selector: 'email-clone-attachments-modal',
     templateUrl: '../templates/emailcloneattachmentsmodal.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
@@ -79,6 +80,26 @@ export class EmailCloneAttachmentsModal {
         public broadcast: broadcast
     ) {}
 
+
+    /**
+     * select/deselect all attachments based on the checkbox boolean value
+     * @param val
+     */
+    set selectAll(val) {
+        if (val) {
+            this.filteredFiles.forEach( record => { record.selected = true});
+        } else {
+            this.filteredFiles.forEach( record => { record.selected = false});
+        }
+    }
+
+    /**
+     * @return true if all attachments are selected
+     */
+    get selectAll() {
+        return this.filteredFiles.length > 0 && this.filteredFiles.length == this.modelattachments.files.filter(file => file.selected).length;
+    }
+
     /**
      * load files after view was loaded
      * when timeout exceeded set loading error true
@@ -99,6 +120,7 @@ export class EmailCloneAttachmentsModal {
                 this.filteredFiles = this.modelattachments.files.filter(x => !this.parentFiles.some(y => y.filemd5 === x.filemd5));
                 if(this.filteredFiles.length == 0) this.showIllustration = true;
 
+                // use the display_name from the parent attachment, if the backend returned one, as the filename to display
                 this.linkedFiles = this.modelattachments.files.filter(x => this.parentFiles.some(y => y.filemd5 === x.filemd5));
 
                 this.cdRef.detectChanges();

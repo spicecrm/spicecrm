@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, ComponentRef, Injector
+  Component, ComponentRef, Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
@@ -19,6 +20,7 @@ import {Subscription} from "rxjs";
 @Component({
     selector: 'web-hooks-manager',
     templateUrl: '../templates/webhooksmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class WebHooksManager {

@@ -1,0 +1,52 @@
+# Angular sources are pre-built into ./app - never needed in the image
+src
+
+# dev tooling / non-runtime files
+node_modules
+license
+sldassets
+.angular
+.git
+.gitignore
+.gitlab-ci.yml
+.idea
+.claude
+.DS_Store
+**/.DS_Store
+angular.json
+tsconfig.json
+tslint.json
+webpack.config.js
+proxy.conf.js
+package.json
+package-lock.json
+dev_server.url
+README.md
+dist
+docs
+documentation
+
+# socket/: only the bundled SocketServer.js is needed (Dockerfile.socket) -
+# the TS source, tooling and node_modules are not (bundle is self-contained)
+socket/node_modules
+socket/src
+socket/package.json
+socket/package-lock.json
+socket/tsconfig.json
+socket/tslint.json
+
+# nested node_modules under vendored assets
+vendor/**/node_modules
+
+# api: dev tooling, instance data, secrets & logs - regenerated/mounted at runtime
+api/node_modules
+api/package.json
+api/package-lock.json
+api/.claude
+api/.DS_Store
+api/config.php
+api/config_override.php
+api/cache
+api/upload
+api/media
+api/*.log

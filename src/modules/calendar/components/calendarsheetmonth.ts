@@ -9,7 +9,7 @@ import {
     ElementRef,
     Input,
     OnChanges,
-    OnDestroy,
+    OnDestroy, Optional,
     Renderer2,
     SimpleChanges,
     ViewChild,
@@ -107,7 +107,7 @@ export class CalendarSheetMonth implements OnChanges, AfterViewInit, OnDestroy {
                 public elementRef: ElementRef,
                 public backend: backend,
                 public renderer: Renderer2,
-                public navigationTab: navigationtab,
+                @Optional() public navigationTab: navigationtab,
                 public cdRef: ChangeDetectorRef,
                 public calendar: calendar) {
         this.buildSheetDays();
@@ -209,7 +209,7 @@ export class CalendarSheetMonth implements OnChanges, AfterViewInit, OnDestroy {
         this.subscription.add(
             this.navigation.activeTab$.subscribe(tabId => {
 
-                if (this.navigationTab.objecttab?.id != tabId) return;
+                if (this.navigationTab?.objecttab?.id != tabId) return;
 
                 // wait until the tab is visible and the reset the events styles
                 asapScheduler.schedule(() => {

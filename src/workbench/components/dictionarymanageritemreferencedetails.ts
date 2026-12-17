@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Input, OnInit
+  Component, Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -17,6 +18,7 @@ import {backend} from "../../services/backend.service";
 @Component({
     selector: 'dictionary-manager-item-reference-details',
     templateUrl: '../templates/dictionarymanageritemreferencedetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerItemReferenceDetails implements OnInit{

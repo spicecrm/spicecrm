@@ -164,8 +164,7 @@ class SystemTenant extends SpiceBean
 
         DBManagerFactory::getInstance()->transactionStart();
         SpiceFTSHandler::getInstance()->startTransaction();
-        // unset the fts settings
-        unset($_SESSION['SpiceFTS']);
+
     }
 
     /**
@@ -193,7 +192,7 @@ class SystemTenant extends SpiceBean
 
         SpiceDictionaryIndexes::getInstance()->reloadItems();
 
-        (new SpiceInstaller())->initializeSystem($db, 'en_us');
+        (new SpiceInstaller())->initializeSystem($db);
 
         SpiceConfig::getInstance()->installing = false;
 
@@ -279,7 +278,7 @@ class SystemTenant extends SpiceBean
 
     /**
      * copy config values from the master config to the tenant config table
-     * @param \SpiceCRM\includes\SpiceDictionary\database\DBManager $db
+     * @param DBManager $db
      * @param array $config
      * @param array $categories
      */
@@ -304,7 +303,7 @@ class SystemTenant extends SpiceBean
     public static function determineUserTenant(string $username, $domain): ?string
     {
         $db = DBManagerFactory::getInstance();
-        return (string) $db->getOne("SELECT tenant_id FROM tenant_auth_users WHERE username = '$username' AND tenant_domain = '$domain'", true);
+        return (string) $db->getOne("SELECT tenant_id FROM tenant_auth_users WHERE username = " . $db->quoted($username) . " AND tenant_domain = " . $db->quoted((string) $domain), true);
     }
 
     /**

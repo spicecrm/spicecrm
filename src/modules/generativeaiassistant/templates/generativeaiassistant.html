@@ -1,0 +1,247 @@
+<div class="slds-grid slds-grid_vertical slds-height_full slds-theme_default" style="top: 0; right: 0; left: 0; bottom: 0;" [ngStyle]="containerStyle()">
+  @if (!isAssistantHeaderHidden()) {
+  <div class="slds-grid slds-grid_vertical-align-center slds-border_bottom slds-p-around_x-small slds-shrink-none">
+    <generative-ai-assistant-icon size="24px" class="slds-p-right_x-small"/>
+    <h2 class="slds-text-heading_medium slds-p-bottom_xx-small">
+      <system-label label="LBL_AI_ASSISTANT"/>
+    </h2>
+    @if (hasSessionAccess) {
+    <button class="slds-button slds-button_icon slds-col_bump-left" system-title="LBL_EXPAND" (click)="toggleFullscreen()">
+      <system-button-icon [icon]="expandIcon()"/>
+    </button>
+    }
+  </div>
+  }
+  @if (!hasSessionAccess) {
+  <system-illustration-no-access class="slds-m-around_medium"/>
+  } @else {
+  <div class="slds-grid slds-grow slds-is-relative" style="min-height: 0;" #contentrow>
+    @if (isHistoryOpen()) {
+    <div
+        animate.enter="spice-animate-slide-left-enter"
+        animate.leave="spice-animate-slide-left-leave"
+        class="slds-grid slds-grid_vertical slds-shrink-none slds-scrollable_y"
+        [class.slds-size_1-of-1]="!isWideAssistant()"
+        [class.slds-size_1-of-4]="isWideAssistant()"
+        [class.slds-border_right]="isWideAssistant()">
+      <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-p-around_x-small slds-shrink-none">
+        <div class="slds-grid slds-grid_vertical-align-center">
+          @if (isAssistantHeaderHidden()) {
+          <span class="slds-grid slds-m-right_x-small"><generative-ai-assistant-icon size="14px"/></span>
+          }
+          <button class="slds-button slds-button_icon" system-title="LBL_HISTORY" (click)="toggleHistory()">
+            <system-button-icon icon="list"/>
+          </button>
+        </div>
+        <button class="slds-button slds-button_icon" system-title="LBL_AI_ASSISTANT_CLEAR_HISTORY" (click)="startNewConversation()">
+          <system-button-icon icon="new"/>
+        </button>
+      </div>
+      <generative-ai-assistant-history
+          [sessions]="sessions()"
+          [loading]="isLoadingSessions()"
+          [activeSessionId]="activeSessionId()"
+          [disabled]="busy()"
+          (select$)="selectSession($event)"
+          (pin$)="pinSession($event)"
+          (rename$)="renameSession($event)"
+          (delete$)="deleteSession($event)"
+      />
+    </div>
+    }
+    <div class="slds-grid slds-grid_vertical slds-grow" style="min-width: 0;" [class.slds-hide]="isHistoryOpen() && !isWideAssistant()" (system-drop-file)="uploadFiles($event)">
+      <div class="slds-grid slds-grid_vertical-align-center slds-p-around_x-small slds-shrink-none slds-theme_shade slds-border_bottom">
+        @if (!isHistoryOpen()) {
+        @if (isAssistantHeaderHidden()) {
+        <span class="slds-grid slds-m-right_x-small"><generative-ai-assistant-icon size="14px"/></span>
+        }
+        <button class="slds-button slds-button_icon" system-title="LBL_HISTORY" (click)="toggleHistory()">
+          <system-button-icon icon="list"/>
+        </button>
+        }
+        <div class="slds-col_bump-left">
+          <button class="slds-button slds-button_icon" system-title="LBL_AI_ASSISTANT_CLEAR_HISTORY" (click)="startNewConversation()">
+            <system-button-icon icon="new"/>
+          </button>
+          @if (isAssistantHeaderHidden()) {
+          <button class="slds-button slds-button_icon" system-title="LBL_EXPAND" (click)="toggleFullscreen()">
+            <system-button-icon [icon]="expandIcon()"/>
+          </button>
+          }
+        </div>
+      </div>
+      <div class="slds-grid slds-grid_vertical slds-grow" style="min-height: 0;" [class.slds-grid_align-center]="isEmptyChat()" [class.slds-grid_vertical-align-center]="isEmptyChat()">
+      <section role="log" class="slds-chat spice-ai-assistant-chat slds-scrollable_y" [class.slds-grow]="!isEmptyChat()" [class.slds-size_5-of-6]="isEmptyChat()" style="position: relative;" #scrollcontainer>
+
+        @if (!aiAvailable) {
+        <div class="slds-align_absolute-center slds-text-align_center slds-text-color_weak slds-p-around_medium" role="alert">
+          <system-label label="MSG_AI_ASSISTANT_NOT_CONFIGURED"/>
+        </div>
+        }
+
+        @if (isLoadingSession()) {
+        <div class="slds-align_absolute-center slds-p-around_medium slds-text-color_weak">
+          <system-spinner [size]="14"/>
+          <span class="slds-p-left_x-small"><system-label label="LBL_AI_ASSISTANT_LOADING_SESSION"/></span>
+        </div>
+        } @else {
+        <ul class="slds-chat-list slds-p-around_x-small">
+
+          @if (isEmptyChat()) {
+          <li class="slds-chat-listitem slds-chat-listitem_event">
+            <div class="slds-text-heading_medium slds-text-align_center slds-size_1-of-1 slds-p-horizontal_medium">
+              <system-label label="LBL_AI_ASSISTANT_INTRO"/>
+            </div>
+          </li>
+          }
+
+          @for (chatMessage of messages(); track chatMessage.id) {
+
+            @for (chatFile of chatFiles().beforeMessage.get(chatMessage.id) ?? []; track $index) {
+            <ng-container [ngTemplateOutlet]="fileItem" [ngTemplateOutletContext]="{$implicit: chatFile}"/>
+            }
+
+            @if (chatMessage.role == 'user') {
+            <li class="slds-chat-listitem slds-chat-listitem_outbound">
+              <generative-ai-assistant-user-message [message]="chatMessage"/>
+            </li>
+            } @else {
+            <li class="slds-chat-listitem slds-chat-listitem_inbound">
+              @let isListMessage = chatMessage.actions?.length || chatMessage.results?.length;
+              <div class="slds-chat-message" [class.slds-size_1-of-1]="isListMessage && !isWideChat()" [class.slds-size_1-of-2]="isListMessage && isWideChat()">
+                <span aria-hidden="true" class="slds-avatar slds-avatar_circle slds-chat-avatar">
+                  <generative-ai-assistant-icon variant="mark" size="20px"/>
+                </span>
+                <div class="slds-chat-message__body slds-grow" style="min-width: 0; max-width: 100%;">
+                  @if (chatMessage.agentName) {
+                  <div class="slds-text-title slds-p-bottom_xxx-small">{{chatMessage.agentName}}</div>
+                  }
+                  <generative-ai-assistant-message-text [message]="chatMessage"/>
+
+                  @if (chatMessage.questions?.length) {
+                  <generative-ai-assistant-questions
+                      [questions]="chatMessage.questions"
+                      [disabled]="busy() || !!chatMessage.questionsAnswered"
+                      (answers$)="answerQuestions(chatMessage, $event)"
+                  />
+                  }
+
+                  @let records = chatMessage.text | generativeAIAssistantRecordLinks;
+                  @if (records.length) {
+                  <generative-ai-assistant-records [records]="records"/>
+                  }
+
+                  @if (chatMessage.actions?.length) {
+                  <generative-ai-assistant-actions
+                      [actions]="chatMessage.actions"
+                      [busy]="busy()"
+                      [changeRequest]="changeRequest()"
+                      (actionsChange$)="updateActions(chatMessage, $event)"
+                      (confirm$)="confirmPlan(chatMessage)"
+                      (cancel$)="cancelPlan(chatMessage)"
+                      (feedback$)="sendPlanFeedback($event)"
+                  />
+                  }
+
+                  @if (chatMessage.executionSteps?.length) {
+                  <generative-ai-assistant-steps [steps]="chatMessage.executionSteps" [running]="!chatMessage.results?.length && busy()"/>
+                  }
+
+                  @if (chatMessage.results?.length) {
+                  <generative-ai-assistant-results [results]="chatMessage.results"/>
+                  }
+                </div>
+              </div>
+            </li>
+            }
+          }
+
+          @for (chatFile of chatFiles().trailing; track $index) {
+          <ng-container [ngTemplateOutlet]="fileItem" [ngTemplateOutletContext]="{$implicit: chatFile}"/>
+          }
+        </ul>
+        }
+      </section>
+      <div class="slds-p-around_x-small slds-shrink-none slds-is-relative" [class.slds-size_5-of-6]="isEmptyChat()">
+        <system-input-textarea
+            #messageinput
+            class="slds-size_1-of-1"
+            [rows]="3"
+            [placeholder]="effectivePlaceholder()"
+            [ngModel]="inputText()"
+            (ngModelChange)="inputText.set($event)"
+            [disabled]="busy() || !isEditable() || !aiAvailable"
+            (keydown.enter)="onEnterKey($event)"
+        />
+        @if (aiAvailable && isEditable()) {
+        <div style="position: absolute; left: 1.25rem; bottom: 1.25rem;">
+          <div class="slds-dropdown-trigger slds-dropdown-trigger_click" system-dropdown-trigger>
+            <button class="slds-button slds-button_icon" [disabled]="busy()" system-title="LBL_ADD_FILE" aria-haspopup="true">
+              <system-button-icon icon="add"/>
+            </button>
+            <div class="slds-dropdown slds-dropdown_left slds-dropdown_bottom slds-dropdown_small">
+              <ul class="slds-dropdown__list" role="menu">
+                <li class="slds-dropdown__item" role="presentation" (click)="selectFiles()">
+                  <a href="javascript:void(0);" role="menuitem">
+                    <span class="slds-truncate"><system-utility-icon icon="upload" size="x-small" addclasses="slds-m-right_x-small"/><system-label label="LBL_UPLOAD_FILE"/></span>
+                  </a>
+                </li>
+                <li class="slds-dropdown__item" role="presentation" (click)="addImage()">
+                  <a href="javascript:void(0);" role="menuitem">
+                    <span class="slds-truncate"><system-utility-icon icon="image" size="x-small" addclasses="slds-m-right_x-small"/><system-label label="LBL_ADD_IMAGE"/></span>
+                  </a>
+                </li>
+                @if (isMobileUploadEnabled) {
+                <li class="slds-dropdown__item" role="presentation" (click)="addFromPhone()">
+                  <a href="javascript:void(0);" role="menuitem">
+                    <span class="slds-truncate"><system-utility-icon icon="phone_portrait" size="x-small" addclasses="slds-m-right_x-small"/><system-label label="LBL_ADD_FROM_PHONE"/></span>
+                  </a>
+                </li>
+                }
+              </ul>
+            </div>
+          </div>
+          <input #fileinput class="slds-hide" type="file" multiple (change)="uploadSelectedFiles()"/>
+        </div>
+        }
+        <div class="slds-grid slds-grid_vertical-align-center" style="position: absolute; right: 1.25rem; bottom: 1.25rem;">
+          @if (usageText()) {
+          <span class="slds-text-body_small slds-text-color_weak slds-m-right_x-small" [title]="usageTitle()">{{usageText()}}</span>
+          }
+          @if (isAnalyzing()) {
+          <button class="slds-button slds-button_icon slds-button_icon-brand" style="border-radius: 50%;" system-title="LBL_AI_ASSISTANT_STOP" (click)="stop()">
+            <system-button-icon icon="stop"/>
+          </button>
+          } @else if (canSend()) {
+          <button class="slds-button slds-button_icon" system-title="LBL_SEND" (click)="send()">
+            <system-button-icon icon="send"/>
+          </button>
+          }
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+  }
+</div>
+
+<ng-template #fileItem let-chatFile>
+  <li class="slds-chat-listitem slds-chat-listitem_outbound">
+    <div class="slds-chat-message">
+      <div class="slds-chat-message__body">
+        <div class="slds-box slds-box_x-small slds-theme_default slds-media slds-media_center">
+          <system-file-icon [filemimetype]="chatFile.mimeType" [filename]="chatFile.filename" size="small"/>
+          <div class="slds-media__body slds-truncate">
+            @if (chatFile.isUploading) {
+            <span class="slds-truncate" [title]="chatFile.filename">{{chatFile.filename}}</span>
+            <div class="slds-text-body_small slds-text-color_weak"><system-label label="LBL_UPLOADING"/></div>
+            } @else {
+            <a href="javascript:void(0);" class="slds-truncate" [title]="chatFile.filename" (click)="openFile(chatFile)">{{chatFile.filename}}</a>
+            <div class="slds-text-body_small slds-text-color_weak">{{chatFile.size}}</div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </li>
+</ng-template>

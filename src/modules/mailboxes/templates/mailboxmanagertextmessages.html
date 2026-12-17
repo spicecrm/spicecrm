@@ -1,6 +1,9 @@
-<div #scrollContainer class="slds-scrollable--y slds-border--right slds-height_full" (scroll)="loadmore(scrollContainer)">
-    <mailbox-manager-textmessage *ngFor="let email of mailboxesEmails.emails;trackBy:trackbyfn" [message]="email"></mailbox-manager-textmessage>
-    <div *ngIf="mailboxesEmails.isLoading" class="slds-p-around--medium">
-        <system-spinner></system-spinner>
-    </div>
+<div #scrollContainer class="slds-scrollable_y slds-border_right slds-height_full" (scroll)="loadmore(scrollContainer)">
+  @for (email of mailboxesEmails.emails; track trackbyfn($index, email)) {
+  <mailbox-manager-textmessage [message]="email"></mailbox-manager-textmessage>
+  } @if (mailboxesEmails.isLoading) {
+  <div class="slds-p-around_medium">
+    <system-spinner></system-spinner>
+  </div>
+  }
 </div>

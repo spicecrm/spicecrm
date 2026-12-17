@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modal} from '../../services/modal.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -13,6 +14,7 @@ import {DictionaryItem} from "../interfaces/dictionarymanager.interfaces";
 @Component({
     selector: 'dictionary-manager-clone-definition-modal',
     templateUrl: '../templates/dictionarymanagerclonedefinitionmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerCloneDefinitionModal{

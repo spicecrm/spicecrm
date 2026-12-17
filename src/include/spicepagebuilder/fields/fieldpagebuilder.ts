@@ -12,7 +12,6 @@ import {backend} from "../../../services/backend.service";
 import {metadata} from "../../../services/metadata.service";
 import {language} from "../../../services/language.service";
 import {view} from "../../../services/view.service";
-import * as less from 'less';
 import {StylesheetObjI} from "../interfaces/spicepagebuilder.interfaces";
 
 @Component({
@@ -110,7 +109,7 @@ export class fieldPageBuilder extends fieldGeneric implements OnInit, AfterViewI
     public setHtmlValue() {
         if (!this.value) return;
         const htmlDocument = !this.stylesheet?.content ? this.value : this.value
-            .replace('</head>', `<style>${this.stylesheet.content}"</style></head>`);
+            .replace('</head>', `<style>${this.stylesheet.content}</style></head>`);
         this.parsedHtml = this.sanitizer.bypassSecurityTrustResourceUrl('data:text/html;charset=UTF-8,' + encodeURIComponent(htmlDocument));
         this.cdRef.detectChanges();
     }
@@ -131,11 +130,33 @@ export class fieldPageBuilder extends fieldGeneric implements OnInit, AfterViewI
      */
     public onPageBuilderChange(val) {
 
-        this.model.setFields({
+        const fields = {
             [this.bodySPBFieldName]: val.obj,
             [this.fieldname]: val.html
-        });
+        };
+
+        // an imported email brings its own stylesheet - point the record at it so it is saved with
+        // the template and applied to the builder right away
+        const stylesheetFieldName = this.getStylesheetFieldName();
+
+        if (!!val.stylesheetId && !!stylesheetFieldName) {
+            fields[stylesheetFieldName] = val.stylesheetId;
+        }
+
+        this.model.setFields(fields);
         this.model.setField(this.fieldname, val.html);
+
+        if (!!val.stylesheetId && !!stylesheetFieldName) {
+            this.loadStylesheetData().then(() => this.cdRef.detectChanges());
+        }
+    }
+
+    /**
+     * name of the field holding the record's html stylesheet id, if the module has one
+     */
+    public getStylesheetFieldName(): string {
+        const field = Object.values(this.model.fields).find(f => f.name == 'style' || f.name.endsWith('stylesheet_id'));
+        return field?.name;
     }
 
     /**
@@ -143,23 +164,44 @@ export class fieldPageBuilder extends fieldGeneric implements OnInit, AfterViewI
      */
     public async loadStylesheetData(): Promise<void> {
 
-        const stylesheetField = Object.values(this.model.fields).find(f => f.name == 'style' || f.name.endsWith('stylesheet_id'));
+        const stylesheetFieldName = this.getStylesheetFieldName();
 
-        if (!stylesheetField) return Promise.resolve();
+        if (!stylesheetFieldName) return Promise.resolve();
 
         this.stylesheet = {
-            fieldName: stylesheetField,
-            id: this.model.getField(stylesheetField.name)
+            fieldName: stylesheetFieldName,
+            id: this.model.getField(stylesheetFieldName)
         };
 
         let styleContent = !!this.stylesheet.id ? this.metadata.getHtmlStylesheetCode(this.stylesheet.id) : '';
 
         if (!styleContent) return Promise.resolve();
 
-        return less.render(`.spice-page-builder-${this.stylesheet.id} {${styleContent}}`).then(res => {
+        await import('less');
+
+        return less.render(`.spice-page-builder-${this.stylesheet.id} {${this.scopeStylesheet(styleContent)}}`).then(res => {
             this.stylesheet.content = styleContent;
             this.stylesheet.contentResourceUrl = 'data:text/css;base64,' + btoa(res.css);
             this.stylesheet.contentSafeResourceUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.stylesheet.contentResourceUrl);
+        }).catch(error => {
+            // a stylesheet the less compiler rejects must not take the whole field down with it -
+            // the value still has to render, just without the record's styling
+            console.error(`page builder: stylesheet ${this.stylesheet.id} could not be compiled`, error);
+            this.stylesheet.content = undefined;
         });
+    }
+
+    /**
+     * prepare a stylesheet to be nested under the builder's scope class: page level selectors become
+     * the canvas itself and imports are dropped, so nothing in it can reach the rest of the app
+     * @param styleContent
+     */
+    private scopeStylesheet(styleContent: string): string {
+
+        return styleContent
+            // an import would be pulled in at the top level, outside the scope the rest is nested in
+            .replace(/@import[^;]+;/g, '')
+            // html, body and :root describe the page the email is rendered as, which here is the canvas
+            .replace(/(^|[{},])(\s*)(html|body|:root)\b/g, '$1$2&');
     }
 }

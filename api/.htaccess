@@ -2,6 +2,20 @@
 <IfModule mod_headers.c>
   Header unset X-Powered-By
   Header always unset X-Powered-By
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none';"
+  # the office editor (Collabora) repeats its WOPI access token as Bearer header, which would be taken for an api key
+  RequestHeader set force-authorization-none "true" "expr=%{REQUEST_URI} =~ m#/common/officeeditor/wopi/#"
+  # the LTI tool sends its platform access token as Bearer header, which would be taken for an api key
+  RequestHeader set force-authorization-none "true" "expr=%{REQUEST_URI} =~ m#/module/LMSCourseUnits/[^/]+/lti/lineitem#"
+  # the LTI launch page posts the launch message to the tool and runs inside the iframe of the training modal,
+  # and the tool posts the deep linking response of a content selection back into the same iframe;
+  # THE_REQUEST, because REQUEST_URI is already the rewritten index.php when the headers are set
+  Header always unset X-Frame-Options "expr=%{THE_REQUEST} =~ m#/module/(LMSUnitProgress/lti/authorize|LMSCourseUnits/lti/selection/return)#"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors *;" "expr=%{THE_REQUEST} =~ m#/module/(LMSUnitProgress/lti/authorize|LMSCourseUnits/lti/selection/return)#"
 </IfModule>
 # Remove server signature
 ServerSignature Off

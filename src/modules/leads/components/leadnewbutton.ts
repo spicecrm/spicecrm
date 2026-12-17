@@ -1,7 +1,7 @@
 /**
  * @module ModuleLeads
  */
-import {Component, Optional, Injector, SkipSelf} from '@angular/core';
+import {Component, Optional, Injector, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modal} from '../../../services/modal.service';
 import {metadata} from '../../../services/metadata.service';
@@ -18,6 +18,7 @@ import {relatedmodels} from '../../../services/relatedmodels.service';
     selector: 'lead-new-button',
     templateUrl: '../templates/leadnewbutton.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadNewButton {

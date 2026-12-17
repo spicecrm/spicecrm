@@ -26,7 +26,7 @@ $routes = [
             'parentmodule' => [
                 'in' => 'path',
                 'description' => 'name of the parent module',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'example' => 'Accounts',
                 'required' => true
             ],

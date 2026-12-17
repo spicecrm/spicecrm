@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, OnInit, Input
+  Component, Injector, OnInit, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {modal} from '../../services/modal.service';
@@ -18,6 +19,7 @@ import {DictionaryDefinition, Relationship, RelationshipRelateField} from "../in
 @Component({
     selector: 'dictionary-manager-relationship-container-onetomany',
     templateUrl: '../templates/dictionarymanagerrelationshipcontaineronetomany.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipContainerOneToMany implements OnInit {

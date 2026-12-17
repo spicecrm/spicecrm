@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, EventEmitter, HostBinding, Input, OnInit, Output, TemplateRef, ViewChild} from '@angular/core';
+import {Component, EventEmitter, HostBinding, Input, OnInit, Output, TemplateRef, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 
 /**
  * a loading spinner that can be rendered while a component is loading
@@ -9,6 +9,7 @@ import {Component, EventEmitter, HostBinding, Input, OnInit, Output, TemplateRef
 @Component({
     selector: 'system-spinner',
     templateUrl: '../templates/systemspinner.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemSpinner implements OnInit {

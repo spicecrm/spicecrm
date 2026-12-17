@@ -101,6 +101,7 @@ class KReport extends SpiceBean
     }
 
     /**
+     * retrieves the report and fills the empty condition defaults and the category name
      * @param int $id
      * @param false $encode
      * @param bool $deleted
@@ -128,7 +129,7 @@ class KReport extends SpiceBean
 
         //get kreportcategory
         if(!empty($this->category_id)){
-            $c = $this->db->fetchOne("SELECT name FROM kreportcategories WHERE id='{$this->category_id}'");
+            $c = $this->db->fetchOne("SELECT name FROM kreportcategories WHERE id=" . $this->db->quoted($this->category_id));
             $this->category_name = $c['name'];
         }
 
@@ -192,6 +193,10 @@ class KReport extends SpiceBean
             return '';
     }
 
+    /**
+     * fills the category name of the report
+     * @return void
+     */
     function fill_in_additional_detail_fields()
     {
         parent::fill_in_additional_detail_fields();
@@ -202,7 +207,7 @@ class KReport extends SpiceBean
 
         //CockpitView: get category name
         if(!empty($this->category_id)){
-            $q= "SELECT name category_name FROM kreportcategories WHERE id='".$this->category_id."' AND deleted=0";
+            $q= "SELECT name category_name FROM kreportcategories WHERE id=" . $this->db->quoted($this->category_id) . " AND deleted=0";
             $row = $this->db->fetchByAssoc($this->db->query($q));
             $this->category_name = $row['category_name'];
         }
@@ -213,7 +218,7 @@ class KReport extends SpiceBean
      */
     function getFieldNameFromPath($pathName)
     {
-        return substr($pathName, strrpos($pathName, "::") + 2, strlen($pathName));
+        return substr($pathName, strrpos($pathName, ":") + 1, strlen($pathName));
     }
 
     /*
@@ -314,7 +319,7 @@ class KReport extends SpiceBean
         if ($this->fieldNameMap == null)
             $this->get_report_main_sql_query('', true, '');
 
-        return $this->fieldNameMap[$fieldID]['name'];
+        return $this->fieldNameMap[$fieldID]['fieldname'];
     }
 
     function buildLinks($fieldArray, $excludeFields = [])
@@ -733,7 +738,7 @@ class KReport extends SpiceBean
                 $getHeader = ($header == '') ? true : false;
                 foreach ($record as $key => $value) {
 
-                    //if($key != 'sugarRecordId')
+                    //if($key != 'sugarrecordid')
                     $arrayIndex = array_search($key, $fieldIdArray);
                     if (array_search($key, $fieldIdArray) !== false) {
                         if ($getHeader) {
@@ -760,6 +765,98 @@ class KReport extends SpiceBean
         }
 
         return $selParam . $header . $rows;
+    }
+
+    /*
+     * write the report result set as newline-delimited JSON (NDJSON) into $fh for a BigQuery load job
+     * column names are the report's own configured field names verbatim - no mapping, no schema sent,
+     * the target table's existing schema does the type parsing
+     */
+    function createBigQueryRecords($fh, $dynamicolsOverride = '', $parentbean = null)
+    {
+        $arrayList = json_decode(html_entity_decode($this->listfields, ENT_QUOTES, 'UTF-8'), true);
+
+        // see if we have dynamic cols in the Request ...
+        if ($dynamicolsOverride != '') {
+            if (!is_array($dynamicolsOverride))
+                $dynamicolsOverride = json_decode(html_entity_decode($dynamicolsOverride, ENT_QUOTES, 'UTF-8'), true);
+            $overrideMap = [];
+            foreach ($dynamicolsOverride as $thisOverrideKey => $thisOverrideEntry) {
+                $overrideMap[$thisOverrideEntry['dataIndex']] = $thisOverrideKey;
+            }
+
+            // loop over the listfields
+            for ($i = 0; $i < count($arrayList); $i++) {
+                if (isset($overrideMap[$arrayList[$i]['fieldid']])) {
+                    // set the display flag
+                    if ($dynamicolsOverride[$overrideMap[$arrayList[$i]['fieldid']]]['isHidden'] == 'true')
+                        $arrayList[$i]['display'] = 'no';
+                    else
+                        $arrayList[$i]['display'] = 'yes';
+
+                    // set the sequence
+                    $arrayList[$i]['sequence'] = $dynamicolsOverride[$overrideMap[$arrayList[$i]['fieldid']]]['sequence'];
+                }
+            }
+
+            // resort the array
+            usort($arrayList, 'sortFieldArrayBySequence');
+        }
+
+        // fieldid => BigQuery column name, verbatim as configured on the report
+        $columns = [];
+        foreach ($arrayList as $thisList) {
+            if ($thisList['display'] == 'yes') $columns[$thisList['fieldid']] = $thisList['name'];
+        }
+
+        $chunk = SpiceConfig::getInstance()->config['KReports']['bigquery']['chunksize'] ?: 5000;
+
+        $written = 0;
+        $page = 0;
+        do {
+            // noFormat skips locale number/date formatting and translated <a> links;
+            // noEnumTranslation additionally skips enum label translation, which noFormat alone does not - formatEnums()
+            // still runs on a noFormat-only call and would leak translated labels instead of raw enum keys
+            $reportParams = ['noFormat' => true, 'noEnumTranslation' => true, 'start' => $page * $chunk, 'limit' => $chunk];
+            if ($parentbean) $reportParams['parentbean'] = $parentbean;
+
+            $rows = $this->getSelectionResults($reportParams);
+
+            foreach ($rows as $record) {
+                $json = [];
+                foreach ($record as $fieldid => $value) {
+                    if (!isset($columns[$fieldid])) continue;
+                    $json[$columns[$fieldid]] = $this->castForBigQuery($value, $fieldid);
+                }
+                fwrite($fh, json_encode($json, JSON_UNESCAPED_UNICODE) . "\n");
+                $written++;
+            }
+            $page++;
+        } while (count($rows) === $chunk);
+
+        return $written;
+    }
+
+    /*
+     * cast one raw report field value for a BigQuery NDJSON payload - the destination table's own
+     * schema does the actual type parsing, this only covers what json_encode can't express on its own
+     */
+    function castForBigQuery($value, $fieldid)
+    {
+        if ($value === '' || $value === null) return null;
+
+        $fieldType = $this->fieldNameMap[$fieldid]['kreporttype'] ?: $this->fieldNameMap[$fieldid]['type'];
+
+        switch ($fieldType) {
+            case 'bool':
+                return $value == '1';
+            case 'datetime':
+            case 'datetimecombo':
+                // stored UTC in the DB as 'Y-m-d H:i:s' - convert to RFC 3339 without shifting the value
+                return str_replace(' ', 'T', $value) . 'Z';
+            default:
+                return $value;
+        }
     }
 
     function createTargeList($listname, $campaign_id = '')
@@ -797,7 +894,7 @@ $db = DBManagerFactory::getInstance();
             foreach ($linkedFields as $linkedField => $linkedFieldData) {
                 if ($newProspectList->$linkedField->_relationship->rhs_module == $this->report_module) {
                     foreach ($results as $thisRecord) {
-                        $newProspectList->$linkedField->add($thisRecord ['sugarRecordId']);
+                        $newProspectList->$linkedField->add($thisRecord ['sugarrecordid']);
                     }
                 } elseif ($newProspectList->$linkedField->_relationship->rhs_module == 'Campaigns' and $campaign_id != '') {
                     $newProspectList->$linkedField->add($campaign_id);
@@ -828,8 +925,7 @@ $db = DBManagerFactory::getInstance();
             $db = DBManagerFactory::getInstance();
         }
 
-        // disable ONLY_FULL_GROUP_BY if this is set
-        $db->query("SET sql_mode=(SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''))");
+        $db->relaxGroupByMode();
 
         // retun an empty array
         $retArray = [];
@@ -1007,6 +1103,16 @@ $db = DBManagerFactory::getInstance();
      *  - dontFormat: array with fieldids that should not be formatted when returing
      *    e.g. nbeeded for geocoding
      */
+    /**
+     * the report rows, either from the live query or from the given snapshot, or only their count
+     * @param array $parameters
+     * @param string $snapshotid
+     * @param bool $getcount
+     * @param string|array $additionalFilter
+     * @param array $additionalGroupBy
+     * @return array|int
+     * @throws \Exception when a date interval condition cannot be built
+     */
 
     function getSelectionResults($parameters, $snapshotid = '0', $getcount = false, $additionalFilter = '', $additionalGroupBy = [])
     {
@@ -1029,7 +1135,7 @@ $db = DBManagerFactory::getInstance();
         if ($snapshotid == '0' || $snapshotid == 'current') {
             $retArray = $this->getContextselectionResult($parameters, $getcount, $additionalFilter, $additionalGroupBy);
         } else {
-            $query = 'SELECT data FROM kreportsnapshotsdata WHERE snapshot_id = \'' . $snapshotid . '\'';
+            $query = 'SELECT data FROM kreportsnapshotsdata WHERE snapshot_id = ' . $db->quoted($snapshotid);
 
             // check if we only need the count than we shortcut here
             if ($getcount)
@@ -1037,11 +1143,11 @@ $db = DBManagerFactory::getInstance();
 
             // limit the query if requested
             if (isset($parameters ['start']) && $parameters ['start'] != '') {
-                $query .= ' AND record_id >= ' . $parameters ['start'];
+                $query .= ' AND record_id >= ' . (int)$parameters ['start'];
             }
 
             if (isset($parameters ['limit']) && $parameters ['limit'] != '') {
-                $query .= ' AND record_id < ' . ($parameters ['start'] + $parameters ['limit']);
+                $query .= ' AND record_id < ' . ((int)$parameters ['start'] + (int)$parameters ['limit']);
             }
 
             $query .= ' ORDER BY record_id ASC';
@@ -1052,7 +1158,7 @@ $db = DBManagerFactory::getInstance();
             $sqlArray = $this->get_report_main_sql_query('', true, '');
 
             //2017-06-28 bug fix load snapshot queryArray and overwrite current one
-            $query = 'SELECT data FROM kreportsnapshots WHERE id = \'' . $snapshotid . '\'';
+            $query = 'SELECT data FROM kreportsnapshots WHERE id = ' . $db->quoted($snapshotid);
             $srow = $db->fetchByAssoc($db->query($query));
             $this->kQueryArray->queryArray = unserialize(base64_decode(html_entity_decode($srow['data'])));
 
@@ -1090,11 +1196,12 @@ $db = DBManagerFactory::getInstance();
 
     /**
      * retrieve the where clause used when taking the snapshot to update where clause display when snapshotdata is loaded
-     * @param $snapshot_id
+     * @param string $snapshot_id
+     * @return array
      */
     public static function getSnapshotWhereClause($snapshot_id){
         $db = DBManagerFactory::getInstance();
-        if($res = $db->query("SELECT snapshotquery FROM kreportsnapshots WHERE id='".$snapshot_id."'")){
+        if($res = $db->query("SELECT snapshotquery FROM kreportsnapshots WHERE id=" . $db->quoted($snapshot_id))){
             while($row = $db->fetchByAssoc($res)){
                 if(!empty($row['snapshotquery'])){
                     return json_decode(html_entity_decode($row['snapshotquery'], ENT_QUOTES), true);
@@ -1214,7 +1321,8 @@ $db = DBManagerFactory::getInstance();
         $i = 0;
         foreach ($results as $resultsrow) {
             //2017-06-28 bug fix save data to DB by using bsae64_encode
-            $query = 'INSERT INTO kreportsnapshotsdata SET record_id=\'' . $i . '\', snapshot_id = \'' . $snapshotID . '\', data=\'' . DBManagerFactory::getInstance()->quote(base64_encode(json_encode($resultsrow) )). '\'';
+            # INSERT ... SET is a mysql extension, the column list form is portable
+            $query = 'INSERT INTO kreportsnapshotsdata (record_id, snapshot_id, data) VALUES (\'' . $i . '\', \'' . $snapshotID . '\', \'' . DBManagerFactory::getInstance()->quote(base64_encode(json_encode($resultsrow) )). '\')';
             $db->query($query);
             $i++;
         }
@@ -1222,7 +1330,7 @@ $db = DBManagerFactory::getInstance();
         // create the snapshot record
         //2017-06-28 bug fix missing id matching for snapshotdata. Save queryArray
         $queryArray = $this->kQueryArray->queryArray;
-        $query = 'INSERT INTO kreportsnapshots SET id=\'' . $snapshotID . '\', snapshotdate =\'' . gmdate('Y-m-d H:i:s') . '\', report_id=\'' . $this->id . '\', data=\''. DBManagerFactory::getInstance()->quote(base64_encode(serialize($queryArray) )).'\', snapshotquery = '.(!empty($this->whereOverride) ? '\''.$db->quote(json_encode($this->whereOverride)).'\'' : 'NULL');
+        $query = 'INSERT INTO kreportsnapshots (id, snapshotdate, report_id, data, snapshotquery) VALUES (\'' . $snapshotID . '\', \'' . gmdate('Y-m-d H:i:s') . '\', \'' . $this->id . '\', \''. DBManagerFactory::getInstance()->quote(base64_encode(serialize($queryArray) )).'\', '.(!empty($this->whereOverride) ? '\''.$db->quote(json_encode($this->whereOverride)).'\'' : 'NULL').')';
         $db->query($query);
     }
 
@@ -1247,15 +1355,20 @@ $db = DBManagerFactory::getInstance();
         return $retArray;
     }
 
+    /**
+     * deletes a snapshot and its data rows
+     * @param string $snapshotId
+     * @return array
+     */
     function deleteSnapshot($snapshotId)
     {
         $errors = [];
         $success = true;
-        if(!$this->db->query("DELETE FROM kreportsnapshotsdata WHERE snapshot_id = '$snapshotId'")){
+        if(!$this->db->query("DELETE FROM kreportsnapshotsdata WHERE snapshot_id = " . $this->db->quoted($snapshotId))){
             $errors[] = $this->db->lastError();
             $success = false;
         }
-        if(!$this->db->query("DELETE FROM kreportsnapshots WHERE id = '$snapshotId'")){
+        if(!$this->db->query("DELETE FROM kreportsnapshots WHERE id = " . $this->db->quoted($snapshotId))){
             $errors[] = $this->db->lastError();
             $success = false;
         }
@@ -1406,11 +1519,11 @@ $db = DBManagerFactory::getInstance();
                         $categoryArray [$thisRecord [$mapDetails->type]] = $categoryCount;
                         $categoryCount++;
                     }
-                    $returnArray ['data'] [] = ['id' => $thisRecord ['sugarRecordId'], 'geox' => $thisRecord [$mapDetails->longitude], 'geoy' => $thisRecord [$mapDetails->latitude], 'category_id' => (string)$categoryArray [$thisRecord [$mapDetails->type]], 'category' => $thisRecord [$mapDetails->type], 'image' => $imageMapRecArray[$thisRecord [$mapDetails->type]], 'line1' => /* $thisRecord[$mapDetails->longitude] . '/' . $thisRecord[$mapDetails->latitude] . '<br>' . */
+                    $returnArray ['data'] [] = ['id' => $thisRecord ['sugarrecordid'], 'geox' => $thisRecord [$mapDetails->longitude], 'geoy' => $thisRecord [$mapDetails->latitude], 'category_id' => (string)$categoryArray [$thisRecord [$mapDetails->type]], 'category' => $thisRecord [$mapDetails->type], 'image' => $imageMapRecArray[$thisRecord [$mapDetails->type]], 'line1' => /* $thisRecord[$mapDetails->longitude] . '/' . $thisRecord[$mapDetails->latitude] . '<br>' . */
                         $thisRecord [$mapDetails->line1] . '<br>' . $thisRecord [$mapDetails->line2] . '<br>' . $thisRecord [$mapDetails->line3] . '<br>' . $thisRecord [$mapDetails->line4] . '<br>'];
                 } else {
-                    // $elementRecord[] = $thisRecord['sugarRecordId'];
-                    $returnArray ['data'] [] = ['id' => $thisRecord ['sugarRecordId'], 'geox' => $thisRecord [$mapDetails->longitude], 'geoy' => $thisRecord [$mapDetails->latitude], 'category' => '', 'image' => '', 'line1' => /* $thisRecord[$mapDetails->longitude] . '/' . $thisRecord[$mapDetails->latitude] . '<br>' . */
+                    // $elementRecord[] = $thisRecord['sugarrecordid'];
+                    $returnArray ['data'] [] = ['id' => $thisRecord ['sugarrecordid'], 'geox' => $thisRecord [$mapDetails->longitude], 'geoy' => $thisRecord [$mapDetails->latitude], 'category' => '', 'image' => '', 'line1' => /* $thisRecord[$mapDetails->longitude] . '/' . $thisRecord[$mapDetails->latitude] . '<br>' . */
                         $thisRecord [$mapDetails->line1] . '<br>' . $thisRecord [$mapDetails->line2] . '<br>' . $thisRecord [$mapDetails->line3] . '<br>' . $thisRecord [$mapDetails->line4] . '<br>'];
                 }
 
@@ -1659,6 +1772,12 @@ $db = DBManagerFactory::getInstance();
         return $returnArray;
     }
 
+    /**
+     * adds the reports published to the menu of the given module to the module menu
+     * @param string $module
+     * @param array $module_menu
+     * @return bool
+     */
     static function getMenuReports($module, &$module_menu)
     {
         $db = DBManagerFactory::getInstance();
@@ -1669,7 +1788,7 @@ $db = DBManagerFactory::getInstance();
 
 
         $repQuery = "select kreports.id, name from kreports ";
-        $repQuery .= " where kreports.deleted = false and publishoptions like '%\"publishMenuModule\":\"" . $module . "\"%'";
+        $repQuery .= " where kreports.deleted = false and publishoptions like '%\"publishMenuModule\":\"" . $db->quote($module) . "\"%'";
         $reportsObj = $db->query($repQuery);
 
 

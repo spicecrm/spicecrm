@@ -1,0 +1,49 @@
+<table class="slds-table slds-table_bordered slds-table_cell-buffer">
+  <thead>
+    <tr class="slds-text-title_caps">
+      <th style="width: 2.5rem" scope="col"></th>
+      <th scope="col">
+        <div class="slds-truncate"><system-label label="LBL_NAME"/></div>
+      </th>
+      <th scope="col">
+        <div class="slds-truncate"><system-label label="LBL_LINK"/></div>
+      </th>
+      <th scope="col">
+        <div class="slds-truncate"><system-label label="LBL_ROLEFIELD"/></div>
+      </th>
+      <th scope="col" style="width: 3rem"></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (linkedAccessType of items(); track linkedAccessType.id) {
+    <tr>
+      <td>
+        <system-utility-icon class="slds-p-right_xx-small" size="xx-small" [icon]="linkedAccessType.scope == 'g' ? 'world' : 'people'"/>
+      </td>
+      <td>
+        <div class="slds-truncate">{{linkedAccessType.linkedaccesstype}}</div>
+      </td>
+      <td>
+        <div class="slds-truncate">{{linkedAccessType.linkname}}</div>
+      </td>
+      <td>
+        @if (linkedAccessType.rolefield) {
+        <div class="slds-truncate" [title]="linkedAccessType.rolevalues">{{linkedAccessType.rolefield}}: {{linkedAccessType.rolevalues}}</div>
+        }
+      </td>
+      <td style="width: 3rem">
+        <button class="slds-button slds-button_icon" [disabled]="!canDelete(linkedAccessType)" (click)="deleteLinkedAccessType(linkedAccessType)">
+          <system-button-icon icon="delete"/>
+        </button>
+      </td>
+    </tr>
+    }
+    <tr>
+      <td colspan="5" class="slds-text-align_center">
+        <button class="slds-button slds-button_icon" [disabled]="!canAdd()" (click)="add()">
+          <system-button-icon icon="add"/>
+        </button>
+      </td>
+    </tr>
+  </tbody>
+</table>

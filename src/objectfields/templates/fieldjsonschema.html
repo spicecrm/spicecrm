@@ -1,0 +1,6 @@
+@if (schemaDefinition()) {
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"/>
+}
+<system-json-object [schema]="schemaDefinition()" [disabled]="!isEditing()" [showRequiredErrors]="showRequiredErrors()" [ngModel]="data()" (ngModelChange)="setData($event)"/>
+}

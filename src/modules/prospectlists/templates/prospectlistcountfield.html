@@ -1,7 +1,12 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+}
 <field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [title]="value" [fieldid]="fieldid">
-    <div class="slds-grid slds-grid--vertical-align-center slds-grid--align-spread">
-        <div *ngIf="!isLoading">{{value}}</div>
-        <system-stencil *ngIf="isLoading"></system-stencil>
-    </div>
+  <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+    @if (!isLoading) {
+    <div>{{value}}</div>
+    } @if (isLoading) {
+    <system-stencil></system-stencil>
+    }
+  </div>
 </field-generic-display>

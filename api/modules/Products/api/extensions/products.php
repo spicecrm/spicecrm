@@ -8,7 +8,6 @@ use SpiceCRM\modules\Products\api\controllers\ProductController;
 $routes = [
     [
         'method' => 'get',
-        'oldroute' => '/products/{id}/productattributes/direct',
         'route' => '/module/Products/{id}/ProductAttributes/direct',
         'class' => ProductController::class,
         'function' => 'productGetValue',

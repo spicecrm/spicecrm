@@ -1,11 +1,12 @@
 <?php
 namespace SpiceCRM\includes\SpiceDictionary;
 
-use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR;
+use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR ;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceSingleton;
+use SpiceCRM\includes\SugarObjects\SpiceConfig;
 
 class SpiceDictionaryHandler extends SpiceSingleton
 {
@@ -19,11 +20,22 @@ class SpiceDictionaryHandler extends SpiceSingleton
     }
 
     /**
-     * load legacy vardefs definitions
+     * whether the legacy vardefs are in use, set with the config parameter dictionary.vardefs
+     * @return bool
+     */
+    public static function isLegacyEnabled(): bool
+    {
+        return (bool) SpiceConfig::getInstance()->get('dictionary.vardefs');
+    }
+
+    /**
+     * load legacy vardefs definitions, only when the legacy vardefs are enabled
      * @return void
      * @throws \Exception
      */
     public static function loadLegacyFiles(){
+
+        if (!self::isLegacyEnabled()) return;
 
         SpiceDictionaryHandler::loadMetaDataFiles();
         SpiceDictionaryHandler::loadModuleFiles();

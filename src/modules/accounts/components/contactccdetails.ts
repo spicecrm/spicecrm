@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {view} from '../../../services/view.service';
 import {backend} from '../../../services/backend.service';
@@ -17,6 +17,7 @@ declare var _;
     selector: 'contact-cc-details',
     templateUrl: '../templates/contactccdetails.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ContactCCDetails implements OnInit, OnDestroy {

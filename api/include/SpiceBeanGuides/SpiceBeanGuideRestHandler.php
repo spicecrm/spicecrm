@@ -3,6 +3,7 @@
 namespace SpiceCRM\includes\SpiceBeanGuides;
 
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
+use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\utils\SpiceUtils;
@@ -20,12 +21,17 @@ class SpiceBeanGuideRestHandler
 
         $db = DBManagerFactory::getInstance();
 
-        $fields = "id, name, status_field, systextid, module, is_default";
+        $fields = "id, name, status_field, systextid, module, is_default, timetracked";
         $query = $db->query("SELECT $fields, 'custom' as scope FROM spicebeancustomguides UNION SELECT $fields, 'global' as scope FROM spicebeanguides");
 
         $guides = [];
 
+        # the ui only ever asks for the guides of the modules it got, and skipping the rest skips instantiating their beans too
+        $userModules = SpiceModules::getInstance()->getUserModuleList();
+
         while ($guide = $db->fetchByAssoc($query)) {
+
+            if (!isset($userModules[$guide['module']])) continue;
 
             $bean = BeanFactory::getBean($guide['module']);
 
@@ -38,6 +44,7 @@ class SpiceBeanGuideRestHandler
                 'name' => $guide['name'],
                 'type' => $guide['scope'],
                 'is_default' => $guide['is_default'],
+                'timetracked' => $guide['timetracked'],
                 'statusfield' => $guide['status_field'],
                 'stages' => $this->getBeanGuideStages($guide, $bean)
             ];
@@ -53,7 +60,7 @@ class SpiceBeanGuideRestHandler
      * @return array
      * @throws \Exception
      */
-    public function getBeanGuideStages(array $guide, SpiceBean $bean): array
+    public function getBeanGuideStages(mixed $guide, SpiceBean $bean): array
     {
         $db = DBManagerFactory::getInstance();
 

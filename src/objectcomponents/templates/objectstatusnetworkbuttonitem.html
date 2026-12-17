@@ -1,4 +1,4 @@
-<span *ngIf="!hasComponent" class="slds-text-color_default">
-    <system-label [label]="item.action_label"/>
-</span>
+@if (!hasComponent) {
+     <system-label [label]="item.action_label" />
+}
 <div #componentcontainer></div>

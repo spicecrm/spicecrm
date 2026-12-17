@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector
+  Component, Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {modal} from '../../services/modal.service';
@@ -17,6 +18,7 @@ import {DictionaryIndex, DictionaryIndexItem, DictionaryItem} from "../interface
 @Component({
     selector: 'dictionary-manager-index-add-type',
     templateUrl: '../templates/dictionarymanagerindexaddtype.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerIndexAddType {

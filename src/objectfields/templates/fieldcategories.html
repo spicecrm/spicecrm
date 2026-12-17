@@ -1,37 +1,48 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
-    @if(!loaded){
-        <system-stencil></system-stencil>
-    } @else if (categories.length > 0) {
-        <div [title]="display_value">{{ display_value }}</div>
-    } @else {
-        <system-label label="LBL_NO_TREEVALUES"></system-label>
-    }
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()">
+  @if(!loaded){
+  <system-stencil></system-stencil>
+  } @else if (categories.length > 0) {
+  <div [title]="display_value">{{ display_value }}</div>
+  } @else {
+  <system-label label="LBL_NO_TREEVALUES"></system-label>
+  }
 </field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control slds-m-vertical--xx-small" [ngClass]="getFieldClass()">
-    <div class="slds-form-element__control">
-        <div class="slds-combobox_container">
-            <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" [ngClass]="{'slds-is-open': dropDownOpen}">
-                <div *ngIf="!display_value" class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
-                    <input class="slds-input slds-combobox__input" #focusEl (focus)="openDropDown()" (click)="openDropDown()" [disabled]="categories.length == 0" placeholder="{{language.getLabel('LBL_SEARCH')}}" [(ngModel)]="tempsearchterm" (keyup)="search($event)"/>
-                    <button *ngIf="hasFavorites" class="slds-button slds-button--icon slds-input__icon slds-input__icon_right" (click)="setFavorites($event)">
-                        <system-button-icon [addclasses]="searchfavorites ? '' : 'slds-icon-text-light'" icon="favorite"></system-button-icon>
-                    </button>
-                </div>
-                <div *ngIf="display_value" class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
-                    <div class="slds-pill_container">
-                          <span class="slds-pill slds-size--1-of-1" (dblclick)="clearCategories();focusInputField();">
-                            <span class="slds-pill__label">{{display_value}}</span>
-                            <button class="slds-button slds-button--icon slds-pill__remove" (click)="clearCategories()">
-                              <system-button-icon [icon]="'close'"></system-button-icon>
-                            </button>
-                          </span>
-                    </div>
-                </div>
-                <div class="slds-dropdown slds-dropdown_fluid" role="listbox">
-                    <field-categories-tree *ngIf="categories.length > 0" [categories]="categories" [sortby]="sortby" [searchTerm]="searchterm" [searchFavorites]="searchfavorites" (category)="chooseCategories($event)"></field-categories-tree>
-                </div>
-            </div>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control slds-m-vertical_xx-small" [ngClass]="getFieldClass()">
+  <div class="slds-form-element__control">
+    <div class="slds-combobox_container">
+      <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" [system-dropdown-trigger]="true" [autoClose]="false" [fitTriggerWidth]="true">
+        @if (!display_value) {
+        <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
+          <input class="slds-input slds-combobox__input" #focusEl (focus)="openDropDown()" (click)="openDropDown()" [disabled]="categories.length == 0" placeholder="{{language.getLabel('LBL_SEARCH')}}" [(ngModel)]="tempsearchterm" (keyup)="search($event)" />
+          @if (hasFavorites) {
+          <button class="slds-button slds-button_icon slds-input__icon slds-input__icon_right" (click)="setFavorites($event)">
+            <system-button-icon [addclasses]="searchfavorites ? '' : 'slds-icon-text-light'" icon="favorite"></system-button-icon>
+          </button>
+          }
         </div>
+        } @if (display_value) {
+        <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
+          <div class="slds-pill_container">
+            <span class="slds-pill slds-size_1-of-1" (dblclick)="clearCategories();focusInputField();">
+              <span class="slds-pill__label">{{display_value}}</span>
+              <button class="slds-button slds-button_icon slds-pill__remove" (click)="clearCategories()">
+                <system-button-icon [icon]="'close'"></system-button-icon>
+              </button>
+            </span>
+          </div>
+        </div>
+        }
+        <div class="slds-dropdown slds-dropdown_fluid" role="listbox">
+          @if (categories.length > 0) {
+          <field-categories-tree [categories]="categories" [sortby]="sortby" [searchTerm]="searchterm" [searchFavorites]="searchfavorites" (category)="chooseCategories($event)"></field-categories-tree>
+          }
+        </div>
+      </div>
     </div>
+  </div>
 </div>
+}

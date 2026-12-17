@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, OnInit
+  Component, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -14,6 +15,7 @@ import {view} from "../../services/view.service";
 @Component({
     selector: 'dictionary-manager-usage-modal',
     templateUrl: '../templates/dictionarymanagerusagemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerUsageModal implements OnInit {

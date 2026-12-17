@@ -74,9 +74,9 @@ class SpiceBeanGuidesKanbanMigrationController
 
         # spice texts
         $db->query("insert into spicetexts (id, name, description, parent_id, parent_type, text_id, text_language, deleted)
-                    select uuid(), txt.stage_name, txt.stage_description, st.id, 'SpiceBeanGuideStages', gu.systextid, txt.`language`, 0 from spicebeanguidestages_texts txt, spicebeanguidestages st, spicebeanguides gu 
+                    select uuid(), txt.stage_name, txt.stage_description, st.id, 'SpiceBeanGuideStages', gu.systextid, txt." . $db->quoteIdentifier('language') . ", 0 from spicebeanguidestages_texts txt, spicebeanguidestages st, spicebeanguides gu 
                     where txt.stage_id = st.id and st.spicebeanguide_id = gu.id and gu.systextid is not null and (txt.stage_description is not null and txt.stage_description != '') 
-                    union select uuid(), txt.stage_name, txt.stage_description, st.id, 'SpiceBeanGuideStages', gu.systextid, txt.`language`, 0 from spicebeanguidestages_texts txt, spicebeancustomguidestages st, spicebeancustomguides gu 
+                    union select uuid(), txt.stage_name, txt.stage_description, st.id, 'SpiceBeanGuideStages', gu.systextid, txt." . $db->quoteIdentifier('language') . ", 0 from spicebeanguidestages_texts txt, spicebeancustomguidestages st, spicebeancustomguides gu 
                     where txt.stage_id = st.id and st.spicebeanguide_id = gu.id and gu.systextid is not null and (txt.stage_description is not null and txt.stage_description != '')", true);
 
     }

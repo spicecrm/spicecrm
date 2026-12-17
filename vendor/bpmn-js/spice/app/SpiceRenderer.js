@@ -34,6 +34,35 @@ import {
 const HIGH_PRIORITY = 1500,
     TASK_BORDER_RADIUS = 2;
 
+/**
+ * the task icons the bpmn-font has no glyph for, by icon name: a filled path in a 24 x 24 box drawn inside the event circle
+ */
+const CUSTOM_ICON_PATHS = {
+    // a large and a small four pointed sparkle - the AI task
+    'ai-task': 'M10 4 L12.2 10.8 L19 13 L12.2 15.2 L10 22 L7.8 15.2 L1 13 L7.8 10.8 Z M19 1 L20 4 L23 5 L20 6 L19 9 L18 6 L15 5 L18 4 Z',
+    // a bell with its clapper - the notification task
+    'notification-bell': 'M12 2 C8.4 2 6.5 4.8 6.5 8.2 V12.8 L4.5 16.5 H19.5 L17.5 12.8 V8.2 C17.5 4.8 15.6 2 12 2 Z M9.5 18 A2.5 2.5 0 0 0 14.5 18 Z'
+};
+
+/**
+ * show the custom icons in the palette and the context pad, which render the bpmn-font class bpmn-icon-<icon>, as event circles like the other task types
+ */
+function registerCustomIconStyles() {
+    if (document.getElementById('spice-bpmn-custom-icons')) return;
+
+    const rules = Object.entries(CUSTOM_ICON_PATHS).map(([icon, path]) => {
+        // drawn like the shape in the diagram: an event circle with the icon at 55 percent in its middle
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.8" fill="none" stroke="black" stroke-width="1.4"/><path transform="translate(5.4 5.4) scale(0.55)" d="${path}"/></svg>`;
+        const mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / contain no-repeat`;
+        return `.bpmn-icon-${icon}::before { content: ''; display: inline-block; width: 1em; height: 1em; background-color: currentColor; -webkit-mask: ${mask}; mask: ${mask}; }`;
+    });
+
+    const style = document.createElement('style');
+    style.id = 'spice-bpmn-custom-icons';
+    style.textContent = rules.join('\n');
+    document.head.appendChild(style);
+}
+
 export default class SpiceRenderer extends BaseRenderer {
 
     constructor(eventBus, bpmnRenderer, config, styles, pathMap) {
@@ -47,6 +76,8 @@ export default class SpiceRenderer extends BaseRenderer {
 
         this.computeStyle = styles.computeStyle;
         this.pathMap = pathMap;
+
+        registerCustomIconStyles();
     }
 
     /**
@@ -102,6 +133,11 @@ export default class SpiceRenderer extends BaseRenderer {
             return this.drawStartEvent(parentNode, element, 'bpmn:SignalEventDefinition', true);
         }
 
+        // ai task, notification task
+        if (CUSTOM_ICON_PATHS[icon]) {
+            return this.drawCustomIconEvent(parentNode, element, CUSTOM_ICON_PATHS[icon]);
+        }
+
         const shape = this.bpmnRenderer.drawShape(parentNode, element);
 
         return shape;
@@ -146,6 +182,37 @@ export default class SpiceRenderer extends BaseRenderer {
         var circle = this.bpmnRenderer.handlers['bpmn:Event'](parentGfx, element, attrs);
 
         this.renderEventContent(element, parentGfx, innerType, fill);
+
+        return circle;
+    }
+
+    /**
+     * draw an event circle with a custom icon inside
+     * @param parentGfx
+     * @param element
+     * @param iconPath the filled path of the icon in a 24 x 24 box
+     * @returns {*}
+     */
+    drawCustomIconEvent(parentGfx, element, iconPath) {
+
+        const stroke = getStrokeColor(element, this.defaultStrokeColor);
+
+        const circle = this.bpmnRenderer.handlers['bpmn:Event'](parentGfx, element, {
+            fill: getFillColor(element, this.defaultFillColor),
+            stroke: stroke
+        });
+
+        // the 24 x 24 icon scaled to 60 percent of the circle and centered in it
+        const size = Math.min(element.width, element.height) * 0.6;
+        const scale = size / 24;
+        const icon = svgCreate('path');
+        svgAttr(icon, {
+            d: iconPath,
+            fill: stroke,
+            stroke: 'none',
+            transform: `translate(${(element.width - size) / 2}, ${(element.height - size) / 2}) scale(${scale})`
+        });
+        svgAppend(parentGfx, icon);
 
         return circle;
     }

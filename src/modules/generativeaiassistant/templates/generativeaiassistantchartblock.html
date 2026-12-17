@@ -1,0 +1,20 @@
+<p class="slds-text-title_bold slds-text-align_center slds-m-bottom_x-small">{{chart().title}}</p>
+<div class="spice-ai-assistant-chart">
+  @if (isMultiDimensional()) {
+  <system-chart-multi-dimensional [chartType]="chart().type" [cols]="cols()" [stacking]="stacking()" [unit]="unit()" [precision]="chart().precision" [shortValues]="true" padding="none">
+    @for (category of chart().categories; track $index; let categoryIndex = $index) {
+    <system-chart-data-column [value]="category">
+      @for (series of chart().series; track $index) {
+      <system-chart-data-row [label]="series.label" [value]="series.values[categoryIndex]"/>
+      }
+    </system-chart-data-column>
+    }
+  </system-chart-multi-dimensional>
+  } @else {
+  <system-spice-chart-onedimensional [chartType]="chart().type" [unit]="unit()" [precision]="chart().precision" [showValues]="true" [shortValues]="true" padding="none">
+    @for (category of chart().categories; track $index; let categoryIndex = $index) {
+    <system-chart-data-row [label]="category" [value]="chart().series[0].values[categoryIndex]"/>
+    }
+  </system-spice-chart-onedimensional>
+  }
+</div>

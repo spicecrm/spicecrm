@@ -1,17 +1,34 @@
-<div *ngIf="errors.length > 0" class="slds-media slds-media-center slds-inline_icon_text slds-form-element__help">
-    <div class="slds-media__figure">
-        <span class="slds-icon_container"><system-utility-icon [icon]="'error'" [size]="'x-small'" [colorclass]="'slds-icon-text-error'"></system-utility-icon></span></div>
-    <div class="slds-media__body" *ngFor="let m of errors"><system-label [label]="m.message"></system-label></div>
+@if (errors.length > 0) {
+<div class="slds-media slds-media-center slds-inline_icon_text slds-form-element__help">
+  <div class="slds-media__figure">
+    <span class="slds-icon_container"><system-utility-icon [icon]="'error'" [size]="'x-small'" [colorclass]="'slds-icon-text-error'"></system-utility-icon></span>
+  </div>
+  @for (m of errors; track m) {
+  <div class="slds-media__body">
+    <system-label [label]="m.message"></system-label>
+  </div>
+  }
 </div>
-
-<div *ngIf="warnings.length > 0" class="slds-media slds-media-center slds-inline_icon_text slds-inline_icon_text--warning">
-    <div class="slds-media__figure">
-        <span class="slds-icon_container"><system-utility-icon [icon]="'warning'" [size]="'x-small'" [colorclass]="'slds-icon-text-warning'"></system-utility-icon></span></div>
-    <div class="slds-media__body" *ngFor="let m of warnings"><system-label [label]="m.message"></system-label></div>
+} @if (warnings.length > 0) {
+<div class="slds-media slds-media-center slds-inline_icon_text">
+  <div class="slds-media__figure">
+    <span class="slds-icon_container"><system-utility-icon [icon]="'warning'" [size]="'x-small'" [colorclass]="'slds-icon-text-warning'"></system-utility-icon></span>
+  </div>
+  @for (m of warnings; track m) {
+  <div class="slds-media__body">
+    <system-label [label]="m.message"></system-label>
+  </div>
+  }
 </div>
-
-<div *ngIf="notices.length > 0" class="slds-media slds-media-center slds-inline_icon_text">
-    <div class="slds-media__figure">
-        <span class="slds-icon_container"><system-utility-icon [icon]="'info'" [size]="'x-small'"></system-utility-icon></span></div>
-    <div class="slds-media__body" *ngFor="let m of notices"><system-label [label]="m.message"></system-label></div>
+} @if (notices.length > 0) {
+<div class="slds-media slds-media-center slds-inline_icon_text">
+  <div class="slds-media__figure">
+    <span class="slds-icon_container"><system-utility-icon [icon]="'info'" [size]="'x-small'"></system-utility-icon></span>
+  </div>
+  @for (m of notices; track m) {
+  <div class="slds-media__body">
+    <system-label [label]="m.message"></system-label>
+  </div>
+  }
 </div>
+}

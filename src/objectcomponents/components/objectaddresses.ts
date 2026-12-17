@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component,  OnInit, Pipe} from '@angular/core';
+import {Component, OnInit, Pipe, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -32,6 +32,7 @@ export class ObjectAddressesPipe {
     host: {
         '[style.display]': 'getDisplay()'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectAddresses implements OnInit {

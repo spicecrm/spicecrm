@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component, Injector} from "@angular/core";
+import {Component, Injector, ChangeDetectionStrategy} from "@angular/core";
 import {modal} from "../../../services/modal.service";
 import {language} from "../../../services/language.service";
 import {session} from "../../../services/session.service";
@@ -11,6 +11,7 @@ import {toast} from "../../../services/toast.service";
 
 @Component({
     templateUrl: "../templates/userdeactivatebutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

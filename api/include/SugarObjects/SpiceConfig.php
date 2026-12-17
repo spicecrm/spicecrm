@@ -37,8 +37,11 @@
 namespace SpiceCRM\includes\SugarObjects;
 
 use Exception;
+use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use SpiceCRM\includes\SpiceSession\SpiceSession;
+use SpiceCRM\includes\utils\SecurityUtils;
 use SpiceCRM\includes\utils\SpiceArray;
 
 /**
@@ -47,6 +50,11 @@ use SpiceCRM\includes\utils\SpiceArray;
  */
 class SpiceConfig
 {
+    /**
+     * marks a value of the config table that is stored encrypted, e.g. a password the config editor saves for an encrypted item
+     */
+    private const ENCRYPTED_VALUE_PREFIX = 'enc:';
+
     var $_cached_values = [];
 
     private static $instance = null;
@@ -106,7 +114,7 @@ class SpiceConfig
      * @param $name
      * @param $value
      * @return true
-     * @throws \SpiceCRM\includes\ErrorHandlers\DatabaseException
+     * @throws DatabaseException
      */
     public function set($category, $name, $value)
     {
@@ -129,7 +137,7 @@ class SpiceConfig
      * @param $name
      * @param $value
      * @return bool
-     * @throws \SpiceCRM\includes\ErrorHandlers\DatabaseException
+     * @throws DatabaseException
      */
     public function delete($category, $name, $value){
         if(isset($this->config[$category][$name])){
@@ -177,6 +185,11 @@ class SpiceConfig
             session_save_path($this->config['session_dir']);
         }
 
+        // register a custom session handler if configured, e.g. a non-locking Redis backed
+        // handler that lets concurrent requests against the same session id run in parallel
+        // instead of queueing behind PHP's default file based session locking
+        SpiceSession::register();
+
     }
 
     /**
@@ -203,26 +216,36 @@ class SpiceConfig
             SpiceCache::set('dbconfig', $dbconfig);
         }
 
-        // merge the configs
+        // merge the configs, an encrypted value is decrypted only here so the cache keeps the ciphertext
         foreach ( $dbconfig as $catName => $category )
             foreach ( $category as $varName => $var )
-                $this->config[$catName][$varName] = $var;
+                $this->config[$catName][$varName] = $this->decryptValue($var);
 
         return true;
     }
 
     /**
-     * @return array|mixed
+     * the value as it is stored in the config table for an encrypted setting: encrypted with the system passphrase and marked as encrypted
+     * @param string $value
+     * @return string
+     * @throws Exception when no passphrase is configured
      */
-    public static function loadConfigFromSpiceJson(){
-        $configJsonPath = './api/spiceconfigurations/spiceconfigurations.json';
-        if(is_file($configJsonPath)){
-            $json = file_get_contents($configJsonPath);
-            if($spiceconfigurations = json_decode($json, true)){
-                return $spiceconfigurations;
-            }
-        }
-        return [];
+    public static function encryptValue(string $value): string
+    {
+        return self::ENCRYPTED_VALUE_PREFIX . SecurityUtils::encrypt($value);
+    }
+
+    /**
+     * the plain value of a config table value, decrypting a value stored by encryptValue()
+     * @param mixed $value
+     * @return mixed
+     * @throws Exception when no passphrase is configured
+     */
+    private function decryptValue(mixed $value): mixed
+    {
+        if (!is_string($value) || !str_starts_with($value, self::ENCRYPTED_VALUE_PREFIX)) return $value;
+
+        return SecurityUtils::decrypt(substr($value, strlen(self::ENCRYPTED_VALUE_PREFIX)));
     }
 
     /**

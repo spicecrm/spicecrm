@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {view} from "../../services/view.service";
@@ -10,6 +10,7 @@ import {view} from "../../services/view.service";
     selector: 'object-page-header-detail-row',
     templateUrl: '../templates/objectpageheaderdetailrow.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectPageHeaderDetailRow implements OnInit {

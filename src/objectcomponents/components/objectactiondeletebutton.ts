@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {AfterViewInit, Component, Injector, OnDestroy, Optional} from '@angular/core';
+import {AfterViewInit, Component, Injector, OnDestroy, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {Subscription} from "rxjs";
 import {metadata} from '../../services/metadata.service';
@@ -16,6 +16,7 @@ import {navigationtab} from '../../services/navigationtab.service';
 @Component({
     selector: 'object-action-delete-button',
     templateUrl: '../templates/objectactiondeletebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionDeleteButton {

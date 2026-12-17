@@ -2,12 +2,13 @@
  * @module SystemComponents
  */
 import {
-    Component,
-    OnDestroy,
-    AfterViewInit,
-    EventEmitter,
-    Input,
-    Output,
+  Component,
+  OnDestroy,
+  AfterViewInit,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from "../../services/metadata.service";
 import { configurationService } from '../../services/configuration.service';
@@ -36,6 +37,7 @@ declare var _;
         '(click)': 'this.updateevent()',
         '(keyup)': 'this.updateevent()'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemTinyMCE implements AfterViewInit, OnDestroy {

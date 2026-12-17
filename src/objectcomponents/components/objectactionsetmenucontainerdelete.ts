@@ -2,7 +2,8 @@
  * @module ObjectComponents
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {model} from '../../services/model.service';
@@ -10,6 +11,7 @@ import {helper} from '../../services/helper.service';
 
 @Component({
     templateUrl: '../templates/objectactionsetmenucontainerdelete.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionsetMenuContainerDelete {

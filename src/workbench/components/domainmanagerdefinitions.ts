@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, ViewChild, ViewContainerRef
+  Component, Injector, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy, computed
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -24,6 +25,7 @@ import {dictionarymanager} from "../services/dictionarymanager.service";
     selector: 'domain-manager-definitions',
     templateUrl: '../templates/domainmanagerdefinitions.html',
     providers: [dictionarymanager],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManagerDefinitions {
@@ -36,6 +38,15 @@ export class DomainManagerDefinitions {
     public definitionfilterstatus: ''|'i' | 'd' | 'a' = '';
 
     public definitionsfiltertype: string = ''
+
+    /**
+     * the ids of the domain definitions used by at least one dictionary item, collected once the dictionary is loaded
+     */
+    public usedDomainDefinitionIds = computed<Set<string>>(() =>
+        this.dictionarymanager.isLoaded()
+            ? new Set(this.dictionarymanager.dictionaryitems.filter(i => !!i.sysdomaindefinition_id).map(i => i.sysdomaindefinition_id))
+            : new Set()
+    );
 
     constructor(
         public domainmanager: domainmanager,
@@ -60,7 +71,7 @@ export class DomainManagerDefinitions {
             // keep the current definition
             if(d.id == this.domainmanager.currentDomainDefinition) return true;
             // match name if set
-            if(this.definitionfilterterm && !(d.name.toLowerCase().indexOf(this.definitionfilterterm.toLowerCase()) >= 0)) return false;
+            if(this.definitionfilterterm && !(d.name.toLowerCase().indexOf(this.definitionfilterterm.toLowerCase()) >= 0 || d.id == this.definitionfilterterm)) return false;
             // if scope is set apply scope Filter
             if(this.definitionfilterscope != '' && d.scope != this.definitionfilterscope) return false;
             // if scope is set apply status Filter

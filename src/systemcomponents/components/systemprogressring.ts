@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from "@angular/core";
+import {Component, Input, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 
 /**
@@ -10,6 +10,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: "system-progress-ring",
     templateUrl: "../templates/systemprogressring.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemProgressRing {

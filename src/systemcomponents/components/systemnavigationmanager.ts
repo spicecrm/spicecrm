@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {navigation} from '../../services/navigation.service';
 import {session} from '../../services/session.service';
 import {metadata} from "../../services/metadata.service";
@@ -14,6 +14,7 @@ import {metadata} from "../../services/metadata.service";
 @Component({
     selector: 'system-navigation-manager',
     templateUrl: '../templates/systemnavigationmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemNavigationManager {

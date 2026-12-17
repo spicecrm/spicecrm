@@ -3,6 +3,9 @@
 
 namespace SpiceCRM\modules\Mailboxes\Handlers;
 
+/**
+ * @deprecated
+ */
 class ImapStructure
 {
     private $stream;

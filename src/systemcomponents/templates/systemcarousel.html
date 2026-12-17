@@ -1,0 +1,29 @@
+<div class="slds-carousel">
+  <div class="slds-carousel__stage">
+    <div [style.transform]="carouselTransform()" class="slds-carousel__panels">
+      @for (image of images(); track $index) {
+      <div class="slds-carousel__panel" role="tabpanel">
+        <div class="slds-carousel__image">
+          <img [src]="image.url" [alt]="image.title" />
+        </div>
+        @if (showTitle() || showDescription()) {
+        <div class="slds-carousel__content">
+          @if (showTitle()) {
+          <h2 class="slds-carousel__content-title">{{image.title}}</h2>
+          } @if (showDescription()) {
+          <p>{{image.description}}</p>
+          }
+        </div>
+        }
+      </div>
+      }
+    </div>
+    <ul class="slds-carousel__indicators" role="tablist">
+      @for (image of images(); track $index) {
+      <li (click)="setActiveSlide($index)" class="slds-carousel__indicator" role="presentation">
+        <a [class.slds-is-active]="$index == activeIndex()" [title]="image.title ?? ''" class="slds-carousel__indicator-action" href="javascript:void(0)" role="tab" tabindex="0"></a>
+      </li>
+      }
+    </ul>
+  </div>
+</div>

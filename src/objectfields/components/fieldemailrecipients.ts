@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, Injector, NgZone, OnInit, Optional, Renderer2, SkipSelf} from '@angular/core';
+import {Component, ElementRef, Injector, NgZone, OnInit, Optional, Renderer2, SkipSelf, ChangeDetectionStrategy, signal, WritableSignal} from '@angular/core';
 import {model} from '../../services/model.service';
 import {modal} from '../../services/modal.service';
 import {view} from '../../services/view.service';
@@ -19,6 +19,7 @@ import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
 @Component({
     selector: 'field-email-recipients',
     templateUrl: '../templates/fieldemailrecipients.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldEmailRecipients extends fieldGeneric implements OnInit {
@@ -34,6 +35,14 @@ export class fieldEmailRecipients extends fieldGeneric implements OnInit {
      * show/hide bcc input
      */
     public showBCCField: boolean = false;
+    /**
+     * show/hide reply to input
+     */
+    public showReplyToField: WritableSignal<boolean> = signal<boolean>(false);
+    /**
+     * true when the email has a reply to address
+     */
+    public hasReplyToAddress: WritableSignal<boolean> = signal<boolean>(false);
     /**
      * hold field focused value
      */
@@ -100,6 +109,18 @@ export class fieldEmailRecipients extends fieldGeneric implements OnInit {
                 this.setDisplayValue();
             })
         );
+
+        this.subscriptions.add(
+            this.model.observeFieldChanges('reply_to_addr').subscribe(() => this.setReplyToState())
+        );
+    }
+
+    /**
+     * set the reply to address indicator and show the reply to field when an address is set
+     */
+    public setReplyToState(): void {
+        this.hasReplyToAddress.set(!!this.model.getField('reply_to_addr'));
+        if (this.hasReplyToAddress()) this.showReplyToField.set(true);
     }
 
     /**
@@ -163,6 +184,8 @@ export class fieldEmailRecipients extends fieldGeneric implements OnInit {
             }
         });
 
+        this.setReplyToState();
+
         const configAddressType = this.fieldconfig.addresstype ?? 'from';
 
         this.displayValue = addresses.filter(address => {
@@ -179,17 +202,28 @@ export class fieldEmailRecipients extends fieldGeneric implements OnInit {
      * @param field
      * @param event
      */
-    public showField(field: 'cc' | 'bcc', event: MouseEvent) {
+    public showField(field: 'cc' | 'bcc' | 'replyto', event: MouseEvent) {
 
         event.stopPropagation();
 
         if (field == 'cc') {
             this.showCCField = true;
-        } else {
+        } else if (field == 'bcc') {
             this.showBCCField = true;
+        } else {
+            this.showReplyToField.set(true);
         }
 
         this.setFocused();
+    }
+
+    /**
+     * write the reply to address to the model
+     * @param replyToAddress
+     */
+    public setReplyToAddress(replyToAddress: string): void {
+        this.model.setField('reply_to_addr', replyToAddress);
+        this.hasReplyToAddress.set(!!replyToAddress);
     }
 
     /**

@@ -1,10 +1,11 @@
-import {Component, Injector} from '@angular/core';
+import {Component, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {modal} from '../../services/modal.service';
 import {administrationapiinspectorService} from "../services/administrationapiinspector.service";
 
 @Component({
     selector: 'administration-api-inspector-methods',
     templateUrl: '../templates/administrationapiinspectormethods.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

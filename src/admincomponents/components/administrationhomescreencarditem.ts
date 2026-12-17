@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -11,6 +11,7 @@ import {administration} from "../services/administration.service";
 @Component({
     selector: '[administration-card-item]',
     templateUrl: '../templates/administrationhomescreencarditem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

@@ -1,11 +1,15 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
-    <system-display-datetime [system-display-datetime-fromnow]="!!fieldconfig.displayfromnow" [date]="value" [specificFormat]="fieldconfig.specificFormat"></system-display-datetime>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
+  <system-display-datetime [system-display-datetime-fromnow]="!!fieldconfig.displayfromnow" [date]="value" [specificFormat]="fieldconfig.specificFormat"></system-display-datetime>
 </field-generic-display>
-<div *ngIf="isEditable() && isEditMode()" class="slds-form-element__control slds-p-around--xx-small" [ngClass]="css_classes">
-    <div class="slds-grid">
-        <system-input-date system-input-date-hide-error [(ngModel)]="value" class="slds-size--1-of-2 slds-p-right--xxx-small" (valid)="setValid($event)"></system-input-date>
-        <system-input-time system-input-time-hide-error [(ngModel)]="value" class="slds-size--1-of-2 slds-p-left--xxx-small" (valid)="setValid($event)"></system-input-time>
-    </div>
-    <field-messages [fieldname]="fieldname"></field-messages>
+} @if (isEditable() && isEditMode()) {
+<div class="slds-form-element__control slds-p-around_xx-small" [ngClass]="css_classes">
+  <div class="slds-grid">
+    <system-input-date system-input-date-hide-error [(ngModel)]="value" class="slds-size_1-of-2 slds-p-right_xxx-small" (valid)="setValid($event)"></system-input-date>
+    <system-input-time system-input-time-hide-error [(ngModel)]="value" class="slds-size_1-of-2 slds-p-left_xxx-small" (valid)="setValid($event)"></system-input-time>
+  </div>
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

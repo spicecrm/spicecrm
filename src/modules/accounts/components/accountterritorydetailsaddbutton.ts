@@ -1,4 +1,4 @@
-import {Component, ComponentRef, OnInit, SkipSelf} from '@angular/core';
+import {Component, ComponentRef, OnInit, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {ActionSetItemI} from "../../../objectcomponents/interfaces/objectcomponents.interfaces";
 import {modal} from "../../../services/modal.service";
 import {model} from "../../../services/model.service";
@@ -10,6 +10,7 @@ import {backend} from "../../../services/backend.service";
     selector: 'account-territory-details-add-button',
     templateUrl: '../templates/accountterritorydetailsaddbutton.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

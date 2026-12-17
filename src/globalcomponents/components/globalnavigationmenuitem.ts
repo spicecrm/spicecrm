@@ -2,8 +2,19 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, ComponentFactoryResolver, Component, Input, ElementRef, Renderer2, NgModule, ViewChild,
-    ViewContainerRef, OnInit, OnDestroy, ViewChildren, QueryList
+  AfterViewInit,
+  Component,
+  Input,
+  ElementRef,
+  Renderer2,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  OnInit,
+  OnDestroy,
+  ViewChildren,
+  QueryList,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {broadcast} from '../../services/broadcast.service';
@@ -30,6 +41,7 @@ interface menuItem {
         '[class.slds-is-active]': 'isActive()'
     },
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationMenuItem implements AfterViewInit, OnInit, OnDestroy {

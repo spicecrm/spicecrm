@@ -1,14 +1,46 @@
-<div system-to-bottom role="tabpanel">
-    <div class="slds-p-vertical--x-small slds-p-horizontal--xx-small">
-        <div class="slds-form-element">
-            <div class="slds-form-element__control">
-                <input class="slds-input" type="text" [(ngModel)]="packagefilterterm" [placeholder]="language.getLabel('LBL_SEARCH')"/>
-            </div>
-        </div>
+<div role="tabpanel" [class.slds-grid]="isCompact()" [class.slds-grid_vertical]="isCompact()" [class.slds-height_full]="isCompact()">
+  <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-gutters_x-small slds-p-vertical_small slds-m-horizontal_none slds-border_bottom slds-shrink-none">
+    <div class="slds-col slds-grow">
+      <input class="slds-input" type="search" [placeholder]="searchPlaceholder()" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"/>
     </div>
-    <div class="slds-grid slds-wrap">
-        <div class="slds-size--1-of-2 slds-p-around--xx-small" *ngFor="let package of packages|packageloaderpipe:packagefilterterm:packagescope">
-            <package-loader-package [package]="package" [packages]="packages" [repository]="repository"></package-loader-package>
-        </div>
+    <div class="slds-col slds-no-flex">
+      <div class="slds-button-group" role="group">
+        @for (option of filterOptions(); track option.filter) {
+        <button class="slds-button" [class.slds-button_brand]="activeFilter() == option.filter" [class.slds-button_neutral]="activeFilter() != option.filter" [attr.aria-pressed]="activeFilter() == option.filter" [disabled]="option.filter != 'all' && option.count == 0" (click)="filter.set(option.filter)">
+          <system-label [label]="option.label"/>&nbsp;{{option.count}}
+        </button>
+        }
+      </div>
     </div>
+  </div>
+  @if (isCompact()) {
+  <div class="slds-scrollable_y slds-grow" [style.min-height]="0">
+    <ng-container *ngTemplateOutlet="packageList"/>
+  </div>
+  } @else {
+  <div system-to-bottom>
+    <ng-container *ngTemplateOutlet="packageList"/>
+  </div>
+  }
 </div>
+<ng-template #packageList>
+  <div class="slds-p-bottom_medium">
+    @for (group of groups(); track group.state) {
+    <section>
+      <h2 class="slds-text-title_caps slds-p-top_medium slds-p-bottom_x-small slds-border_bottom" [class.slds-p-horizontal_x-small]="isCompact()">
+        <system-label [label]="group.label"/>
+        <span class="slds-text-color_weak slds-p-left_xx-small">{{group.views.length}}</span>
+      </h2>
+      <div class="slds-p-top_small" [class.slds-p-horizontal_x-small]="isCompact()" [style.display]="'grid'" [style.gap]="'0.75rem'" [style.grid-template-columns]="isCompact() ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fill, minmax(420px, 1fr))'">
+        @for (view of group.views; track view.package.package) {
+        <package-loader-package [view]="view" [isCompact]="isCompact()"/>
+        }
+      </div>
+    </section>
+    } @empty {
+    <div class="slds-p-vertical_large slds-text-align_center slds-text-color_weak">
+      <system-label label="MSG_NO_RECORDS_FOUND"/>
+    </div>
+    }
+  </div>
+</ng-template>

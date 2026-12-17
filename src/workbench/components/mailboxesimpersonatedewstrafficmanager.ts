@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, Injector} from "@angular/core";
+import {Component, Injector, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 import {modal} from "../../services/modal.service";
 import {model} from "../../services/model.service";
@@ -14,6 +14,7 @@ import {Observable, Subject} from "rxjs";
  */
 @Component({
     templateUrl: "../templates/mailboxesimpersonatedewstrafficmanager.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesImpersonatedEWSTrafficManager {

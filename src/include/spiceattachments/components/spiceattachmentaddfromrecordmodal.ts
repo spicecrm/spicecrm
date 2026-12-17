@@ -7,6 +7,7 @@ import {
     ChangeDetectorRef,
     ComponentRef,
     Injector,
+    Optional,
     SkipSelf
 } from '@angular/core';
 import {model} from "../../../services/model.service";
@@ -52,7 +53,7 @@ export class SpiceAttachmentAddFromRecordModal {
 
 
     constructor(
-        private attachmentsPanelComponent: SpiceAttachmentsPanel,
+        @Optional() private attachmentsPanelComponent: SpiceAttachmentsPanel,
         @SkipSelf() public emailAttachments: modelattachments,
         public modelattachments: modelattachments,
         public language: language,
@@ -79,8 +80,9 @@ export class SpiceAttachmentAddFromRecordModal {
 
     get selectedFilesWithFolderPath() {
         this.modelattachments._files.filter(f => f.selected && f.file_mime_type != 'folder' && f.folder_id).forEach(file => {
-            file.display_name = this.buildFolderPath(file) + '/' + file.filename;
-        })
+            this.handleFileExtensionInDisplayName(file);
+            file.display_name = this.buildFolderPath(file) + '/' + (file.display_name ?? file.filename);
+        });
         return this.modelattachments._files.filter(f => f.selected && f.file_mime_type != 'folder');
     }
 
@@ -93,7 +95,12 @@ export class SpiceAttachmentAddFromRecordModal {
 
             // clone attachments from Email to parent bean
             this.cloneAttachmentsFromBean(this.parent, this.selectedFilesWithFolderPath).subscribe(res => {
-                this.attachmentsPanelComponent.loadFiles();
+                // opened from outside an attachments panel, e.g. the email composer, the attachments of the caller are reloaded directly
+                if (this.attachmentsPanelComponent) {
+                    this.attachmentsPanelComponent.loadFiles();
+                } else {
+                    this.emailAttachments.getAttachments().subscribe();
+                }
                 loadingRef.instance.self.destroy();
                 this.close();
 
@@ -315,6 +322,20 @@ export class SpiceAttachmentAddFromRecordModal {
 
         if (file.file_mime_type == 'folder') {
             selectFilesInFolder(file.id, file.selected);
+        }
+    }
+
+    /**
+     * Checks and sets the file extension for the value in display_name
+     * @param file
+     * @private
+     */
+    private handleFileExtensionInDisplayName(file){
+        if(file && file.display_name && file.fileextension){
+            const regexp = new RegExp('\\.'+ file.fileextension +'$');
+            if(file.display_name && !regexp.test(file.display_name)){
+                file.display_name = file.display_name + '.' + file.fileextension;
+            }
         }
     }
 }

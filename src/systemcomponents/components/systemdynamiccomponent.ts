@@ -2,14 +2,15 @@
  * @module SystemComponents
  */
 import {
-    Component,
-    ViewChild,
-    ViewContainerRef,
-    EventEmitter,
-    AfterViewInit,
-    Input,
-    Output,
-    OnChanges, SimpleChanges
+  Component,
+  ViewChild,
+  ViewContainerRef,
+  EventEmitter,
+  AfterViewInit,
+  Input,
+  Output,
+  OnChanges, SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 
@@ -19,6 +20,7 @@ import {metadata} from '../../services/metadata.service';
 @Component({
     selector: 'system-dynamic-component',
     templateUrl: '../templates/systemdynamiccomponent.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemDynamicComponent implements AfterViewInit, OnChanges {

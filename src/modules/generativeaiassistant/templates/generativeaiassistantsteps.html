@@ -1,0 +1,25 @@
+@if (!running()) {
+<button class="slds-button_reset slds-text-body_small slds-text-color_weak" (click)="toggleExpanded()">
+  <system-button-icon [icon]="expanded() ? 'chevrondown' : 'chevronright'" size="x-small" addclasses="slds-m-right_xx-small"/>
+  {{steps().length}} <system-label label="LBL_AI_ASSISTANT_STEPS"/>
+</button>
+}
+@if (showsSteps()) {
+<div class="slds-p-left_x-small slds-border_left slds-m-vertical_xx-small">
+  @for (group of groups(); track $index) {
+  <div class="slds-text-title slds-p-top_xx-small">{{group.agent}}</div>
+  <ul>
+    @for (step of group.steps; track $index) {
+    <li class="slds-grid slds-grid_vertical-align-start slds-p-vertical_xxx-small slds-text-body_small" [class.slds-text-color_weak]="!step.isError" [class.slds-text-color_error]="step.isError">
+      @if (step.isActive) {
+      <span class="slds-p-right_xx-small slds-p-top_xxx-small" style="position: relative; display: inline-block; width: 1rem; height: 1rem;"><system-spinner [size]="12"/></span>
+      } @else {
+      <system-utility-icon [icon]="step.icon" size="xx-small" [colorclass]="step.colorClass" class="slds-p-right_xx-small slds-p-top_xxx-small"/>
+      }
+      <span class="slds-grow" style="white-space: pre-wrap;">{{step.text}}</span>
+    </li>
+    }
+  </ul>
+  }
+</div>
+}

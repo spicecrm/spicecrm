@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from "@angular/core";
+import {Component, Input, ChangeDetectionStrategy} from "@angular/core";
 
 /**
  * Displays a progress list indicator
@@ -9,6 +9,7 @@ import {Component, Input} from "@angular/core";
 @Component({
     selector: "system-progress-list",
     templateUrl: "../templates/systemprogresslist.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemProgressList {

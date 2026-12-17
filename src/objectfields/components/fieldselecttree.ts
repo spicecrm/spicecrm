@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef,  Renderer2} from '@angular/core';
+import {Component, ElementRef, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -19,6 +19,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'select-tree',
     templateUrl: '../templates/fieldselecttree.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldSelectTree extends fieldGeneric {

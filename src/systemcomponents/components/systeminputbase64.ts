@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, forwardRef, Input} from '@angular/core';
+import {Component, forwardRef, Input, ChangeDetectionStrategy} from '@angular/core';
 import {NG_VALUE_ACCESSOR} from "@angular/forms";
 
 const ngValueAccessor = {
@@ -14,6 +14,7 @@ const ngValueAccessor = {
     selector: 'system-input-base64',
     templateUrl: '../templates/systeminputbase64.html',
     providers: [ngValueAccessor],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

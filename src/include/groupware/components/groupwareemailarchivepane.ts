@@ -1,7 +1,7 @@
 /**
  * @module ModuleGroupware
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {GroupwareService} from '../../../include/groupware/services/groupware.service';
 import {metadata} from "../../../services/metadata.service";
 import {view} from "../../../services/view.service";
@@ -14,6 +14,7 @@ import {view} from "../../../services/view.service";
     selector: 'groupware-email-archive-pane',
     templateUrl: '../templates/groupwareemailarchivepane.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GroupwareEmailArchivePane implements OnInit {

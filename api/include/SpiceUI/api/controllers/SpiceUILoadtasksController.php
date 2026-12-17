@@ -38,10 +38,19 @@ class SpiceUILoadtasksController
         return $res->withJson($tasksArray);
     }
 
+    /**
+     * execute all items of the given load task and return their class method results keyed by item name
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws \Exception
+     */
     public function executeLoadTask(Request $req, Response $res, array $args): Response {
         $db = DBManagerFactory::getInstance();
         $responseArray = [];
-        $taskitems = $db->query("SELECT * FROM sysuiloadtaskitems WHERE sysuiloadtasks_id = '{$args['loadtaskid']}' UNION SELECT * FROM sysuicustomloadtaskitems WHERE sysuiloadtasks_id = '{$args['loadtaskid']}'");
+        $loadTaskId = $db->quoted($args['loadtaskid']);
+        $taskitems = $db->query("SELECT * FROM sysuiloadtaskitems WHERE sysuiloadtasks_id = {$loadTaskId} UNION SELECT * FROM sysuicustomloadtaskitems WHERE sysuiloadtasks_id = {$loadTaskId}");
         while ($taskitem = $db->fetchByAssoc($taskitems)) {
             // check if static call or not
             try {
@@ -79,7 +88,8 @@ class SpiceUILoadtasksController
     public function executeLoadTaskItemByName(Request $req, Response $res, array $args): Response {
         $db = DBManagerFactory::getInstance();
         $responseArray = [];
-        $taskitems = $db->query("SELECT * FROM sysuiloadtaskitems WHERE name = '{$args['name']}' UNION SELECT * FROM sysuicustomloadtaskitems WHERE name = '{$args['name']}'");
+        $name = $db->quoted($args['name']);
+        $taskitems = $db->query("SELECT * FROM sysuiloadtaskitems WHERE name = {$name} UNION SELECT * FROM sysuicustomloadtaskitems WHERE name = {$name}");
         while ($taskitem = $db->fetchByAssoc($taskitems)) {
             // check if static call or not
             try {

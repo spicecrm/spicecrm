@@ -1,18 +1,21 @@
-<div class="slds-filters__item slds-grid slds-wrap slds-grid--align-cente">
-    <ng-container *ngIf="hasItems">
-        <div *ngFor="let bucketItem of aggregateBuckets" class="slds-p-around--xxx-small slds-truncate" style="max-width: 50%;">
-            <div class="slds-badge slds-truncate" [title]="bucketItem.displayName" [ngClass]="{'slds-badge_inverse': isactive(bucketItem)}" (click)="toggle(bucketItem)">
-                <div class="slds-grid">
-                    <div class="slds-truncate slds-text-link_reset">{{bucketItem.displayName}}</div>
-                    <div class="slds-p-left--xxx-small">({{bucketItem.doc_count}})</div>
-                </div>
-            </div>
-        </div>
-        <!--div *ngIf="aggregate.sum_other_doc_count" class="slds-p-vertical--xxx-small slds-truncate" style="max-width: 50%;">
-            <div class="slds-badge slds-truncate">{{aggregate.sum_other_doc_count}} <system-label label="LBL_MORE"></system-label></div>
-        </div-->
-    </ng-container>
-    <div *ngIf="!hasItems" class="slds-align--absolute-center">
-        <system-label label="MSG_NO_RECORDS_TAGGED"></system-label>
-    </div>
+<div class="slds-filters__item slds-p-horizontal_small slds-p-vertical_xx-small">
+     <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+          <system-utility-icon class="slds-m-right_xx-small" [style.cursor]="hasItems ? 'pointer' : 'default'" [icon]="collapsed ? 'down' : 'up'" size="x-small" [colorclass]="hasItems ? 'slds-icon-text-default' : 'slds-icon-text-light'" (click)="toggleCollapsed()"/>
+          @if (!collapsed && hasItems) {
+          <system-input-search class="slds-grow" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"/>
+          <system-venn-toggle-button class="slds-m-left_x-small slds-shrink-none" [ngModel]="isMatchAll" (ngModelChange)="setMatchAll($event)" [disabled]="!hasSelectedTags"/>
+          } @else {
+          <div class="slds-grow" [style.cursor]="hasItems ? 'pointer' : 'default'" (click)="toggleCollapsed()">
+               <system-label label="LBL_TAGS"/> ({{tagCount}})
+               @if (collapsed && selectedTagCount > 0) {
+               <span class="slds-p-left_xx-small">· {{selectedTagCount}} <system-label label="LBL_SELECTED"/></span>
+               }
+          </div>
+          }
+     </div>
+     @if (!collapsed) {
+     <div class="slds-m-top_x-small">
+          <system-word-cloud [items]="cloudItems" (select$)="toggleCloudItem($event)"/>
+     </div>
+     }
 </div>

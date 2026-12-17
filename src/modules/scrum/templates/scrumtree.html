@@ -1,6 +1,7 @@
 <div class="slds-tree_container">
-    <ul class="slds-tree" role="tree">
-       <li *ngFor="let listItem of modellist.listData.list; trackBy: trackbyfn" role="treeitem" aria-level="1" scrum-tree-theme [theme]="listItem"></li>
-    </ul>
+  <ul class="slds-tree" role="tree">
+    @for (listItem of modellist.listData.list; track trackbyfn($index, listItem)) {
+    <li role="treeitem" aria-level="1" scrum-tree-theme [theme]="listItem"></li>
+    }
+  </ul>
 </div>
-

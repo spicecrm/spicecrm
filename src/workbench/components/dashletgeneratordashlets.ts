@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Output, EventEmitter
+  Component, Output, EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
@@ -14,6 +15,7 @@ import {toast} from "../../services/toast.service";
 @Component({
     selector: 'dashlet-generator-dashlets',
     templateUrl: '../templates/dashletgeneratordashlets.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashletGeneratorDashlets {

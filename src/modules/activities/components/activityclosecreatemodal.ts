@@ -2,7 +2,8 @@
  * @module ModuleActivities
  */
 import {
-    Component, Input, OnInit,
+  Component, Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {model} from '../../../services/model.service';
@@ -16,6 +17,7 @@ import {metadata} from '../../../services/metadata.service';
 @Component({
     templateUrl: '../templates/activityclosecreatemodal.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityCloseCreateModal implements OnInit {

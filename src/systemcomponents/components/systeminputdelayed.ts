@@ -4,9 +4,10 @@
 
 // from https://github.com/kolkov/angular-editor
 import {
-    Component, ElementRef,
-    forwardRef,
-    Input
+  Component, ElementRef,
+  forwardRef,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 
@@ -29,6 +30,7 @@ declare var moment: any;
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputDelayed implements ControlValueAccessor {

@@ -1,0 +1,44 @@
+<system-modal>
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_OPTIONS" />
+  </system-modal-header>
+  <system-modal-content margin="x-small">
+    <table class="slds-table slds-table_bordered slds-table_fixed-layout slds-table_cell-buffer">
+      <thead>
+        <tr class="slds-text-title_caps">
+          @for (prop of properties; track prop) {
+          <th scope="col"><div class="slds-truncate">{{prop}}</div></th>
+          }
+          <th scope="col" style="width: 2.5rem"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (opt of options(); track opt; let i = $index) {
+        <tr>
+          @for (prop of properties; track prop) {
+          <td><system-input-text [(ngModel)]="opt[prop]" /></td>
+          }
+          <td>
+            <button class="slds-button slds-button_icon-border" (click)="removeOption(i)">
+              <system-button-icon icon="delete" size="small" />
+            </button>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    <div class="slds-m-top_x-small slds-grid slds-grid_align-center">
+      <button class="slds-button slds-button_icon-border" (click)="addOption()">
+        <system-button-icon icon="add" />
+      </button>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CLOSE" />
+    </button>
+    <button class="slds-button slds-button_brand" (click)="save()">
+      <system-label label="LBL_SAVE" />
+    </button>
+  </system-modal-footer>
+</system-modal>

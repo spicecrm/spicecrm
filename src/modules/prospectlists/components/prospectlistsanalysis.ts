@@ -1,4 +1,4 @@
-import {Component, OnInit, SkipSelf} from '@angular/core';
+import {Component, OnInit, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {fieldGeneric} from "../../../objectfields/components/fieldgeneric";
 import {Router} from "@angular/router";
 import {model} from "../../../services/model.service";
@@ -9,6 +9,7 @@ import {metadata} from "../../../services/metadata.service";
 @Component({
     selector: 'prospect-lists-analysis',
     templateUrl: '../templates/prospectlistsanalysis.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

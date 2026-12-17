@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnInit, Output} from '@angular/core';
+import {Component, Input, OnInit, Output, ChangeDetectionStrategy, input} from '@angular/core';
 import {relatedmodels} from '../../services/relatedmodels.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -19,6 +19,7 @@ import {metadata} from "../../services/metadata.service";
 @Component({
     selector: 'object-related-card-footer',
     templateUrl: '../templates/objectrelatedcardfooter.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedCardFooter implements OnInit {
@@ -33,6 +34,11 @@ export class ObjectRelatedCardFooter implements OnInit {
      * needed i.e. in ObjectRelatedDuplicates panel
      */
     @Input()public disableReload: boolean = false;
+
+    /**
+     * shows the page navigation when the related records span several pages
+     */
+    public paginate = input<boolean>(true);
 
     /**
      * @ignore
@@ -137,8 +143,10 @@ export class ObjectRelatedCardFooter implements OnInit {
             routePrefix = '/tab/' + this.navigationtab.tabid;
         }
 
-        if (this.fieldset && this.fieldset != '') {
-            this.router.navigate([routePrefix + '/module/' + this.model.module + '/' + this.model.id + '/' + this.relatedmodels.relatedModule + '/' + this.relatedmodels._linkName + '/' + this.fieldset]);
+        // the componentset item of the panel lets view all show the panel's own component or its fieldset
+        const viewReference = this.relatedmodels.componentsetitemid || this.fieldset;
+        if (viewReference) {
+            this.router.navigate([routePrefix + '/module/' + this.model.module + '/' + this.model.id + '/' + this.relatedmodels.relatedModule + '/' + this.relatedmodels._linkName + '/' + viewReference]);
         } else {
             this.router.navigate([routePrefix + '/module/' + this.model.module + '/' + this.model.id + '/' + this.relatedmodels.relatedModule + '/' + this.relatedmodels._linkName]);
         }

@@ -1,7 +1,7 @@
 /**
  * @module ModuleScrum
  */
-import {Component, Input, OnDestroy} from '@angular/core';
+import {Component, Input, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 
 import {model} from '../../../services/model.service';
 import {metadata} from '../../../services/metadata.service';
@@ -19,6 +19,7 @@ import {backend} from "../../../services/backend.service";
         '(click)': "selectTheme()",
         "[attr.aria-expanded]": "expanded"
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ScrumTreeTheme implements OnDestroy {

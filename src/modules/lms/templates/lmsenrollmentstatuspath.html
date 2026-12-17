@@ -1,0 +1,22 @@
+<div class="slds-path slds-p-around_small">
+  <div class="slds-grid slds-path__track">
+    <div class="slds-grid slds-path__scroller-container">
+      <div class="slds-path__scroller">
+        <div class="slds-path__scroller_inner">
+          <ul class="slds-path__nav" role="listbox">
+            @for (stage of stages(); track stage.status) {
+            <li class="slds-path__item" [class.slds-is-complete]="stage.isDone" [class.slds-is-current]="stage.isCurrent" [class.slds-is-active]="stage.isCurrent" [class.slds-is-incomplete]="!stage.isDone && !stage.isCurrent" role="presentation">
+              <span class="slds-path__link" role="option">
+                <span class="slds-path__stage">
+                  <system-utility-icon icon="check" size="x-small"/>
+                </span>
+                <span class="slds-path__title">{{stage.label}}</span>
+              </span>
+            </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input, Optional} from '@angular/core';
+import {Component, Input, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {navigationtab} from '../../services/navigationtab.service';
 import {view} from '../../services/view.service';
@@ -13,6 +13,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'field-generic-display',
     templateUrl: '../templates/fieldgenericdisplay.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldGenericDisplay {

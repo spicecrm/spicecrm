@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 import {metadata} from "../../services/metadata.service";
 import {model} from "../../services/model.service";
@@ -11,6 +11,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: "mailboxes-transport-manager",
     templateUrl: "../templates/mailboxestransportmanager.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

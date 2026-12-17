@@ -8,6 +8,7 @@ use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\ErrorHandlers\NotFoundException;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
+use SpiceCRM\includes\utils\SecurityUtils;
 use SpiceCRM\modules\CampaignLog\CampaignLog;
 use SpiceCRM\modules\EmailAddresses\EmailAddress;
 use SpiceCRM\modules\Emails\Email;
@@ -39,14 +40,7 @@ class EmailTracking
      */
     static function encodeTrackingID(string $trackingData): string
     {
-        $key = SpiceConfig::getInstance()->get('emailtracking.encryptionkey') ?? SpiceConfig::getInstance()->config['unique_key'];
-
-        if ($key) {
-            return urlencode(base64_encode(openssl_encrypt($trackingData, 'DES-EDE3-CBC', $key)));
-        } else {
-            return urlencode(base64_encode($trackingData));
-        }
-
+        return urlencode(base64_encode(SecurityUtils::encrypt($trackingData)));
     }
 
     /**
@@ -58,13 +52,7 @@ class EmailTracking
      */
     static function decodeTrackingID($trackingData): ?array
     {
-        $key = SpiceConfig::getInstance()->get('emailtracking.encryptionkey') ?? SpiceConfig::getInstance()->config['unique_key'];
-
-        if (!$key) {
-            $decrypted = base64_decode(urldecode($trackingData));
-        } else {
-            $decrypted = openssl_decrypt(base64_decode(urldecode($trackingData)), 'DES-EDE3-CBC', $key);;
-        }
+        $decrypted = SecurityUtils::decrypt(base64_decode(urldecode($trackingData)));
 
         if (!$decrypted) return null;
 
@@ -97,7 +85,23 @@ class EmailTracking
         return '<img style="visibility: hidden" src="' . self::getTrackingPixelSrc($trackingData) . '" data-refid="'.self::encodeTrackingID($trackingData).'" alt="" height="1" width="1">';
     }
 
+    /**
+     * generates suppression url
+     *
+     * @param Email $email
+     * @return string
+     */
+    static function getSuppressionURL(Email $email)
+    {
+        $url = SpiceConfig::getInstance()->get('emailtracking.suppressionurl') ?: SpiceConfig::getInstance()->config['site_url'] . '/email/s/{refid}';
 
+        [$parentType, $parentId] = $email->getTrackingParentData();
+
+        if ($url) {
+            return str_replace('{refid}', self::encodeTrackingID("ParentType:$parentType:ParentId:$parentId"), $url);
+        }
+        return false;
+    }
     /**
      * generates unsubscribe url
      *

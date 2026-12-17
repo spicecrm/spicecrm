@@ -1,0 +1,39 @@
+<div class="spice-email-composer-header">
+  @if (!isRecipientsOnly()) {
+  <div class="spice-email-composer__row slds-grid slds-grid_vertical-align-center">
+    <span class="spice-email-composer__label slds-form-element__label"><system-label label="LBL_FROM"/></span>
+    <field-container class="slds-grow slds-has-flexi-truncate" field="mailbox_id" [fieldconfig]="mailboxFieldConfig"/>
+    @if (!isSchedule) {
+    <div class="slds-shrink-none slds-m-left_x-small">
+      <email-composer-options-menu [canDiscardDraft]="canDiscardDraft()" (draftDiscarded$)="draftDiscarded$.emit()"/>
+    </div>
+    }
+  </div>
+  }
+  @if (!isSchedule) {
+  <email-composer-recipient-row [addressType]="'to'" [recipients]="toRecipients()" [canCopyFromParent]="hasParent()" [showCcLink]="!isCcVisible()" [showBccLink]="!isBccVisible()" [showReplyToLink]="canReplyTo() && !isReplyToVisible()" (showRow$)="showRow($event)"/>
+  @if (isCcVisible()) {
+  <email-composer-recipient-row [addressType]="'cc'" [recipients]="ccRecipients()" [canCopyFromParent]="hasParent()"/>
+  }
+  @if (isBccVisible()) {
+  <email-composer-recipient-row [addressType]="'bcc'" [recipients]="bccRecipients()" [canCopyFromParent]="hasParent()"/>
+  }
+  @if (isReplyToVisible()) {
+  <div class="spice-email-composer__row slds-grid slds-grid_vertical-align-center">
+    <span class="spice-email-composer__label slds-form-element__label"><system-label label="LBL_REPLY_TO"/></span>
+    <field-container class="slds-grow" field="reply_to_addr" [fieldconfig]="inlineFieldConfig"/>
+  </div>
+  }
+  }
+  @if (!isRecipientsOnly()) {
+  <div class="spice-email-composer__row slds-grid slds-grid_vertical-align-center">
+    <span class="spice-email-composer__label slds-form-element__label"><system-label label="LBL_SUBJECT"/></span>
+    <field-container class="slds-grow" [field]="subjectField" [fieldconfig]="inlineFieldConfig"/>
+    @if (isEditing()) {
+    <div class="slds-shrink-none slds-m-left_x-small">
+      <email-composer-template-picker [parentType]="parentType()" [isIconButton]="true" [targetFields]="templateTargetFields" [isPickedInModal]="true"/>
+    </div>
+    }
+  </div>
+  }
+</div>

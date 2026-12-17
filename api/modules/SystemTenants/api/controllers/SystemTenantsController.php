@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use SpiceCRM\extensions\modules\LandingPages\LandingPage;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\BadRequestException;
+use SpiceCRM\includes\ErrorHandlers\ServiceUnavailableException;
 use SpiceCRM\includes\ErrorHandlers\UnauthorizedException;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDemoData\SpiceDemoDataGenerator;
@@ -97,6 +98,7 @@ class SystemTenantsController
      * @param array $args
      * @return Response
      * @throws UnauthorizedException
+     * @throws ServiceUnavailableException when no mockaroo API key is configured or mockaroo does not deliver demo data
      */
     public function loadDemoData(Request $req, Response $res, array $args): Response
     {

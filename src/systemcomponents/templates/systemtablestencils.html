@@ -1,9 +1,17 @@
-<tr *ngFor="let row of rowArray" [ngStyle]="linestyle(row)">
-    <td *ngIf="dragHandles" class="slds-cell-shrink"></td>
-    <td *ngIf="rownumbers"></td>
-    <td *ngIf="select" class="slds-cell-shrink"></td>
-    <td *ngFor="let col of colArray">
-        <system-stencil></system-stencil>
-    </td>
-    <td *ngIf="tools" class="slds-cell-shrink"></td>
+@for (row of rowArray; track row) {
+<tr [ngStyle]="linestyle(row)">
+  @if (dragHandles) {
+  <td class="slds-cell-shrink"></td>
+  } @if (rownumbers) {
+  <td></td>
+  } @if (select) {
+  <td class="slds-cell-shrink"></td>
+  } @for (col of colArray; track col) {
+  <td>
+    <system-stencil></system-stencil>
+  </td>
+  } @if (tools) {
+  <td class="slds-cell-shrink"></td>
+  }
 </tr>
+}

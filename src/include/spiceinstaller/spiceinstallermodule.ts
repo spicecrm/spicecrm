@@ -17,13 +17,13 @@ import {SpiceInstallerSetBackEnd} from "./components/spiceinstallersetbackend";
 import {SpiceInstallerDatabase} from "./components/spiceinstallerdatatabase";
 import {SpiceInstallerFTS} from "./components/spiceinstallerfts";
 import {SpiceInstallerSystemCheck} from "./components/spiceinstallersystemcheck";
-import {SpiceInstallerLicence} from "./components/spiceinstallerlicence";
-import {SpiceInstallerCredentials} from "./components/spiceinstallercredentials";
 import {SpiceInstallerSetPreferences} from "./components/spiceinstallersetpreferences";
 import {SpiceInstallerReview} from "./components/spiceinstallerreview";
 import {SpiceinstallerMySQLi} from "./components/spiceinstallermysqli";
 import {SpiceinstallerPostgreSQL} from "./components/spiceinstallerpgsql";
 import {SpiceinstallerOCI8} from "./components/spiceinstalleroci8";
+import {SpiceInstallerFirstStartup} from "./components/spiceinstallerfirststartup";
+import {SpiceInstallerFirstStartupModal} from "./components/spiceinstallerfirststartupmodal";
 
 @NgModule({
     imports: [
@@ -38,18 +38,19 @@ import {SpiceinstallerOCI8} from "./components/spiceinstalleroci8";
         SpiceInstallerDetailContainer,
         SpiceInstallerSetBackEnd,
         SpiceInstallerSystemCheck,
-        SpiceInstallerLicence,
         SpiceInstallerDatabase,
         SpiceinstallerMySQLi,
         SpiceinstallerPostgreSQL,
         SpiceinstallerOCI8,
         SpiceInstallerFTS,
-        SpiceInstallerCredentials,
         SpiceInstallerSetPreferences,
-        SpiceInstallerReview
+        SpiceInstallerReview,
+        SpiceInstallerFirstStartup,
+        SpiceInstallerFirstStartupModal
     ],
     exports:[
-        SpiceInstaller
+        SpiceInstaller,
+        SpiceInstallerFirstStartup
     ],
     providers: [spiceinstaller]
 })

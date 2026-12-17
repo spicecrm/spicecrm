@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceImports
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 
 import {spiceimportsservice} from '../services/spiceimports.service';
@@ -9,6 +9,7 @@ import {spiceimportsservice} from '../services/spiceimports.service';
 @Component({
     selector: 'spice-imports-list-item',
     templateUrl: '../templates/spiceimportslistitem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceImportsListItem {

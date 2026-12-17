@@ -1,8 +1,25 @@
-<div system-to-bottom-noscroll class="slds-grid" [system-overlay-loading-spinner]="administration.loading">
-    <div [ngStyle]="menuWidth">
-        <administration-menu></administration-menu>
-    </div>
-    <div class="slds-grow" system-to-bottom>
-        <div #admincontentcontainer></div>
-    </div>
+@if (!hasAccess()) {
+<div system-to-bottom-noscroll class="slds-align_absolute-center">
+  <system-illustration-no-access class="slds-m-around_medium"/>
 </div>
+}
+<div system-to-bottom-noscroll class="slds-grid" [class.slds-hide]="!hasAccess()" [system-overlay-loading-spinner]="administration.loading">
+  <div [ngStyle]="menuWidth">
+    <administration-menu></administration-menu>
+  </div>
+  <div class="slds-grow slds-is-relative slds-scrollable_none">
+    <div system-to-bottom>
+      <div #admincontentcontainer></div>
+    </div>
+    @if (isReadmeOpen()) {
+    <div animate.enter="spice-animate-slide-right-enter" animate.leave="spice-animate-slide-right-leave" class="slds-is-absolute slds-theme_default slds-border_left slds-p-around_small" style="top: 0; right: 0; bottom: 0; left: 0; z-index: 99">
+      <system-markdown-viewer [text]="readme()" height="100%"/>
+    </div>
+    }
+  </div>
+</div>
+@if (hasAccess() && readme()) {
+<button class="slds-button slds-button_icon slds-is-fixed" style="right: 1rem; bottom: 1rem; z-index: 100" system-title="LBL_README" [attr.aria-pressed]="isReadmeOpen()" (click)="toggleReadme()">
+  <system-button-icon icon="info_alt" size="large"/>
+</button>
+}

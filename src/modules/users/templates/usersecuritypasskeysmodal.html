@@ -1,0 +1,67 @@
+<system-modal size="small">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_PASSKEYS" />
+  </system-modal-header>
+  <system-modal-content [grow]="false" margin="none">
+    <div class="slds-scrollable_y slds-height_full">
+      <table class="slds-table slds-table_header-fixed slds-table_bordered slds-table_fixed-layout">
+        <thead>
+          <tr>
+            <th class="slds-cell-shrink"></th>
+            <th class="slds-text-title_caps"><system-label label="LBL_AUTHENTICATOR" /></th>
+            <th class="slds-text-title_caps"><system-label label="LBL_NAME" /></th>
+            <th class="slds-cell-shrink" style="width: 5rem"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (passkey of passkeys(); track passkey.id) {
+          <tr>
+            <td class="slds-cell-shrink">
+              <img [src]="passkey.metadata.icon_light" style="width: 24px; height: 24px" [alt]="passkey.metadata.name" [title]="passkey.metadata.name" />
+            </td>
+            <td class="slds-truncate" [title]="passkey.metadata.name">{{passkey.metadata.name}}</td>
+            <td>
+              @if (editingPasskeyId() != passkey.id) {
+              {{passkey.name}}
+              <button (click)="startRenaming(passkey)" class="slds-button slds-button_icon slds-m-left_xx-small">
+                <system-button-icon icon="edit" />
+              </button>
+              } @else {
+              <input system-autofocus type="text" [ngModel]="editingName()" (ngModelChange)="editingName.set($event)" (keyup.enter)="saveRenaming(passkey)" class="slds-input" />
+              }
+            </td>
+            <td class="slds-cell-shrink">
+              @if (editingPasskeyId() == passkey.id) {
+              <div class="slds-button-group">
+                <button (click)="cancelRenaming()" class="slds-button slds-button-group-item slds-button_icon-border-filled slds-m-left_xx-small">
+                  <system-button-icon icon="close" />
+                </button>
+                <button (click)="saveRenaming(passkey)" class="slds-button slds-button-group-item slds-button_icon-border-filled slds-m-left_xx-small">
+                  <system-button-icon icon="check" />
+                </button>
+              </div>
+              } @else {
+              <button (click)="deletePasskey(passkey)" class="slds-button slds-button_icon">
+                <system-button-icon icon="delete" />
+              </button>
+              }
+            </td>
+          </tr>
+          }
+          <tr>
+            <td colspan="4">
+              <div class="slds-align_absolute-center">
+                <button (click)="startAdding()" class="slds-button slds-m-vertical_x-small slds-button_icon">
+                  <system-button-icon icon="add" />
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CLOSE" /></button>
+  </system-modal-footer>
+</system-modal>

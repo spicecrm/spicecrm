@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import { Component} from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import {Router} from '@angular/router';
 import {recent} from '../../services/recent.service';
 import {navigationtab} from '../../services/navigationtab.service';
@@ -13,6 +13,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'global-recent-items',
     templateUrl: '../templates/globalrecentitems.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalRecentItems {

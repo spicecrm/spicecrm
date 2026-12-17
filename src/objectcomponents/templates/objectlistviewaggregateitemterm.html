@@ -1,2 +1,5 @@
-<span *ngIf="item.key == '#not#set#'" style="font-style: italic;"><system-label  label="LBL_NOT_SET"></system-label></span>
-<field-container *ngIf="item.key != '#not#set#'" [fieldname]="aggregate.fielddetails.field" fielddisplayclass="slds-truncate"></field-container>
+@if (item.key == '#not#set#') {
+<span style="font-style: italic"><system-label label="LBL_NOT_SET"></system-label></span>
+} @if (item.key != '#not#set#') {
+<field-container [fieldname]="aggregate.fielddetails.field" fielddisplayclass="slds-truncate"></field-container>
+}

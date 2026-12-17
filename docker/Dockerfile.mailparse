@@ -1,0 +1,37 @@
+# Mail Parse Service (Python + Flask + extract-msg)
+#
+# Exposes a single REST endpoint (POST /parse) that accepts one email file -
+# either RFC822/MIME (.eml) or Outlook's compound file format (.msg) - and
+# returns the parsed mail as JSON: the addresses (from/to/cc/bcc/reply-to),
+# the subject, the plain text and the html body, and an array of attachments
+# with name, mime type and the content as a base64 string.
+#
+# The file can be sent as a multipart 'file' field, as base64 inside a JSON
+# body, or as the raw request body. The format is detected from the file's
+# content (OLE compound file signature -> msg), the file name is only a hint.
+# See docker/mailparse/app.py for the exact request/response shape.
+
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY docker/mailparse/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY docker/mailparse/app.py ./
+
+RUN useradd --no-create-home --shell /usr/sbin/nologin mailparse \
+    && chown -R mailparse:mailparse /app
+
+USER mailparse
+
+ENV PORT=8000 \
+    MAX_CONTENT_LENGTH_MB=25 \
+    WEB_CONCURRENCY=2
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/health', timeout=2)"
+
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT} --workers ${WEB_CONCURRENCY} --timeout 60 app:app"]

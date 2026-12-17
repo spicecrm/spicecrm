@@ -12,10 +12,16 @@ export default class SpiceContextPad {
      */
     create; elementFactory; translate; autoPlace; eventBus; overlays; contextPad; modeling;
     /**
-     * static array of the task types filled from the workflow diagram service
+     * static fallback for the task types, used when the diagram passes none in its config
      */
     static taskTypes = [];
     static elementTypes = [];
+
+    /**
+     * the task and element types of this diagram, from the spiceDiagram key of the bpmn-js config so several diagrams
+     * can be open at the same time with types of their own
+     */
+    taskTypes; elementTypes;
 
     constructor(config, contextPad, create, elementFactory, injector, translate, eventBus, overlays, modeling) {
         this.create = create;
@@ -25,6 +31,8 @@ export default class SpiceContextPad {
         this.overlays = overlays;
         this.contextPad = contextPad;
         this.modeling = modeling;
+        this.taskTypes = config.spiceDiagram?.taskTypes ?? SpiceContextPad.taskTypes;
+        this.elementTypes = config.spiceDiagram?.elementTypes ?? SpiceContextPad.elementTypes;
         if (config.autoPlace !== false) {
             this.autoPlace = injector.get('autoPlace', false);
         }
@@ -128,7 +136,7 @@ export default class SpiceContextPad {
      */
     getContextPadEntries(element) {
 
-        const { autoPlace, create, elementFactory, translate, eventBus } = this;
+        const { autoPlace, create, elementFactory, translate, eventBus, taskTypes, elementTypes } = this;
 
         /**
          * the default entries
@@ -163,7 +171,7 @@ export default class SpiceContextPad {
             };
 
             // if no custom tasks return the default context menu plus an edit button
-            if (!SpiceContextPad.taskTypes?.length || !SpiceContextPad.elementTypes.some(t => t.bpmnType === element.type)) {
+            if (!taskTypes?.length || !elementTypes.some(t => t.bpmnType === element.type)) {
 
                 //exclude elements that are not items
                 if (!['bpmn:SequenceFlow', 'bpmn:Participant', 'label', 'bpmn:Group', 'bpmn:Lane', 'bpmn:TextAnnotation', 'bpmn:SubProcess'].includes(element.type)) {
@@ -185,7 +193,7 @@ export default class SpiceContextPad {
                 'connect': entries['connect'],
             };
 
-            let types = SpiceContextPad.taskTypes;
+            let types = taskTypes;
 
             if (element.type !== 'bpmn:StartEvent') {
                 customEntries.delete = entries.delete;
@@ -210,7 +218,7 @@ export default class SpiceContextPad {
 
                 if (type.type === 'start') return;
 
-                const bpmnTypeMap = SpiceContextPad.elementTypes.find(e => e.taskType === type.type);
+                const bpmnTypeMap = elementTypes.find(e => e.taskType === type.type);
                 const createShape = () => elementFactory.createShape({ type: bpmnTypeMap.bpmnType, eventDefinitionType: bpmnTypeMap.eventDefinitionType} );
 
                 const createTaskType = event => {

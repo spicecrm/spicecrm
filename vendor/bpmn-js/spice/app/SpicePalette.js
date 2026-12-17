@@ -3,10 +3,18 @@
  */
  export default class SpicePalette {
 
-    $inject = [ 'create', 'elementFactory', 'palette', 'translate', 'eventBus', 'zoomScroll' ];
+    $inject = [ 'config', 'create', 'elementFactory', 'palette', 'translate', 'eventBus', 'zoomScroll' ];
     create; translate; elementFactory; eventBus; zoomScroll;
 
-    constructor(create, elementFactory, palette, translate, eventBus, zoomScroll) {
+    /**
+     * the task types offered in this diagram's palette and the element type of each, from the spiceDiagram key of the
+     * bpmn-js config, the palette may get a list of its own (paletteTaskTypes) apart from the context pad
+     */
+    taskTypes; elementTypes;
+
+    constructor(config, create, elementFactory, palette, translate, eventBus, zoomScroll) {
+        this.taskTypes = config.spiceDiagram?.paletteTaskTypes ?? config.spiceDiagram?.taskTypes ?? SpicePalette.taskTypes;
+        this.elementTypes = config.spiceDiagram?.elementTypes ?? SpicePalette.elementTypes;
         this.create = create;
         this.elementFactory = elementFactory;
         this.translate = translate;
@@ -38,7 +46,7 @@
       14: 'create.group'
       */
 
-        const types = SpicePalette.taskTypes ?? [];
+        const types = this.taskTypes ?? [];
 
         if (types.length === 0) {
             return entries => entries;
@@ -48,12 +56,13 @@
 
         types.forEach(type => {
 
-            const bpmnType = SpicePalette.elementTypes.find(e => e.taskType === type.type);
+            const bpmnType = this.elementTypes.find(e => e.taskType === type.type);
 
             const createTaskType = event => {
-                var shape = this.elementFactory.createShape({ type: bpmnType.bpmnType });
-                this.create.start(event, shape);
+                const shape = this.elementFactory.createShape({ type: bpmnType.bpmnType, eventDefinitionType: bpmnType.eventDefinitionType });
+                // the listeners update the shape and the canvas, which would cancel a create drag that already started
                 this.eventBus.fire(type.id, shape);
+                this.create.start(event, shape);
             };
 
             customEntries[type.id] = {

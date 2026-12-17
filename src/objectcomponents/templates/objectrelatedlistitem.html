@@ -1,14 +1,23 @@
-<td class="slds-hide--medium">
-    <div class="slds-grid slds-grid--vertical-align-center" >
-        <div class="slds-text-align--left slds-truncate slds-grow slds-text-heading_small" (click)="navigateDetail()">{{model.data.summary_text}}</div>
-        <system-utility-icon [icon]="expandicon" size="xx-small" (click)="toggleexpanded($event)"></system-utility-icon>
-    </div>
+<td class="slds-hide_medium">
+     <div class="slds-grid slds-grid_vertical-align-center">
+          <div class="slds-text-align_left slds-truncate slds-grow slds-text-heading_small" (click)="navigateDetail()">{{model.data.summary_text}}</div>
+          <system-utility-icon [icon]="expandicon" size="xx-small" (click)="toggleexpanded($event)"></system-utility-icon>
+     </div>
 </td>
-<ng-container *ngIf="isexpanded">
-    <td *ngFor="let item of listfields" scope="row" [attr.data-label]="language.getFieldDisplayName(model.module, item.field)">
-        <field-container [field]="item.field" [fieldconfig]="item.fieldconfig" [fielddisplayclass]="'slds-truncate'"></field-container>
-    </td>
-    <td *ngIf="!hideActions" role="gridcell" class="slds-text-align--right">
-        <object-action-menu [buttonsize]="'x-small'" [actionset]="actionset" ></object-action-menu>
-    </td>
-</ng-container>
+@if (isexpanded) { @if (linkDisplays()) {
+<td scope="row" [attr.data-label]="language.getLabel('LBL_RELATIONSHIP')">
+     <div class="slds-grid slds-wrap">
+          @for (pill of relatedLinkPills; track pill.label) {
+          <span class="slds-badge slds-m-vertical_xxx-small" [style.background-color]="pill.color" [style.color]="pill.textColor" [title]="pill.title">{{pill.label}}</span>
+          }
+     </div>
+</td>
+} @for (item of listfields; track item) {
+<td scope="row" [attr.data-label]="language.getFieldDisplayName(model.module, item.field)">
+     <field-container [field]="item.field" [fieldconfig]="item.fieldconfig" [fielddisplayclass]="'slds-truncate'"></field-container>
+</td>
+} @if (!hideActions) {
+<td role="gridcell" class="slds-text-align_right">
+     <object-action-menu [buttonsize]="'x-small'" [actionset]="actionset"></object-action-menu>
+</td>
+} }

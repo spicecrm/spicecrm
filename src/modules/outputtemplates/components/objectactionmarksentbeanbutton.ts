@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, EventEmitter, Output, ViewContainerRef} from '@angular/core';
+import {Component, EventEmitter, Output, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
 import {backend} from "../../../services/backend.service";
@@ -15,6 +15,7 @@ import {outputModalService} from "../services/outputmodal.service";
 @Component({
     selector: 'object-action-mark-sent-bean-button',
     templateUrl: '../templates/objectactionmarksentbeanbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionMarkSentBeanButton extends ObjectActionOutputBeanButton {

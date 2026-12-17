@@ -8,7 +8,7 @@ import {
     Component,
     ElementRef,
     Injector,
-    OnDestroy,
+    OnDestroy, Optional,
     Renderer2,
     ViewChild,
     ViewContainerRef
@@ -76,7 +76,7 @@ export class Calendar implements AfterViewInit, OnDestroy {
     /**
      * holds the calendar main container class
      */
-    public mainContainerClass: string = 'slds-theme--default';
+    public mainContainerClass: string = 'slds-theme_default';
     /**
      * holds the touch down y position
      */
@@ -87,7 +87,7 @@ export class Calendar implements AfterViewInit, OnDestroy {
     public self: any = {};
 
     constructor(public language: language,
-                public navigationTab: navigationtab,
+                @Optional() public navigationTab: navigationtab,
                 public elementRef: ElementRef,
                 public renderer: Renderer2,
                 public modal: modal,
@@ -97,7 +97,9 @@ export class Calendar implements AfterViewInit, OnDestroy {
                 public injector: Injector,
                 public calendar: calendar) {
 
-        this.navigationTab.setTabInfo({displaymodule: 'Calendar', displayname: this.metadata.getModuleDefs('Calendar').module_label});
+        if (this.navigationTab) {
+            this.navigationTab.setTabInfo({displaymodule: 'Calendar', displayname: this.metadata.getModuleDefs('Calendar').module_label});
+        }
     }
 
     /**

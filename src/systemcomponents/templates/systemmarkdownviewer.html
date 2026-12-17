@@ -1,0 +1,13 @@
+<div class="slds-grid" [style.height]="height()">
+  <div class="slds-col slds-size_1-of-1 slds-scrollable_y slds-text-longform slds-hyphenate slds-p-around_medium" style="min-width: 0" [class.slds-large-size_3-of-4]="hasChapterNavigation()" (click)="handleContentClick($event)">
+    @for (section of sections(); track $index) {
+    <div #sectionElement [innerHTML]="section.html"></div>
+    }
+  </div>
+  @if (hasChapterNavigation()) {
+  <div class="slds-col slds-large-size_1-of-4 slds-show_large slds-scrollable_y slds-border_left slds-p-around_small">
+    <h2 class="slds-text-title_caps slds-p-bottom_x-small"><system-label label="LBL_CHAPTERS" /></h2>
+    <system-tree [sourceList]="chapterTree()" [config]="chapterTreeConfig" [selectedItem]="activeChapterId()" (selectedItemChange)="scrollToChapter($event)" />
+  </div>
+  }
+</div>

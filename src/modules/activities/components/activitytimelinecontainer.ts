@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {OnInit, Component, Input} from '@angular/core';
+import {OnInit, Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {activitiytimeline, activityTimeLineModules} from '../../../services/activitiytimeline.service';
 
@@ -11,6 +11,7 @@ import {activitiytimeline, activityTimeLineModules} from '../../../services/acti
 @Component({
     selector: 'activitytimeline-container',
     templateUrl: '../templates/activitytimelinecontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineContainer implements OnInit {

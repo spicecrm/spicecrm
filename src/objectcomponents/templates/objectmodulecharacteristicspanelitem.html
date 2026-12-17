@@ -1,0 +1,46 @@
+<td>
+     @if (viewMode() === 'edit') {
+     <system-utility-icon cdkDragHandle style="cursor: move" icon="drag_and_drop" size="x-small" />
+     }
+</td>
+<td [attr.data-label]="language.getLabel('LBL_NAME')">
+     @if (viewMode() === 'edit') {
+     <system-input-text [ngModel]="characteristic().name" (ngModelChange)="setName($event)" />
+     } @else {
+     <div class="slds-size_1-of-1 slds-grid slds-grid_vertical-align-center slds-grid_align-spread" style="min-height: 19px">
+          <div class="slds-grow slds-truncate">{{characteristic().name}}</div>
+     </div>
+     }
+</td>
+<td [attr.data-label]="language.getLabel('LBL_VALUE')">
+     @switch (schemaKind()) { @case ('number') { @if (viewMode() === 'edit') {
+     <system-input-number #input [ngModel]="characteristic().value" (ngModelChange)="setValue($event)" [asNumber]="true" />
+     } @else {
+     <div class="slds-size_1-of-1 slds-grid slds-grid_vertical-align-center slds-grid_align-spread" style="min-height: 19px">
+          <div class="slds-grow slds-truncate">
+               <div class="slds-text-align_right">{{characteristic().value}}</div>
+          </div>
+     </div>
+     } } @case ('boolean') { @if (viewMode() === 'edit') {
+     <system-checkbox #input [ngModel]="characteristic().value" (ngModelChange)="setValue($event)" />
+     } @else {
+     <div class="slds-size_1-of-1 slds-grid slds-grid_vertical-align-center slds-grid_align-spread" style="min-height: 19px">
+          <div class="slds-grow slds-truncate">
+               <system-checkbox disabled [ngModel]="characteristic().value" />
+          </div>
+     </div>
+     } } @case ('array') {
+     <system-json-array [schema]="schemaDefinition()" [useRawValue]="true" [ngModel]="characteristic().value" (ngModelChange)="setValue($event)" [disabled]="viewMode() !== 'edit'" class="slds-box_border slds-m-vertical_xx-small" style="padding: 1px 0" />
+     } @default { @if (viewMode() === 'edit') {
+     <system-input-text #input [ngModel]="characteristic().value" (ngModelChange)="setValue($event)" />
+     } @else {
+     <div class="slds-size_1-of-1 slds-grid slds-grid_vertical-align-center slds-grid_align-spread" style="min-height: 19px">
+          <div class="slds-grow slds-truncate">{{characteristic().value}}</div>
+     </div>
+     } } }
+</td>
+<td>
+     <button class="slds-button slds-button_icon" [disabled]="viewMode() !== 'edit'" (click)="remove$.emit(characteristic())">
+          <system-button-icon icon="delete" />
+     </button>
+</td>

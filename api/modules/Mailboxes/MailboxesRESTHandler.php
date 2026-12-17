@@ -217,7 +217,7 @@ class MailboxesRESTHandler {
 
         $query = "SELECT 1 FROM emails_beans WHERE email_id = '" . $email_id . "' AND bean_id = '" . $bean_id . "'";
         $result = $db->limitQuery($query, 0, 1);
-        return $result->num_rows !== 0;
+        return $db->getRowCount($result) !== 0;
 
     }
 }

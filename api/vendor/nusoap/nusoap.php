@@ -895,9 +895,9 @@ class nusoap_base
             $sec = time();
             $usec = 0;
         }
-        $dtx = new DateTime("@$sec"); 
-	return
-          date_format($dtx, 'Y-m-d H:i:s') . '.' . sprintf('%06d', $usec);
+        $dtx = new DateTime("@$sec");
+        return
+            date_format($dtx, 'Y-m-d H:i:s') . '.' . sprintf('%06d', $usec);
     }
 
     /**
@@ -2227,6 +2227,7 @@ class soapval extends nusoap_base
  */
 class soap_transport_http extends nusoap_base
 {
+    var $fp = null;                    // socket handle used by send()/receive() when not using cURL
 
     var $query = '';
     var $tryagain = false;
@@ -3568,6 +3569,8 @@ class soap_transport_http extends nusoap_base
  */
 class nusoap_server extends nusoap_base
 {
+    var $opData = null;                // data of the operation currently being invoked, from the WSDL
+    var $registeredClass = null;        // name of the class registered via registerClass()/registerImplClass()
     /**
      * HTTP headers of request
      *
@@ -4505,7 +4508,7 @@ class nusoap_server extends nusoap_base
             $this->methodURI = $parser->root_struct_namespace;
             $this->methodname = $parser->root_struct_name;
             $this->debug('methodname: ' . $this->methodname . ' methodURI: ' . $this->methodURI);
-            
+
             // get/set custom response tag name
             $outputMessage = $this->wsdl->getOperationData($this->methodname)['output']['message'];
             $this->responseTagName = $outputMessage;
@@ -4762,6 +4765,9 @@ class wsdl extends nusoap_base
 {
     // URL or filename of the root of this WSDL
     var $wsdl;
+    var $serviceName = null;            // name of the service currently being parsed
+    var $currentPortOperation = null;    // name of the operation currently being parsed within a portType
+    var $opStatus = null;                // 'input' or 'output', while parsing a binding operation
     // define internal arrays of bindings, ports, operations, messages, etc.
     var $schemas = array();
     var $currentSchema;
@@ -5097,10 +5103,10 @@ class wsdl extends nusoap_base
             } else {
                 $attrs = array();
             }
-		// Set default prefix and namespace
-		// to prevent error Undefined variable $prefix and $namespace if (preg_match('/:/', $name)) return 0 or FALSE
-		$prefix = '';
-		$namespace = '';
+            // Set default prefix and namespace
+            // to prevent error Undefined variable $prefix and $namespace if (preg_match('/:/', $name)) return 0 or FALSE
+            $prefix = '';
+            $namespace = '';
             // get element prefix, namespace and name
             if (preg_match('/:/', $name)) {
                 // get ns prefix
@@ -6815,11 +6821,11 @@ class nusoap_parser extends nusoap_base
             $parseErrors = array();
             $chunkSize = 4096;
             for($pointer = 0; $pointer < strlen($xml) && empty($parseErrors); $pointer += $chunkSize) {
-            	$xmlString = substr($xml, $pointer, $chunkSize);
-            	if(!xml_parse($this->parser, $xmlString, false)) {
-            		$parseErrors['lineNumber'] = xml_get_current_line_number($this->parser);
-            		$parseErrors['errorString'] = xml_error_string(xml_get_error_code($this->parser));
-            	};
+                $xmlString = substr($xml, $pointer, $chunkSize);
+                if(!xml_parse($this->parser, $xmlString, false)) {
+                    $parseErrors['lineNumber'] = xml_get_current_line_number($this->parser);
+                    $parseErrors['errorString'] = xml_error_string(xml_get_error_code($this->parser));
+                };
             }
             //Tell the script that is the end of the parsing (by setting is_final to TRUE)
             xml_parse($this->parser, '', true);
@@ -6844,9 +6850,9 @@ class nusoap_parser extends nusoap_base
                 $substrXml = $xml;
                 foreach($this->attachments as $key => $attachment) {
                     $startPos = max(
-                        stripos($substrXml, $attachment['boundaryStr']), 
-                        (array_key_exists('Content-Type', $attachment) ? stripos($substrXml, $attachment['Content-Type']) : 0), 
-                        (array_key_exists('Content-Id', $attachment) ? stripos($substrXml, $attachment['Content-Id']) : 0), 
+                        stripos($substrXml, $attachment['boundaryStr']),
+                        (array_key_exists('Content-Type', $attachment) ? stripos($substrXml, $attachment['Content-Type']) : 0),
+                        (array_key_exists('Content-Id', $attachment) ? stripos($substrXml, $attachment['Content-Id']) : 0),
                         (array_key_exists('Content-Transfer-Encoding', $attachment) ? stripos($substrXml, $attachment['Content-Transfer-Encoding']) : 0)
                     );
                     $substrXml = substr($substrXml, $startPos);
@@ -6874,7 +6880,7 @@ class nusoap_parser extends nusoap_base
                     xml_set_object($this->parser, $this);
                     xml_set_element_handler($this->parser, 'start_element', 'end_element');
                     xml_set_character_data_handler($this->parser, 'character_data');
-                    
+
                     if(!empty($attachment['content'])) {
                         $content = $attachment['content'];
                         foreach(preg_split("/((\r?\n)|(\r\n?))/", $content) as $line){
@@ -6894,12 +6900,12 @@ class nusoap_parser extends nusoap_base
             }
 
             if(!empty($parseErrors)){
-            	// Display an error message.
-            	$err = sprintf('XML error parsing SOAP payload on line %d: %s',
-            			$parseErrors['lineNumber'],
-            			$parseErrors['errorString']);
-            	$this->debug($err);
-            	$this->setError($err);
+                // Display an error message.
+                $err = sprintf('XML error parsing SOAP payload on line %d: %s',
+                    $parseErrors['lineNumber'],
+                    $parseErrors['errorString']);
+                $this->debug($err);
+                $this->setError($err);
             } else {
                 $this->debug('in nusoap_parser ctor, message:');
                 $this->appendDebug($this->varDump($this->message));
@@ -7466,6 +7472,8 @@ class soap_parser extends nusoap_parser
 class nusoap_client extends nusoap_base
 {
 
+    var $wsdl = null;                    // the wsdl object, when constructed in WSDL mode
+    var $wsdlFile = null;                // the WSDL URL/filename, when constructed in WSDL mode
     var $attachments = '';
     var $return = null;
     var $operation = '';

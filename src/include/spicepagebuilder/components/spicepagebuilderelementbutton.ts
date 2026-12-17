@@ -30,10 +30,10 @@ export class SpicePageBuilderElementButton extends SpicePageBuilderElement {
             {name: 'color', type: 'color'},
             {name: 'background-color', type: 'color'}
         ], [
-            {name: 'font-size', type: 'textSuffix', class: 'slds-size--1-of-4'},
-            {name: 'line-height', type: 'textSuffix', class: 'slds-size--1-of-4'},
-            {name: 'font-style', type: 'fontstyle', class: 'slds-size--1-of-4'},
-            {name: 'font-weight', type: 'fontweight', class: 'slds-size--1-of-4'}
+            {name: 'font-size', type: 'textSuffix', class: 'slds-size_1-of-4'},
+            {name: 'line-height', type: 'textSuffix', class: 'slds-size_1-of-4'},
+            {name: 'font-style', type: 'fontstyle', class: 'slds-size_1-of-4'},
+            {name: 'font-weight', type: 'fontweight', class: 'slds-size_1-of-4'}
         ], [
             {name: 'letter-spacing', type: 'textSuffix'},
             {name: 'css-class', type: 'text'}
@@ -51,15 +51,15 @@ export class SpicePageBuilderElementButton extends SpicePageBuilderElement {
             {name: 'target', type: 'text'},
             {name: 'container-background-color', type: 'color'}
         ], [
-            {name: 'height', type: 'textSuffix', class: 'slds-size--1-of-4'},
-            {name: 'width', type: 'width', class: 'slds-size--1-of-4'},
-            {name: 'align', type: 'halign', class: 'slds-size--1-of-4'},
-            {name: 'vertical-align', type: 'valign', class: 'slds-size--1-of-4'}
+            {name: 'height', type: 'textSuffix', class: 'slds-size_1-of-4'},
+            {name: 'width', type: 'width', class: 'slds-size_1-of-4'},
+            {name: 'align', type: 'halign', class: 'slds-size_1-of-4'},
+            {name: 'vertical-align', type: 'valign', class: 'slds-size_1-of-4'}
         ], [
-            {name: 'padding', type: 'padding', class: 'slds-size--1-of-1'},
-            {name: 'inner-padding', type: 'padding', class: 'slds-size--1-of-1'}
+            {name: 'padding', type: 'padding', class: 'slds-size_1-of-1'},
+            {name: 'inner-padding', type: 'padding', class: 'slds-size_1-of-1'}
         ], [
-            {name: 'border', type: 'borders', class: 'slds-size--1-of-1'}
+            {name: 'border', type: 'borders', class: 'slds-size_1-of-1'}
         ]
     ];
 

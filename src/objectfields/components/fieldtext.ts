@@ -1,7 +1,11 @@
 /**
  * @module ObjectFields
  */
-import {Component, ComponentRef, OnInit, ViewChild, ViewContainerRef} from '@angular/core';
+import {
+    ChangeDetectionStrategy, ChangeDetectorRef, Component, ComponentRef, inject, OnInit, viewChild,
+    ViewChild, ViewContainerRef
+} from '@angular/core';
+import {SystemInputTextArea} from '../../systemcomponents/components/systeminputtextarea';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -11,19 +15,13 @@ import {Router} from '@angular/router';
 import {modal} from '../../services/modal.service';
 import {helper} from '../../services/helper.service';
 
-declare const window: any;
-
 @Component({
     selector: 'field-text',
     templateUrl: '../templates/fieldtext.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldText extends fieldGeneric implements OnInit {
-
-    /**
-     * sets if speech recognition is turned on
-     */
-    public speechRecognition = true;
 
     /**
      * if the user resizes manually
@@ -39,6 +37,16 @@ export class fieldText extends fieldGeneric implements OnInit {
      * determines if html content shall be removed
      */
     public striphtml = false;
+
+    /**
+     * the text area the field is written in, to show and focus what a dialog wrote into it
+     */
+    private textArea = viewChild(SystemInputTextArea);
+
+    /**
+     * redraws the field after a dialog has written into it
+     */
+    private cdRef = inject(ChangeDetectorRef);
     
     get displayTemplateVariableHelper() {
         return this.model?.module in {
@@ -59,9 +67,16 @@ export class fieldText extends fieldGeneric implements OnInit {
     }
 
     /**
-     * reference to the text area
+     * reference to the system-input-textarea wrapping the text area
      */
     @ViewChild('textField', {read: ViewContainerRef, static: false}) public textField: ViewContainerRef;
+
+    /**
+     * the actual native textarea element inside the system-input-textarea
+     */
+    private get textareaElement(): HTMLTextAreaElement {
+        return this.textField?.element?.nativeElement?.querySelector('textarea');
+    }
 
     constructor(public model: model,
                 public view: view,
@@ -80,12 +95,18 @@ export class fieldText extends fieldGeneric implements OnInit {
      */
     public ngOnInit() {
         super.ngOnInit();
-        if (window.SpeechRecognition || window.webkitSpeechRecognition) {
-            this.speechRecognition = true; // boolean
-        }
-
         this.getFieldLength();
         this.setStripHtml();
+    }
+
+    /**
+     * focuses the actual native textarea inside the system-input-textarea, rather than the
+     * wrapping component's host element
+     */
+    public setFocus() {
+        setTimeout(() => {
+            this.textareaElement?.focus();
+        });
     }
 
     /**
@@ -142,8 +163,8 @@ export class fieldText extends fieldGeneric implements OnInit {
         };
 
         // check the scroll height and determine auto height
-        if (!this.fixedHeight && this.textField && this.fieldconfig.maxheight) {
-            styleObj.height = (this.textField.element.nativeElement.scrollHeight + 2 < this.fieldconfig.maxheight ? this.textField.element.nativeElement.scrollHeight + 2 : this.fieldconfig.maxheight) + 'px';
+        if (!this.fixedHeight && this.textareaElement && this.fieldconfig.maxheight) {
+            styleObj.height = (this.textareaElement.scrollHeight + 2 < this.fieldconfig.maxheight ? this.textareaElement.scrollHeight + 2 : this.fieldconfig.maxheight) + 'px';
         }
 
         return styleObj;
@@ -177,19 +198,6 @@ export class fieldText extends fieldGeneric implements OnInit {
         return this.fieldconfig.truncate ? true : false;
     }
 
-    public speechRecognitionStart() {
-        this.modal.openModal('SpeechRecognition', false).subscribe(modal => {
-            modal.instance.textfield = this.textField;
-        });
-    }
-
-    /**
-     * After a change of the textfield value, save the new value to the model.
-     */
-    public change($event) {
-        if ($event.target.value) this.value = $event.target.value;
-    }
-
     /**
      * returns the length of the text
      */
@@ -198,7 +206,7 @@ export class fieldText extends fieldGeneric implements OnInit {
     }
 
     get currentPosition() {
-        return this.focuselement.element.nativeElement.selectionStart;
+        return this.textareaElement?.selectionStart ?? (this.value?.length || 0);
     }
 
     /**
@@ -207,10 +215,7 @@ export class fieldText extends fieldGeneric implements OnInit {
 
     public openTemplateVariableHelper() {
         this.helper.addTemplateVariables(this.modal, this.model, this.viewContainerRef.injector).subscribe({
-            next: text => {
-                const oldString = this.value ?? '';
-                this.value = oldString.substring(0, this.currentPosition) + text + oldString.substring(this.currentPosition)
-            },
+            next: text => this.insert(text),
             error: () => {
                 this.model.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error');
             }
@@ -225,13 +230,36 @@ export class fieldText extends fieldGeneric implements OnInit {
 
         this.helper.addTextSnippet('PLAIN', moduleFilter, this.modal, this.model, this.viewContainerRef.injector).subscribe({
             next: snippet => {
-                const oldString = this.value ?? '';
-                let newValue = oldString.substring(0, this.currentPosition) + snippet + oldString.substring(this.currentPosition)
-                this.value = (newValue === 'undefined' || newValue.includes('undefined')) ? oldString : newValue;
+                if (snippet === undefined) return;
+
+                this.insert(snippet);
             },
             error: () => {
                 this.model.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error');
             }
         })
+    }
+
+    /**
+     * writes text into the field where the cursor was, shows it and leaves the cursor after it
+     *
+     * The dialog it comes from answers outside a change detection cycle, so until this the field
+     * redrew on the next thing the user did - which was a click into it to find out whether the
+     * snippet had arrived at all.
+     * @param text
+     */
+    private insert(text: string): void {
+        const held = this.value ?? '';
+        const at = this.currentPosition;
+        const written = held.substring(0, at) + text + held.substring(at);
+
+        // a snippet that resolved to nothing writes the word 'undefined' into the field, which is
+        // worse than writing nothing at all
+        if (written === 'undefined' || written.includes('undefined')) return;
+
+        this.value = written;
+
+        this.cdRef.detectChanges();
+        this.textArea()?.focus(undefined, at + text.length);
     }
 }

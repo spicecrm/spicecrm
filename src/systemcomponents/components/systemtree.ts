@@ -2,14 +2,15 @@
  * @module SystemComponents
  */
 import {
-    Component,
-    EventEmitter,
-    Input,
-    OnChanges,
-    Output,
-    SimpleChanges,
-    TemplateRef,
-    ViewContainerRef
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  TemplateRef,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
 import {SystemTreeConfigI, SystemTreeItemI} from "../interfaces/systemcomponents.interfaces";
@@ -21,6 +22,7 @@ declare var _: any;
     selector: "system-tree",
     templateUrl: "../templates/systemtree.html",
     styles: ['.cdk-drag-animating {transition: none}'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

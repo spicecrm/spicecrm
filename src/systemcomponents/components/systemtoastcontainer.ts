@@ -1,13 +1,14 @@
 /**
  * @module SystemComponents
  */
-import {ChangeDetectorRef, Component, Renderer2} from '@angular/core';
+import {ChangeDetectorRef, Component, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {toast} from '../../services/toast.service';
 import {layout} from '../../services/layout.service';
 
 @Component({
     selector: 'system-toast-container',
     templateUrl: '../templates/systemtoastcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemToastContainer {
@@ -33,26 +34,26 @@ export class SystemToastContainer {
         let toastclass = '';
         switch (theme) {
             case 'alert':
-                toastclass = 'slds-notify--alert slds-theme--alert-texture ';
+                toastclass = 'slds-notify_alert slds-theme--alert-texture ';
                 break;
             default:
-                toastclass = 'slds-notify--toast ';
+                toastclass = 'slds-notify_toast ';
                 break;
         }
 
         switch (type) {
             case 'success':
-                toastclass += 'slds-theme--success';
+                toastclass += 'slds-theme_success';
                 break;
             case 'warning':
-                toastclass += 'slds-theme--warning';
+                toastclass += 'slds-theme_warning';
                 break;
             case 'error':
-                toastclass += 'slds-theme--error';
+                toastclass += 'slds-theme_error';
                 break;
         }
 
-        return this.isnarrow ? toastclass + ' slds-size--1-of-1 slds-m-around--none' : toastclass;
+        return this.isnarrow ? toastclass + ' slds-size_1-of-1 slds-m-around_none' : toastclass;
     }
 
     public getToastIcon(type) {

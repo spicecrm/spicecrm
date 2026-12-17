@@ -1,0 +1,10 @@
+<!-- the pad holds a fixed number of pixels and is drawn at whatever width it is given, so a
+     signature is the same size on a phone handed to somebody as on a desk.
+     touch-action none, or a finger scrolls the page instead of drawing on it -->
+<canvas #pad width="900" height="260"
+        style="width: 100%; height: auto; touch-action: none;
+               border: 1px dashed var(--slds-g-color-border-base-1, #c9c9c9);
+               border-radius: 0.25rem; background: var(--slds-g-color-neutral-base-100, #fff)"
+        [style.cursor]="disabled() ? 'not-allowed' : 'crosshair'"
+        (pointerdown)="start($event)" (pointermove)="draw($event)"
+        (pointerup)="end($event)" (pointerleave)="end($event)"></canvas>

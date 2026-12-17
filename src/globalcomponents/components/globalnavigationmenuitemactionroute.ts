@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component,
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {model} from '../../services/model.service';
@@ -11,6 +12,7 @@ import {language} from '../../services/language.service';
 
 @Component({
     templateUrl: '../templates/globalnavigationmenuitemactionroute.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationMenuItemActionRoute {
@@ -39,7 +41,7 @@ export class GlobalNavigationMenuItemActionRoute {
      * get the hidden atribute if the acl right is not granted
      */
     get hidden(){
-        return this.actionconfig.acl && !this.metadata.checkModuleAcl(this.model.module, this.actionconfig.acl);
+        return this.actionconfig.acl && !this.metadata.checkModuleAcl(this.actionconfig.module, this.actionconfig.acl);
     }
 
     /**

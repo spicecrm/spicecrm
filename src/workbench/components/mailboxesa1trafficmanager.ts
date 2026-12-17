@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, Input, OnInit, ViewContainerRef} from "@angular/core";
+import {Component, Input, OnInit, ViewContainerRef, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
 import {metadata} from "../../services/metadata.service";
@@ -13,6 +13,7 @@ import {view} from "../../services/view.service";
 @Component({
     selector: "mailboxes-a1-traffic-manager",
     templateUrl: "../templates/mailboxesa1trafficmanager.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesA1TrafficManager implements OnInit {

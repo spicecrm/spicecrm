@@ -2,14 +2,15 @@
  * @module ModuleUsers
  */
 import {
-    ChangeDetectorRef,
-    Component,
-    forwardRef,
-    Input,
-    OnInit,
-    SkipSelf,
-    ViewChild,
-    ViewContainerRef
+  ChangeDetectorRef,
+  Component,
+  forwardRef,
+  Input,
+  OnInit,
+  SkipSelf,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {model} from "../../../services/model.service";
 import {modelutilities} from "../../../services/modelutilities.service";
@@ -38,6 +39,7 @@ declare var moment: any;
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserCreateProfiles implements OnInit, ControlValueAccessor {

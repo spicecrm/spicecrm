@@ -2,8 +2,9 @@
  * @module ModuleActivities
  */
 import {
-    Component,
-    OnInit
+  Component,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -14,6 +15,7 @@ import {metadata} from '../../../services/metadata.service';
  */
 @Component({
     templateUrl: '../templates/activitiespopoveraddbar.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivitiesPopoverAddBar implements OnInit{

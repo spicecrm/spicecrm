@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceAttachments
  */
-import {Component, Output, EventEmitter, ViewChild} from '@angular/core';
+import {Component, Output, EventEmitter, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {modelattachments} from "../../../services/modelattachments.service";
 import {SystemInputMedia} from "../../../systemcomponents/components/systeminputmedia";
@@ -22,6 +22,7 @@ interface imageData {
 @Component({
     selector: 'spice-attachment-add-image-modal',
     templateUrl: '../templates/spiceattachmentaddimagemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceAttachmentAddImageModal {

@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {language} from '../../services/language.service';
 import { backend } from '../../services/backend.service';
 import { toast } from '../../services/toast.service';
@@ -18,6 +18,7 @@ import { toast } from '../../services/toast.service';
         '.slds-badge:hover { cursor: pointer; filter: brightness(90%); }',
         '.slds-badge.slds-badge_inverse:hover { filter: brightness(133%); }'
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectPageHeaderTagPicker implements OnInit {

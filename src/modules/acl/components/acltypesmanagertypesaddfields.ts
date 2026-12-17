@@ -2,9 +2,10 @@
  * @module ModuleACL
  */
 import {
-    Component,
-    Input,
-    OnInit
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../../services/backend.service';
 import {modelutilities} from '../../../services/modelutilities.service';
@@ -18,6 +19,7 @@ import {configurationService} from "../../../services/configuration.service";
 @Component({
     selector: 'acltypes-manager-types-add-fields',
     templateUrl: '../templates/acltypesmanagertypesaddfields.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLTypesManagerTypesAddFields implements OnInit {

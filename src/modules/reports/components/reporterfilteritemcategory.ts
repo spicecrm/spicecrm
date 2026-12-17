@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, Input, OnChanges, OnInit} from '@angular/core';
+import {Component, Input, OnChanges, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {backend} from '../../../services/backend.service';
 import {configurationService} from "../../../services/configuration.service";
@@ -12,6 +12,7 @@ import {configurationService} from "../../../services/configuration.service";
 @Component({
     selector: 'reporter-filter-item-category',
     templateUrl: '../templates/reporterfilteritemcategory.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFilterItemCategory implements OnInit, OnChanges {

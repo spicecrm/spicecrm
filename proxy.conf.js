@@ -8,7 +8,8 @@ const PROXY_CONFIG = [
             "/api",
             "/vendor",
             "/node_modules",
-            "/assets"
+            "/assets",
+            "/landingpages",
         ],
         target: devTarget.toString(),
         secure: false,

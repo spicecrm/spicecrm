@@ -9,7 +9,8 @@ import {
     Input,
     OnChanges,
     OnInit,
-    Output, WritableSignal
+    input, output,
+    Output, viewChild, WritableSignal
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {userpreferences} from "../../services/userpreferences.service";
@@ -17,6 +18,7 @@ import {layout} from "../../services/layout.service";
 import {backend} from "../../services/backend.service";
 import {configurationService} from "../../services/configuration.service";
 import {MomentService} from "../../services/moment.service";
+import {SystemDropdownTriggerDirective} from "../../directives/directives/systemdropdowntrigger";
 
 /* @ignore */
 declare var moment: any;
@@ -73,6 +75,16 @@ export class SystemInputDatePicker implements OnInit, OnChanges {
     @Input() public holidaysDisabled: boolean = true;
 
     /**
+     * set to true to let the user pick a whole week by its number, off wherever one specific day has to be picked
+     */
+    public weekSelectable = input<boolean>(false);
+
+    /**
+     * emits the first day of the week the user picked by its number, only ever while weekSelectable is set
+     */
+    public weekPicked = output<any>();
+
+    /**
      * holds holidays loaded
      */
     private holidays: any[] = [];
@@ -83,6 +95,12 @@ export class SystemInputDatePicker implements OnInit, OnChanges {
     @Output() public datePicked: EventEmitter<any> = new EventEmitter<any>();
     public curDate: any = new moment();
     public secondDate: any = new moment();
+
+    /**
+     * view child reference to the dropdown trigger directive
+     * @private
+     */
+    private dropdownTrigger = viewChild(SystemDropdownTriggerDirective);
 
     constructor(public language: language,
                 public layout: layout,
@@ -111,7 +129,7 @@ export class SystemInputDatePicker implements OnInit, OnChanges {
      */
     set currentYear(value: { id: string, name: string }) {
         this._currentYear = value;
-        this.curDate.year(value.name);
+        this.curDate.year(value?.name ?? value);
         this.buildGrids();
     }
 
@@ -304,7 +322,6 @@ export class SystemInputDatePicker implements OnInit, OnChanges {
     * @buildGrids
     */
     public prevMonth(e: MouseEvent) {
-        e.stopPropagation();
         this.curDate.subtract(1, 'months');
         if (this.dual) this.secondDate.subtract(1, 'months');
         this.buildGrids();
@@ -316,7 +333,6 @@ export class SystemInputDatePicker implements OnInit, OnChanges {
     * @buildGrids
     */
     public nextMonth(e: MouseEvent) {
-        e.stopPropagation();
         this.curDate.add(1, 'months');
         if (this.dual) this.secondDate.add(1, 'months');
         this.buildGrids();
@@ -327,7 +343,6 @@ export class SystemInputDatePicker implements OnInit, OnChanges {
     * @buildGrids
     */
     public goToday(e: MouseEvent) {
-        e.stopPropagation();
         this.curDate = new moment();
         this.buildGrids();
     }
@@ -339,12 +354,37 @@ export class SystemInputDatePicker implements OnInit, OnChanges {
     public pickDate(date, e: MouseEvent) {
         if(this.disabled(date)) {
             e.preventDefault();
-            e.stopPropagation();
         } else {
+            this.dropdownTrigger()?.close();
             // emit the date
             let newDate = new moment(date.format());
             this.datePicked.emit(newDate);
         }
+    }
+
+    /**
+     * true when no day of the week can be picked, e.g. because the whole week lies beyond maxDate
+     * @param week
+     */
+    public weekDisabled(week: {number: number, days: any[]}): boolean {
+        return !(week?.days ?? []).some(day => day && !this.disabled(day));
+    }
+
+    /**
+     * emits the week the user picked by its number, ignored while the picker only picks single days
+     * @param week
+     * @param e
+     */
+    public pickWeek(week: {number: number, days: any[]}, e: MouseEvent) {
+        if (!this.weekSelectable()) return;
+
+        if (this.weekDisabled(week)) {
+            e.preventDefault();
+            return;
+        }
+
+        this.dropdownTrigger()?.close();
+        this.weekPicked.emit(new moment(week.days.find(day => !!day).format()));
     }
 
     /*

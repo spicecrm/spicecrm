@@ -22,7 +22,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Users/{id}/related/spiceaclprofiles',
-        'oldroute'    => '/spiceaclprofiles/foruser/{userrid}',
         'class'       => SpiceACLProfilesController::class,
         'function'    => 'getACLProfilesForUser',
         'description' => 'Get SpiceACL Profiles for user',
@@ -39,7 +38,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/SpiceACLProfiles/{id}/activation',
-        'oldroute'    => '/spiceaclprofiles/{id}/activate',
         'class'       => SpiceACLProfilesController::class,
         'function'    => 'activateProfile',
         'description' => 'SpiceACL Profile Activate',
@@ -56,7 +54,6 @@ $routes = [
     [
         'method'      => 'delete',
         'route'       => '/module/SpiceACLProfiles/{id}/activation',
-        'oldroute'    => '/spiceaclprofiles/{id}/deactivate', // by post
         'class'       => SpiceACLProfilesController::class,
         'function'    => 'deactivateProfile',
         'description' => 'SpiceACL Profile Deactivate',
@@ -73,7 +70,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/SpiceACLProfiles/{id}/related/spiceaclobjects',
-        'oldroute'    => '/spiceaclprofiles/{id}/aclobjects',
         'class'       => SpiceACLProfilesController::class,
         'function'    => 'getProfileObjects',
         'description' => 'get SpiceACLObjects allocated to specified Profile',
@@ -113,7 +109,6 @@ $routes = [
     [
         'method'      => 'delete',
         'route'       => '/module/SpiceACLProfiles/{id}/related/spiceaclobjects/{objectid}',
-        'oldroute'    => '/spiceaclprofiles/{id}/aclobjects/{objectid}',
         'class'       => SpiceACLProfilesController::class,
         'function'    => 'deleteProfileObject',
         'description' => 'remove allocation of a SpiceACLObject from specified Profile',
@@ -136,7 +131,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/SpiceACLProfiles/{id}/related/users',
-        'oldroute'    => '/spiceaclprofiles/{id}/aclusers',
         'class'       => SpiceACLProfilesController::class,
         'function'    => 'getUsersHavingProfile',
         'description' => 'get list of users having specified profile',
@@ -153,7 +147,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/SpiceACLProfiles/{id}/related/users',
-        'oldroute'    => '/spiceaclprofiles/{id}/aclusers',
         'class'       => SpiceACLProfilesController::class,
         'function'    => 'addProfileUsers',
         'description' => 'add specified profile to user list',
@@ -176,7 +169,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/SpiceACLProfiles/{id}/related/users/{userid}',
-        'oldroute'    => '/spiceaclprofiles/{id}/aclusers/{userid}',
         'class'       => SpiceACLProfilesController::class,
         'function'    => 'addProfileUser',
         'description' => 'allocate a profile to specified user',
@@ -199,7 +191,6 @@ $routes = [
     [
         'method'      => 'delete',
         'route'       => '/module/SpiceACLProfiles/{id}/related/users/{userid}',
-        'oldroute'    => '/spiceaclprofiles/{id}/aclusers/{userid}',
         'class'       => SpiceACLProfilesController::class,
         'function'    => 'deleteProfileUser',
         'description' => 'remove a profile allocation for specified user',

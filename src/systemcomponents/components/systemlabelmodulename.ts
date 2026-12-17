@@ -145,11 +145,11 @@ export class SystemLabelModulename implements OnChanges, AfterViewInit, OnDestro
         const addClasses = (item, classes) => classes.forEach(itemClass => this.renderer.addClass(item, itemClass));
         this.renderer.setStyle(dropdown, 'top', event.pageY + 'px');
         this.renderer.setStyle(dropdown, 'left', event.pageX + 'px');
-        addClasses(dropdown, ['slds-dropdown--inverse', 'slds-dropdown', 'slds-theme--inverse']);
+        addClasses(dropdown, ['slds-dropdown_inverse', 'slds-dropdown', 'slds-theme_inverse']);
         const ul = this.renderer.createElement('ul');
         this.renderer.addClass(ul, 'slds-dropdown__list');
         const li = this.renderer.createElement('li');
-        addClasses(li, ['slds-slds-dropdown__item', 'slds-p-around--xx-small']);
+        addClasses(li, ['slds-slds-dropdown__item', 'slds-p-around_xx-small']);
 
         this.renderer.setProperty(li, 'onclick', () => this.openModal());
         this.renderer.setProperty(li, 'innerHTML', `<a>${this.language.getLabel('LBL_EDIT_LABEL')}</a>`);

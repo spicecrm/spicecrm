@@ -1,12 +1,15 @@
 <div class="slds-grid">
-    <div class="slds-theme--shade" [ngClass]="{'slds-is-absolute': ismobile}" style="transition: left 1s" [ngStyle]="panelstyle">
-        <dashboard-select-panel (hide)="showpanel = false" (dashboardSelect)="loadDashboard($event)"></dashboard-select-panel>
+  <div class="slds-theme_shade" [ngClass]="{'slds-is-absolute': ismobile}" style="transition: left 1s" [ngStyle]="panelstyle">
+    <dashboard-select-panel (hide)="showpanel = false" (dashboardSelect)="loadDashboard($event)"></dashboard-select-panel>
+  </div>
+  <div class="slds-theme_default" [ngStyle]="dashboardstyle">
+    <dashboard-container-header [showdashboardselector]="!showpanel" (showselect)="showpanel = true;"></dashboard-container-header>
+    @if (dashboardlayout.dashboardId) {
+    <dashboard-container-body></dashboard-container-body>
+    } @if (!dashboardlayout.dashboardId) {
+    <div system-to-bottom class="slds-align_absolute-center">
+      <span class="slds-text-heading_small"><system-label label="LBL_PLEASE_SELECT_A_DASHBOARD"></system-label></span>
     </div>
-    <div class="slds-theme--default" [ngStyle]="dashboardstyle">
-        <dashboard-container-header [showdashboardselector]="!showpanel" (showselect)="showpanel = true;"></dashboard-container-header>
-        <dashboard-container-body *ngIf="dashboardlayout.dashboardId"></dashboard-container-body>
-        <div system-to-bottom *ngIf="!dashboardlayout.dashboardId" class="slds-align--absolute-center">
-            <span class="slds-text-heading--small"><system-label label="LBL_PLEASE_SELECT_A_DASHBOARD"></system-label></span>
-        </div>
-    </div>
+    }
+  </div>
 </div>

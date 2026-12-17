@@ -2,12 +2,13 @@
  * @module SystemComponents
  */
 import {
-    AfterViewInit,
-    Component,
-    ElementRef, forwardRef,
-    Input,
-    OnChanges, OnDestroy,
-    Renderer2,
+  AfterViewInit,
+  Component,
+  ElementRef, forwardRef,
+  Input, input,
+  OnChanges, OnDestroy,
+  Renderer2,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from '@angular/forms';
@@ -28,6 +29,7 @@ declare var _;
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemMultipleSelect implements OnChanges, AfterViewInit, OnDestroy, ControlValueAccessor {
@@ -35,6 +37,11 @@ export class SystemMultipleSelect implements OnChanges, AfterViewInit, OnDestroy
      * if true set the input to disabled
      */
     @Input() public disabled: boolean = false;
+
+    /**
+     * the label shown instead of the selected count while nothing is selected
+     */
+    public emptyLabel = input<string>();
     /**
      * if true group values by the syntax "group{separator}item" by default true
      */
@@ -361,11 +368,13 @@ export class SystemMultipleSelect implements OnChanges, AfterViewInit, OnDestroy
     }
 
     /**
-     * set selected count text
+     * set the selected count text, or the empty label while nothing is selected
      * @private
      */
     public setSelectedCountText(): void {
-        if (this.grouped) {
+        if (this.valueArray.length == 0 && this.emptyLabel()) {
+            this.selectedCountText = this.language.getLabel(this.emptyLabel());
+        } else if (this.grouped) {
             this.selectedCountText = `${this.valueArray.filter(value => value.includes(this.groupSeparator)).length} ${this.language.getLabel('LBL_SELECTED_ITEMS')}`;
         } else {
             this.selectedCountText = `${this.valueArray.length} ${this.language.getLabel('LBL_SELECTED_ITEMS')}`;

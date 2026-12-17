@@ -1,4 +1,4 @@
-import {Component, Input, OnChanges} from '@angular/core';
+import {Component, Input, OnChanges, ChangeDetectionStrategy} from '@angular/core';
 import {administrationapiinspectorService} from "../services/administrationapiinspector.service";
 
 /**
@@ -7,6 +7,7 @@ import {administrationapiinspectorService} from "../services/administrationapiin
 @Component({
     selector: 'administration-api-inspector-method-parameters',
     templateUrl: '../templates/administrationapiinspectormethodparameters.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationApiInspectorMethodParameters implements OnChanges {

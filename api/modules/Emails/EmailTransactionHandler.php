@@ -39,7 +39,8 @@ class EmailTransactionHandler extends SpiceSingleton
             /** @var Email $email */
             $email = BeanFactory::getBean('Emails', $id);
             $email->to_be_sent_now = true;
-            $email->addressesToArray();
+            # the bean may come from the bean cache still holding the recipients of its first save, filling them in again from the address fields would send to every recipient twice
+            if (empty($email->recipient_addresses)) $email->addressesToArray();
             $email->save();
         }
     }

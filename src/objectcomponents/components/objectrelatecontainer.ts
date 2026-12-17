@@ -2,13 +2,15 @@
  * @module ObjectComponents
  */
 import {
-    Component,  OnInit
+  Component, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 
 @Component({
     templateUrl: '../templates/objectrelatecontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelateContainer implements OnInit {

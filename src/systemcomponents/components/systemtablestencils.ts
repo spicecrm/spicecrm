@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 /**
  * a generic loading tbale component that renders a set of rows with stencoily that are fading out
@@ -9,6 +9,7 @@ import {Component, Input, OnInit} from '@angular/core';
 @Component({
     selector: '[system-table-stencils]',
     templateUrl: '../templates/systemtablestencils.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemTableStencils implements OnInit {

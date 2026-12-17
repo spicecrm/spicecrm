@@ -1,44 +1,87 @@
-<table class="slds-table slds-table--col-bordered slds-no-row-hover slds-table--fixed-layout">
-    <tbody>
+<table
+  class="slds-table slds-table_col-bordered slds-no-row-hover slds-table_fixed-layout"
+>
+  <tbody>
     <tr>
-        <td></td>
-        <td class="slds-text-align--center" *ngFor="let item of getSelected(); trackBy: trackByFn">
-            <a href="javascript:void(0)" (click)="selectAllFields(item.id)"><system-label label="LBL_SELECT_ALL_FIELDS"></system-label></a>
-        </td>
+      <td></td>
+      @for (item of getSelected(); track trackByFn($index, item)) {
+      <td class="slds-text-align_center">
+        <a href="javascript:void(0)" (click)="selectAllFields(item.id)"
+          ><system-label label="LBL_SELECT_ALL_FIELDS"></system-label
+        ></a>
+      </td>
+      }
     </tr>
     <tr>
-        <td></td>
-        <td class="slds-text-align--center" *ngFor="let item of getSelected(); trackBy: trackByFn">
-            <div class="slds-form-element">
-                <div class="slds-form-element__control">
-                    <system-input-radio name="master" [value]="item.id" [disabled]="!canSwitchMaster" [(ngModel)]="objectmerge.masterId"><system-label class="slds-p-left--xx-small" label="LBL_USE_AS_MASTER"></system-label></system-input-radio>
-                </div>
-            </div>
-        </td>
+      <td></td>
+      @for (item of getSelected(); track trackByFn($index, item)) {
+      <td class="slds-text-align_center">
+        <div class="slds-form-element">
+          <div class="slds-form-element__control">
+            <system-input-radio
+              name="master"
+              [value]="item.id"
+              [disabled]="!canSwitchMaster"
+              [(ngModel)]="objectmerge.masterId"
+              ><system-label
+                class="slds-p-left_xx-small"
+                label="LBL_USE_AS_MASTER"
+              ></system-label
+            ></system-input-radio>
+          </div>
+        </div>
+      </td>
+      }
     </tr>
+  </tbody>
 </table>
-<table class="slds-table slds-table--col-bordered slds-no-row-hover slds-table--fixed-layout slds-table--striped slds-border--bottom">
-    <thead>
-        <tr class="slds-text-title_bold slds-border--bottom slds-border--top">
-            <th scope="col"></th>
-            <th scope="col" *ngFor="let item of getSelected(); trackBy: trackByFn">
-                <div class="slds-truncate slds-text-align--center" [ngClass]="{'slds-text-color_success': isCurrentModel(item.id)} ">{{item.summary_text}}</div>
-            </th>
-        </tr>
-    </thead>
-    <tbody>
-        <ng-container *ngFor="let mergeField of objectmerge.mergeFields">
-            <tr *ngIf="showField(mergeField)" class="slds-align-top">
-                <td class="slds-truncate">
-                    <system-label-fieldname [module]="modellist.module" [field]="mergeField.name"></system-label-fieldname>
-                </td>
-                <td class="slds-truncate" *ngFor="let item of getSelected(); trackBy: trackByFn">
-                    <div class="slds-grid">
-                        <system-input-radio name="master" [name]="mergeField.name" [value]="item.id" [ngModel]="objectmerge.mergeSource[mergeField.name]" (ngModelChange)="setMergeSource(mergeField, $event)"></system-input-radio>
-                        <object-merge-modal-data-field [fieldname]="mergeField.name" [fieldConfig]="!isAddressGroupField(mergeField) ? {} : {fieldtype: 'address', key: mergeField.name.split('_')[0]}" [fielddata]="item" ></object-merge-modal-data-field>
-                    </div>
-                </td>
-            </tr>
-        </ng-container>
-    </tbody>
+<table
+  class="slds-table slds-table_col-bordered slds-no-row-hover slds-table_fixed-layout slds-table_striped slds-border_bottom"
+>
+  <thead>
+    <tr class="slds-text-title_bold slds-border_bottom slds-border_top">
+      <th scope="col"></th>
+      @for (item of getSelected(); track trackByFn($index, item)) {
+      <th scope="col">
+        <div
+          class="slds-truncate slds-text-align_center"
+          [ngClass]="{'slds-text-color_success': isCurrentModel(item.id)} "
+        >
+          {{item.summary_text}}
+        </div>
+      </th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (mergeField of objectmerge.mergeFields; track mergeField) { @if
+    (showField(mergeField)) {
+    <tr class="slds-align-top">
+      <td class="slds-truncate">
+        <system-label-fieldname
+          [module]="modellist.module"
+          [field]="mergeField.name"
+        ></system-label-fieldname>
+      </td>
+      @for (item of getSelected(); track trackByFn($index, item)) {
+      <td class="slds-truncate">
+        <div class="slds-grid">
+          <system-input-radio
+            name="master"
+            [name]="mergeField.name"
+            [value]="item.id"
+            [ngModel]="objectmerge.mergeSource[mergeField.name]"
+            (ngModelChange)="setMergeSource(mergeField, $event)"
+          ></system-input-radio>
+          <object-merge-modal-data-field
+            [fieldname]="mergeField.name"
+            [fieldConfig]="!isAddressGroupField(mergeField) ? {} : {fieldtype: 'address', key: mergeField.name.split('_')[0]}"
+            [fielddata]="item"
+          ></object-merge-modal-data-field>
+        </div>
+      </td>
+      }
+    </tr>
+    } }
+  </tbody>
 </table>

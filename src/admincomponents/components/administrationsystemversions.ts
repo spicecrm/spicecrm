@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 
 import {metadata} from '../../services/metadata.service';
@@ -11,6 +11,7 @@ import {helper} from '../../services/helper.service';
 
 @Component({
     templateUrl: '../templates/administrationsystemversions.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationSystemVersions {

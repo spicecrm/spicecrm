@@ -2,8 +2,9 @@
  * @module ModuleSpiceTimeStream
  */
 import {
-    ChangeDetectorRef,
-    Component
+  ChangeDetectorRef,
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -20,6 +21,7 @@ declare var moment: any;
     selector: 'spice-timestream',
     templateUrl: '../templates/spicetimestreamrelated.html',
     providers: [relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceTimestreamRelated extends ObjectRelatedList {

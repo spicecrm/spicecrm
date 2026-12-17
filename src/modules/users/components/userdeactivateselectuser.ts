@@ -2,7 +2,8 @@
  * @module ModuleUsers
  */
 import {
-    Component, Input, OnDestroy, EventEmitter, Output
+  Component, Input, OnDestroy, EventEmitter, Output,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
@@ -18,6 +19,7 @@ declare var moment: any;
 @Component({
     selector: 'user-deactivate-select-user',
     templateUrl: "../templates/userdeactivateselectuser.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserDeactivateSelectUser implements OnDestroy {

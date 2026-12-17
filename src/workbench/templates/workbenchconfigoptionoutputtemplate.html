@@ -1,0 +1,5 @@
+<div class="slds-form-element slds-m-vertical_xxx-small">
+  <workbench-config-label [option]="option.option" [description]="option.description"/>
+  <system-input-output-template [module]="option.schema" [disabled]="!view.isEditMode()"
+                                [(ngModel)]="configValues[option.option]"/>
+</div>

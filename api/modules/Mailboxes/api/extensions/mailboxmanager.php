@@ -19,7 +19,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Mailboxes/test',
-        'oldroute'    => '/mailboxes/test',
         'class'       => MailboxManagerController::class,
         'function'    => 'testConnection',
         'description' => '',
@@ -42,7 +41,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Mailboxes/transports',
-        'oldroute'    => '/mailboxes/transports',
         'class'       => MailboxManagerController::class,
         'function'    => 'getMailboxTransports',
         'description' => '',
@@ -51,7 +49,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Mailboxes/processors',
-        'oldroute'    => '/mailboxes/getmailboxprocessors',
         'class'       => MailboxManagerController::class,
         'function'    => 'getMailboxProcessors',
         'description' => '',
@@ -60,7 +57,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Mailboxes/scope',
-        'oldroute'    => '/mailboxes/getmailboxes',
         'class'       => MailboxManagerController::class,
         'function'    => 'getMailboxes',
         'description' => '',
@@ -86,7 +82,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Mailboxes/default',
-        'oldroute'    => '/mailboxes/setdefaultmailbox',
         'class'       => MailboxManagerController::class,
         'function'    => 'setDefaultMailbox',
         'description' => '',

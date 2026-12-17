@@ -1,8 +1,13 @@
-<ng-container [ngSwitch]="valueType">
-    <system-input-integer *ngSwitchCase="'integer'"  [(ngModel)]="value"></system-input-integer>
-    <system-input-date *ngSwitchCase="'date'"  [(ngModel)]="value"></system-input-date>
-    <system-input-enum *ngSwitchCase="'enum'" [displayInactiveOptions]="true" [module]="module" [field]="field" [(ngModel)]="value"></system-input-enum>
-    <system-input-multienum *ngSwitchCase="'multienum'" [displayInactiveOptions]="true" [module]="module" [field]="field" [(ngModel)]="value"></system-input-multienum>
-    <system-input-relate *ngSwitchCase="'relate'" [module]="relatedmodule" [(ngModel)]="value"></system-input-relate>
-    <system-input-text *ngSwitchDefault [(ngModel)]="value"></system-input-text>
-</ng-container>
+@switch (valueType) { @case ('integer') {
+<system-input-integer [(ngModel)]="value"></system-input-integer>
+} @case ('date') {
+<system-input-date [(ngModel)]="value"></system-input-date>
+} @case ('enum') {
+<system-input-enum [displayInactiveOptions]="true" [module]="module" [field]="field" [(ngModel)]="value"></system-input-enum>
+} @case ('multienum') {
+<system-input-multienum [displayInactiveOptions]="true" [module]="module" [field]="field" [(ngModel)]="value"></system-input-multienum>
+} @case ('relate') {
+<system-input-relate [module]="relatedmodule" [(ngModel)]="value"></system-input-relate>
+} @default {
+<system-input-text [(ngModel)]="value"></system-input-text>
+} }

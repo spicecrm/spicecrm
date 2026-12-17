@@ -1,7 +1,7 @@
 /**
  * @module ModuleProspectLists
  */
-import {Component, OnInit, Injector} from '@angular/core';
+import {Component, OnInit, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
 import {language} from "../../../services/language.service";
@@ -16,6 +16,7 @@ declare var _;
 @Component({
     selector: 'prospectlists-create-targetlist-from-module-button',
     templateUrl: '../templates/prospectlistscreatetargetlistfrommodulebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ProspectListsCreateTargetListFromModuleButton implements OnInit {

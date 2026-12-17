@@ -1,7 +1,7 @@
 <?php
 /*********************************************************************************
  * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
- * and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+ * and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
  * You can contact us at info@spicecrm.io
  *
  * SpiceCRM is free software: you can redistribute it and/or modify
@@ -29,9 +29,11 @@
 namespace SpiceCRM\includes\SpiceDemoData;
 
 use SpiceCRM\includes\authentication\AuthenticationController;
+use SpiceCRM\includes\ErrorHandlers\ServiceUnavailableException;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceCurlWrapper\SpiceCurlWrapper;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\utils\SpiceUtils;
 
 /**
@@ -40,14 +42,15 @@ use SpiceCRM\includes\utils\SpiceUtils;
  * this class supports generation of demo data using mockaroo.com as a service
  * method names shall be written as in following pattern: generateModulename.
  * Example generateAccounts
+ * the mockaroo API key is read from the config table, category demodata, name mockaroo_key
  * @package SpiceCRM\includes\SpiceDemoData
  */
 class SpiceDemoDataGenerator
 {
-    public $key = '08e28c80';
 
     /**
      * generate some Accounts
+     * @throws ServiceUnavailableException when no mockaroo API key is configured or mockaroo does not deliver demo data
      */
     public function generateAccounts(){
         $accounts = $this->makeCall('accounts');
@@ -72,6 +75,7 @@ class SpiceDemoDataGenerator
 
     /**
      * generate some Contacts
+     * @throws ServiceUnavailableException when no mockaroo API key is configured or mockaroo does not deliver demo data
      */
     public function generateContacts(){
         $db = DBManagerFactory::getInstance();
@@ -95,13 +99,14 @@ class SpiceDemoDataGenerator
             $seed->save();
 
             $seed->load_relationship('accounts');
-            $account = $db->fetchByAssoc($db->limitQuery("SELECT id FROM accounts WHERE billing_address_country = '$seed->primary_address_country' ORDER BY RAND()", 0, 1));
+            $account = $db->fetchByAssoc($db->limitQuery("SELECT id FROM accounts WHERE billing_address_country = " . $db->quoted($seed->primary_address_country) . " ORDER BY RAND()", 0, 1));
             $seed->accounts->add($account['id']);
         }
     }
 
     /**
      * generate some Consumers
+     * @throws ServiceUnavailableException when no mockaroo API key is configured or mockaroo does not deliver demo data
      */
     public function generateConsumers(){
         $db = DBManagerFactory::getInstance();
@@ -128,6 +133,7 @@ class SpiceDemoDataGenerator
 
     /**
      * generate some Leads
+     * @throws ServiceUnavailableException when no mockaroo API key is configured or mockaroo does not deliver demo data
      */
     public function generateLeads(){
         $db = DBManagerFactory::getInstance();
@@ -239,7 +245,7 @@ class SpiceDemoDataGenerator
             $account = $db->fetchByAssoc($db->limitQuery("SELECT id, name FROM accounts WHERE deleted=0 ORDER BY RAND()", 0, 1));
 
             // relate to random contact
-            $contact = $db->fetchByAssoc($db->limitQuery("SELECT contacts.id FROM contacts inner join accounts_contacts ac on ac.contact_id = contacts.id WHERE contacts.deleted=0 AND ac.deleted=0 AND ac.account_id='{$account['id']}' ORDER BY RAND()", 0, 1));
+            $contact = $db->fetchByAssoc($db->limitQuery("SELECT contacts.id FROM contacts inner join accounts_contacts ac on ac.contact_id = contacts.id WHERE contacts.deleted=0 AND ac.deleted=0 AND ac.account_id=" . $db->quoted($account['id']) . " ORDER BY RAND()", 0, 1));
             if(!empty($contact)){
                 $seed->parent_id = $contact['id'];
                 $seed->parent_type = 'Contacts';
@@ -401,18 +407,28 @@ class SpiceDemoDataGenerator
     }
 
     /**
-     * call mockaroo api
-     *
-     * @param $api
-     * @return array|bool|string|null
-     * @throws \Exception
+     * fetch a list of demo records of the given mockaroo API
+     * @param string $api name of the mockaroo API, e.g. accounts
+     * @return array
+     * @throws ServiceUnavailableException when no API key is configured or mockaroo does not deliver a list of records
      */
-    private function makeCall($api)
+    private function makeCall(string $api): array
     {
-        return SpiceCurlWrapper::getRequest("https://my.api.mockaroo.com/$api.json?key=".$this->key)
-                    ->setRouteAlias('spicedemodatagenerator')
-                    ->setSsl(false)
-                    ->send()
-                    ->getResponse();
+        $key = SpiceConfig::getInstance()->get('demodata.mockaroo_key');
+        if (empty($key)) {
+            throw new ServiceUnavailableException('No mockaroo API key configured (config table: category demodata, name mockaroo_key).');
+        }
+
+        $response = SpiceCurlWrapper::getRequest("https://my.api.mockaroo.com/$api.json")
+            ->setRouteAlias('mockaroo_demodata')
+            ->setQueryParams(['key' => $key])
+            ->send();
+
+        $records = $response->getJsonResponse();
+        if ($response->getHttpCode() != 200 || !is_array($records)) {
+            throw new ServiceUnavailableException("mockaroo did not deliver demo data for $api (HTTP {$response->getHttpCode()}).");
+        }
+
+        return $records;
     }
 }

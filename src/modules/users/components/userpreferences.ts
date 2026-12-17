@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import { Component, OnDestroy, ViewChild } from '@angular/core';
+import { Component, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import {language} from '../../../services/language.service';
 import {view} from '../../../services/view.service';
 import {backend} from '../../../services/backend.service';
@@ -29,6 +29,7 @@ declare var _: any;
     selector: 'user-preferences',
     templateUrl: '../templates/userpreferences.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserPreferences implements OnDestroy {
@@ -160,12 +161,12 @@ export class UserPreferences implements OnDestroy {
         this.view.isEditable = true;
         this.isCurrentUser = this.session.authData.userId == this.model.getField('id');
 
-        // Only the user himself can view/edit the preferences, or the admin if enableSettingUserPrefsByAdmin is set (true) in config.php:
+        // Only the user himself can view/edit the preferences, or the admin:
         // CR1000463: use spiceacl to enable editing
         // keep BWC for old modules/ACL/ACLController.php
         const aclController = this.configuration.getSystemParamater('aclcontroller');
         if( aclController && aclController != 'spiceacl') {
-            this.canEdit = this.isCurrentUser || (this.session.isAdmin && this.configuration.getSystemParamater('enableSettingUserPrefsByAdmin'));
+            this.canEdit = this.isCurrentUser || this.session.isAdmin;
         } else {
             // use SpiceACL access
             this.canEdit = this.metadata.checkModuleAcl('UserPreferences', 'edit');

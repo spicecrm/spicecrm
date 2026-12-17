@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, EventEmitter, OnInit, Output, SkipSelf} from '@angular/core';
+import {Component, EventEmitter, OnInit, Output, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from "../../../services/view.service";
 
@@ -10,6 +10,7 @@ import {view} from "../../../services/view.service";
     selector: 'activity-textmessages-chat-compose',
     templateUrl: '../templates/activitytextmessageschatcompose.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTextMessagesChatCompose implements OnInit {

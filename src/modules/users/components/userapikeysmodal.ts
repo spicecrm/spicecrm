@@ -1,4 +1,4 @@
-import {Component, ComponentRef, signal, WritableSignal} from '@angular/core';
+import {Component, ComponentRef, signal, WritableSignal, ChangeDetectionStrategy} from '@angular/core';
 import {apiKeyI} from "../interfaces/users.interfaces";
 import {backend} from "../../../services/backend.service";
 import {modal} from "../../../services/modal.service";
@@ -12,6 +12,7 @@ declare var moment: any;
 @Component({
     selector: 'user-api-keys-modal',
     templateUrl: '../templates/userapikeysmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserAPIKeysModal {
@@ -55,7 +56,8 @@ export class UserAPIKeysModal {
             is_active: 1,
             user_id: this.model.id,
             valid_for_months: 'never',
-            date_entered: this.userPreferences.formatDateTime(moment())
+            date_entered: this.userPreferences.formatDateTime(moment()),
+            enforce_impersonation: 0
         }
     }
 
@@ -125,6 +127,38 @@ export class UserAPIKeysModal {
     }
 
     /**
+     * toggle the enforced impersonation flag on the key currently being added
+     */
+    public toggleNewKeyEnforceImpersonation() {
+        this.newKey.enforce_impersonation = this.newKey.enforce_impersonation ? 0 : 1;
+    }
+
+    /**
+     * toggle the enforced impersonation state of a key
+     * @param key
+     */
+    public toggleEnforceImpersonation(key: apiKeyI) {
+        const request$ = key.enforce_impersonation == 1 ?
+            this.backend.deleteRequest(`authentication/apiKeys/${key.id}/enforceimpersonation`) :
+            this.backend.putRequest(`authentication/apiKeys/${key.id}/enforceimpersonation`);
+
+        request$.subscribe({
+            next: () => {
+
+                key.enforce_impersonation = key.enforce_impersonation == 1 ? 0 : 1;
+
+                // reset the api keys array to force a refresh
+                this.apiKeys.set(
+                    [...this.apiKeys()]
+                );
+            },
+            error: () => {
+                this.modal.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error');
+            }
+        });
+    }
+
+    /**
      * save the new key
      */
     public saveNewKey() {
@@ -134,6 +168,7 @@ export class UserAPIKeysModal {
         const payload = {
             expire_on: !this.newKey.expire_on ? null : moment(this.newKey.expire_on).utc().format('YYYY-MM-DD HH:mm:ss'),
             user_id: this.newKey.user_id,
+            enforce_impersonation: this.newKey.enforce_impersonation,
         };
 
         this.backend.postRequest(`authentication/apiKeys/${this.newKey.id}`, {}, payload).subscribe({

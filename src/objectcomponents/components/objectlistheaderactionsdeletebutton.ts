@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Injector} from '@angular/core';
+import {Component, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {backend} from '../../services/backend.service';
@@ -17,6 +17,7 @@ import {toast} from '../../services/toast.service';
 @Component({
     selector: 'object-list-header-actions-delete-button',
     templateUrl: '../templates/objectlistheaderactionsdeletebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionsDeleteButton {

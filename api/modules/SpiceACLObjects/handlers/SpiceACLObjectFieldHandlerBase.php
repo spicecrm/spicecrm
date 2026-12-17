@@ -2,8 +2,12 @@
 
 namespace SpiceCRM\modules\SpiceACLObjects\handlers;
 
+use SpiceCRM\modules\SpiceACLObjects\interfaces\SpiceACLObjectFieldHandlerI;
 
-abstract class SpiceACLObjectFieldHandlerBase
+/**
+ * base of the system handlers of acl object field values, a handler only has to tell the ids the current user may access
+ */
+abstract class SpiceACLObjectFieldHandlerBase implements SpiceACLObjectFieldHandlerI
 {
     /**
      * Generates a database condition string based on the provided table and field names.

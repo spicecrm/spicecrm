@@ -1,48 +1,38 @@
-<system-modal>
-    <system-modal-header (close)="close()">
-        <system-label [label]="relationshipTitleLabel[dictionaryRelationship.relationship_type]"/></system-modal-header>
-    <system-modal-content margin="none">
-        @switch(dictionaryRelationship.relationship_type) {
-            @case('email-address') {
-                <dictionary-manager-relationship-container-emailaddress [readonly]="readonly" [relationship]="dictionaryRelationship"/>
-            }
-            @case('email-one') {
-                <dictionary-manager-relationship-container-onetomany [readonly]="readonly" [relationship]="dictionaryRelationship"/>
-            }
-            @case('one-to-many') {
-                <dictionary-manager-relationship-container-onetomany [readonly]="readonly" [relationship]="dictionaryRelationship"/>
-            }
-            @case('many-to-one') {
-                <dictionary-manager-relationship-container-onetomany [readonly]="readonly" [relationship]="dictionaryRelationship"/>
-            }
-            @case('one-to-many-polymorph') {
-                <dictionary-manager-relationship-container-onetomanypolymorph [readonly]="readonly" [relationship]="dictionaryRelationship" [(relationshipPolymorphs)]="dictionaryRelationshipPolymorphs"/>
-            }
-            @case('many-to-many') {
-                <dictionary-manager-relationship-container-manytomany [readonly]="readonly" [relationshipFields]="dictionaryRelationshipFields" [relationship]="dictionaryRelationship"/>
-            }
-            @case('many-to-many-bean') {
-                <dictionary-manager-relationship-container-manytomany [readonly]="readonly" [relationshipFields]="dictionaryRelationshipFields" [relationship]="dictionaryRelationship"/>
-            }
-            @case('many-to-many-prospectlists') {
-                <dictionary-manager-relationship-container-manytomany-prospectlists [readonly]="readonly" [relationshipFields]="dictionaryRelationshipFields" [relationship]="dictionaryRelationship"/>
-            }
-            @case('parent') {
-                <dictionary-manager-relationship-container-parent [readonly]="readonly" [relationship]="dictionaryRelationship"/>
-            }
-            @case('user') {
-                <dictionary-manager-relationship-container-user [readonly]="readonly" [relationship]="dictionaryRelationship"/>
-            }
-            @case('orgunit') {
-                <dictionary-manager-relationship-container-orgunit [readonly]="readonly" [relationship]="dictionaryRelationship"/>
-            }
-            @case('many-to-many-self') {
-                <dictionary-manager-relationship-container-manytomany [readonly]="readonly" [relationshipFields]="dictionaryRelationshipFields" [relationship]="dictionaryRelationship"/>
-            }
-        }
-    </system-modal-content>
-    <system-modal-footer>
-        <button class="slds-button slds-button--neutral" (click)="close()"><system-label label="LBL_CANCEL"/></button>
-        <button  class="slds-button slds-button--brand" (click)="save()" [disabled]="readonly"><system-label label="LBL_SAVE"/></button>
-    </system-modal-footer>
+<system-modal [size]="isPolymorph ? 'large' : 'medium'">
+  <system-modal-header (close)="close()">
+    <system-label [label]="relationshipTitleLabel[dictionaryRelationship.relationship_type]" />
+  </system-modal-header>
+  <system-modal-content margin="none">
+    @switch(dictionaryRelationship.relationship_type) { @case('email-address') {
+    <dictionary-manager-relationship-container-emailaddress [readonly]="readonly" [relationship]="dictionaryRelationship" />
+    } @case('email-one') {
+    <dictionary-manager-relationship-container-onetomany [readonly]="readonly" [relationship]="dictionaryRelationship" />
+    } @case('one-to-many') {
+    <dictionary-manager-relationship-container-onetomany [readonly]="readonly" [relationship]="dictionaryRelationship" />
+    } @case('many-to-one') {
+    <dictionary-manager-relationship-container-onetomany [readonly]="readonly" [relationship]="dictionaryRelationship" />
+    } @case('one-to-many-polymorph') {
+    <dictionary-manager-relationship-container-onetomanypolymorph [readonly]="readonly" [relationship]="dictionaryRelationship" [(relationshipPolymorphs)]="dictionaryRelationshipPolymorphs" />
+    } @case('many-to-many-polymorph') {
+    <dictionary-manager-relationship-container-manytomanypolymorph [readonly]="readonly" [relationship]="dictionaryRelationship" [(relationshipPolymorphs)]="dictionaryRelationshipPolymorphs" />
+    } @case('many-to-many') {
+    <dictionary-manager-relationship-container-manytomany [readonly]="readonly" [relationshipFields]="dictionaryRelationshipFields" [relationship]="dictionaryRelationship" />
+    } @case('many-to-many-bean') {
+    <dictionary-manager-relationship-container-manytomany [readonly]="readonly" [relationshipFields]="dictionaryRelationshipFields" [relationship]="dictionaryRelationship" />
+    } @case('many-to-many-prospectlists') {
+    <dictionary-manager-relationship-container-manytomany-prospectlists [readonly]="readonly" [relationshipFields]="dictionaryRelationshipFields" [relationship]="dictionaryRelationship" />
+    } @case('parent') {
+    <dictionary-manager-relationship-container-parent [readonly]="readonly" [relationship]="dictionaryRelationship" />
+    } @case('user') {
+    <dictionary-manager-relationship-container-user [readonly]="readonly" [relationship]="dictionaryRelationship" />
+    } @case('orgunit') {
+    <dictionary-manager-relationship-container-orgunit [readonly]="readonly" [relationship]="dictionaryRelationship" />
+    } @case('many-to-many-self') {
+    <dictionary-manager-relationship-container-manytomany [readonly]="readonly" [relationshipFields]="dictionaryRelationshipFields" [relationship]="dictionaryRelationship" />
+    } }
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CANCEL" /></button>
+    <button class="slds-button slds-button_brand" (click)="save()" [disabled]="readonly"><system-label label="LBL_SAVE" /></button>
+  </system-modal-footer>
 </system-modal>

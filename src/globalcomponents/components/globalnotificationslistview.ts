@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {ChangeDetectorRef, Component} from '@angular/core';
+import {ChangeDetectorRef, Component, ChangeDetectionStrategy} from '@angular/core';
 import {notification} from "../../services/notification.service";
 import {userpreferences} from "../../services/userpreferences.service";
 import {navigationtab} from "../../services/navigationtab.service";
@@ -13,6 +13,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: 'global-notifications-list-view',
     templateUrl: '../templates/globalnotificationslistview.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNotificationsListView {

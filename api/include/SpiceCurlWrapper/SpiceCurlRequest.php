@@ -2,6 +2,8 @@
 
 namespace SpiceCRM\includes\SpiceCurlWrapper;
 
+use SpiceCRM\includes\SugarObjects\SpiceConfig;
+
 class SpiceCurlRequest
 {
     /**
@@ -213,6 +215,20 @@ class SpiceCurlRequest
     public function setRawOption(string $optionName, string $optionValue): self
     {
         $this->rawOptions[$optionName] = $optionValue;
+
+        return $this;
+    }
+
+    /**
+     * aborts the transfer as soon as the callback returns true; curl calls it repeatedly while the transfer runs, e.g. while waiting for a slow response
+     *
+     * @param callable(): bool $shouldAbort
+     * @return $this
+     */
+    public function setAbortCallback(callable $shouldAbort): self
+    {
+        $this->rawOptions[CURLOPT_NOPROGRESS] = false;
+        $this->rawOptions[CURLOPT_XFERINFOFUNCTION] = fn($curl, int $downloadTotal, int $downloaded, int $uploadTotal, int $uploaded): int => $shouldAbort() ? 1 : 0;
 
         return $this;
     }
@@ -491,7 +507,6 @@ class SpiceCurlRequest
 
         $curlOptions[CURLOPT_HTTPHEADER] = $this->generateHeader();
 
-
         return $curlOptions;
     }
 
@@ -546,6 +561,20 @@ class SpiceCurlRequest
     }
 
     /**
+     * A getter for the proxy server configured in config system.proxy.
+     *
+     * @return SpiceCurlRequest
+     */
+    public function setConfiguredProxy(): SpiceCurlRequest
+    {
+        if (SpiceConfig::getInstance()->config['system']['proxy']) {
+            $this->rawOptions[CURLOPT_PROXY] = SpiceConfig::getInstance()->config['system']['proxy'];
+        }
+
+        return $this;
+    }
+
+    /**
      * A getter for the logger flag.
      *
      * @return bool
@@ -559,22 +588,30 @@ class SpiceCurlRequest
      * Generates a serialized string out of the post fields array.
      * The output format depends on the value of $this->rawHeaders[self::HEADER_CONTENT_TYPE].
      *
-     * @return string|null
+     * @return array|string|null
      */
-    private function generatePostFields(): ?string
+    private function generatePostFields(): array|string|null
     {
-        if (!empty($this->rawOptions[CURLOPT_POSTFIELDS])) {
+        // array_key_exists (not empty()) - a caller setting a raw POSTFIELDS value that happens to be
+        // falsy (e.g. an intentional empty-string body for a resumable-upload status/finalize request)
+        // must not silently fall through to the unrelated $this->postFields default below
+        if (array_key_exists(CURLOPT_POSTFIELDS, $this->rawOptions)) {
             return $this->rawOptions[CURLOPT_POSTFIELDS];
         }
 
-        switch ($this->rawHeaders[self::HEADER_CONTENT_TYPE]) {
+        switch ($this->rawHeaders[self::HEADER_CONTENT_TYPE] ?? self::CONTENT_TYPE_JSON) {
             case self::CONTENT_TYPE_FORM:
                 return http_build_query($this->postFields);
+
+            case self::CONTENT_TYPE_FORM_DATA:
+                return (array) $this->postFields;
+
             case self::CONTENT_TYPE_JSON:
             default:
                 if ($this->forceJsonObject === true) {
                     return json_encode($this->postFields, JSON_FORCE_OBJECT);
                 }
+
                 return json_encode($this->postFields);
         }
     }
@@ -587,7 +624,11 @@ class SpiceCurlRequest
     private function generateQueryParams(): string
     {
         if (!empty($this->queryParams)) {
-            return http_build_query($this->queryParams);
+            # the result is concatenated straight onto the url, so it carries its own separator - '&'
+            # for a url that already asks something, '?' for one that does not
+            $separator = str_contains($this->url ?? '', '?') ? '&' : '?';
+
+            return $separator . http_build_query($this->queryParams);
         }
 
         return '';
@@ -607,6 +648,15 @@ class SpiceCurlRequest
         }
 
         foreach ($this->rawHeaders as $header => $value) {
+            /*
+             * For multipart/form-data curl must generate the Content-Type header
+             * itself, including the boundary matching the generated request body.
+             */
+            if ($header === self::HEADER_CONTENT_TYPE
+                && $value === self::CONTENT_TYPE_FORM_DATA) {
+                continue;
+            }
+
             $headers[] = $header . ': ' . $value;
         }
 
@@ -631,7 +681,6 @@ class SpiceCurlRequest
 
         return strlen($this->generatePostFields());
     }
-
 
     /**
      * A getter for the default timeout value.

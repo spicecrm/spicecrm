@@ -2,7 +2,7 @@
  * @module ObjectComponents
  */
 
-import {Component, Injector, Input} from '@angular/core';
+import {Component, Injector, Input, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -15,6 +15,7 @@ import {Subscription} from "rxjs";
 @Component({
     selector: 'object-list-header-actions-export-pdf-button',
     templateUrl: '../templates/objectlistheaderactionsexportpdfbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionsExportPdfButton {

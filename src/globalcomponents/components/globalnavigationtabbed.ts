@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {ChangeDetectorRef, Component, Input, OnDestroy, ViewChild} from '@angular/core';
+import {ChangeDetectorRef, Component, Input, OnDestroy, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {navigation, objectTab} from '../../services/navigation.service';
 import {Subscription} from "rxjs";
@@ -32,6 +32,7 @@ const ANIMATIONS = [
     selector: 'global-navigation-tabbed',
     templateUrl: '../templates/globalnavigationtabbed.html',
     animations: ANIMATIONS,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationTabbed implements OnDestroy {
@@ -168,5 +169,6 @@ export class GlobalNavigationTabbed implements OnDestroy {
             this.setDisplaySubTabs(itemId)
         }
         this.navigation.setSessionData();
+        this.navigation.emitObjectTabsChange();
     }
 }

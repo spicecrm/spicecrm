@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {ChangeDetectorRef, Component, ElementRef, OnInit, Renderer2} from '@angular/core';
+import {ChangeDetectorRef, Component, ElementRef, OnInit, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {notification} from "../../services/notification.service";
 import {userpreferences} from "../../services/userpreferences.service";
 import {modal} from "../../services/modal.service";
@@ -14,6 +14,7 @@ import {Router} from "@angular/router";
 @Component({
     selector: 'global-header-notifications',
     templateUrl: '../templates/globalheadernotifications.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderNotifications implements OnInit {

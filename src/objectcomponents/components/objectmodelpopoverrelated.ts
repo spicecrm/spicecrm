@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {ChangeDetectorRef, Component} from '@angular/core';
+import {ChangeDetectorRef, Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from "@angular/router";
 import {model} from '../../services/model.service';
 import {metadata} from '../../services/metadata.service';
@@ -15,6 +15,7 @@ import {ObjectRelatedlistList} from "./objectrelatedlistlist";
     selector: 'object-model-popover-related',
     templateUrl: '../templates/objectmodelpopoverrelated.html',
     providers: [relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectModelPopoverRelated extends ObjectRelatedlistList {

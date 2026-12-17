@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import { Component, ElementRef, Input, ViewChild, OnInit  } from '@angular/core';
+import { Component, ElementRef, Input, ViewChild, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {
     trigger,
     state,
@@ -34,6 +34,7 @@ import { metadata } from '../../services/metadata.service';
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedCardHeader implements OnInit {
@@ -50,6 +51,11 @@ export class ObjectRelatedCardHeader implements OnInit {
     public disabled: boolean = true;
 
     /**
+     * the sprite of the icon configured for the panel, the icon of the module is used when none is configured
+     */
+    public iconSprite: string = 'standard';
+
+    /**
      * Reference to <ng-content></ngcontent>. Is needed in the template.
      */
     // @ViewChild('ngContent', {static:true}) public ngContent: ElementRef;
@@ -57,6 +63,7 @@ export class ObjectRelatedCardHeader implements OnInit {
     constructor( public language: language, public relatedmodels: relatedmodels, public model: model, public metadata: metadata ) { }
 
     public ngOnInit(): void {
+        if (this.componentconfig.icon) this.iconSprite = this.componentconfig.icon.split(':')[0];
         if ( this.componentconfig.collapsed ) {
             // use setTimeout to avoid ExpressionChangedAfterItHasBeenCheckedError
             setTimeout(() => this.isopen = !this.componentconfig.collapsed);
@@ -104,10 +111,15 @@ export class ObjectRelatedCardHeader implements OnInit {
         this.relatedmodels.getData();
     }
 
-    get isEditable(){
+    /**
+     * true if the actions of the panel are shown: the link field is editable and the user may relate records to the parent record or create records of the related module, each action checks its own rights
+     */
+    get isEditable(): boolean {
         let linkField = this.relatedmodels.linkName != "" ? this.relatedmodels.linkName : this.relatedmodels.relatedModule?.toLowerCase();
         let fieldStatus = this.model.getFieldAccess(linkField);
-        return !fieldStatus || fieldStatus > 2 ? true : false;
+        if (fieldStatus && fieldStatus <= 2) return false;
+
+        return this.relatedmodels.canAddRelations() || !!this.metadata.checkModuleAcl(this.relatedmodels.relatedModule, 'create');
     }
 
     set searchTerm(value: string) {

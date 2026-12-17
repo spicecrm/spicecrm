@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 /**
 * @ignore
@@ -11,6 +11,7 @@ declare var moment: any;
 @Component({
     selector: 'global-newsfeed-item',
     templateUrl: '../templates/globalnewsfeeditem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNewsFeedItem {

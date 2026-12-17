@@ -16,7 +16,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/ProspectLists/createfromlist/{listid}',
-        'oldroute'    => '/modules/ProspectLists/createfromlist/{listid}',
         'class'       => ProspectListsController::class,
         'function'    => 'createFromListId',
         'description' => '',
@@ -38,7 +37,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/ProspectLists/exportfromlist',
-        'oldroute'    => '/modules/ProspectLists/exportFromList',
         'class'       => ProspectListsController::class,
         'function'    => 'exportFromList',
         'description' => '',

@@ -1,4 +1,9 @@
 <object-listview-header></object-listview-header>
-<div system-to-bottom-noscroll>
-    <div #container></div>
+<div class="slds-grid" system-to-bottom-noscroll>
+     <div class="slds-has-flexi-truncate">
+          <div #container></div>
+     </div>
+     @if (isAggregatesShown) {
+     <object-listview-aggregates-panel class="slds-shrink-none" @animatepanel [@.disabled]="modellist.aggregatesPinned"/>
+     }
 </div>

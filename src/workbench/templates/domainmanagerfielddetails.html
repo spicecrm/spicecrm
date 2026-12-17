@@ -1,77 +1,99 @@
 <system-modal>
-    <system-modal-header (close)="close()">Edit Domain Field</system-modal-header>
-    <system-modal-content>
-        <div class="slds-grid">
-            <div class="slds-form-element__control slds-size--3-of-4 slds-p-right--xxx-small">
-                <label class="slds-form-element__label"><abbr class="slds-required">* </abbr><system-label label="LBL_NAME"></system-label></label>
-                <system-input-text [(ngModel)]="_field.name"></system-input-text>
-            </div>
-            <div class="slds-form-element__control slds-size--1-of-4 slds-p-left--xxx-small">
-                <label class="slds-form-element__label"><abbr class="slds-required">* </abbr><system-label label="LBL_SCOPE"></system-label></label>
-                <div class="slds-select_container">
-                    <select [disabled]="true" class="slds-select" [(ngModel)]="_field.scope">
-                        <option value="g"><system-label label="LBL_GLOBAL"></system-label></option>
-                        <option value="c"><system-label label="LBL_CUSTOM"></system-label></option>
-                    </select>
-                </div>
-            </div>
+  <system-modal-header (close)="close()">Edit Domain Field</system-modal-header>
+  <system-modal-content>
+    <div class="slds-grid">
+      <div class="slds-form-element__control slds-size_3-of-4 slds-p-right_xxx-small">
+        <label class="slds-form-element__label">
+          <abbr class="slds-required">*</abbr>
+          <system-label label="LBL_NAME"></system-label>
+        </label>
+        <system-input-text [(ngModel)]="_field.name"></system-input-text>
+      </div>
+      <div class="slds-form-element__control slds-size_1-of-4 slds-p-left_xxx-small">
+        <label class="slds-form-element__label">
+          <abbr class="slds-required">*</abbr>
+          <system-label label="LBL_SCOPE"></system-label>
+        </label>
+        <div class="slds-select_container">
+          <select [disabled]="true" class="slds-select" [(ngModel)]="_field.scope">
+            <option value="g">
+              <system-label label="LBL_GLOBAL"></system-label>
+            </option>
+            <option value="c">
+              <system-label label="LBL_CUSTOM"></system-label>
+            </option>
+          </select>
         </div>
-        <div class="slds-grid">
-            <div class="slds-large-size--1-of-5 slds-p-right--xxx-small slds-form-element__control">
-                <label class="slds-form-element__label"><system-label label="LBL_DBTYPE"></system-label></label>
-                <div class="slds-select_container">
-                    <select disabled class="slds-select" [(ngModel)]="_field.dbtype">
-                        <option *ngFor="let dbtype of domainmanager.dbtypes" [ngValue]="dbtype">{{dbtype}}</option>
-                    </select>
-                </div>
-            </div>
-            <div class="slds-form-element__control slds-size--1-of-5 slds-p-horizontal--xxx-small">
-                <label class="slds-form-element__label"><system-label label="LBL_LENGTH"></system-label></label>
-                <system-input-text [(ngModel)]="_field.len"></system-input-text>
-            </div>
-            <div class="slds-large-size--1-of-5 slds-p-horizontal--xxx-small slds-form-element__control">
-                <label class="slds-form-element__label"><system-label label="LBL_REQUIRED"></system-label></label>
-                <!--system-checkbox [asinteger]="true" [(ngModel)]="_field.required"></system-checkbox-->
-                <div class="slds-select_container">
-                    <select class="slds-select" [(ngModel)]="_field.required">
-                        <option value="0"><system-label label="LBL_INHERITED"/></option>
-                        <option value="1"><system-label label="LBL_ALWAYS_REQUIRED"/></option>
-                        <option value="2"><system-label label="LBL_NEVER_REQUIRED"/></option>
-                    </select>
-                </div>
-            </div>
-            <div class="slds-large-size--1-of-5 slds-p-horizontal--xxx-small slds-form-element__control">
-                <label class="slds-form-element__label"><system-label label="LBL_EXCLUDE_FROM_INDEX"></system-label></label>
-                <system-checkbox [asinteger]="true" [(ngModel)]="_field.exclude_from_index"></system-checkbox>
-            </div>
-            <div class="slds-large-size--1-of-5 slds-p-left--xxx-small slds-form-element__control">
-                <label class="slds-form-element__label"><system-label label="LBL_RENDERING_TYPE"/></label>
-                <div class="slds-select_container">
-                    <select class="slds-select" [(ngModel)]="_field.fieldtype">
-                        <option *ngFor="let fieldtype of domainmanager.fieldtypes" [value]="fieldtype">{{fieldtype}}</option>
-                    </select>
-                </div>
-            </div>
+      </div>
+    </div>
+    <div class="slds-grid">
+      <div class="slds-large-size_1-of-5 slds-p-right_xxx-small slds-form-element__control">
+        <label class="slds-form-element__label"><system-label label="LBL_DBTYPE"></system-label></label>
+        <div class="slds-select_container">
+          <select disabled class="slds-select" [(ngModel)]="_field.dbtype">
+            @for (dbtype of domainmanager.dbtypes; track dbtype) {
+            <option [ngValue]="dbtype">{{dbtype}}</option>
+            }
+          </select>
         </div>
-        <div class="slds-grid">
-            <div class="slds-size--1-of-3 slds-p-right--xxx-small slds-form-element__control">
-                <label class="slds-form-element__label"><system-label label="LBL_LABEL"/></label>
-                <system-input-label [(ngModel)]="_field.label"></system-input-label>
-            </div>
-            <div class="slds-size--1-of-3 slds-p-right--xxx-small slds-form-element__control">
-                <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
-                <system-input-package [(ngModel)]="_field.package"/>
-            </div>
-            <div class="slds-size--1-of-3 slds-p-right--xxx-small slds-form-element__control">
-                <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
-                <system-input-version [(ngModel)]="_field.version"/>
-            </div>
+      </div>
+      <div class="slds-form-element__control slds-size_1-of-5 slds-p-horizontal_xxx-small">
+        <label class="slds-form-element__label"><system-label label="LBL_LENGTH"></system-label></label>
+        <system-input-text [(ngModel)]="_field.len"></system-input-text>
+      </div>
+      <div class="slds-large-size_1-of-5 slds-p-horizontal_xxx-small slds-form-element__control">
+        <label class="slds-form-element__label"><system-label label="LBL_REQUIRED"></system-label></label>
+        <!--system-checkbox [asinteger]="true" [(ngModel)]="_field.required"></system-checkbox-->
+        <div class="slds-select_container">
+          <select class="slds-select" [(ngModel)]="_field.required">
+            <option value="0"><system-label label="LBL_INHERITED" /></option>
+            <option value="1">
+              <system-label label="LBL_ALWAYS_REQUIRED" />
+            </option>
+            <option value="2">
+              <system-label label="LBL_NEVER_REQUIRED" />
+            </option>
+          </select>
         </div>
-        <label class="slds-form-element__label"><system-label label="LBL_COMMENT"></system-label></label>
-        <textarea class="slds-textarea" [ngModel]="_field.description"></textarea>
-    </system-modal-content>
-    <system-modal-footer>
-        <button class="slds-button slds-button--neutral" (click)="close()"><system-label label="LBL_CLOSE"/></button>
-        <button class="slds-button slds-button--brand" (click)="save()"><system-label label="LBL_SAVE"/></button>
-    </system-modal-footer>
+      </div>
+      <div class="slds-large-size_1-of-5 slds-p-horizontal_xxx-small slds-form-element__control">
+        <label class="slds-form-element__label"><system-label label="LBL_EXCLUDE_FROM_INDEX"></system-label></label>
+        <system-checkbox [asinteger]="true" [(ngModel)]="_field.exclude_from_index"></system-checkbox>
+      </div>
+      <div class="slds-large-size_1-of-5 slds-p-left_xxx-small slds-form-element__control">
+        <label class="slds-form-element__label"><system-label label="LBL_RENDERING_TYPE" /></label>
+        <div class="slds-select_container">
+          <select class="slds-select" [(ngModel)]="_field.fieldtype">
+            @for (fieldtype of domainmanager.fieldtypes; track fieldtype) {
+            <option [value]="fieldtype">{{fieldtype}}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="slds-grid">
+      <div class="slds-size_1-of-3 slds-p-right_xxx-small slds-form-element__control">
+        <label class="slds-form-element__label"><system-label label="LBL_LABEL" /></label>
+        <system-input-label [(ngModel)]="_field.label"></system-input-label>
+      </div>
+      <div class="slds-size_1-of-3 slds-p-right_xxx-small slds-form-element__control">
+        <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
+        <system-input-package [(ngModel)]="_field.package" />
+      </div>
+      <div class="slds-size_1-of-3 slds-p-right_xxx-small slds-form-element__control">
+        <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
+        <system-input-version [(ngModel)]="_field.version" />
+      </div>
+    </div>
+    <label class="slds-form-element__label"><system-label label="LBL_COMMENT"></system-label></label>
+    <textarea class="slds-textarea" [ngModel]="_field.description"></textarea>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CLOSE" />
+    </button>
+    <button class="slds-button slds-button_brand" (click)="save()">
+      <system-label label="LBL_SAVE" />
+    </button>
+  </system-modal-footer>
 </system-modal>

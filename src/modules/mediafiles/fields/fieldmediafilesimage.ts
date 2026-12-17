@@ -1,7 +1,7 @@
 /**
  * @module ModuleMediaFiles
  */
-import {Component, OnChanges, Input, ElementRef, ViewChild} from '@angular/core';
+import {Component, OnChanges, Input, ElementRef, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modal} from '../../../services/modal.service';
 import {view} from '../../../services/view.service';
@@ -17,6 +17,7 @@ import {SystemInputMedia} from "../../../systemcomponents/components/systeminput
     selector: 'field-mediafiles-image',
     templateUrl: '../templates/fieldmediafilesimage.html',
     providers: [mediafiles],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldMediaFilesImage extends fieldGeneric {

@@ -35,9 +35,16 @@ class UserQuota extends SpiceBean
         return $users;
     }
 
+    /**
+     * all quotas of the given year
+     * @param int|string $year
+     * @return array
+     * @throws \Exception
+     */
     public function get_quotas($year)
     {
         $userquotas = [];
+        $year = (int) $year;
         $userquotasObj = $this->db->query("SELECT * FROM userquotas WHERE deleted = 0 AND year = '$year'");
         while ($userquota = $this->db->fetchByAssoc($userquotasObj))
             $userquotas[] = $userquota;

@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnInit, EventEmitter, Output, SkipSelf} from '@angular/core';
+import {Component, Input, OnInit, EventEmitter, Output, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from "@angular/router";
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -18,6 +18,7 @@ import {toast} from "../../../services/toast.service";
     selector: 'object-merge-modal',
     templateUrl: '../templates/objectmergemodal.html',
     providers: [model, modellist, objectmerge],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectMergeModal implements OnInit {

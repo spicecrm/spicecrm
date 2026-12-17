@@ -6,27 +6,32 @@ namespace SpiceCRM\modules\Emails;
 use DateTime;
 use DateInterval;
 use DOMDocument;
+use DOMElement;
 use DOMNodeList;
 use DOMXPath;
 use Exception;
-use Hfig\MAPI;
-use Hfig\MAPI\Mime\Swiftmailer;
-use Hfig\MAPI\OLE\Pear;
+use RuntimeException;
 use SpiceCRM\extensions\modules\WorkflowTasks\WorkflowTask;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\DataStreams\StreamFactory;
+use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\ErrorHandlers\MessageInterceptedException;
+use SpiceCRM\includes\ErrorHandlers\NotFoundException;
 use SpiceCRM\includes\Logger\LoggerManager;
 use SpiceCRM\includes\SpiceAttachments\SpiceAttachments;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSHandler;
+use SpiceCRM\includes\SpiceMailParse\SpiceMailParse;
+use SpiceCRM\includes\SpiceMailParse\SpiceMailParseResult;
 use SpiceCRM\includes\SpiceTemplateCompiler\Compiler;
 use SpiceCRM\includes\SpiceCleanerHelper;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
+use SpiceCRM\includes\utils\SecurityUtils;
 use SpiceCRM\includes\TimeDate;
 use SpiceCRM\includes\utils\DBUtils;
+use SpiceCRM\includes\utils\SpiceFileUtils;
 use SpiceCRM\includes\utils\SpiceUtils;
 use SpiceCRM\modules\EmailAddresses\EmailAddress;
 use SpiceCRM\modules\Emails\interfaces\ParseEmailObject;
@@ -34,6 +39,7 @@ use SpiceCRM\modules\EmailTemplates\EmailTemplate;
 use SpiceCRM\modules\EmailTrackingActions\EmailTracking;
 use SpiceCRM\modules\EmailTrackingLinks\EmailTrackingLink;
 use SpiceCRM\modules\Mailboxes\Mailbox;
+use stdClass;
 use ZipArchive;
 
 class Email extends SpiceBean
@@ -68,6 +74,7 @@ class Email extends SpiceBean
     const STATUS_CREATED = 'created';
 
     const STATUS_DRAFT = 'draft';
+    const STATUS_PLANNED = 'planned';
     const STATUS_SENT = 'sent';
     const STATUS_SEND_ERROR = 'send_error';
 
@@ -84,7 +91,7 @@ class Email extends SpiceBean
      */
     private ?string $runtime_tracking_parent_id = null;
     /**
-     * @var false|\SpiceCRM\includes\SpiceBeans\SpiceBean
+     * @var false|SpiceBean
      */
     public $emailAddress;
     /**
@@ -148,6 +155,10 @@ class Email extends SpiceBean
 
     public function save($check_notify = false, $fts_index_bean = true, bool $ignoreInvalidEmailAddresses = true)
     {
+        if (empty($this->name)) {
+            $this->name = '<no-subject>';
+        }
+
         if($this->status == self::STATUS_DRAFT){
             return $this->saveDraft($check_notify, $fts_index_bean,  $ignoreInvalidEmailAddresses);
         }
@@ -197,7 +208,10 @@ class Email extends SpiceBean
 
             // handle legacy concatenation of date and time fields
             //Bug 39503 - SpiceBean is not setting date_sent when seconds missing
-            if (empty($this->date_sent)) {
+            # a planned email is dated by its schedule until it is sent, so the activity timeline lists it at that time
+            if ($this->status == self::STATUS_PLANNED && !empty($this->date_scheduled)) {
+                $this->date_sent = $this->date_scheduled;
+            } elseif (empty($this->date_sent)) {
                 $this->date_sent = $timedate->now();
             }
 
@@ -313,24 +327,57 @@ class Email extends SpiceBean
         $this->new_with_id = false;
         return parent::save($check_notify, $fts_index_bean);
     }
+
+    /**
+     * removes the zip a preflight request cached for the given guid
+     *
+     * @param string $guid
+     * @return void
+     */
+    private function removeCachedZip(string $guid): void
+    {
+        $this->loadAttachments();
+        if (empty($this->attachments)) return;
+        $path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $this->attachments[0]->filename . '_' . $guid . '.zip';
+        $cachedFile = 'upload/' . md5($path);
+        if (file_exists($cachedFile)) {
+            @unlink($cachedFile);
+        }
+    }
+
     /**
      * Creates a ZIP archive containing all attachments
+     * When a guid is given the archive gets a deterministic name and an archive already created for that guid
+     * (e.g. by a preceding preflight request) is reused instead of being built again.
+     * @param string|null $guid optional guid used in the file name of the archive
      * @return object The new ZIP attachment
      */
-    private function createZipFromAttachments(): object
+    private function createZipFromAttachments(?string $guid = null): object
     {
         $this->loadAttachments();
 
         // create a zip file in the temporary directory
         $tempDir = sys_get_temp_dir();
-        $filename = $this->attachments[0]->filename . '_' . SpiceUtils::createGuid() . '.zip';
+        $filename = $this->attachments[0]->filename . '_' . ($guid ?: SpiceUtils::createGuid()) . '.zip';
         $path = $tempDir . DIRECTORY_SEPARATOR . $filename;
+
+        if (!empty($guid)) {
+            $cachedFilemd5 = md5($path);
+            if (file_exists("upload/$cachedFilemd5")) {
+                $cachedZipAttachment = new stdClass();
+                $cachedZipAttachment->filemd5 = $cachedFilemd5;
+                $cachedZipAttachment->filename = $filename;
+                return $cachedZipAttachment;
+            }
+        }
 
         //create ZIP folder and add attachments to it
         $zip = new ZipArchive();
 
         if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE === TRUE)) {
             foreach ($this->attachments as $attachment) {
+                SpiceAttachments::handleFileExtensionInDisplayName($attachment);
+
                 if ($attachment->display_name && str_contains($attachment->display_name, "/")) {
 
                     $filePath = explode("/", $attachment->display_name);
@@ -341,25 +388,29 @@ class Email extends SpiceBean
 
                     $zip->addFile("upload/" . $attachment->filemd5, $attachment->display_name);
                 } else {
-                    $zip->addFile("upload/" . $attachment->filemd5, $attachment->filename);
+                    $zip->addFile("upload/" . $attachment->filemd5, $attachment->display_name ?: $attachment->filename);
                 }
             }
         }
 
         $zip->close();
 
-        //hash the zip file as md5 and save it to upload folder
-        $filemd5 = md5_file($path);
-        $file = file_get_contents($path);
-        file_put_contents("upload/$filemd5", $file);
+        //hash the zip file as md5 (or the path in case of a guid, so it can be found again) and save it to upload folder
+        $filemd5 = !empty($guid) ? md5($path) : md5_file($path);
+        # move instead of file_get_contents/file_put_contents, the archive may be larger than the memory limit
+        if (!@rename($path, "upload/$filemd5")) {
+            copy($path, "upload/$filemd5");
+        }
 
         //create a new attachment object
-        $newZipAttachment = new \stdClass();
+        $newZipAttachment = new stdClass();
         $newZipAttachment->filemd5 = $filemd5;
         $newZipAttachment->filename = $filename;
 
         //delete the zip folder from temporary location
-        unlink($path);
+        if (file_exists($path)) {
+            unlink($path);
+        }
 
         return $newZipAttachment;
     }
@@ -653,6 +704,12 @@ class Email extends SpiceBean
         }
     }
 
+    /**
+     * saves the recipient addresses into emails_email_addr_rel and links their parents to the email, skipping entries with an unknown address type
+     * @param bool $ignoreInvalid
+     * @return void
+     * @throws \Exception
+     */
     function saveRecipientAddresses($ignoreInvalid = true)
     {
         if (!is_array($this->recipient_addresses) || empty($this->recipient_addresses)) {
@@ -670,22 +727,25 @@ class Email extends SpiceBean
             $this->removeRecipientAdresses();
         // }
 
-        foreach ($this->recipient_addresses as $recipient_address) {
+        $emailId = $this->db->quoted($this->id);
+        foreach ($this->recipient_addresses as $recipientIndex => $recipient_address) {
+            if (!empty($recipient_address['address_type']) && !in_array($recipient_address['address_type'], ['to', 'cc', 'bcc', 'from'], true)) continue;
+
             $doUpdate = false; // for the emails_email_addr_rel record
 
             $record = $this->db->fetchByAssoc($this->db->query(
-                "SELECT * FROM emails_email_addr_rel WHERE id = '{$recipient_address['id']}'"
+                "SELECT * FROM emails_email_addr_rel WHERE id = " . $this->db->quoted($recipient_address['id'])
             ));
             if ($record) {
                 // check if record has been deleted
                 if (array_key_exists('deleted', $recipient_address) && !empty($recipient_address['deleted'])) {
                     $this->db->query(
-                        "UPDATE emails_email_addr_rel SET deleted = 1 WHERE id='{$recipient_address['id']}'"
+                        "UPDATE emails_email_addr_rel SET deleted = 1 WHERE id = " . $this->db->quoted($recipient_address['id'])
                     );
                 } // check if record changed recipient group
                 elseif($recipient_address['address_type'] && $record['address_type'] != $recipient_address['address_type']){
                     $this->db->query(
-                        "UPDATE emails_email_addr_rel SET address_type = '{$recipient_address['address_type']}' WHERE id='{$recipient_address['id']}'"
+                        "UPDATE emails_email_addr_rel SET address_type = " . $this->db->quoted($recipient_address['address_type']) . " WHERE id = " . $this->db->quoted($recipient_address['id'])
                     );
                 }
             } else {
@@ -709,7 +769,7 @@ class Email extends SpiceBean
 
                 // check if we have an id
                 if (empty($recipient_address['id']) || !$record) {
-                    $recordid = $this->db->fetchByAssoc($this->db->query("SELECT id FROM emails_email_addr_rel WHERE email_id = '$this->id' AND address_type='{$recipient_address['address_type']}' AND email_address_id='{$recipient_address['email_address_id']}' AND deleted = 0"));
+                    $recordid = $this->db->fetchByAssoc($this->db->query("SELECT id FROM emails_email_addr_rel WHERE email_id = $emailId AND address_type = {$this->db->quoted($recipient_address['address_type'])} AND email_address_id = {$this->db->quoted($recipient_address['email_address_id'])} AND deleted = 0"));
                     if ($recordid['id']) {
                         $doUpdate = true;
                     }
@@ -721,13 +781,13 @@ class Email extends SpiceBean
                 if ($doUpdate) {
                     $this->db->query(
                         "UPDATE emails_email_addr_rel SET
-                            email_id = '{$this->id}',
-                            address_type = '{$recipient_address['address_type']}',
-                            email_address_id = '{$recipient_address['email_address_id']}',
-                            parent_type = '{$recipient_address['parent_type']}',
-                            parent_id = '{$recipient_address['parent_id']}',
+                            email_id = $emailId,
+                            address_type = {$this->db->quoted($recipient_address['address_type'])},
+                            email_address_id = {$this->db->quoted($recipient_address['email_address_id'])},
+                            parent_type = {$this->db->quoted($recipient_address['parent_type'])},
+                            parent_id = {$this->db->quoted($recipient_address['parent_id'])},
                             deleted = 0
-                            WHERE id='{$recipient_address['id']}'
+                            WHERE id = {$this->db->quoted($recipient_address['id'])}
                         "
                     );
                 } else {
@@ -741,22 +801,25 @@ class Email extends SpiceBean
                             parent_id,
                             deleted
                         ) VALUES(
-                            '{$recipient_address['id']}',
-                            '{$this->id}',
-                            '{$recipient_address['address_type']}',
-                            '{$recipient_address['email_address_id']}',
-                            '{$recipient_address['parent_type']}',
-                            '{$recipient_address['parent_id']}',
+                            {$this->db->quoted($recipient_address['id'])},
+                            $emailId,
+                            {$this->db->quoted($recipient_address['address_type'])},
+                            {$this->db->quoted($recipient_address['email_address_id'])},
+                            {$this->db->quoted($recipient_address['parent_type'])},
+                            {$this->db->quoted($recipient_address['parent_id'])},
                             0
                         )"
                     );
                 }
 
+                # keep the row on the recipient, so saving the same email again updates it instead of replacing it
+                $this->recipient_addresses[$recipientIndex]['id'] = $recipient_address['id'];
+                $this->recipient_addresses[$recipientIndex]['email_address_id'] = $recipient_address['email_address_id'];
             }
 
             // save the relationship to the parent
             if ($recipient_address['parent_type'] && $recipient_address['parent_id']) {
-                $recExists = $this->db->fetchByAssoc($this->db->query("SELECT id FROM emails_beans WHERE email_id='{$this->id}' AND bean_module = '{$recipient_address['parent_type']}' AND bean_id = '{$recipient_address['parent_id']}' AND deleted = 0"));
+                $recExists = $this->db->fetchByAssoc($this->db->query("SELECT id FROM emails_beans WHERE email_id = $emailId AND bean_module = {$this->db->quoted($recipient_address['parent_type'])} AND bean_id = {$this->db->quoted($recipient_address['parent_id'])} AND deleted = 0"));
                 if (!$recExists) {
                     $this->db->insertQuery('emails_beans', [
                         'id' => SpiceUtils::createGuid(),
@@ -906,10 +969,11 @@ class Email extends SpiceBean
             $this->$k = $v;
         }
 
-        // forec utf8 encode if body cannot be encoded
+        // force utf8 encode if body cannot be encoded
         if (!json_encode(['text' => $this->body])) {
-            if (json_last_error() == 5)
-                $this->body = mb_convert_encoding($this->body, 'UTF-8', 'ISO-8859-1');
+            if (json_last_error() === JSON_ERROR_UTF8) {
+                $this->body = mb_convert_encoding($this->body, 'UTF-8', 'Windows-1252');
+            }
         }
 
         // get the number of attachments
@@ -967,20 +1031,26 @@ class Email extends SpiceBean
      * If it is not uft-8 we set utf-8
      * @return int|false
      */
-    public function findMetaCharset(?string &$emailBody){
-        if(empty($emailBody)) return false;
+    public function findMetaCharset(?string &$emailBody): bool
+    {
+        if (empty($emailBody)) {
+            return false;
+        }
 
-        $pattern = "#<\s*?meta.*?charset=.*?[^>]*>#is";
-        $found = preg_match($pattern, $emailBody, $matches);
+        $pattern = '#<\s*meta\b[^>]*charset\s*=\s*["\']?[^"\'>\s;]+[^>]*>#is';
+        $found = preg_match($pattern, $emailBody);
 
-        if($found){
-            // is it utf-8?
-            if (stripos($matches[0], 'utf-8') === false){
-                $replacement = 'meta charset="utf-8"';
-                $emailBody = preg_replace($matches[0], $replacement, $emailBody);
-            }
+        if ($found === 1) {
+            $emailBody = preg_replace(
+                $pattern,
+                '<meta charset="UTF-8">',
+                $emailBody,
+                1
+            );
+
             return true;
         }
+
         return false;
     }
 
@@ -1033,6 +1103,7 @@ class Email extends SpiceBean
                 unset($beanDataArray['recipient_addresses']);
             }
 
+            $a['parent_name'] = $this->getAddressParentName($a['parent_type'], $a['parent_id']);
             $beanDataArray['recipient_addresses'][] = $a;
 
             if($a['address_type'] == 'from') $bwcFrom = false;
@@ -1055,6 +1126,22 @@ class Email extends SpiceBean
         }
 
         return $beanDataArray;
+    }
+
+    /**
+     * the name of the record an email address of this email is linked to, so the frontend can show it without loading the record
+     * @param string|null $parentType
+     * @param string|null $parentId
+     * @return string|null null when the address is not linked or the record cannot be read
+     */
+    private function getAddressParentName(?string $parentType, ?string $parentId): ?string
+    {
+        if (empty($parentType) || empty($parentId)) return null;
+
+        $parent = BeanFactory::getBean($parentType, $parentId, ['encode' => false, 'relationships' => false]);
+        if (!$parent || empty($parent->id)) return null;
+
+        return $parent->get_summary_text();
     }
 
 
@@ -1172,7 +1259,7 @@ class Email extends SpiceBean
             }
         }
 
-        /** @var \DOMElement $node */
+        /** @var DOMElement $node */
         foreach ($dom->getElementsByTagName('a') as $node) {
 
             if ($trackAll || $node->hasAttribute('data-trackinglink')) {
@@ -1200,7 +1287,7 @@ class Email extends SpiceBean
                         $node->setAttribute('href', EmailTracking::getUnsubscribeURL($this));
                         $tracked = true;
                         break;
-                        case 'newsletterunsubscribe':
+                    case 'newsletterunsubscribe':
                         $node->setAttribute('href', EmailTracking::getNewsletterUnsubscribeURL($this));
                         $tracked = true;
                         break;
@@ -1214,6 +1301,10 @@ class Email extends SpiceBean
                         break;
                     case 'preview':
                         $node->setAttribute('href', EmailTracking::getPreviewUrl($this));
+                        $tracked = true;
+                        break;
+                    case 'suppression':
+                        $node->setAttribute('href', EmailTracking::getSuppressionURL($this));
                         $tracked = true;
                         break;
                 }
@@ -1240,11 +1331,9 @@ class Email extends SpiceBean
         foreach ($dom->getElementsByTagName('a') as $node) {
             $marketingaction = $node->getAttribute('data-marketingaction');
             if (!empty($marketingaction)) {
-                $key = SpiceConfig::getInstance()->get('emailtracking.encryptionkey') ?? SpiceConfig::getInstance()->config['unique_key'];
-                $method = 'DES-EDE3-CBC';
                 [$parentType, $parentId] = $this->getTrackingParentData();
                 $data = "ParentType:$parentType:ParentId:$parentId:MarketingActions:$marketingaction";
-                $link = openssl_encrypt($data, $method, $key);
+                $link = SecurityUtils::encrypt($data);
                 $href = $mailboxTrackingUrl. 'action/' . base64_encode($link);
                 $node->setAttribute('href', $href);
             }
@@ -1387,8 +1476,8 @@ class Email extends SpiceBean
                 foreach ($this->recipient_addresses as $address) {
                     if ($address['address_type'] == 'to') {
                         $emailAddresses[] = ['email' => $address['email_address']];
-                    };
-                };
+                    }
+                }
             }
             return $emailAddresses;
         } else {
@@ -1414,8 +1503,8 @@ class Email extends SpiceBean
             foreach ($this->recipient_addresses as $address) {
                 if ($address['address_type'] == 'from') {
                     $emailAddresses[] = ['email' => $address['email_address']];
-                };
-            };
+                }
+            }
         }
 
         if (sizeof($emailAddresses) == 0) {
@@ -1441,8 +1530,8 @@ class Email extends SpiceBean
                 foreach ($this->recipient_addresses as $address) {
                     if ($address['address_type'] == 'cc') {
                         $emailAddresses[] = ['email' => $address['email_address']];
-                    };
-                };
+                    }
+                }
             }
             return $emailAddresses;
         } else {
@@ -1469,8 +1558,8 @@ class Email extends SpiceBean
                 foreach ($this->recipient_addresses as $address) {
                     if ($address['address_type'] == 'bcc') {
                         $emailAddresses[] = ['email' => $address['email_address']];
-                    };
-                };
+                    }
+                }
             }
             return $emailAddresses;
         } else {
@@ -1711,7 +1800,7 @@ class Email extends SpiceBean
     {
         $db = DBManagerFactory::getInstance();
 
-        $query = "SELECT id, message_id FROM emails WHERE message_id='$message_id' AND deleted = 0";
+        $query = "SELECT id, message_id FROM emails WHERE message_id = " . $db->quoted($message_id) . " AND deleted = 0";
         $q = $db->query($query);
 
         while ($row = $db->fetchRow($q)) {
@@ -1818,31 +1907,108 @@ class Email extends SpiceBean
      *
      * Converts a file in Outlook .msg format into an Email Bean.
      *
-     * @param $fileId
+     * @param $fileId md5 of the file in the upload store
      * @param null $beanModule
      * @param null $beanId
      *
      * @throws Exception
      */
-    public function convertMsgToEmail($fileId, $beanModule = null, $beanId = null)
+    public function convertMsgToEmail($fileId, $beanModule = null, $beanId = null): void
     {
-        $messageFactory = new MAPI\MapiMessageFactory(new Swiftmailer\Factory());
-        $documentFactory = new Pear\DocumentFactory();
-        $content = file_get_contents(StreamFactory::getPathPrefix('upload') . $fileId);
-        $path = join(DIRECTORY_SEPARATOR, [sys_get_temp_dir(), $fileId]);
+        $this->applyParsedMail(SpiceMailParse::parseUploadedFile($fileId), $beanModule, $beanId);
+    }
 
-        file_put_contents($path, $content);
+    /**
+     * convertEMLToEmail
+     *
+     * Converts a file in .eml format into an Email Bean.
+     *
+     * @param $fileId md5 of the file in the upload store, used when no content is handed over
+     * @param $filecontent the decoded file - when it is there the mail is parsed straight from it,
+     *                     so it does not have to be in the upload store at all
+     * @param null $beanModule
+     * @param null $beanId
+     *
+     * @throws Exception
+     */
+    public function convertEMLToEmail($fileId, $filecontent, $beanModule = null, $beanId = null)
+    {
 
-        // get the email addresses
-        if($beanModule && $beanId) {
-            $parentSeed = BeanFactory::getBean($beanModule, $beanId);
+        $mail = !empty($filecontent)
+            ? SpiceMailParse::parseContent($filecontent, $this->file_name ?? null)
+            : SpiceMailParse::parseUploadedFile($fileId, $this->file_name ?? null);
+
+        $this->applyParsedMail($mail, $beanModule, $beanId);
+    }
+
+    /**
+     * writes a parsed mail - .eml or .msg, parsed locally or by the mailparse service - onto this
+     * bean: subject, body, date, the addresses and the attachments
+     *
+     * the attachments are stored right away, so the bean has to carry its id already - which is
+     * what every caller does before handing the mail over
+     *
+     * @param SpiceMailParseResult $mail
+     * @param null $beanModule module of the bean the mail is filed on, if any
+     * @param null $beanId
+     * @throws Exception
+     */
+    private function applyParsedMail(SpiceMailParseResult $mail, $beanModule = null, $beanId = null): void
+    {
+        $parentSeed  = $beanModule && $beanId ? BeanFactory::getBean($beanModule, $beanId) : null;
+        $parentEmail = $parentSeed && $parentSeed->email1 ? strtolower($parentSeed->email1) : null;
+
+        $this->name = $mail->subject;
+        $this->body = $this->setBodyEncodingToUTF8($mail->getBody());
+
+        if ($mail->messageId) $this->message_id = $mail->messageId;
+        if ($mail->dateSent) $this->date_sent = $mail->dateSent;
+
+        $fromAddress = $mail->getFromAddress();
+
+        if ($fromAddress !== '') {
+            $this->from_addr = $fromAddress;
+            $this->recipient_addresses[] = ['email_address' => $fromAddress, 'address_type' => 'from'];
+
+            # a mail sent by the bean it is filed on is one this crm received, one sent to it went
+            # out from here - without a bean to compare against there is nothing to tell, so the
+            # default below decides
+            if ($parentEmail) {
+                $this->type = strtolower($fromAddress) === $parentEmail ? self::TYPE_INBOUND : self::TYPE_OUTBOUND;
+            }
         }
 
-        // convert the message
-        $msg = $messageFactory->parseMessage($documentFactory->createFromFile($path));
-        $this->convertMessageToBean($msg, $parentSeed && $parentSeed->email1 ? strtolower($parentSeed->email1) : null);
+        foreach (['to', 'cc', 'bcc'] as $addressType) {
+            foreach ($mail->$addressType as $address) {
+                if (empty($address['email'])) continue;
+                $this->recipient_addresses[] = ['email_address' => $address['email'], 'address_type' => $addressType];
+            }
+        }
 
-        unlink($path);
+        if (!$this->type) $this->type = self::TYPE_INBOUND;
+
+        $this->status = self::STATUS_UNREAD;
+        $this->openness = self::OPENNESS_OPEN;
+        $this->to_be_sent = false;
+        $this->to_be_sent_now = false;
+
+        foreach ($mail->attachments as $attachment) {
+            if ($attachment->content === null) {
+                LoggerManager::getLogger()->fatal('emailattachment', 'Could not read the attachment '
+                    . $attachment->name . ' of email ' . $this->id . ': ' . $attachment->error);
+                continue;
+            }
+
+            $fileArray = $attachment->toAttachmentArray();
+
+            # a mail is free to announce nothing but "some binary" for a file it carries - the name
+            # then says more about it than the mail itself does
+            if ($fileArray['filemimetype'] === 'application/octet-stream' && $attachment->name) {
+                $fileArray['filemimetype'] = SpiceFileUtils::getMimeSoap($attachment->name);
+            }
+
+            SpiceAttachments::saveAttachmentHashFiles('Emails', $this->id, $fileArray);
+        }
 
         // set the parent
         $this->parent_id = $beanId;
@@ -1851,395 +2017,30 @@ class Email extends SpiceBean
 
     /**
      * parse msg file
+     *
      * @param $path
      * @return ParseEmailObject
      * @throws Exception
+     * @deprecated use SpiceMailParse::parseFile(), which tells .eml and .msg apart on its own and
+     *             hands back the addresses, both bodies and the attachments rather than this
+     *             reduced object
      */
     public static function parseMsgFile($path): ParseEmailObject
     {
-        $messageFactory = new MAPI\MapiMessageFactory(new Swiftmailer\Factory());
-        $documentFactory = new Pear\DocumentFactory();
-        $msg = $messageFactory->parseMessage($documentFactory->createFromFile($path));
-
-        # Access the property store via the public method
-        $props = $msg->properties();
-
-        # Extract Recipients (To, Cc, Bcc are handled by the lib's internal collection)
-        $recipientList = [];
-        foreach ($msg->getRecipients() as $recipient) {
-            # getEmail() is the standard way to get the address in this lib
-            $recipientList[] = $recipient->getEmail();
-        }
-        $recipientList = array_unique($recipientList);
-
-        # Extract Metadata
-        $subject = $props['subject'] ?? '(No Subject)';
-        $from    = $msg->getSender() ?? 'Unknown'; # Returns "Name <email>"
-
-        # Handle Date (getSendTime returns a DateTime object)
-        $dateObj = $msg->getSendTime();
-        $dateStr = $dateObj ? $dateObj->format('Y-m-d H:i:s') : 'Unknown Date';
-
-        # Body extraction with exception safety for RTF-only messages
-        $finalBody = '';
-        $isHtml = false;
-
-        $html = $msg->getBodyHTML();
-        if ($html) {
-            $finalBody = $html;
-            $isHtml = true;
-        }
-
-        if (!$isHtml) {
-            try {
-                $finalBody = $msg->getBody() ?? '';
-            } catch (\Exception $e) {
-                $finalBody = null;
-            }
-        }
-
-        return new ParseEmailObject(
-            subject:   (string) $subject,
-            from:      (string) $from,
-            date_sent: $dateStr,
-            recipients: $recipientList,
-            body:      (string) $finalBody,
-            isHtml:    $isHtml
-        );
+        return SpiceMailParse::parseFile($path, null, false)->toParseEmailObject();
     }
 
     /**
      * Parses EML and returns a structured object.
+     *
+     * @param string $path
+     * @return ParseEmailObject
+     * @throws Exception
+     * @deprecated use SpiceMailParse::parseFile(), see parseMsgFile()
      */
     public static function parseEmlContent(string $path): ParseEmailObject
     {
-        # Initialize mailparse resource
-        $mime = mailparse_msg_parse_file($path);
-        $structure = mailparse_msg_get_structure($mime);
-
-        # Extract headers from the root part
-        $rootPart = mailparse_msg_get_part($mime, "1");
-        $data = mailparse_msg_get_part_data($rootPart);
-        $headers = $data['headers'] ?? [];
-
-        # Extract recipients
-        $toAddr  = mailparse_rfc822_parse_addresses($headers['to'] ?? '');
-        $ccAddr  = mailparse_rfc822_parse_addresses($headers['cc'] ?? '');
-        $bccAddr = mailparse_rfc822_parse_addresses($headers['bcc'] ?? '');
-        $allRecipients = array_merge($toAddr, $ccAddr, $bccAddr);
-        $recipientList = array_unique(array_column($allRecipients, 'address'));
-
-        # Parse From address
-        $fromArr = mailparse_rfc822_parse_addresses($headers['from'] ?? '')[0] ?? [];
-
-        # Loop through parts to find the body content
-        $parts = [];
-        foreach ($structure as $partName) {
-            $part = mailparse_msg_get_part($mime, $partName);
-            $partData = mailparse_msg_get_part_data($part);
-
-            # Skip actual file attachments
-            if (($partData['content-disposition'] ?? '') === 'attachment') continue;
-
-            $contentType = strtolower($partData['content-type'] ?? '');
-
-            # Capture text and html parts
-            if (str_contains($contentType, 'text/plain') || str_contains($contentType, 'text/html')) {
-                ob_start();
-                mailparse_msg_extract_part_file($part, $path);
-                $raw = ob_get_clean();
-
-                # 1. Decode Transfer Encoding (QP or Base64)
-                $encoding = strtolower($partData['transfer-encoding'] ?? '');
-                $decoded = match($encoding) {
-                    'quoted-printable' => quoted_printable_decode($raw),
-                    'base64'           => base64_decode($raw),
-                    default            => $raw
-                };
-
-                # 2. Handle Character Encoding (Convert to UTF-8)
-                # Extract charset from "text/html; charset=ISO-8859-1"
-                if (preg_match('/charset=["\']?([^"\';\s]+)/i', $contentType, $match)) {
-                    $charset = strtoupper($match[1]);
-                    if ($charset !== 'UTF-8') {
-                        $decoded = mb_convert_encoding($decoded, 'UTF-8', $charset);
-                    }
-                } else {
-                    # Fallback to auto-detection if no charset is provided
-                    $decoded = mb_convert_encoding($decoded, 'UTF-8', 'auto');
-                }
-
-                $typeKey = str_contains($contentType, 'text/html') ? 'text/html' : 'text/plain';
-                $parts[$typeKey] = trim($decoded);
-            }
-        }
-
-        mailparse_msg_free($mime);
-
-        # Final assignment
-        $isHtml = isset($parts['text/html']);
-        $finalBody = $isHtml ? $parts['text/html'] : ($parts['text/plain'] ?? '');
-
-        return new ParseEmailObject(
-            subject:   $headers['subject'],
-            from:      $fromArr['address'],
-            date_sent: $headers['date'],
-            recipients: $recipientList,
-            body:      $finalBody,
-            isHtml:    $isHtml
-        );
-    }
-
-    /**
-     * convertEMLToEmail
-     *
-     * Converts a file in Outlook .eml format into an Email Bean.
-     * this is still experimental
-     *
-     * @param $fileId
-     * @param null $beanModule
-     * @param null $beanId
-     *
-     * @throws Exception
-     */
-    public function convertEMLToEmail($fileId, $filecontent, $beanModule = null, $beanId = null)
-    {
-        // container for the parsed parts
-        $bodyParts = [];
-        $contents = [];
-
-        // parse the ressource
-        $res = mailparse_msg_parse_file(StreamFactory::getPathPrefix('upload') . $fileId);
-        $struct = mailparse_msg_get_structure($res);
-
-        // get all parts
-        foreach ($struct as $s) {
-            $mime_part = mailparse_msg_get_part($res, $s); //1.2 is the binary base64 encoded part of the attachement
-            $partData = mailparse_msg_get_part_data($mime_part);
-            $bodyParts[] = $partData;
-            $content = substr($filecontent, $partData['starting-pos-body'], $partData['ending-pos-body']);
-            switch ($partData['transfer-encoding']) {
-                case 'base64':
-                    $contents[] = base64_decode($content);
-                    break;
-                default:
-                    $contents[] = $content;
-            }
-        }
-
-        // get the email addresses
-        if($beanModule && $beanId) {
-            $parentSeed = BeanFactory::getBean($beanModule, $beanId);
-        }
-        foreach (mailparse_rfc822_parse_addresses($bodyParts[0]['headers']['from']) as $sender) {
-            $this->recipient_addresses[] = [
-                'email_address' => $sender['address'],
-                'address_type' => 'from',
-            ];
-
-            $this->type = $parentSeed && $parentSeed->email1 && strtolower($parentSeed->email1) == strtolower($sender['address']) ? SELF::TYPE_INBOUND : SELF::TYPE_OUTBOUND;
-        }
-
-
-        foreach (mailparse_rfc822_parse_addresses($bodyParts[0]['headers']['to']) as $recipient) {
-            $this->recipient_addresses[] = [
-                'email_address' => $recipient['address'],
-                'address_type' => 'to',
-            ];
-
-        }
-
-        // get the main parts for the email
-        // decode mail subject
-        $this->name = $this->setBodyEncodingToUTF8(
-            array_reduce(imap_mime_header_decode($bodyParts[0]['headers']['subject']), function($acc, $charsetInfo) {
-                return $acc . $charsetInfo->text;
-            }, "")
-        );
-
-        // get the proper date sent
-        $date = new DateTime($bodyParts[0]['headers']['date']);
-        $this->date_sent = $date->format(TimeDate::DB_DATETIME_FORMAT);
-
-        // set some constants
-        if(!$this->type) $this->type = self::TYPE_INBOUND;
-        $this->status = self::STATUS_UNREAD;
-        $this->openness = self::OPENNESS_OPEN;
-
-        $emlAttachments = [];
-
-        // parse the parts
-        foreach ($bodyParts as $index => $bodyPart) {
-            switch ($bodyPart['content-type']) {
-                case 'text/plain':
-                    $body = $contents[$index];
-                    if (!$this->body) {
-                        switch ($bodyPart['transfer-encoding']) {
-                            case 'quoted-printable':
-                                $this->body = imap_qprint($body);
-                                break;
-                            default:
-                                $this->body = $body;
-                                break;
-                        }
-                    }
-                    break;
-                case 'text/html':
-                    $body_html = $this->getHTMLOnly($contents[$index]);
-                    if(!empty($body_html)) {
-                        switch ($bodyPart['transfer-encoding']) {
-                            case 'quoted-printable':
-                                $this->body = imap_qprint($body_html);
-                                if ($bodyPart['charset'] != 'UTF-8') {
-                                    $this->body = mb_convert_encoding($this->body, 'UTF-8', $bodyPart['charset']);
-                                }
-                                break;
-                            default:
-                                $this->body = $body_html;
-                                break;
-                        }
-                    }
-                    break;
-                default:
-                    // check if this is a file
-                    if (strpos($bodyPart['headers']['content-disposition'], 'filename') !== false) {
-                        // ignore file attachments inside eml attachments
-                        foreach ($emlAttachments as $emlAttachment) {
-                            if ($bodyPart['starting-pos'] >= $emlAttachment['start'] && $bodyPart['ending-pos'] <= $emlAttachment['end']) {
-                                break 2;
-                            }
-                        }
-
-                        $fileArray = [
-                            'filename' => SpiceAttachments::decodeEmailAttachmentName($bodyPart['content-name']),
-                            'file' => base64_encode($contents[$index]),
-                            'filemimetype' => $bodyPart['content-type'],
-                            'external_id' => $bodyPart['content-id']
-                        ];
-                        SpiceAttachments::saveAttachmentHashFiles('Emails', $this->id, $fileArray);
-                    }
-
-                    if (strpos($bodyPart['headers']['content-type'], 'message/rfc822') !== false) {
-                        $emlAttachments[] = [
-                            'start' => $bodyPart['starting-pos'],
-                            'end'   => $bodyPart['ending-pos'],
-                        ];
-
-                        $fileArray = [
-                            'filename' => $bodyPart['content-id'] ?? "Email", // not sure what to use as the filename as the subject is not easily available at this point
-                            'file' => base64_encode($contents[$index]),
-                            'filemimetype' => $bodyPart['content-type'],
-                            'external_id' => $bodyPart['content-id'],
-                        ];
-                        SpiceAttachments::saveAttachmentHashFiles('Emails', $this->id, $fileArray);
-                    }
-            }
-        }
-
-        // set the parent
-        $this->parent_id = $beanId;
-        $this->parent_type = $beanModule;
-
-
-    }
-
-    private function getHTMLOnly($string)
-    {
-        $pattern = "#<\s*?html\b[^>]*>(.*?)</html\b[^>]*>#is";
-        if(preg_match($pattern, $string, $matches)){
-            return $matches[0];
-        }
-        return $string;
-    }
-
-    /**
-     * convertMessageToBean
-     *
-     * Converts a Swiftmailer Message into an Email Bean.
-     *
-     * @param Swiftmailer\Message $message
-     * @return SpiceBean
-     * @throws Exception
-     */
-    private function convertMessageToBean(Swiftmailer\Message $message, $beanEmailAddress = null)
-    {
-
-        // process the message
-        $this->name = $message->properties['subject'];
-        try {
-            set_time_limit(60);
-            $this->body = $this->setBodyEncodingToUTF8($message->getBodyHTML());
-        } catch (Exception $e) {
-            try {
-                $this->body = $this->setBodyEncodingToUTF8($message->getBody());
-            } catch (Exception $e) {
-                // Apparently there is no email body whatsoever.
-                $this->body = '';
-            }
-        }
-        $this->message_id = $message->properties['internet_message_id'];
-        $dateSent = isset($message->properties['message_delivery_time']) ? $message->properties['message_delivery_time'] :
-            (isset($message->properties['client_submit_time']) ? $message->properties['client_submit_time'] :
-                (isset($message->properties['last_modification_time']) ? $message->properties['last_modification_time'] :
-                    (isset($message->properties['creation_time']) ? $message->properties['creation_time'] : null)));
-        $this->date_sent = date('Y-m-d H:i:s', $dateSent);
-
-        $extractedEmail = $this->extractEmailAddress(explode(', ', $message->getSender()));
-        $this->from_addr = $extractedEmail[0]['email'];
-
-        foreach ($message->getRecipients() as $recipient) {
-            $this->recipient_addresses[] = [
-                'email_address' => $recipient->getEmail(),
-                'address_type' => strtolower($recipient->getType()),
-            ];
-
-            // check if we can determine inbound or outbound
-            if(!$this->type && $beanEmailAddress && strtolower($recipient->getType()) == 'from'){
-                if(strtolower($recipient->getEmail()) == $beanEmailAddress)
-                    $this->type = strtolower($recipient->getEmail()) == $beanEmailAddress ? self::TYPE_INBOUND : self::TYPE_OUTBOUND;
-            }
-        }
-
-        # add the recipient address
-        $this->recipient_addresses[] = [
-            'email_address' => $this->emailAddress->splitEmailAddress($message->getSender())['email'],
-            'address_type' => 'from',
-        ];
-
-        // if not set inbound as default
-        if(!$this->type) $this->type = self::TYPE_INBOUND;
-
-        $this->status = self::STATUS_UNREAD;
-        $this->openness = self::OPENNESS_OPEN;
-        $this->to_be_sent = false;
-        $this->to_be_sent_now = false;
-
-        // todo deal with attachments lol
-        foreach ($message->getAttachments() as $attachment) {
-
-            $attachmentData = $attachment->getData();
-
-            # if the attachment is not string, the content needs to be converted to a string
-            if (!is_string($attachmentData) && $attachment->getMimeType() != 'application/octet-stream' && is_callable([$attachment, 'copyToStream'])) {
-                $stream = tmpfile();
-                $attachment->copyToStream($stream);
-                $attachmentData = file_get_contents(stream_get_meta_data($stream)['uri']);
-                fclose($stream);
-            }
-
-            if(!is_string($attachmentData) || empty($attachmentData)){
-                LoggerManager::getLogger()->fatal('emailattachment', 'Could not getData() of attachment '.$attachment->getFilename().' for email '.$this->id.'. Getting attachment skipped.');
-                continue;
-            }
-
-            $fileArray = [
-                'filename' => $attachment->getFilename(),
-                'file' => base64_encode($attachmentData),
-                'filemimetype' => $attachment->getMimeType(),
-                'external_id' => $attachment->getContentId(),
-            ];
-            SpiceAttachments::saveAttachmentHashFiles('Emails', $this->id, $fileArray);
-        }
+        return SpiceMailParse::parseFile($path, null, false)->toParseEmailObject();
     }
 
     /**
@@ -2262,11 +2063,13 @@ class Email extends SpiceBean
     }
 
     /**
-     * handle fired event by workflow
+     * Handle fired event by workflow.
+     *
      * @param string $event
      * @return void
+     * @throws Exception
      */
-    public function handleEvent(string $event)
+    public function handleEvent(string $event): void
     {
         $db = DBManagerFactory::getInstance();
         $taskId = $db->getOne("SELECT id FROM workflowtasks WHERE email_id ='{$this->id}' AND workflowtask_status = 20 AND deleted != 1");
@@ -2346,7 +2149,7 @@ class Email extends SpiceBean
         $datemax->add(new DateInterval('P'.$downloadDaysMax.'D'));
         if($datenow > $datemax->format(TimeDate::DB_DATE_FORMAT) || $datenow < $datesent->format(TimeDate::DB_DATE_FORMAT)){
             return 'timeExceeded';
-        };
+        }
 
         // is the number of number of downloads within range?
         $downloadCounterMax = 3;
@@ -2358,43 +2161,84 @@ class Email extends SpiceBean
         if ( $downloadCounterMax !== null and $downloadCounter >= $downloadCounterMax) return 'limitExceeded';
 
         if ( $downloadCounterMax !== null and $doIncrement ) {
-            $this->download_counter++;
-            $this->save();
+            # increment in one atomic query: with load + save two parallel downloads would both write the same
+            # value (lost update) and could together exceed the limit
+            $db = DBManagerFactory::getInstance();
+            $currentUserId = $db->quote(AuthenticationController::getInstance()->getCurrentUser()->id ?? '');
+            $db->query("UPDATE {$this->_tablename} SET download_counter = COALESCE(download_counter, 0) + 1, date_modified = '" . TimeDate::getInstance()->nowDb() . "', modified_user_id = '$currentUserId' WHERE id = '{$db->quote($this->id)}' AND COALESCE(download_counter, 0) < " . (int) $downloadCounterMax);
+            if ( $db->getAffectedRowCount(null) < 1 ) return 'limitExceeded';
+            $this->download_counter = (int) $this->download_counter + 1;
         }
 
         return true;
     }
 
     /**
+     * Returns info about the ZIP archive with all attachments of the email.
+     * In preflight mode only the file info (size, type, name) is returned, the download counter is not incremented
+     * and the archive is kept for the following regular request.
+     * Otherwise the info contains an open file pointer to the archive, the download counter is incremented
+     * and the archive is deleted at the end of the request.
+     *
+     * @param bool $preflight
+     * @param string|null $guid guid used in the file name of the archive, needed to reuse the archive of the preflight request
+     * @return array{pointer?: resource, size: int, type: string, name: string}
+     * @throws ForbiddenException in case the download is not allowed (error codes: notAccessible, timeExceeded, limitExceeded)
+     * @throws NotFoundException
      * @throws Exception
      */
-    public function returnDownloadFromDownloadlink( &$errorCode ): false|string
+    public function returnDownloadFromDownloadLink(bool $preflight = false, ?string $guid = null): array
     {
-        $dummy = $this->validateEmailForDownload( true );
-        if ( $dummy !== true ) {
-            $errorCode = $dummy;
-            return false;
+        $validation = $this->validateEmailForDownload(!$preflight);
+        if ($validation !== true) {
+            # a zip cached by the preceding preflight is not needed anymore
+            if (!$preflight && !empty($guid)) {
+                $this->removeCachedZip($guid);
+            }
+            throw (new ForbiddenException($validation))->setErrorCode($validation);
         }
 
-        $newZipAttachment = $this->createZipFromAttachments();
+        $newZipAttachment = $this->createZipFromAttachments($guid);
 
         if (!$newZipAttachment || empty($newZipAttachment->filemd5)) {
-            throw new \RuntimeException('Failed to create ZIP file from attachments.');
+            throw new RuntimeException('Failed to create ZIP file from attachments.');
         }
 
         $zipFilePath = "upload/" . $newZipAttachment->filemd5;
 
         if (!file_exists($zipFilePath)) {
-            throw new \RuntimeException('ZIP file not found.'); // todo: really this exception type?
+            throw new NotFoundException('ZIP file not found.');
         }
 
-        try {
-            $zipContents = file_get_contents( $zipFilePath );
-            $base64zip = base64_encode( $zipContents );
-            return $base64zip;
-        } finally {
-            unlink($zipFilePath);
+        $fileInfo = [
+            'size' => filesize($zipFilePath),
+            'type' => 'application/zip',
+            'name' => $newZipAttachment->filename,
+        ];
+
+        if ($preflight) {
+            return $fileInfo;
         }
+
+        $pointer = fopen($zipFilePath, 'rb');
+        if ($pointer === false) {
+            throw new RuntimeException('ZIP file could not be opened.');
+        }
+
+        // the file is streamed to the client after this method has returned, so it can only be removed at the end of the request
+        // (closing the pointer first, an open file cannot be deleted on windows; absolute path, the working directory may differ on shutdown)
+        $absoluteZipFilePath = realpath($zipFilePath);
+        register_shutdown_function(static function () use ($pointer, $absoluteZipFilePath): void {
+            if (is_resource($pointer)) {
+                fclose($pointer);
+            }
+            if ($absoluteZipFilePath && file_exists($absoluteZipFilePath)) {
+                unlink($absoluteZipFilePath);
+            }
+        });
+
+        $fileInfo['pointer'] = $pointer;
+        return $fileInfo;
     }
 
     /**

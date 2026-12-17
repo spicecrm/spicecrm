@@ -2,7 +2,7 @@
  * @module ObjectComponents
  */
 
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {relatedmodels} from '../../services/relatedmodels.service';
 import {view} from '../../services/view.service';
@@ -17,6 +17,7 @@ import {Router} from '@angular/router';
     selector: '[object-related-card-tile]',
     templateUrl: '../templates/objectrelatedcardtile.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedCardTile {

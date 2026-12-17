@@ -2,8 +2,9 @@
  * @module ModuleDashboard
  */
 import {
-    Component,
-    Input
+  Component,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {Router}   from '@angular/router';
@@ -14,6 +15,7 @@ import {dashboardlayout} from '../services/dashboardlayout.service';
 @Component({
     selector: 'dashboard-container-homeheader',
     templateUrl: '../templates/dashboardcontainerhomeheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardContainerHomeHeader  {

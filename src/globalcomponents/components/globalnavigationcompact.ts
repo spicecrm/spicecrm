@@ -2,13 +2,14 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit,
-    Component,
-    ViewChild,
-    ViewContainerRef,
-    ChangeDetectorRef,
-    OnDestroy,
-    Renderer2, ElementRef
+  AfterViewInit,
+  Component,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectorRef,
+  OnDestroy,
+  Renderer2, ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {broadcast} from '../../services/broadcast.service';
@@ -22,12 +23,12 @@ import {model} from "../../services/model.service";
 import {modal} from "../../services/modal.service";
 import {Subscription} from "rxjs";
 import {take} from "rxjs/operators";
-import * as domain from "node:domain";
 
 @Component({
     selector: 'global-navigation-compact',
     templateUrl: '../templates/globalnavigationcompact.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationCompact implements AfterViewInit, OnDestroy {
@@ -166,10 +167,6 @@ export class GlobalNavigationCompact implements AfterViewInit, OnDestroy {
         this.showmenu = false;
        if (this.clickListener) this.clickListener();
 
-    }
-
-   public trackByFn(index, item) {
-        return item.id;
     }
 
    public buildActiveItemMenu() {

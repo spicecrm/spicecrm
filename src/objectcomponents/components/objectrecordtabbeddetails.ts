@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {ComponentFactoryResolver, Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
@@ -14,6 +14,7 @@ import {language} from '../../services/language.service';
     styles: [
         '.slds-badge { font-weight: bold; background-color: #c00; color: #fff; padding: .125rem .4rem; }'
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordTabbedDetails implements OnInit {
@@ -23,7 +24,7 @@ export class ObjectRecordTabbedDetails implements OnInit {
     public activatedTabs: any = [0];
     public componentTabs: any = [];
 
-    constructor(public view: view, public metadata: metadata, public componentFactoryResolver: ComponentFactoryResolver, public model: model, public language: language) {
+    constructor(public view: view, public metadata: metadata, public model: model, public language: language) {
         this.view.isEditable = true;
     }
 

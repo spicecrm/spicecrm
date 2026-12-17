@@ -1,0 +1,99 @@
+<div class="slds-p-around_xx-small">
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_NAME"/></label>
+      <div class="slds-form-element__control">
+        <input [disabled]="readonly()" class="slds-input" [(ngModel)]="relationship().name"/>
+      </div>
+    </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_RELATIONSHIP_NAME"/></label>
+      <div class="slds-form-element__control">
+        <input [disabled]="readonly()" class="slds-input" [(ngModel)]="relationship().relationship_name"/>
+      </div>
+    </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"/></label>
+      <system-input-package [disabled]="readonly()" [(ngModel)]="relationship().package"/>
+    </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_VERSION"/></label>
+      <system-input-version [disabled]="readonly()" [(ngModel)]="relationship().version"/>
+    </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_LHS_DICTIONARYDEFINITION"/></label>
+      <div class="slds-form-element__control">
+        <input disabled class="slds-input" [ngModel]="dictionarymanager.getDictionaryDefinitionName(relationship().lhs_sysdictionarydefinition_id)"/>
+      </div>
+    </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_LHS_SYSDICTIONARYITEM"/></label>
+      <system-select [idOnly]="true" [disabled]="readonly()" [(ngModel)]="relationship().lhs_sysdictionaryitem_id">
+        @for (item of lhsItems(); track item.id) {
+        <system-select-option [value]="item.id" [display]="item.name"/>
+        }
+      </system-select>
+    </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_LHS_LINKNAME"/></label>
+      <div class="slds-form-element__control">
+        <input [disabled]="readonly()" class="slds-input" [(ngModel)]="relationship().lhs_linkname"/>
+      </div>
+    </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_LHS_LINKLABEL"/></label>
+      <system-input-label [disabled]="readonly()" [(ngModel)]="relationship().lhs_linklabel"/>
+    </div>
+  </div>
+  <div class="slds-grid slds-p-vertical_xx-small">
+    <div class="slds-size_1-of-2 slds-truncate slds-form-element" system-title="LBL_LHS_DUPLICATEMERGE">
+      <system-checkbox [disabled]="readonly()" [(ngModel)]="relationship().lhs_duplicatemerge" [asinteger]="true"><system-label label="LBL_LHS_DUPLICATEMERGE"/></system-checkbox>
+    </div>
+    <div class="slds-size_1-of-2 slds-truncate slds-form-element" system-title="LBL_LHS_LINKDEFAULT">
+      <system-checkbox [disabled]="readonly()" [(ngModel)]="relationship().lhs_linkdefault" [asinteger]="true"><system-label label="LBL_LHS_LINKDEFAULT"/></system-checkbox>
+    </div>
+  </div>
+  <div class="slds-form-element">
+    <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_JOIN_DICTIONARYDEFINITION_ID"/></label>
+    <system-select [idOnly]="true" [disabled]="readonly()" [ngModel]="joinDefinitionId()" (ngModelChange)="setJoinDefinition($event)">
+      @for (definition of joinDefinitions(); track definition.id) {
+      <system-select-option [value]="definition.id" [display]="definition.name"/>
+      }
+    </system-select>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-3 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_JOIN_LHS_SYSDICTIONARYITEM"/></label>
+      <system-select [idOnly]="true" [disabled]="readonly() || !joinDefinitionId()" [(ngModel)]="relationship().join_lhs_sysdictionaryitem_id">
+        @for (item of joinItems(); track item.id) {
+        <system-select-option [value]="item.id" [display]="item.name"/>
+        }
+      </system-select>
+    </div>
+    <div class="slds-size_1-of-3 slds-p-horizontal_xx-small slds-form-element">
+      <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_JOIN_RHS_SYSDICTIONARYITEM"/></label>
+      <system-select [idOnly]="true" [disabled]="readonly() || !joinDefinitionId()" [(ngModel)]="relationship().join_rhs_sysdictionaryitem_id">
+        @for (item of joinItems(); track item.id) {
+        <system-select-option [value]="item.id" [display]="item.name"/>
+        }
+      </system-select>
+    </div>
+    <div class="slds-size_1-of-3 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_RELATIONSHIP_ROLE_COLUMN"/></label>
+      <system-select [idOnly]="true" [disabled]="readonly() || !joinDefinitionId()" [(ngModel)]="relationship().relationship_role_column">
+        @for (item of joinItems(); track item.id) {
+        <system-select-option [value]="item.id" [display]="item.name"/>
+        }
+      </system-select>
+    </div>
+  </div>
+  <div class="slds-p-vertical_x-small">
+    <dictionary-manager-relationship-polymorphs [readonly]="readonly()" [relationship]="relationship()" [buildDefaultName]="buildPolymorphName" [(polymorphs)]="relationshipPolymorphs"/>
+  </div>
+</div>

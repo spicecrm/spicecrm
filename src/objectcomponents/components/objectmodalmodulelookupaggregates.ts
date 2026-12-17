@@ -1,30 +1,17 @@
 /**
  * @module ObjectComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {modellist} from '../../services/modellist.service';
 import {metadata} from '../../services/metadata.service';
-import {animate, style, transition, trigger} from "@angular/animations";
 
 /**
- * provides an aggregate panel to be displayed as part of the lookup modal
+ * provides an aggregate panel sliding over the list of a lookup modal, with a button to clear all aggregate filters; pinning the aggregates in the list view does not apply to it
  */
 @Component({
     selector: 'object-modal-module-lookup-aggregates',
     templateUrl: '../templates/objectmodalmodulelookupaggregates.html',
-    animations: [
-        trigger('animatepanel', [
-            transition(':enter', [
-                style({ right: '-320px', overflow: 'hidden' }),
-                animate('.5s', style({ right: '0px' })),
-                style({ overflow: 'unset' })
-            ]),
-            transition(':leave', [
-                style({ overflow: 'hidden' }),
-                animate('.5s', style({ right: '-320px' }))
-            ])
-        ])
-    ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectModalModuleLookupAggregates {
@@ -45,5 +32,13 @@ export class ObjectModalModuleLookupAggregates {
      */
     public getAggregates() {
         return this.modellist.moduleAggregates;
+    }
+
+    /**
+     * removes all aggregate filters and reloads the list
+     */
+    public clearAggregates(): void {
+        this.modellist.removeAllAggregates(true);
+        this.modellist.reLoadList();
     }
 }

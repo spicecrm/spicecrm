@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, OnInit
+  Component, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modal} from '../../services/modal.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -18,6 +19,7 @@ import {toast} from "../../services/toast.service";
 @Component({
     selector: 'dictionary-manager-migratedefinition-modal',
     templateUrl: '../templates/dictionarymanagermigratedefinitionmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerMigrateDefinitionModal implements OnInit {
@@ -94,7 +96,7 @@ export class DictionaryManagerMigrateDefinitionModal implements OnInit {
 
             const tableDef = JSON.parse(JSON.stringify(this.dictionarymanager.vardefFields[name]));
 
-            if (tableDef.fields.length == 0) return;
+            if (window._.isEmpty(tableDef.fields) || !tableDef.table) return;
 
             tableDef.sysdictionarydefinition_id = this.dictionarymanager.dictionarydefinitions.find(d => d.tablename == tableDef.table)?.id;
             tableDef.name = name;

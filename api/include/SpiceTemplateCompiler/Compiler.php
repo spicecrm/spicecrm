@@ -7,21 +7,27 @@ use DateInterval;
 use DateTime;
 use DateTimeZone;
 use DOMDocument;
+use DOMElement;
 use DOMXPath;
-use SpiceCRM\extensions\includes\GenerativeAI\GenerativeAIAgent;
-use SpiceCRM\extensions\includes\GenerativeAI\GenerativeAIHandler;
+use SpiceCRM\includes\GenerativeAI\GenerativeAIAgent;
+use SpiceCRM\includes\GenerativeAI\GenerativeAIFactory;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\DataStreams\StreamFactory;
 use SpiceCRM\includes\ErrorHandlers\BadRequestException;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
+use SpiceCRM\includes\Logger\LoggerManager;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceTemplateCompiler\TemplateFunctions\SystemTemplateFunctions;
+use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDomainValidation;
 use SpiceCRM\includes\SugarObjects\LanguageManager;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\SysModuleFilters\SysModuleFilters;
 use SpiceCRM\includes\utils\SpiceUtils;
+use SpiceCRM\includes\utils\SpicePdfLibClient;
+use SpiceCRM\modules\Users\User;
+use Throwable;
 
 // CR1000360
 
@@ -51,6 +57,10 @@ use SpiceCRM\includes\utils\SpiceUtils;
  * add conditions with data-spiceif
  *      <p data-spiceif="bean.industry == 'Chemicals'">a chemicals customer</p>
  *
+ * mark the place of a signature with data-spicesignature, the element becomes a signature field of that name in the PDF,
+ * data-spicesignature-module and data-spicesignature-id name the record that is to sign it
+ *      <div data-spicesignature="Sig1" data-spicesignature-module="Contacts" data-spicesignature-id="{bean.contact_id}" style="width: 60mm; height: 15mm; border-bottom: 1px solid #000"></div>
+ *
  */
 
 class SpiceFor {
@@ -62,6 +72,27 @@ class SpiceFor {
 
 class Compiler
 {
+    # what an uploaded file is served as when the bean does not say, a jpeg served as png relies on
+    # the reader sniffing it
+    const DEFAULT_FILE_MIME_TYPE = 'image/png';
+
+    # a file of this type is rasterized into page images first, an img element cannot embed a pdf
+    const PDF_MIME_TYPE = 'application/pdf';
+
+    # what a pdf starts with, so one uploaded without its mime type recorded is still recognized
+    const PDF_MAGIC_BYTES = '%PDF-';
+
+    # how many further pages of a pdf sit next to each other before the row wraps
+    const PDF_THUMBNAILS_PER_ROW = 2;
+
+    # the share of the box of the field the first page keeps when a thumbnail row sits underneath it,
+    # leaving the row the rest: the fewer thumbnails to a row, the wider and so the taller they are
+    const PDF_FIRST_PAGE_HEIGHT_SHARE = 70;
+
+    # up to this many pages are rendered underneath each other, each of them readable. beyond it the
+    # first page keeps the box and the rest follow as thumbnails, they would be too small stacked
+    const PDF_STACKED_PAGES = 2;
+
     /**
      * @var bool if true keep the comment tags
      */
@@ -83,6 +114,18 @@ class Compiler
      * @var mixed
      */
     private $rootTemplate;
+
+    /**
+     * the type of the validations met while compiling, keyed by validation
+     * @var array
+     */
+    private $validationTypes = [];
+
+    /**
+     * the values of the foreign validations met while compiling, keyed by validation and value
+     * @var array
+     */
+    private $foreignValidationOptions = [];
 
     public function __construct($template)
     {
@@ -196,7 +239,7 @@ class Compiler
 
         $db = DBManagerFactory::getInstance();
 
-        $content = (string) $db->getOne("SELECT csscode FROM sysuihtmlstylesheets WHERE id='$additionalStyleId'");
+        $content = (string) $db->getOne("SELECT csscode FROM sysuihtmlstylesheets WHERE id = " . $db->quoted($additionalStyleId));
 
         if (empty($content)) return;
 
@@ -468,10 +511,10 @@ class Compiler
 
     /**
      * read the media article content and fill in the part elements with its content
-     * @param \DOMElement $node
-     * @return \DOMElement
+     * @param DOMElement $node
+     * @return DOMElement
      */
-    private function parseMediaArticle(\DOMElement $node)
+    private function parseMediaArticle(DOMElement $node)
     {
         $article = BeanFactory::getBean('MediaArticles', $node->getAttribute('data-media-article'));
 
@@ -487,7 +530,7 @@ class Compiler
 
         foreach ($articleParts as $articlePart) {
 
-            [$scope, $value] = explode('.', $articlePart->getAttribute('data-media-article-part'));;
+            [$scope, $value] = explode('.', $articlePart->getAttribute('data-media-article-part'));
 
             switch ($scope) {
                 case 'article':
@@ -522,10 +565,10 @@ class Compiler
 
     /**
      * parse rss content from the url in the item template
-     * @param \DOMElement $node
-     * @return \DOMElement
+     * @param DOMElement $node
+     * @return DOMElement
      */
-    private function parseRSSFeed(\DOMElement $node)
+    private function parseRSSFeed(DOMElement $node)
     {
         $finder = new DomXPath($node->ownerDocument);
 
@@ -562,11 +605,11 @@ class Compiler
 
     /**
      * get elements by class name
-     * @param \DOMElement $item
+     * @param DOMElement $item
      * @param string $className
      * @return array
      */
-    private function getElementsByClassName(\DOMElement $item, string $className)
+    private function getElementsByClassName(DOMElement $item, string $className)
     {
         $children = [];
 
@@ -580,12 +623,12 @@ class Compiler
 
     /**
      * replace rss item description placeholder with the content
-     * @param \DOMElement $item
+     * @param DOMElement $item
      * @param string $title
      * @param string $link
      * @return void
      */
-    private function setRSSItemHeader(\DOMElement $item, string $title, string $link)
+    private function setRSSItemHeader(DOMElement $item, string $title, string $link)
     {
         $itemHeader = $this->getElementsByClassName($item, 'rss-header')[0];
 
@@ -597,11 +640,11 @@ class Compiler
 
     /**
      * replace rss item image src
-     * @param \DOMElement $item
+     * @param DOMElement $item
      * @param string $src
      * @return void
      */
-    private function setRSSItemImage(\DOMElement $item, string $src)
+    private function setRSSItemImage(DOMElement $item, string $src)
     {
         $itemHeader = $this->getElementsByClassName($item, 'rss-image')[0];
 
@@ -612,11 +655,11 @@ class Compiler
 
     /**
      * replace rss item description placeholder with the content
-     * @param \DOMElement $item
+     * @param DOMElement $item
      * @param string $description
      * @return void
      */
-    private function setRSSItemDescription(\DOMElement $item, string $description)
+    private function setRSSItemDescription(DOMElement $item, string $description)
     {
         $description = implode(' ', array_slice(explode(' ', $description), 0, 20));
         $descriptionContainer = $this->getElementsByClassName($item, 'rss-description')[0];
@@ -629,11 +672,11 @@ class Compiler
 
     /**
      * replace rss item date placeholder with the content
-     * @param \DOMElement $item
+     * @param DOMElement $item
      * @param string $date
      * @return void
      */
-    private function setRSSItemDate(\DOMElement $item, string $date)
+    private function setRSSItemDate(DOMElement $item, string $date)
     {
         $pubDate = date('d.m.Y H:i',strtotime($date));
         $itemDate = $this->getElementsByClassName($item, 'rss-date')[0];
@@ -681,7 +724,32 @@ class Compiler
         foreach($this->parseDom($thisElement, $beans) as $newChild){
             $newElement->appendChild($newChild);
         }
+        if ($thisElement->getAttribute('data-spicesignature')) {
+            $this->addSignatureLink($newElement, PdfSignatureFieldWriter::buildLinkUrl(
+                $this->compileblock($thisElement->getAttribute('data-spicesignature'), $beans, $this->lang),
+                $this->compileblock($thisElement->getAttribute('data-spicesignature-module'), $beans, $this->lang),
+                $this->compileblock($thisElement->getAttribute('data-spicesignature-id'), $beans, $this->lang)
+            ));
+        }
         return $newElement;
+    }
+
+    /**
+     * covers the element with an invisible link that names the signature field, PdfSignatureFieldWriter turns it into the field
+     *
+     * @param DOMElement $element
+     * @param string $linkUrl the address built by PdfSignatureFieldWriter::buildLinkUrl()
+     * @return void
+     */
+    private function addSignatureLink(DOMElement $element, string $linkUrl): void
+    {
+        # the link takes the size of the element, the element has to be its containing block for that
+        $element->setAttribute('style', 'position: relative; ' . $element->getAttribute('style'));
+
+        $link = $this->doc->createElement('a');
+        $link->setAttribute('href', $linkUrl);
+        $link->setAttribute('style', 'position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: block;');
+        $element->appendChild($link);
     }
 
     /**
@@ -782,9 +850,14 @@ class Compiler
 
         $value1 = $this->handleSubstitution($conditionparts[0], $beans, true);
         if ( count( $conditionparts ) === 1 and is_bool( $value1 )) return $value1;
-        $value1 = trim($this->handleSubstitution($conditionparts[0], $beans, true), "'");
         if ( count( $conditionparts ) > 1) {
             $value2 = trim($this->handleSubstitution($conditionparts[2], $beans, true), "'");
+        }
+        # a pipe function returning a bool must not be cast to "1"/"" - compare it as bool, e.g. "x|checkProductType:'A' == true"
+        if ( is_bool( $value1 )) {
+            $value2 = filter_var( $value2, FILTER_VALIDATE_BOOLEAN );
+        } else {
+            $value1 = trim( (string)$value1, "'" );
         }
 
         switch (strtolower($conditionparts[1])) {
@@ -802,6 +875,10 @@ class Compiler
                 return $value1 == $value2;
             case '!=':
                 return $value1 != $value2;
+            case 'contains':
+                return str_contains($value1, trim($value2, "'"));
+            case 'notContains':
+                return !str_contains($value1, trim($value2, "'"));
             case 'in':
                 return in_array( $value1, explode( ",", $value2));
             case 'notin':
@@ -848,6 +925,8 @@ class Compiler
             elseif (is_callable([$obj, $part])) {
                 $value = $obj->{$part}();
             } else {
+                # the password hash of a user never goes into a document
+                if ($obj instanceof User && $part === 'user_hash') return '';
                 $field = $obj->field_defs[$part];
                 switch ($field['type']) {
                     case 'link':
@@ -871,7 +950,7 @@ class Compiler
                     case 'enum':
                         $value = $obj->{$part};
                         if(!$keepFetchedRowValue) {
-                            $value = $this->app_list_strings[$obj->field_defs[$part]['options']][$obj->{$part}];
+                            $value = $this->getEnumLabel($obj->field_defs[$part], $obj->{$part});
                         }
                         break;
                     case 'categories':
@@ -948,6 +1027,8 @@ class Compiler
         if (empty($txt)) return '';
 
         if ($standalone) {
+            # a field compiled on its own (e.g. a subject) never ran compile(), so template functions would see no language
+            if (empty($this->lang)) $this->lang = $lang;
             $this->loadEnumTranslations($lang);
         }
 
@@ -1007,7 +1088,7 @@ class Compiler
      * @return string
      * @throws Exception
      */
-    private function generateAIContent(string $function, string $param, ?SpiceBean $bean): string
+    private function generateAIContent(string $function, ?string $param, ?SpiceBean $bean): string
     {
         switch ($function) {
             case 'parsePrompt':
@@ -1016,10 +1097,223 @@ class Compiler
                 return $agent->submit()->parts[0]->text;
             case 'generateContent':
                 $text = $param;
-                return GenerativeAIHandler::getInstance()->generateContent($text)->parts[0]->text;
+                return GenerativeAIFactory::getInstance()->generateContent($text)->parts[0]->text;
+        }
+        return '';
+    }
+
+    /**
+     * a file field as inline images: the file itself when it is an image, and its pages when it is a
+     * pdf, which an img element cannot embed. up to PDF_STACKED_PAGES pages are rendered underneath
+     * each other, sharing the box the template gives the field. a longer pdf shows its first page in
+     * most of that box, the further pages follow underneath as a row of numbered thumbnails
+     * @param SpiceBean $obj the bean the field hangs on
+     * @param string $part the name of the file field
+     * @return string the images, empty when the field carries no readable file
+     * @throws Exception
+     */
+    public function renderFileField(SpiceBean $obj, string $part): string
+    {
+        $md5 = (string) $obj->{$part . '_md5'};
+        if (empty($md5)) return '';
+
+        $path = StreamFactory::getPathPrefix('upload') . $md5;
+        if (!file_exists($path)) return '';
+
+        $file = @file_get_contents($path);
+        if ($file === false) return '';
+
+        # the bean knows what was uploaded, a jpeg served as png relies on the reader sniffing it
+        $mimeType = empty($obj->{$part . '_mime_type'}) ? self::DEFAULT_FILE_MIME_TYPE : (string) $obj->{$part . '_mime_type'};
+
+        $rendered = $mimeType == self::PDF_MIME_TYPE || str_starts_with($file, self::PDF_MAGIC_BYTES)
+            ? $this->rasterizePdfFile($file, $obj->getObjectName() . ' ' . $obj->id)
+            : ['pageCount' => 1, 'pages' => [['mimeType' => $mimeType, 'data' => base64_encode($file)]]];
+
+        $pages = $rendered['pages'];
+        if (count($pages) == 0) return '';
+
+        # few enough pages read best underneath each other, each of them with its share of the box
+        if (count($pages) <= self::PDF_STACKED_PAGES) {
+            $height = round(100 / count($pages), 2);
+
+            return implode('', array_map(fn(array $page): string => $this->renderPageImage($page, $height), $pages));
         }
 
-        throw new Exception('Unknown AI Function');
+        # from there on the first page keeps most of the box and the rest follow as a row of thumbnails
+        return $this->renderPageImage($pages[0], self::PDF_FIRST_PAGE_HEIGHT_SHARE)
+            . $this->renderPageThumbnails(array_slice($pages, 1), $rendered['pageCount']);
+    }
+
+    /**
+     * one page of a file as an inline image, scaled into the share of the box it was given
+     * @param array{mimeType: string, data: string} $page
+     * @param float $maxHeightShare what percent of the box the page may take up
+     * @return string
+     */
+    private function renderPageImage(array $page, float $maxHeightShare): string
+    {
+        return '<img style="display:block;margin:0 auto;max-width:100%;max-height:' . $maxHeightShare . '%;"'
+            . ' src="data:' . htmlspecialchars($page['mimeType']) . ';base64,' . $page['data'] . '">';
+    }
+
+    /**
+     * the pages of a pdf beyond its first as thumbnails under their page number, sized so
+     * PDF_THUMBNAILS_PER_ROW of them fit next to each other before the row wraps
+     * @param array $pages the pages left over, each carrying its mimeType and its base64 encoded data
+     * @param int $pageCount how many pages the pdf has, named underneath the thumbnails when more of
+     * them exist than the rasterizer rendered
+     * @return string the thumbnails, empty when the pdf had only the one page
+     * @throws Exception
+     */
+    private function renderPageThumbnails(array $pages, int $pageCount): string
+    {
+        if (count($pages) == 0) return '';
+
+        $pageLabel = htmlspecialchars((string) LanguageManager::getLabelTranslation('LBL_PAGE', $this->lang)['default']);
+
+        # the thumbnails share the width of the box, PDF_THUMBNAILS_PER_ROW of them to a row
+        $width = round(100 / self::PDF_THUMBNAILS_PER_ROW, 2);
+
+        $thumbnails = '';
+        foreach ($pages as $index => $page) {
+            $thumbnails .= '<div style="display:inline-block;width:' . $width . '%;padding:0 1mm;box-sizing:border-box;'
+                . 'vertical-align:top;text-align:center;">'
+                . '<img style="display:block;margin:0 auto;max-width:100%;border:1px solid #DDDBDA;"'
+                . ' src="data:' . htmlspecialchars($page['mimeType']) . ';base64,' . $page['data'] . '">'
+                . '<div style="font-size:8px;color:#706E6B;padding-top:0.5mm;">' . $pageLabel . ' ' . ($index + 2) . '</div>'
+                . '</div>';
+        }
+
+        return '<div style="padding-top:2mm;text-align:center;">' . $thumbnails
+            . $this->renderPageCountInfo($pageCount, count($pages) + 1) . '</div>';
+    }
+
+    /**
+     * the note underneath the thumbnails saying how long the pdf is, shown only when it has more
+     * pages than the rasterizer rendered: the pages that are there are numbered and say so themselves
+     * @param int $pageCount how many pages the pdf has
+     * @param int $renderedPages how many of them are on the document
+     * @return string the note, empty when no page is missing
+     * @throws Exception
+     */
+    private function renderPageCountInfo(int $pageCount, int $renderedPages): string
+    {
+        if ($pageCount <= $renderedPages) return '';
+
+        $label = fn(string $name): string => htmlspecialchars((string) LanguageManager::getLabelTranslation($name, $this->lang)['default']);
+
+        return '<div style="font-size:8px;color:#706E6B;padding-top:1mm;">'
+            . ucfirst($label('LBL_TOTAL')) . ' ' . $pageCount . ' ' . $label('LBL_PAGES') . '</div>';
+    }
+
+    /**
+     * the pages of a pdf as images, rendered by the pdflibserver.
+     * a failure is logged and swallowed: a document is worth rendering without one of its files on it
+     * @param string $pdf the raw pdf content
+     * @param string $origin what the pdf hangs on, named in the log of a failure
+     * @return array{pageCount: int, pages: array<int, array{mimeType: string, data: string}>} the rendered pages in
+     * order next to how many pages the pdf has, the rasterizer renders only the first few of a long one
+     */
+    private function rasterizePdfFile(string $pdf, string $origin): array
+    {
+        try {
+            $rendered = SpicePdfLibClient::extractImages($pdf);
+        } catch (Throwable $e) {
+            LoggerManager::getLogger()->error("Compiler: rendering the pdf of $origin as images failed: {$e->getMessage()}");
+            return ['pageCount' => 0, 'pages' => []];
+        }
+
+        return [
+            'pageCount' => $rendered['pageCount'],
+            'pages' => array_map(fn(array $page): array => [
+                'mimeType' => $page['mimeType'],
+                'data' => $page['data'],
+            ], $rendered['pages']),
+        ];
+    }
+
+    /**
+     * the label an enum value reads as. the type of the validation the domain of the field carries decides
+     * where that label comes from: an option list is held in the option lists of the language, a foreign
+     * validation names another dictionary and the value is a row of the table that dictionary sits on.
+     * @param array $fieldDef the field def of the enum
+     * @param string|null $value the stored value
+     * @return string the label of the value, empty when nothing defines one
+     */
+    private function getEnumLabel($fieldDef, $value): string
+    {
+        if (empty($value)) return '';
+
+        switch ($this->getValidationType($fieldDef)) {
+            case 'foreign':
+                return $this->getForeignValidationLabel($fieldDef, $value);
+            default:
+                return (string) ($this->app_list_strings[$fieldDef['options'] ?? ''][$value] ?? '');
+        }
+    }
+
+    /**
+     * the type of the validation the domain of a field carries, empty when the field names no validation
+     * or the validation it names is gone. read once per validation.
+     * @param array $fieldDef
+     * @return string
+     */
+    private function getValidationType($fieldDef): string
+    {
+        $validationId = $fieldDef['sysdomainfieldvalidation_id'] ?? '';
+        if (empty($validationId)) return '';
+
+        if (!isset($this->validationTypes[$validationId])) {
+            try {
+                $this->validationTypes[$validationId] = (string) (new SpiceDictionaryDomainValidation($validationId))->domainvalidation->validation_type;
+            } catch (Throwable $e) {
+                # a field pointing at a validation that is gone reads as if it had none
+                $this->validationTypes[$validationId] = '';
+            }
+        }
+
+        return $this->validationTypes[$validationId];
+    }
+
+    /**
+     * the label a foreign validation gives a value: the values of such a validation are the rows of the
+     * dictionary it names, with the value and the label column set on the validation itself
+     * @param array $fieldDef the field def of the enum
+     * @param string $value the stored value
+     * @return string the label of the value, empty when the validation knows no such value
+     */
+    private function getForeignValidationLabel($fieldDef, $value): string
+    {
+        $validationId = $fieldDef['sysdomainfieldvalidation_id'];
+
+        if (!isset($this->foreignValidationOptions[$validationId])) {
+            $this->foreignValidationOptions[$validationId] = [];
+
+            foreach ((new SpiceDictionaryDomainValidation($validationId))->getValidationOptions(true) as $option) {
+                $this->foreignValidationOptions[$validationId][(string) $option['enumvalue']] = (string) $option['label'];
+            }
+        }
+
+        $label = $this->foreignValidationOptions[$validationId][(string) $value] ?? '';
+        if (empty($label)) return '';
+
+        # the label column of such a dictionary holds a translation label on one system and plain text on the next
+        return LanguageManager::getLabelTranslation($label, $this->lang)['default'] ?: $label;
+    }
+
+    /**
+     * the translation of a label in the language of the template, with the labels it nests as {LABEL:NAME} translated in place
+     * @param string $labelName
+     * @param int $depth how deep the label is nested already, nesting stops at a few levels so a label cannot nest itself endlessly
+     * @return string
+     */
+    private function translateLabel(string $labelName, int $depth = 0): string
+    {
+        $translation = (string) LanguageManager::getLabelTranslation($labelName, $this->lang)['default'];
+        if ($depth >= 5) return $translation;
+
+        return preg_replace_callback('/\{LABEL:([A-Za-z0-9_]+)\}/', fn(array $match): string => $this->translateLabel($match[1], $depth + 1), $translation);
     }
 
     function getValueForCompileblock($m, $beans, $raw = false ) {
@@ -1038,7 +1332,7 @@ class Compiler
         $objectname = $parts[0];
 
         if ( $objectname === 'label' ) {
-            return LanguageManager::getLabelTranslation( $parts[1], $this->lang )['default'];
+            return $this->translateLabel($parts[1]);
         }
 
         // get the object
@@ -1068,6 +1362,8 @@ class Compiler
             if (is_callable([$obj, $part])) {
                 $value = $obj->{$part}();
             } elseif ( $obj instanceof SpiceBean ) {
+                # the password hash of a user never goes into a document
+                if ($obj instanceof User && $part === 'user_hash') return '';
                 $field = $obj->field_defs[$part];
                 switch ($field['type']) {
                     case 'link':
@@ -1080,7 +1376,7 @@ class Compiler
                         }
                         break;
                     case 'enum':
-                        $value = $raw ? $obj->{$part} : $this->app_list_strings[$obj->field_defs[$part]['options']][$obj->{$part}];
+                        $value = $raw ? $obj->{$part} : $this->getEnumLabel($obj->field_defs[$part], $obj->{$part});
                         break;
                     case 'categories':
                         $value = SpiceUtils::renderCategoryTreeEntry($obj, $obj->_module, $part, $this->lang);
@@ -1151,8 +1447,7 @@ class Compiler
                         }
                         break;
                     case 'file':
-                        $file = base64_encode(file_get_contents(StreamFactory::getPathPrefix('upload') . $obj->{$part.'_md5'}));
-                        $value = '<img style="max-width:100%;max-height:100%;" src="data:image/png;base64,' . $file . '" style="max-width:100%;max-height:100%;margin:0">';
+                        $value = $this->renderFileField($obj, $part);
                         break;
                     default:
                         // moved nl2br to only be added when non specific fields are parsed

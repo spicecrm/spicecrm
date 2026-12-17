@@ -1,0 +1,19 @@
+<ul class="slds-list_horizontal slds-has-dividers_left slds-line-height_reset">
+     @if (layout.screenwidth != 'small') {
+     <li class="slds-item">
+          <p class="slds-text-title_caps">
+               @if (!canGoToModule) {
+               <system-label-modulename [module]="moduleName" />
+               } @if (canGoToModule) {
+               <a href="javascript:void(0);" (click)="goToModule()">
+                    <system-label-modulename [module]="moduleName" [singular]="true" />
+               </a>
+               }
+          </p>
+     </li>
+     } @for (quickAction of quickActions; track quickAction.id){
+     <li class="slds-item" [ngClass]="getItemClass(quickAction)">
+          <system-dynamic-component class="slds-item" [component]="quickAction.component" (componentref)="addComponent(quickAction, $event)" />
+     </li>
+     }
+</ul>

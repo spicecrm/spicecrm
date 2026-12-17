@@ -1,4 +1,4 @@
-import {Component, ComponentRef, ElementRef, OnDestroy, ViewChild} from '@angular/core';
+import {Component, ComponentRef, ElementRef, OnDestroy, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {ModalComponentI} from "../../objectcomponents/interfaces/objectcomponents.interfaces";
 import {DomPortal} from "@angular/cdk/portal";
 import {Subject} from "rxjs";
@@ -6,6 +6,7 @@ import {Subject} from "rxjs";
 @Component({
     selector: 'system-dropdown-mobile-modal',
     templateUrl: '../templates/systemdropdownmobilemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

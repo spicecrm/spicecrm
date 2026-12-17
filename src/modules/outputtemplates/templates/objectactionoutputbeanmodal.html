@@ -1,63 +1,82 @@
 <system-modal size="large">
-    <system-modal-header (close)="close()">{{title}}</system-modal-header>
-    <system-modal-content margin="none">
-        <div class="slds-modal__content" >
-            <div class="slds-grid slds-p-horizontal--x-small slds-p-top--x-small">
-                <div class="slds-form-element slds-grid slds-grow">
-                    <label class="slds-form-element__label"><system-label label="LBL_TEMPLATE"></system-label></label>
-                    <div class="slds-form-element__control slds-grow">
-                        <div class="slds-select_container">
-                            <select class="slds-select" [(ngModel)]="selected_template" [disabled]="templates.length <= 1">
-                                <option *ngFor="let templ of templates" [ngValue]="templ">{{templ.name}} ({{templ.language}})</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <ng-container *ngIf="!forcedFormat">
-                    <div class="slds-form-element slds-grid slds-grow slds-m-left--x-small">
-                        <label class="slds-form-element__label"><system-label label="LBL_DISPLAY"></system-label></label>
-                        <div class="slds-form-element__control slds-grow">
-                            <div class="slds-select_container">
-                                <select class="slds-select" [(ngModel)]="selected_format" [disabled]="templates.length == 0">
-                                    <option value="html">HTML</option>
-                                    <option value="pdf">PDF</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </ng-container>
-                <button *ngIf="metadata.checkModuleAcl('Emails', 'create')" [disabled]="!selected_template || loading_output || selected_format === 'html'" class="slds-button slds-button--icon slds-button--icon-border slds-m-left--small" [ngClass]="{'slds-is-selected' : expanded}" (click)="openEmailArea()"><system-button-icon icon="email"></system-button-icon></button>
+  <system-modal-header (close)="close()">{{title}}</system-modal-header>
+  <system-modal-content margin="none">
+    <div class="slds-modal__content">
+      <div class="slds-grid slds-p-horizontal_x-small slds-p-top_x-small">
+        <div class="slds-form-element slds-grid slds-grow">
+          <label class="slds-form-element__label"><system-label label="LBL_TEMPLATE"></system-label></label>
+          <div class="slds-form-element__control slds-grow">
+            <div class="slds-select_container">
+              <select class="slds-select" [(ngModel)]="selected_template" [disabled]="templates.length <= 1">
+                @for (templ of templates; track templ) {
+                <option [ngValue]="templ">{{templ.name}} ({{templ.language}})</option>
+                }
+              </select>
             </div>
-            <div class="slds-grid" style="height: 70vh;">
-                <div class="slds-p-around--small" style="height: 100%; width: 200%" [@slideInOut]="expanded? 'open': 'closed'">
-                    <div class="slds-m-top--small slds-border--top slds-border--right slds-border--left slds-border--bottom" style="width: 100%; height: calc(100% - 50px);">
-                        <iframe *ngIf="selected_format === 'html' && !loading_output && selected_template" frameBorder="0" style="width: 100%;height: 100%;" [srcdoc]="sanitizedTemplated"></iframe>
-                        <object *ngIf="selected_format === 'pdf' && !loading_output && blobUrl" [data]="blobUrl" type="application/pdf" width="100%" height="100%"></object>
-                        <!-- a spinner when the template is loading-->
-                        <div *ngIf="loading_output" class="slds-align--absolute-center" style="height: 100%;">
-                            <system-spinner></system-spinner>
-                        </div>
-                        <!-- display label to prompt the user to select a template -->
-                        <div *ngIf="!selected_template && !loading_output" class="slds-align--absolute-center" style="height: 100%;">
-                            <system-label label="LBL_SELECT_TEMPLATE"></system-label>
-                        </div>
-                    </div>
-                </div>
-                <div class="slds-scrollable" style="height: 100%;" [@slideInOut2]="expanded? 'open': 'closed'">
-                    <object-action-output-bean-modal-email-content #emailcontent *ngIf="emailInitialized" [fieldset]="fieldset_email" [filelist]="filelist" [parent]="model" (email_sent)="emailSent()"></object-action-output-bean-modal-email-content>
-                </div>
-            </div>
+          </div>
         </div>
-    </system-modal-content>
-    <system-modal-footer>
-        <div class="slds-grid slds-grid--vertical-align-center slds-grid--align-end">
-            <div class="slds-button-group"  role="group">
-                <button class="slds-button slds-button--neutral" (click)="close()"><system-label label="LBL_CANCEL"></system-label></button>
-                <button [disabled]="!selected_template || loading_output" class="slds-button slds-button--neutral" (click)="reload()"><system-label label="LBL_RELOAD"></system-label></button>
-                <button *ngIf="!expanded" [disabled]="!selected_template || loading_output" class="slds-button slds-button--brand" (click)="create()">{{buttonText}}</button>
-                <button *ngIf="expanded" [disabled]="!selected_template || loading_output || !canSend" class="slds-button slds-button--brand" (click)="sendEmail()">{{language.getLabel('LBL_SENDEMAIL')}}</button>
+        @if (!forcedFormat) {
+        <div class="slds-form-element slds-grid slds-grow slds-m-left_x-small">
+          <label class="slds-form-element__label"><system-label label="LBL_DISPLAY"></system-label></label>
+          <div class="slds-form-element__control slds-grow">
+            <div class="slds-select_container">
+              <select class="slds-select" [(ngModel)]="selected_format" [disabled]="templates.length == 0">
+                <option value="html">HTML</option>
+                <option value="pdf">PDF</option>
+              </select>
             </div>
-            <object-action-container (actionemitter)="handleAction($event)" containerclass="slds-button-group" [actionset]="customActionsetId" class="slds-m-left--x-small" style="display: inline-flex;"></object-action-container>
+          </div>
         </div>
-    </system-modal-footer>
+        } @if (metadata.checkModuleAcl('Emails', 'create')) {
+        <button [disabled]="!selected_template || loading_output || selected_format === 'html'" class="slds-button slds-button_icon slds-button_icon-border slds-m-left_small" [ngClass]="{'slds-is-selected' : expanded}" (click)="openEmailArea()">
+          <system-button-icon icon="email"></system-button-icon>
+        </button>
+        }
+      </div>
+      <div class="slds-grid" style="height: 70vh">
+        <div class="slds-p-around_small" style="height: 100%; width: 200%" [@slideInOut]="expanded? 'open': 'closed'">
+          <div class="slds-m-top_small slds-border_top slds-border_right slds-border_left slds-border_bottom" style="width: 100%; height: calc(100% - 50px)">
+            @if (selected_format === 'html' && !loading_output && selected_template) {
+            <iframe frameborder="0" style="width: 100%; height: 100%" [srcdoc]="sanitizedTemplated"></iframe>
+            } @if (selected_format === 'pdf' && !loading_output && blobUrl) {
+            <object [data]="blobUrl" type="application/pdf" width="100%" height="100%"></object>
+            }
+            <!-- a spinner when the template is loading-->
+            @if (loading_output) {
+            <div class="slds-align_absolute-center" style="height: 100%">
+              <system-spinner></system-spinner>
+            </div>
+            }
+            <!-- display label to prompt the user to select a template -->
+            @if (!selected_template && !loading_output) {
+            <div class="slds-align_absolute-center" style="height: 100%">
+              <system-label label="LBL_SELECT_TEMPLATE"></system-label>
+            </div>
+            }
+          </div>
+        </div>
+        <div class="slds-scrollable" style="height: 100%" [@slideInOut2]="expanded? 'open': 'closed'">
+          @if (emailInitialized) {
+          <object-action-output-bean-modal-email-content #emailcontent [fieldset]="fieldset_email" [filelist]="filelist" [parent]="model" (email_sent)="emailSent()"></object-action-output-bean-modal-email-content>
+          }
+        </div>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-end">
+      <button class="slds-button slds-button_neutral" (click)="close()">
+        <system-label label="LBL_CANCEL"/>
+      </button>
+      <button [disabled]="!selected_template || loading_output" class="slds-button slds-button_neutral" (click)="reload()">
+        <system-label label="LBL_RELOAD"/>
+      </button>
+      @if (!expanded) {
+      <button [disabled]="!selected_template || loading_output" class="slds-button slds-button_brand" (click)="create()">{{buttonText}}</button>
+      } @else {
+      <button [disabled]="!selected_template || loading_output || !canSend" class="slds-button slds-button_brand" (click)="sendEmail()">{{language.getLabel('LBL_SENDEMAIL')}}</button>
+      }
+      <object-action-container (actionemitter)="handleAction($event)" containerclass="slds-button-group" [actionset]="customActionsetId" class="slds-m-left_x-small" style="display: inline-flex"></object-action-container>
+    </div>
+  </system-modal-footer>
 </system-modal>

@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, forwardRef, Input} from '@angular/core';
+import {Component, forwardRef, Input, ChangeDetectionStrategy} from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 import {language} from "../../services/language.service";
 import {metadata} from "../../services/metadata.service";
@@ -20,6 +20,7 @@ import {backend} from "../../services/backend.service";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputBackendMethod implements ControlValueAccessor {
@@ -67,11 +68,14 @@ export class SystemInputBackendMethod implements ControlValueAccessor {
     }
 
     /**
-     * truigger change detection on blur for the classname
+     * the options the class name input is bound with, held as one object rather than built on
+     * every check, which would hand NgModel a new input each cycle and make it set the control
+     * up again
+     *
+     * Kept on blur rather than on change, unlike the fields: setting the class name asks the
+     * backend whether that class exists, and on change that is a request per character typed.
      */
-    get modelOptions() {
-        return {updateOn: 'blur'};
-    }
+    public readonly modelOptions: {updateOn: string} = {updateOn: 'blur'};
 
     /**
      * a getter for the fieset itself

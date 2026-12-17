@@ -1,4 +1,4 @@
-import {Component, ChangeDetectorRef} from "@angular/core";
+import {Component, ChangeDetectorRef, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
 import {modellist} from '../../../services/modellist.service';
@@ -14,6 +14,7 @@ import {Observable} from "rxjs";
 @Component({
     selector: 'object-action-output-pdf-modal',
     templateUrl: '../templates/objectactionoutputpdfmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionOutputPdfModal {

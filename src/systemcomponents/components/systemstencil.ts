@@ -8,7 +8,8 @@ import {Component} from '@angular/core';
  */
 @Component({
     selector: 'system-stencil',
-    template: '<div class="slds-theme--shade" style="background-color:#e4e9f3; min-width:100px; border-radius: 3px;">&nbsp;</div>',
+    // the shade of .slds-theme_shade carries both colour schemes, a fixed background would stay light in dark mode
+    template: '<div class="slds-theme_shade" style="min-width:100px; border-radius: 3px;">&nbsp;</div>',
     standalone: false
 })
 export class SystemStencil {

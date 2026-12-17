@@ -65,12 +65,6 @@ class DBManagerFactory
     static $instances = [];
 
     /**
-     * name of the instance
-     * @var string
-     */
-    static $instanceName = 'initial';
-
-    /**
      * set the db config called in index.php
      * @return void
      */
@@ -154,45 +148,42 @@ class DBManagerFactory
     {
         if (empty(self::$config['dbconfig'])) return null;
 
-        self::$instanceName = $instanceName;
         static $count = 0, $old_count = 0;
 
-        //fall back to the default instance name
-        if (!isset(self::$instances[self::$instanceName])) {
+        if (!isset(self::$instances[$instanceName])) {
 
             $count++;
-            self::$instances[self::$instanceName] = self::getTypeInstance(self::$config['dbconfig']['db_type'], self::$config);
+            self::$instances[$instanceName] = self::getTypeInstance(self::$config['dbconfig']['db_type'], self::$config);
             if (!empty(self::$config['dbconfigoption'])) {
-                self::$instances[self::$instanceName]->setOptions(self::$config['dbconfigoption']);
+                self::$instances[$instanceName]->setOptions(self::$config['dbconfigoption']);
             }
 
             // set the current db name to determine if we are connected to the tenant db or to the
 
-            self::$instances[self::$instanceName]->connect(self::$config['dbconfig'], true);
-            self::$instances[self::$instanceName]->count_id = $count;
-            self::$instances[self::$instanceName]->references = 0;
-            self::$instances[self::$instanceName]->resetQueryCount();
+            self::$instances[$instanceName]->connect(self::$config['dbconfig'], true);
+            self::$instances[$instanceName]->count_id = $count;
+            self::$instances[$instanceName]->references = 0;
+            self::$instances[$instanceName]->resetQueryCount();
         } else {
             $old_count++;
-            self::$instances[self::$instanceName]->references = $old_count;
+            self::$instances[$instanceName]->references = $old_count;
         }
-        return self::$instances[self::$instanceName];
+        return self::$instances[$instanceName];
     }
 
     /**
-     * disconnects a specific db instance
+     * disconnects the db instance with the given name, the other instances stay connected
      *
-     * @param $instanceName
-     * @return false|void
+     * @param string $instanceName
+     * @return false|void false when no instance of that name is connected
      */
-    public static function disconnectInstance($instanceName)
+    public static function disconnectInstance(string $instanceName)
     {
-        if (!isset(self::$instances[self::$instanceName])) {
+        if (!isset(self::$instances[$instanceName])) {
             return false;
         }
-        self::$instances[self::$instanceName]->disconnect();
-        unset (self::$instances[self::$instanceName]);
-
+        self::$instances[$instanceName]->disconnect();
+        unset(self::$instances[$instanceName]);
     }
 
     /**
@@ -226,12 +217,57 @@ class DBManagerFactory
     }
 
     /**
+     * directories a db driver may live in, each mapped to the namespace psr-4 gives that directory
+     *
+     * the namespace used to be hardcoded to the include/ one for every directory scanned, so a driver placed
+     * anywhere else could never be resolved - the custom/ entry below was affected by that too
+     */
+    private const DRIVER_DIRS = [
+        'include/SpiceDictionary/database' => 'SpiceCRM\\includes\\SpiceDictionary\\database',
+        'extensions/include/SpiceDictionary/database' => 'SpiceCRM\\extensions\\includes\\SpiceDictionary\\database',
+        'custom/include/SpiceDictionary/database' => 'SpiceCRM\\custom\\includes\\SpiceDictionary\\database',
+    ];
+
+    /**
+     * db types whose driver ships outside include/, mapped to the php extension each one needs
+     *
+     * the extensions directory is not part of every deployment, so "the extension is loaded" and "the driver
+     * is present" are two independent conditions and have to be reported apart from one another
+     */
+    private const OPTIONAL_DRIVERS = [
+        'pgsql' => 'pgsql',
+        'oci8' => 'oci8',
+    ];
+
+    /**
+     * reports, per optional db type, whether its php extension is loaded and whether its driver is deployed
+     * @return array type => ['extension' => bool, 'driver' => bool]
+     */
+    public static function getDriverAvailability(): array
+    {
+        # validate false lists every driver whose file is present and whose class loads, regardless of extension
+        $deployed = self::getDbDrivers(false);
+
+        $availability = [];
+
+        foreach (self::OPTIONAL_DRIVERS as $type => $extension) {
+            $availability[$type] = [
+                'extension' => extension_loaded($extension),
+                'driver' => isset($deployed[$type]),
+            ];
+        }
+
+        return $availability;
+    }
+
+    /**
      * Scan directory for valid DB drivers
      * @param string $dir
+     * @param string $namespace namespace psr-4 maps that directory to
      * @param array $drivers
      * @param bool $validate Return only valid drivers or all of them?
      */
-    protected static function scanDriverDir($dir, &$drivers, $validate = true)
+    protected static function scanDriverDir($dir, $namespace, &$drivers, $validate = true)
     {
         if (!is_dir($dir)) return;
         $scandir = opendir($dir);
@@ -240,7 +276,7 @@ class DBManagerFactory
             if (substr($name, -11) != "Manager.php") continue;
             if ($name == "DBManager.php") continue;
             // require_once("$dir/$name");
-            $classname = '\\SpiceCRM\\includes\\SpiceDictionary\\database\\' . substr($name, 0, -4);
+            $classname = '\\' . $namespace . '\\' . substr($name, 0, -4);
             if (!class_exists($classname)) continue;
             $driver = new $classname([]);
             if (!$validate || $driver->valid()) {
@@ -273,8 +309,10 @@ class DBManagerFactory
     public static function getDbDrivers($validate = true)
     {
         $drivers = [];
-        self::scanDriverDir("include/SpiceDictionary/database", $drivers, $validate);
-        self::scanDriverDir("custom/include/SpiceDictionary/database", $drivers, $validate);
+
+        foreach (self::DRIVER_DIRS as $dir => $namespace) {
+            self::scanDriverDir($dir, $namespace, $drivers, $validate);
+        }
 
         $result = [];
         foreach ($drivers as $type => $tdrivers) {

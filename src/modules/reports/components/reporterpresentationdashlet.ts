@@ -2,14 +2,15 @@
  * @module ModuleReports
  */
 import {
-    Component,
-    Input,
-    AfterViewInit,
-    Output,
-    EventEmitter,
-    ViewChild,
-    ViewContainerRef,
-    ElementRef, OnInit
+  Component,
+  Input,
+  AfterViewInit,
+  Output,
+  EventEmitter,
+  ViewChild,
+  ViewContainerRef,
+  ElementRef, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -26,6 +27,7 @@ import {Subject} from "rxjs";
     styles: [
         ':host {width:100%; height: 100%;}'
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterPresentationDashlet implements AfterViewInit, OnInit {

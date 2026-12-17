@@ -1,0 +1,52 @@
+<system-modal size="large">
+  <system-modal-header (close)="cancel()">
+    <system-label label="LBL_SELECT_FIELD"/>
+  </system-modal-header>
+  <system-modal-content margin="none" [grow]="true" [scrollable]="false">
+    <div class="slds-grid slds-wrap slds-height_full">
+      @if (!isLinkFixed()) {
+      <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-height_full slds-scrollable_y slds-p-around_x-small slds-border_right">
+        @if (startLink()) {
+        <div class="slds-grid slds-grid_vertical-align-center slds-p-horizontal_x-small slds-p-bottom_x-small slds-border_bottom slds-m-bottom_x-small">
+          <system-utility-icon icon="link" size="xx-small" class="slds-p-right_x-small"/>
+          <span class="slds-text-title_bold">{{startLinkLabel()}}</span>
+        </div>
+        }
+        <!-- the tree announces its start only when it is created, so it is created anew for another start module -->
+        @for (startModule of treeModules(); track startModule) {
+        <system-module-tree [module]="startModule" [expandRoot]="true" (itemSelected)="selectNode($event)"/>
+        }
+      </div>
+      }
+      <div class="slds-col slds-size_1-of-1 slds-height_full slds-scrollable_y slds-p-around_x-small" [class.slds-medium-size_1-of-2]="!isLinkFixed()">
+        @if (isLinkSelected()) {
+        <input class="slds-input slds-m-bottom_x-small" type="search" [placeholder]="language.getLabel('LBL_SEARCH')" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"/>
+        <nav class="slds-nav-vertical slds-nav-vertical_compact">
+          <div class="slds-nav-vertical__section">
+            <ul>
+              @for (field of fields(); track field.name) {
+              <li class="slds-nav-vertical__item" [class.slds-is-active]="field.name == selectedField()">
+                <a class="slds-nav-vertical__action" href="javascript:void(0);" [title]="field.name" (click)="selectedField.set(field.name)">
+                  @if (field.isNonDb) {
+                  <system-utility-icon icon="formula" size="xx-small" class="slds-p-right_xx-small"/>
+                  }
+                  <span class="slds-col">{{field.displayName}}</span>
+                </a>
+              </li>
+              } @empty {
+              <li class="slds-p-around_small slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND"/></li>
+              }
+            </ul>
+          </div>
+        </nav>
+        } @else {
+        <p class="slds-p-around_small slds-text-color_weak"><system-label label="LBL_MAKE_SELECTION"/></p>
+        }
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="cancel()"><system-label label="LBL_CANCEL"/></button>
+    <button class="slds-button slds-button_brand" [disabled]="!canConfirm()" (click)="confirm()"><system-label label="LBL_CONFIRM"/></button>
+  </system-modal-footer>
+</system-modal>

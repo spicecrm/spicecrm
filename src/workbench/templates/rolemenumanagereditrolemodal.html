@@ -1,118 +1,124 @@
 <system-modal>
-    <system-modal-header (close)="close()">
-        <system-label label="LBL_ROLE"></system-label>
-    </system-modal-header>
-    <system-modal-content>
-        <div class="slds-height_full">
-            <div class="slds-grid slds-grid--vertical-align-center">
-                <div class="slds-form-element__control">
-                    <label class="slds-form-element__label">
-                        <system-label label="LBL_SCOPE"></system-label>
-                    </label>
-                    <system-input-radio-button-group [(ngModel)]="newRole.scope" [inputOptions]="radioOptions" [disabled]="!!newRole.id"></system-input-radio-button-group>
-                </div>
-                <div class="slds-form-element__control slds-grid slds-grid--vertical-align-center">
-                    <label class="slds-form-element__label"><system-label label="LBL_APPLICABLE_SCOPE"></system-label></label>
-                    <div class="slds-grid">
-                        <system-input-radio [name]="'aclprofilescope'+newRole.id" value="a" [(ngModel)]="newRole.rolescope"><system-label label="LBL_ALL"/></system-input-radio>
-                        <system-input-radio [name]="'aclprofilescope'+newRole.id" value="i" [(ngModel)]="newRole.rolescope"><system-label label="LBL_INTERNAL_ONLY"/></system-input-radio>
-                        <system-input-radio [name]="'aclprofilescope'+newRole.id" value="e" [(ngModel)]="newRole.rolescope"><system-label label="LBL_EXTERNAL_ONLY"/></system-input-radio>
-                    </div>
-                </div>
-            </div>
-            <div class="slds-grid">
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <label class="slds-form-element__label"><abbr class="slds-required">* </abbr>
-                        <system-label label="LBL_NAME"></system-label>
-                    </label>
-                    <system-input-text [(ngModel)]="newRole.name"></system-input-text>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <label class="slds-form-element__label">
-                        <abbr class="slds-required">* </abbr>
-                        <system-label label="LBL_LABEL"></system-label>
-                    </label>
-                    <system-input-label [(ngModel)]="newRole.label"></system-input-label>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <label class="slds-form-element__label"><abbr class="slds-required">* </abbr>
-                        <system-label label="LBL_IDENTIFIER"></system-label>
-                    </label>
-                    <system-input-text [(ngModel)]="newRole.identifier" maxlength="3"></system-input-text>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <label class="slds-form-element__label">
-                        <system-label label="LBL_ICON"></system-label>
-                    </label>
-                    <system-input-text [(ngModel)]="newRole.icon"></system-input-text>
-                </div>
-            </div>
-            <div class="slds-grid slds-m-top--medium">
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <system-checkbox [(ngModel)]="newRole.systemdefault" [asinteger]="true">
-                        <system-label label="LBL_SYSTEM_DEFAULT"></system-label>
-                    </system-checkbox>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <system-checkbox [(ngModel)]="newRole.portaldefault" [asinteger]="true">
-                        <system-label label="LBL_PORTAL_DEFAULT"></system-label>
-                    </system-checkbox>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <system-checkbox [(ngModel)]="newRole.showsearch" [asinteger]="true">
-                        <system-label label="LBL_SHOW_SEARCH"></system-label>
-                    </system-checkbox>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <system-checkbox [(ngModel)]="newRole.showfavorites" [asinteger]="true">
-                        <system-label label="LBL_SHOW_FAVORITES"></system-label>
-                    </system-checkbox>
-                </div>
-            </div>
-            <div class="slds-grid slds-m-top--small">
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <label class="slds-form-element__label">
-                        <system-label label="LBL_DEFAULT_DASHBOARD"></system-label>
-                    </label>
-                    <system-select [ngModel]="currentDashboard" (ngModelChange)="setDashboard($event)">
-                        <system-select-option *ngFor="let dashboard of dashboards" [value]="dashboard.id" [display]="dashboard.name"/>
-                    </system-select>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small" >
-                    <label class="slds-form-element__label">
-                        <system-label label="LBL_DEFAULT_DASHBOARD_SET"></system-label>
-                    </label>
-                    <system-select [ngModel]="currentDashboardSet" (ngModelChange)="setDashboardSet($event)">
-                        <system-select-option *ngFor="let dashboardSet of dashboardSets" [value]="dashboardSet.id" [display]="dashboardSet.name"/>
-                    </system-select>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <label class="slds-form-element__label">
-                        <system-label label="LBL_PACKAGE"></system-label>
-                    </label>
-                    <system-input-package [(ngModel)]="newRole.package"/>
-                </div>
-                <div class="slds-form-element__control slds-size--1-of-4 slds-p-right--xxx-small">
-                    <label class="slds-form-element__label">
-                        <system-label label="LBL_VERSION"></system-label>
-                    </label>
-                    <system-input-version [(ngModel)]="newRole.version"/>
-                </div>
-            </div>
-            <div class="slds-form-element__control slds-size--4-of-4 slds-p-right--xxx-small slds-m-top--x-small">
-                <label class="slds-form-element__label">
-                    <system-label label="LBL_DESCRIPTION"></system-label>
-                </label>
-                <textarea class="slds-textarea slds-scrollable--y slds-m-vertical--xx-small ng-untouched ng-pristine ng-valid" [(ngModel)]="newRole.description" style="min-height: 80px; max-height: 300px; height: 80px;"></textarea>
-            </div>
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_ROLE"></system-label>
+  </system-modal-header>
+  <system-modal-content>
+    <div class="slds-height_full">
+      <div class="slds-grid slds-grid_vertical-align-center">
+        <div class="slds-form-element__control">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_SCOPE"></system-label>
+          </label>
+          <system-input-radio-button-group [(ngModel)]="newRole.scope" [inputOptions]="radioOptions" [disabled]="!!newRole.id"></system-input-radio-button-group>
         </div>
-    </system-modal-content>
-    <system-modal-footer>
-        <button class="slds-button slds-button--neutral" (click)="close()">
-            <system-label label="LBL_CLOSE"></system-label>
-        </button>
-        <button class="slds-button slds-button--brand" [disabled]="!canSave()" (click)="saveRole()">
-            <system-label label="LBL_SAVE"></system-label>
-        </button>
-    </system-modal-footer>
+        <div class="slds-form-element__control slds-grid slds-grid_vertical-align-center">
+          <label class="slds-form-element__label"><system-label label="LBL_APPLICABLE_SCOPE"></system-label></label>
+          <div class="slds-grid">
+            <system-input-radio [name]="'aclprofilescope'+newRole.id" value="a" [(ngModel)]="newRole.rolescope"><system-label label="LBL_ALL" /></system-input-radio>
+            <system-input-radio [name]="'aclprofilescope'+newRole.id" value="i" [(ngModel)]="newRole.rolescope"><system-label label="LBL_INTERNAL_ONLY" /></system-input-radio>
+            <system-input-radio [name]="'aclprofilescope'+newRole.id" value="e" [(ngModel)]="newRole.rolescope"><system-label label="LBL_EXTERNAL_ONLY" /></system-input-radio>
+          </div>
+        </div>
+      </div>
+      <div class="slds-grid">
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <label class="slds-form-element__label">
+            <abbr class="slds-required">*</abbr>
+            <system-label label="LBL_NAME"></system-label>
+          </label>
+          <system-input-text [(ngModel)]="newRole.name"></system-input-text>
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <label class="slds-form-element__label">
+            <abbr class="slds-required">*</abbr>
+            <system-label label="LBL_LABEL"></system-label>
+          </label>
+          <system-input-label [(ngModel)]="newRole.label"></system-input-label>
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <label class="slds-form-element__label">
+            <abbr class="slds-required">*</abbr>
+            <system-label label="LBL_IDENTIFIER"></system-label>
+          </label>
+          <system-input-text [(ngModel)]="newRole.identifier" maxlength="3"></system-input-text>
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_ICON"></system-label>
+          </label>
+          <system-input-text [(ngModel)]="newRole.icon"></system-input-text>
+        </div>
+      </div>
+      <div class="slds-grid slds-m-top_medium">
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <system-checkbox [(ngModel)]="newRole.systemdefault" [asinteger]="true">
+            <system-label label="LBL_SYSTEM_DEFAULT"></system-label>
+          </system-checkbox>
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <system-checkbox [(ngModel)]="newRole.portaldefault" [asinteger]="true">
+            <system-label label="LBL_PORTAL_DEFAULT"></system-label>
+          </system-checkbox>
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <system-checkbox [(ngModel)]="newRole.showsearch" [asinteger]="true">
+            <system-label label="LBL_SHOW_SEARCH"></system-label>
+          </system-checkbox>
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <system-checkbox [(ngModel)]="newRole.showfavorites" [asinteger]="true">
+            <system-label label="LBL_SHOW_FAVORITES"></system-label>
+          </system-checkbox>
+        </div>
+      </div>
+      <div class="slds-grid slds-m-top_small">
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_DEFAULT_DASHBOARD"></system-label>
+          </label>
+          <system-select [ngModel]="currentDashboard" (ngModelChange)="setDashboard($event)">
+            @for (dashboard of dashboards; track dashboard) {
+            <system-select-option [value]="dashboard.id" [display]="dashboard.name" />
+            }
+          </system-select>
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_DEFAULT_DASHBOARD_SET"></system-label>
+          </label>
+          <system-select [ngModel]="currentDashboardSet" (ngModelChange)="setDashboardSet($event)">
+            @for (dashboardSet of dashboardSets; track dashboardSet) {
+            <system-select-option [value]="dashboardSet.id" [display]="dashboardSet.name" />
+            }
+          </system-select>
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_PACKAGE"></system-label>
+          </label>
+          <system-input-package [(ngModel)]="newRole.package" />
+        </div>
+        <div class="slds-form-element__control slds-size_1-of-4 slds-p-right_xxx-small">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_VERSION"></system-label>
+          </label>
+          <system-input-version [(ngModel)]="newRole.version" />
+        </div>
+      </div>
+      <div class="slds-form-element__control slds-size_4-of-4 slds-p-right_xxx-small slds-m-top_x-small">
+        <label class="slds-form-element__label">
+          <system-label label="LBL_DESCRIPTION"></system-label>
+        </label>
+        <textarea class="slds-textarea slds-scrollable_y slds-m-vertical_xx-small ng-untouched ng-pristine ng-valid" [(ngModel)]="newRole.description" style="min-height: 80px; max-height: 300px; height: 80px"></textarea>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CLOSE"></system-label>
+    </button>
+    <button class="slds-button slds-button_brand" [disabled]="!canSave()" (click)="saveRole()">
+      <system-label label="LBL_SAVE"></system-label>
+    </button>
+  </system-modal-footer>
 </system-modal>

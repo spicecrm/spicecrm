@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component,  EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
 import {backend} from "../../services/backend.service";
@@ -13,6 +13,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'select-tree-search',
     templateUrl: '../templates/fieldselecttreesearch.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

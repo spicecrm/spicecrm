@@ -2,18 +2,25 @@
  * @module ModuleSpiceAttachments
  */
 import {
-    Component,
-    Output,
-    EventEmitter,
-    ViewChild,
-    ViewContainerRef,
-    Renderer2,
-    Injector,
-    Optional,
-    SkipSelf,
-    AfterViewInit,
-    ComponentRef, Input, ElementRef
+  signal,
+  WritableSignal,
+  Component,
+  Output,
+  EventEmitter,
+  ViewChild,
+  ViewContainerRef,
+  Renderer2,
+  Injector,
+  Optional,
+  SkipSelf,
+  AfterViewInit,
+  ComponentRef, Input, ElementRef,
+  ChangeDetectionStrategy,
+  inject
 } from '@angular/core';
+import {outputToObservable} from '@angular/core/rxjs-interop';
+import {EMPTY} from 'rxjs';
+import {catchError, filter, mergeMap, switchMap, take, tap} from 'rxjs/operators';
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
 import {view} from "../../../services/view.service";
@@ -22,10 +29,13 @@ import {language} from "../../../services/language.service";
 import {toast} from "../../../services/toast.service";
 import {modelattachments} from "../../../services/modelattachments.service";
 import {SpiceAttachmentAddFromRecordModal} from "./spiceattachmentaddfromrecordmodal";
-import {navigationtab} from "../../../services/navigationtab.service";
 import {broadcast} from "../../../services/broadcast.service";
 import {SpiceAttachmentAddImageModal} from "./spiceattachmentaddimagemodal";
 import {backend} from "../../../services/backend.service";
+import {configurationService} from "../../../services/configuration.service";
+import {SpiceAttachmentAddFromPhoneModal} from "./spiceattachmentaddfromphonemodal";
+import {MobileUploadFileI} from "../../../services/interfaces.service";
+import {SpiceAttachmentDocumentLookupModalI} from "../interfaces/spiceattachments.interfaces";
 
 /**
  * renders a panel for the attachments. The modelatatchment service can be provided by the component or by the parent
@@ -34,7 +44,8 @@ import {backend} from "../../../services/backend.service";
 @Component({
     selector: 'spice-attachments-panel',
     templateUrl: '../templates/spiceattachmentspanel.html',
-    providers: [modelattachments, navigationtab],
+    providers: [modelattachments],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceAttachmentsPanel implements AfterViewInit {
@@ -54,6 +65,26 @@ export class SpiceAttachmentsPanel implements AfterViewInit {
      */
     public uploadfilesExist: boolean = false;
 
+    /**
+     * set to true once the input upload files have been added, so that a reload of the attachments does not add them a second time
+     */
+    private uploadfilesLoaded: boolean = false;
+
+    /**
+     * whether a file can be taken or picked on another device, which needs the mobile upload landing page and the socket
+     */
+    public isMobileUploadEnabled: boolean = !!inject(configurationService).getCapabilityConfig('spiceattachments').mobileupload;
+
+    /**
+     * how many files one QR code takes, set on the attachments administration
+     */
+    private mobileUploadMaxFiles: number = inject(configurationService).getCapabilityConfig('spiceattachments').mobileuploadmaxfiles ?? 1;
+
+    /**
+     * true when the document management is available to the user, a document's released pdf can be attached then
+     */
+    public canAddDocument: boolean = false;
+
     public maxUpload: string;
 
     public maxUploadBytes: number;
@@ -71,13 +102,30 @@ export class SpiceAttachmentsPanel implements AfterViewInit {
     /**
      * @ignore
      *
-     * passed in component config
+     * passed in component config; collapsedTileCount shows only that many tiles until the user expands them
      */
     public componentconfig: {
         systemCateogryId?: string,
         requiredmodelstate?: string,
-        disableupload?: boolean
+        disableupload?: boolean,
+        compact?: boolean,
+        hideWhenEmpty?: boolean,
+        tiles?: boolean,
+        collapsedTileCount?: number
     } = {};
+
+    /**
+     * true when all tiles are shown although collapsedTileCount limits them
+     */
+    public isShowingAllTiles: WritableSignal<boolean> = signal<boolean>(false);
+
+    /**
+     * the field config when the panel is placed in a fieldset through a field type mapping, used as component config
+     * @param config
+     */
+    public set fieldconfig(config: {systemCateogryId?: string, requiredmodelstate?: string, disableupload?: boolean, compact?: boolean, hideWhenEmpty?: boolean, tiles?: boolean}) {
+        this.componentconfig = config ?? {};
+    }
 
     constructor(
         public _modelattachments: modelattachments,
@@ -92,13 +140,13 @@ export class SpiceAttachmentsPanel implements AfterViewInit {
         public modalservice: modal,
         public injector: Injector,
         @SkipSelf() private parentModel: model,
-        public navigationtab: navigationtab,
         public broadcast: broadcast,
         public backend: backend,
         public elementRef: ElementRef
     ) {
         this._modelattachments.module = this.model.module;
         this._modelattachments.id = this.model.id;
+        this.canAddDocument = !!this.metadata.checkModuleAcl('Documents', 'list');
 
         this.setUploadSettings(this.model.getField('mailbox_id'));
 
@@ -108,9 +156,48 @@ export class SpiceAttachmentsPanel implements AfterViewInit {
     }
 
     /**
+     * how many tiles collapsedTileCount hides at the moment, 0 when all are shown
+     */
+    get hiddenTileCount(): number {
+        const collapsedTileCount: number = this.collapsedTileCount;
+        if (!collapsedTileCount || this.isShowingAllTiles()) return 0;
+
+        return Math.max(this.modelattachments.files.length - collapsedTileCount, 0);
+    }
+
+    /**
+     * how many tiles are shown until the user expands them: as configured, in the compact panel by default the first one, 0 for all
+     */
+    get collapsedTileCount(): number {
+        return this.componentconfig.collapsedTileCount ?? (this.componentconfig.compact ? 1 : 0);
+    }
+
+    /**
+     * true when the tiles can be collapsed to the first collapsedTileCount, the more or less button is shown then
+     */
+    get canCollapseTiles(): boolean {
+        return this.collapsedTileCount > 0 && this.modelattachments.files.length > this.collapsedTileCount;
+    }
+
+    /**
+     * true while only the first collapsedTileCount tiles are shown, followed by the more button in the same row
+     */
+    get isCollapsedTiles(): boolean {
+        return this.canCollapseTiles && !this.isShowingAllTiles();
+    }
+
+    /**
+     * shows all tiles or only the first collapsedTileCount again
+     */
+    public toggleAllTiles(): void {
+        this.isShowingAllTiles.update(isShowingAll => !isShowingAll);
+    }
+
+    /**
      * @return matchedModelState: boolean
      */
     get isHidden() {
+        if (this.componentconfig.hideWhenEmpty && !this.editing && !this.modelattachments.loading && this.modelattachments.files.length == 0) return true;
         return (!!this.componentconfig.requiredmodelstate && !this.model.checkModelState(this.componentconfig.requiredmodelstate));
     }
 
@@ -133,7 +220,7 @@ export class SpiceAttachmentsPanel implements AfterViewInit {
             this.backend.getRequest("module/Mailboxes/scope").subscribe(
                 (results: any) => {
                     const selectedMailboxData = results.find(m => m.value == mailboxId);
-                    this.maxUploadBytes = selectedMailboxData.max_upload;
+                    this.maxUploadBytes = +selectedMailboxData.max_upload;
                     this.maxUpload = this.modelattachments.humanFileSize(this.maxUploadBytes);
                 });
         }
@@ -152,8 +239,15 @@ export class SpiceAttachmentsPanel implements AfterViewInit {
         })
     }
 
+    /**
+     * true when the attachments are larger than the sender mailbox allows and are not sent as download link
+     */
+    get isMaxUploadExceeded(): boolean {
+        return this.maxUploadBytes > 0 && this.modelattachments.totalFileSize > this.maxUploadBytes && !+this.model.getField('downloadlink_attachments');
+    }
+
     public processAttachmentsSize() {
-        if (this.modelattachments.totalFileSize > this.maxUploadBytes && !this.model.getField('downloadlink_attachments')) {
+        if (this.isMaxUploadExceeded) {
             let headerText = `LBL_ERROR`;
             let text = this.language.getLabelFormatted('LBL_EXCEEDS_MAX_ATTACHMENTS', [this.modelattachments.totalHumanFileSize, this.maxUpload]);
             this.modal.info(text, headerText);
@@ -163,9 +257,12 @@ export class SpiceAttachmentsPanel implements AfterViewInit {
     }
 
     /**
-     * loads files that are to be added dynamically in the call from a compoinent adding a base64 file
+     * loads files that are to be added dynamically in the call from a compoinent adding a base64 file, only once per set of upload files
      */
     public loadInputFiles() {
+        if (this.uploadfilesLoaded) return;
+        this.uploadfilesLoaded = true;
+
         if(this.uploadfilesExist){
             this.modelattachments.addFiles(this.uploadfiles);
         } else {
@@ -190,6 +287,7 @@ export class SpiceAttachmentsPanel implements AfterViewInit {
 
         // set the new upload files
         this.uploadfiles = newUploadFiles;
+        this.uploadfilesLoaded = false;
         this.loadInputFiles();
     }
 
@@ -326,6 +424,20 @@ export class SpiceAttachmentsPanel implements AfterViewInit {
     }
 
     /**
+     * opens the QR code modal and uploads every file taken or picked on another device as it arrives
+     */
+    public addFromPhone(): void {
+        this.modal.openStaticModal(SpiceAttachmentAddFromPhoneModal, true, this.injector).pipe(
+            tap((modalRef: ComponentRef<SpiceAttachmentAddFromPhoneModal>) => modalRef.setInput('maxFiles', this.mobileUploadMaxFiles)),
+            switchMap((modalRef: ComponentRef<SpiceAttachmentAddFromPhoneModal>) => outputToObservable(modalRef.instance.response)),
+            mergeMap((file: MobileUploadFileI) => this.modelattachments.uploadFileBase64(file.file, file.filename, file.filemimetype, this.componentconfig.systemCateogryId) ?? EMPTY)
+        ).subscribe(() => {
+            this.broadcastUpload();
+            this.processAttachmentsSize();
+        });
+    }
+
+    /**
      * opens the add from record modal
      */
     public addFromRecord() {
@@ -333,6 +445,30 @@ export class SpiceAttachmentsPanel implements AfterViewInit {
             modalRef.instance.parent = this.parentModel;
         });
     }
+    /**
+     * opens the document search and attaches the pdf of the latest released revision of the picked document, a message tells when it has none
+     */
+    public addDocument(): void {
+        this.modal.openModal('ObjectModalModuleLookup', true, this.injector).pipe(
+            switchMap((lookupRef: ComponentRef<SpiceAttachmentDocumentLookupModalI>) => {
+                lookupRef.instance.module = 'Documents';
+                lookupRef.instance.multiselect = false;
+                return lookupRef.instance.selectedItems.pipe(take(1));
+            }),
+            filter(documents => documents.length > 0),
+            switchMap(documents => this.backend.postRequest(`common/spiceattachments/module/${this.modelattachments.module}/${this.modelattachments.id}/document/${documents[0].id}`, {}, {categoryId: this.componentconfig.systemCateogryId}).pipe(
+                catchError(error => {
+                    if (error?.error?.error?.errorCode == 'noReleasedRevision') this.toast.sendToast(this.language.getLabel('MSG_DOCUMENT_NO_RELEASED_REVISION'), 'error');
+                    return EMPTY;
+                })
+            ))
+        ).subscribe(() => {
+            this.loadFiles();
+            this.broadcastUpload();
+            this.processAttachmentsSize();
+        });
+    }
+
     /**
      * broadcasts uploaded data to _modelattachments service
      * @private

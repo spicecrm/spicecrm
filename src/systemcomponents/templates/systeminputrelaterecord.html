@@ -1,0 +1,78 @@
+@if (value()?.id) {
+<div class="slds-pill_container">
+  <span class="slds-pill slds-size_1-of-1">
+    <span class="slds-pill__icon_container">
+      <system-icon [module]="value().module" size="small"/>
+    </span>
+    <span class="slds-pill__label">{{value().summary_text}}</span>
+    @if (!disabled()) {
+    <button class="slds-button slds-button_icon slds-pill__remove" system-title="LBL_REMOVE" (click)="clear()">
+      <system-button-icon icon="close"/>
+    </button>
+    }
+  </span>
+</div>
+} @else {
+<div [class.slds-combobox-group]="moduleOptions().length">
+  @if (moduleOptions().length) {
+  <div class="slds-combobox_object-switcher slds-combobox-addon_start">
+    <div class="slds-form-element">
+      <div class="slds-form-element__control">
+        <div class="slds-combobox_container">
+          <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" [class.slds-is-open]="isModuleListOpen()" role="combobox">
+            <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right" (click)="toggleModuleList()">
+              <input type="text" readonly class="slds-input slds-combobox__input slds-combobox__input-value" autocomplete="off" role="textbox" [disabled]="disabled()" [value]="moduleDisplay()" (blur)="isModuleListOpen.set(false)"/>
+              <system-icon icon="down" sprite="utility" addclasses="slds-input__icon slds-input__icon_right"/>
+            </div>
+            <div class="slds-dropdown slds-dropdown_length-5 slds-dropdown_x-small slds-dropdown_left" role="listbox">
+              <ul class="slds-listbox slds-listbox_vertical" role="group">
+                @for (option of moduleOptions(); track option.module) {
+                <li role="presentation" class="slds-listbox__item" (mousedown)="switchModule(option.module)">
+                  <div class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option">
+                    <div class="slds-grid slds-grid_vertical-align-center">
+                      <system-icon [module]="option.module" size="x-small"/>
+                      <div class="slds-truncate">{{option.display}}</div>
+                    </div>
+                  </div>
+                </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+<div class="slds-combobox_container" [class.slds-combobox-addon_end]="moduleOptions().length">
+  <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" [class.slds-is-open]="isOpen()" role="combobox">
+    <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right">
+      <input #input type="text" class="slds-input slds-combobox__input" autocomplete="off" [disabled]="disabled() || !module()" [placeholder]="placeholder()" [ngModel]="searchTerm()" (ngModelChange)="search($event)" (focus)="isFocused.set(true)" (blur)="isFocused.set(false)"/>
+      <button class="slds-button slds-button_icon slds-input__icon slds-input__icon_right" [disabled]="disabled() || !module()" (click)="searchWithModal()">
+        <system-button-icon icon="search"/>
+      </button>
+    </div>
+    <div class="slds-dropdown slds-dropdown_fluid slds-dropdown_length-5" role="listbox">
+      <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+        @for (record of results(); track record.id) {
+        <li role="presentation" class="slds-listbox__item">
+          <div class="slds-media slds-listbox__option slds-listbox__option_entity" role="option" (mousedown)="selectRecord(record)">
+            <span class="slds-media__figure slds-listbox__option-icon">
+              <system-icon [module]="record.module" size="small"/>
+            </span>
+            <span class="slds-media__body">
+              <span class="slds-listbox__option-text slds-listbox__option-text_entity">{{record.summary_text}}</span>
+            </span>
+          </div>
+        </li>
+        } @empty {
+        <li role="presentation" class="slds-listbox__item slds-p-around_x-small slds-text-color_weak">
+          <system-label label="MSG_NO_RECORDS_FOUND"/>
+        </li>
+        }
+      </ul>
+    </div>
+  </div>
+</div>
+</div>
+}

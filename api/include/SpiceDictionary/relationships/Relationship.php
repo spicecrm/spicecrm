@@ -152,6 +152,63 @@ abstract class Relationship
     public abstract function getRelationshipTable();
 
     /**
+     * returns the conditions restricting the rows of a link table to links carrying one of the given values per field, only fields of the relationship are applied
+     * @param string $table the link table or its alias
+     * @param array<string, string[]> $fieldFilter values per field of the link table
+     * @return string the conditions, each starting with AND, empty without a filter
+     */
+    public function getRelationshipFilterWhere(string $table, array $fieldFilter): string
+    {
+        $db = DBManagerFactory::getInstance();
+
+        $where = '';
+        foreach ($fieldFilter as $fieldName => $values) {
+            # only a field of the relationship can filter, anything else would end up as raw sql
+            if (empty($values) || !isset($this->def['fields'][$fieldName])) continue;
+
+            $quotedValues = array_map(fn($value) => "'" . $db->quote(trim((string)$value)) . "'", $values);
+            $where .= " AND $table.$fieldName IN (" . implode(', ', $quotedValues) . ")";
+        }
+
+        return $where;
+    }
+
+    /**
+     * describes where the links of a record on the given side are stored: the join table, or the key on the right hand table; null if the definition names neither
+     * @param string $side REL_LHS or REL_RHS, the side the record is on
+     * @return array{table: string, beanKey: string, targetKey: string, roleColumn: ?string, roleValue: ?string, isJoinTable: bool}|null
+     */
+    public function getLinkStorage(string $side): ?array
+    {
+        $isLeftSide = $side == REL_LHS;
+        $roleColumn = ($this->def['relationship_role_column'] ?? null) ?: null;
+        $roleValue = ($this->def['relationship_role_column_value'] ?? null) ?: null;
+
+        if (!empty($this->def['join_table'])) {
+            return [
+                'table' => $this->def['join_table'],
+                'beanKey' => $isLeftSide ? $this->def['join_key_lhs'] : $this->def['join_key_rhs'],
+                'targetKey' => $isLeftSide ? $this->def['join_key_rhs'] : $this->def['join_key_lhs'],
+                'roleColumn' => $roleColumn,
+                'roleValue' => $roleValue,
+                'isJoinTable' => true
+            ];
+        }
+
+        if (empty($this->def['rhs_table']) || empty($this->def['rhs_key'])) return null;
+
+        # on the right hand side the record holds the key of the linked record, on the left hand side the linked records hold its key
+        return [
+            'table' => $this->def['rhs_table'],
+            'beanKey' => $isLeftSide ? $this->def['rhs_key'] : 'id',
+            'targetKey' => $isLeftSide ? 'id' : $this->def['rhs_key'],
+            'roleColumn' => $roleColumn,
+            'roleValue' => $roleValue,
+            'isJoinTable' => false
+        ];
+    }
+
+    /**
      * @param  $link SpiceDictionaryLink removes all the beans associated with this link from the relationship
      * @return boolean     true if all beans were successfully removed or there
      *                     were not related beans, false otherwise

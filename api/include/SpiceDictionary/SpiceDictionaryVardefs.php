@@ -1,7 +1,7 @@
 <?php
 /*********************************************************************************
  * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
- * and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+ * and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
  * You can contact us at info@spicecrm.io
  *
  * SpiceCRM is free software: you can redistribute it and/or modify

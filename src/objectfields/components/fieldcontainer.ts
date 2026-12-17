@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input, ViewChild, ViewContainerRef, AfterViewInit} from '@angular/core';
+import {Component, Input, ViewChild, ViewContainerRef, AfterViewInit, OnChanges, ComponentRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -10,14 +10,18 @@ import {view} from '../../services/view.service';
 @Component({
     selector: 'field-container',
     templateUrl: '../templates/fieldcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class fieldContainer implements AfterViewInit {
+export class fieldContainer implements AfterViewInit, OnChanges {
     @ViewChild('fieldcontainer', {read: ViewContainerRef, static: true}) public fieldcontainer: ViewContainerRef;
 
     @Input() public field: string;
     @Input() public fieldconfig: any = {};
-    @Input() public fielddisplayclass = 'slds-text-body--regular slds-truncate slds-m-vertical--small spice-fieldbody';
+    @Input() public fielddisplayclass = 'slds-text-body_regular slds-truncate slds-m-vertical_small spice-fieldbody';
+    private viewInitialized: boolean = false;
+
+    private fieldComponentRef: ComponentRef<any>;
 
     constructor(
         public model: model,
@@ -44,13 +48,29 @@ export class fieldContainer implements AfterViewInit {
 
     public ngAfterViewInit() {
         this.buildContainer();
+        this.viewInitialized = true;
+    }
+
+    public ngOnChanges() {
+        if (!this.viewInitialized) return;
+        this.buildContainer();
     }
 
     public buildContainer() {
+
+        if (!this.fieldcontainer) return;
+
         this.metadata.addComponent(this.getFieldType(), this.fieldcontainer).subscribe(componentRef => {
             componentRef.instance.fieldname = this.field;
             componentRef.instance.fieldconfig = this.fieldconfig;
             componentRef.instance.fielddisplayclass = this.fielddisplayclass;
+
+            if (this.fieldComponentRef) {
+                this.fieldComponentRef.destroy();
+                this.fieldComponentRef = null;
+            }
+
+            this.fieldComponentRef = componentRef;
         });
     }
 

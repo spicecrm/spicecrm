@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, ElementRef, Renderer2, OnInit, SkipSelf} from '@angular/core';
+import {Component, ElementRef, Renderer2, OnInit, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
@@ -17,6 +17,7 @@ import {fieldGeneric} from "../../../objectfields/components/fieldgeneric";
  */
 @Component({
     templateUrl: '../templates/fieldactivityparticipationstatus.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldActivityParticipationStatus extends fieldGeneric implements OnInit {

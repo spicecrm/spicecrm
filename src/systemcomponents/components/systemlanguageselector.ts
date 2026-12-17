@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, EventEmitter, Input, OnInit, Output} from "@angular/core";
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 import {modal} from "../../services/modal.service";
 import {userpreferences} from "../../services/userpreferences.service";
@@ -11,6 +11,7 @@ declare var _: any;
 @Component({
     selector: "system-language-selector",
     templateUrl: "../templates/systemlanguageselector.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemLanguageSelector implements OnInit{

@@ -1,0 +1,7 @@
+<div class="slds-m-top_x-small">
+  @for (record of records(); track record.id) {
+  <div class="slds-m-bottom_xx-small">
+    <generative-ai-assistant-record [module]="record.module" [id]="record.id"/>
+  </div>
+  }
+</div>

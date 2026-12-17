@@ -8,7 +8,8 @@ import {
     HostListener,
     EventEmitter,
     Output,
-    Renderer2
+    Renderer2,
+    ChangeDetectionStrategy, signal
 } from '@angular/core';
 import {loginService} from '../../services/login.service';
 import {session} from '../../services/session.service';
@@ -18,12 +19,13 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'global-user',
     templateUrl: '../templates/globaluser.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalUser {
 
    public clickListener: any;
-   public hideUserDetails: boolean = true;
+   public hideUserDetails = signal<boolean>(true);
 
     // The user preferences service is not needed in this component, but it has to get started (if not already elsewhere done).
     constructor(public loginService: loginService,
@@ -37,9 +39,9 @@ export class GlobalUser {
     }
 
    public toggleUserDetails() {
-        this.hideUserDetails = !this.hideUserDetails;
+        this.hideUserDetails.update(v => !v);
 
-        if (!this.hideUserDetails) {
+        if (!this.hideUserDetails()) {
             this.clickListener = this.renderer.listen('document', 'click', (event) => this.onClick(event));
         } else if (this.clickListener) {
             this.clickListener();
@@ -50,19 +52,26 @@ export class GlobalUser {
      * closes the popup
      */
    public closepopup() {
-        this.hideUserDetails = true;
+        this.hideUserDetails.set(true);
     }
 
     public onClick(event: MouseEvent): void {
 
         const clickedInside = this.elementRef.nativeElement.contains(event.target);
         if (!clickedInside) {
-            this.hideUserDetails = true;
+            this.hideUserDetails.set(true);
             this.clickListener();
         }
     }
 
+    /**
+     * red border around the user icon while the current user is impersonated
+     */
+    get impersonationBorder(): string {
+        return this.session.isImpersonated ? '0 0 0 2px var(--slds-g-color-error-base-40, #ba0517)' : null;
+    }
+
     get userimage() {
-        return this.session.authData.user.user_image;
+        return this.session.authData.parent?.image ?? this.session.authData.user.user_image;
     }
 }

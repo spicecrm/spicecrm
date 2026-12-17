@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, Component, QueryList, ViewChildren, Input, ElementRef
+  AfterViewInit, Component, QueryList, ViewChildren, Input, ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {navigation, objectTab} from '../../services/navigation.service';
 import {language} from '../../services/language.service';
@@ -13,6 +14,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'global-navigation-tabbed-browser-modal-tab-actions',
     templateUrl: '../templates/globalnavigationtabbedbrowsermodaltabactions.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationTabbedBrowserModalTabActions {
@@ -36,7 +38,7 @@ export class GlobalNavigationTabbedBrowserModalTabActions {
      * close the tab
      */
    public pintab(tab: objectTab) {
-        tab.pinned = !tab.pinned;
+        this.navigation.togglePinnedTab(tab);
     }
 
     /**

@@ -1,0 +1,43 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_EXPORT_SWAGGER"></system-label>
+    <span class="slds-m-left_x-small">{{route()}}</span>
+  </system-modal-header>
+  <system-modal-content [grow]="true" margin="xx-small">
+    @if (swagger()) {
+    @if (view() == 'source') {
+    <system-source-editor class="slds-height_full" language="yaml" [showToolbar]="false" [canOpenInModal]="false" [autoFormat]="false" [ngModel]="swagger()" (ngModelChange)="swagger.set($event)"></system-source-editor>
+    } @else {
+    <system-swagger class="slds-height_full" [document]="swagger()"></system-swagger>
+    }
+    } @else {
+    <system-illustration-no-data>
+      <system-label label="MSG_NO_RECORDS_FOUND"></system-label>
+    </system-illustration-no-data>
+    }
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+      <div>
+        @if (swagger()) {
+        <div class="slds-button-group" role="group">
+          <button class="slds-button" [class.slds-button_brand]="view() == 'source'" [class.slds-button_neutral]="view() != 'source'" (click)="setView('source')">
+            <system-label label="LBL_SOURCE"></system-label>
+          </button>
+          <button class="slds-button" [class.slds-button_brand]="view() == 'preview'" [class.slds-button_neutral]="view() != 'preview'" (click)="setView('preview')">
+            <system-label label="LBL_PREVIEW"></system-label>
+          </button>
+        </div>
+        }
+      </div>
+      <div>
+        <button class="slds-button slds-button_neutral" (click)="close()">
+          <system-label label="LBL_CLOSE"></system-label>
+        </button>
+        <button class="slds-button slds-button_brand" [disabled]="!swagger()" (click)="download()">
+          <system-label label="LBL_DOWNLOAD"></system-label>
+        </button>
+      </div>
+    </div>
+  </system-modal-footer>
+</system-modal>

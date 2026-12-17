@@ -1,0 +1,33 @@
+<div #composer class="spice-email-composer slds-grid slds-grid_vertical" [class.spice-email-composer_small]="formFactor() == 'small'">
+  <email-composer-header [canDiscardDraft]="true" [focusRecipients]="true" [focusTemplates]="focusTemplates()" [mode]="composerMode" (draftDiscarded$)="action$.emit('emaildraftdiscarded')"/>
+  <div class="spice-email-composer__body">
+    <field-container [field]="bodyField" [fieldconfig]="bodyFieldConfig"/>
+  </div>
+  <div class="spice-email-composer__section">
+    <email-composer-attachments [uploadFiles]="uploadFiles()"/>
+  </div>
+  @if (!hasExternalFooter() && !componentconfig?.hideFooter) {
+  <div class="spice-email-composer__footer slds-theme_shade">
+    <ng-container [ngTemplateOutlet]="footerTemplate()"/>
+  </div>
+  }
+  <ng-template #footer>
+    <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-text-align_left">
+      <div class="slds-grid slds-grid_vertical-align-center" [class.slds-size_1-of-1]="formFactor() != 'large'">
+        <div class="spice-email-composer__related" system-title="LBL_EMAIL_PRIMARY_ASSIGNMENT">
+          <field-container field="parent_name" [fieldconfig]="parentFieldConfig"/>
+        </div>
+      </div>
+      <div class="slds-col_bump-left slds-text-align_right" [class.slds-size_1-of-1]="formFactor() != 'large'" [class.slds-m-top_x-small]="formFactor() != 'large'">
+        @if (formFactor() != 'small') {
+        <button class="slds-button slds-button_neutral" [disabled]="isBusy()" (click)="action$.emit('cancel')"><system-label label="LBL_CANCEL"/></button>
+        }
+        <button class="slds-button slds-button_neutral" [disabled]="isBusy()" (click)="saveDraft()"><system-label label="LBL_SAVE_EMAIL_DRAFT"/></button>
+        <button class="slds-button slds-button_brand" [disabled]="!isSendable() || isBusy()" (click)="send()">
+          <system-button-icon icon="send" [position]="'left'"/>
+          <system-label label="LBL_SEND"/>
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</div>

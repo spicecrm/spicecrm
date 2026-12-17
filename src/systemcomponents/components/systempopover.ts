@@ -1,13 +1,14 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ViewChild, ViewContainerRef, OnInit} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {metadata} from '../../services/metadata.service';
 
 @Component({
     templateUrl: '../templates/systempopover.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemPopover implements OnInit {
@@ -82,7 +83,7 @@ export class SystemPopover implements OnInit {
     }
 
     public getNubbinClass() {
-        return (this.popoverside == 'left' ? 'slds-nubbin--right-' : 'slds-nubbin--left-') + this.popoverpos;
+        return (this.popoverside == 'left' ? 'slds-nubbin_right-' : 'slds-nubbin_left-') + this.popoverpos;
     }
 
     public closePopover(force = false) {

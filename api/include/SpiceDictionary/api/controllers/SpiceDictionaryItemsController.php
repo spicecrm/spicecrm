@@ -81,6 +81,9 @@ class SpiceDictionaryItemsController
             $sequence++;
         }
 
+        # rebuild the item cache from the database so the new sequence is what everything reads next
+        SpiceDictionaryItems::getInstance()->reloadItems();
+
         SpiceDictionary::getInstance()->clearSessionCache();
 
         return $res->withJson(['success' => true]);

@@ -119,6 +119,71 @@ class SpiceACLObjectsController
     }
 
     /**
+     * returns the linked access types configured for an acl module
+     * @param Request $req
+     * @param Response $res
+     * @param array{moduleid: string} $args
+     * @return Response
+     * @throws \Exception
+     */
+    public function getACLModuleLinkedAccessTypes(Request $req, Response $res, array $args): Response {
+        $spiceACLObjectsRESTHandler = new SpiceACLObjectsRESTHandler();
+        return $res->withJson($spiceACLObjectsRESTHandler->getACLModuleLinkedAccessTypes($args['moduleid']));
+    }
+
+    /**
+     * adds a linked access type to an acl module
+     * @param Request $req
+     * @param Response $res
+     * @param array{moduleid: string, linkid: string} $args
+     * @return Response
+     * @throws \Exception
+     */
+    public function addACLModuleLinkedAccessType(Request $req, Response $res, array $args): Response {
+        $spiceACLObjectsRESTHandler = new SpiceACLObjectsRESTHandler();
+        return $res->withJson($spiceACLObjectsRESTHandler->addACLModuleLinkedAccessType($args['moduleid'], $args['linkid'], $req->getParsedBody() ?: []));
+    }
+
+    /**
+     * adds an acl reference to an acl module
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws \Exception
+     */
+    public function addACLModuleReference(Request $req, Response $res, array $args): Response {
+        $spiceACLObjectsRESTHandler = new SpiceACLObjectsRESTHandler();
+        return $res->withJson($spiceACLObjectsRESTHandler->addACLModuleReference($args['moduleid'], $args['referenceid'], $req->getParsedBody() ?: []));
+    }
+
+    /**
+     * deletes an acl reference of an acl module
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws \Exception
+     */
+    public function deleteACLModuleReference(Request $req, Response $res, array $args): Response {
+        $spiceACLObjectsRESTHandler = new SpiceACLObjectsRESTHandler();
+        return $res->withJson($spiceACLObjectsRESTHandler->deleteACLModuleReference($args['referenceid']));
+    }
+
+    /**
+     * deletes a linked access type of an acl module
+     * @param Request $req
+     * @param Response $res
+     * @param array{linkid: string} $args
+     * @return Response
+     * @throws \Exception
+     */
+    public function deleteACLModuleLinkedAccessType(Request $req, Response $res, array $args): Response {
+        $spiceACLObjectsRESTHandler = new SpiceACLObjectsRESTHandler();
+        return $res->withJson($spiceACLObjectsRESTHandler->deleteACLModuleLinkedAccessType($args['linkid']));
+    }
+
+    /**
      * Get Spice ACL Auth Type Action
      *
      * @param $req RequestInterface
@@ -181,5 +246,17 @@ class SpiceACLObjectsController
         return $res->withJson($spiceACLObjectsRESTHandler->deactivateObject($args['id']));
     }
 
+
+    /**
+     * returns the system handler classes an acl object field value can use
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     */
+    public function getFieldHandlerClasses(Request $req, Response $res, array $args): Response
+    {
+        return $res->withJson(['handlers' => (new SpiceACLObjectsRESTHandler())->getFieldHandlerClasses()]);
+    }
 
 }

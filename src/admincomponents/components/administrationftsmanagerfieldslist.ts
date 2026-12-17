@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, EventEmitter, Input, Output, ViewChild} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 
 import {metadata} from '../../services/metadata.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -15,6 +15,7 @@ import {CdkDragDrop, CdkDropList, moveItemInArray} from "@angular/cdk/drag-drop"
 @Component({
     selector: 'administration-ftsmanager-fields-list',
     templateUrl: '../templates/administrationftsmanagerfieldslist.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationFTSManagerFieldsList {

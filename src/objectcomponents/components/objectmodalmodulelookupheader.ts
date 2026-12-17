@@ -2,15 +2,18 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    OnInit,
-    EventEmitter,
-    Output,
-    ViewChild,
-    ViewContainerRef,
-    OnDestroy,
-    Input,
-    ElementRef
+  Component,
+  OnInit,
+  EventEmitter,
+  Output,
+  ViewChild,
+  ViewContainerRef,
+  OnDestroy,
+  Input,
+  input,
+  output,
+  ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {model} from '../../services/model.service';
@@ -22,6 +25,7 @@ import {metadata} from '../../services/metadata.service';
 import {animate, style, transition, trigger} from "@angular/animations";
 import {Subscription} from "rxjs";
 import {configurationService} from "../../services/configuration.service";
+import {ObjectModalLookupSwitchableFilterI} from "../interfaces/objectcomponents.interfaces";
 
 /**
  * provides a lookup modal with a modellist and the option to select a model
@@ -29,9 +33,25 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'object-modal-module-lookup-header',
     templateUrl: '../templates/objectmodalmodulelookupheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectModalModuleLookupHeader {
+
+    /**
+     * the filter the user can switch off, shown as checkbox when set
+     */
+    public switchableFilter = input<ObjectModalLookupSwitchableFilterI>();
+
+    /**
+     * true while the switchable filter is applied
+     */
+    public isSwitchableFilterActive = input<boolean>(true);
+
+    /**
+     * emits when the user switches the switchable filter on or off
+     */
+    public switchableFilterToggle$ = output<boolean>();
 
     /**
      * the search term entered

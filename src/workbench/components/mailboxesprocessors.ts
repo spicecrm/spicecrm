@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {Subject, Observable} from "rxjs";
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
@@ -12,6 +12,7 @@ import {view} from "../../services/view.service";
 @Component({
     selector: "mailboxes-processors",
     templateUrl: "../templates/mailboxesprocessors.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesProcessors {

@@ -18,6 +18,7 @@ declare var _: any;
     selector: '[activity-participation-panel-header]',
     templateUrl: '../templates/activityparticipationpanelheader.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityParticipationPanelHeader implements OnInit {

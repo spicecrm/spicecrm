@@ -1,105 +1,143 @@
 <system-modal size="large">
-    <system-modal-header (close)="closeModal()"><system-label label="LBL_GDPR"></system-label></system-modal-header>
-    <system-modal-content margin="none" [grow]="true">
-        <system-collapsable-tab *ngIf="fieldset" [title]="language.getLabel('LBL_DETAILS')">
-            <object-record-fieldset [fieldset]="fieldset" direction="vertical"></object-record-fieldset>
-        </system-collapsable-tab>
-        <system-collapsable-tab [title]="language.getLabel('LBL_GDPR_RECORDS')" margin="none">
-            <table class="slds-table slds-table--bordered slds-table--cell-buffer">
-                <thead>
-                <tr class="slds-text-title--caps">
-                    <th scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_DATE_ENTERED"></system-label></div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_CREATED_BY"></system-label></div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_MODULE"></system-label></div>
-                    </th>
+     <system-modal-header (close)="closeModal()">
+          <system-label label="LBL_GDPR"></system-label>
+     </system-modal-header>
+     <system-modal-content margin="none" [grow]="true">
+          @if (fieldset) {
+          <system-collapsable-tab [title]="language.getLabel('LBL_DETAILS')">
+               <object-record-fieldset [fieldset]="fieldset" direction="vertical"></object-record-fieldset>
+          </system-collapsable-tab>
+          }
+          <system-collapsable-tab [title]="language.getLabel('LBL_GDPR_RECORDS')" margin="none">
+               <table class="slds-table slds-table_bordered slds-table_cell-buffer">
+                    <thead>
+                         <tr class="slds-text-title_caps">
+                              <th scope="col">
+                                   <div class="slds-truncate">
+                                        <system-label label="LBL_DATE_ENTERED"></system-label>
+                                   </div>
+                              </th>
+                              <th scope="col">
+                                   <div class="slds-truncate">
+                                        <system-label label="LBL_CREATED_BY"></system-label>
+                                   </div>
+                              </th>
+                              <th scope="col">
+                                   <div class="slds-truncate">
+                                        <system-label label="LBL_MODULE"></system-label>
+                                   </div>
+                              </th>
 
-                    <th scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_NAME"></system-label></div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_DATA"></system-label></div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_MARKETING"></system-label></div>
-                    </th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr *ngFor="let gdprEntry of gdprRelatedLog">
-                    <td scope="row">
-                        <system-display-datetime [date]="gdprEntry.date_entered"></system-display-datetime>
-                    </td>
-                    <td scope="row">
-                        <div class="slds-truncate">{{gdprEntry.created_by_name}}</div>
-                    </td>
-                    <td scope="row">
-                        <div class="slds-grid slds-grid--vertical-align-center">
-                            <system-icon [module]="gdprEntry.module" size="xx-small"></system-icon>
-                            <div class="slds-truncate">{{gdprEntry.module}}</div>
-                        </div>
-                    </td>
-                    <td scope="row">
-                        <div class="slds-truncate">{{gdprEntry.summary_text}}</div>
-                    </td>
-                    <td scope="row">
-                        <system-checkbox [ngModel]="gdprEntry.gdpr_data_agreement == 1" [disabled]="true"></system-checkbox>
-                    </td>
-                    <td scope="row">
-                        <system-checkbox [ngModel]="gdprEntry.gdpr_marketing_agreement == 1 || gdprEntry.gdpr_marketing_agreement == 'g'" [disabled]="true"></system-checkbox>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-            <div *ngIf="gdprRelatedLog.length === 0" class="slds-text-heading--small slds-p-around--medium slds-align--absolute-center">
-                <system-label label="MSG_NO_GDPRRECORDS_FOUND"></system-label>
-            </div>
-        </system-collapsable-tab>
-        <system-collapsable-tab system-title="LBL_AUDITLOG" margin="none">
-            <table class="slds-table slds-table--bordered slds-table--cell-buffer">
-                <thead>
-                <tr class="slds-text-title--caps">
-                    <th scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_DATE_MODIFIED"></system-label></div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_MODIFIED_BY"></system-label></div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_FIELD"></system-label></div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate"><system-label label="LBL_VALUE"></system-label></div>
-                    </th>
-                </tr>
-                </thead>
-                <tbody [system-view-provider]="{displayLabels: false, displayLinks: true, editable: false}">
-                <tr *ngFor="let gdprAuditEntry of gdprAuditLog" [system-model-provider]="{id: null, module: model.module, data: gdprAuditEntry.model}">
-                    <td scope="row">
-                        <system-display-datetime [date]="gdprAuditEntry.date_created"></system-display-datetime>
-                    </td>
-                    <td scope="row">
-                        <div class="slds-truncate">{{gdprAuditEntry.created_by_name}}</div>
-                    </td>
-                    <td scope="row">
-                        <div class="slds-truncate"><field-label [fieldname]="gdprAuditEntry.field_name"></field-label></div>
-                    </td>
-                    <td scope="row">
-                        <div class="slds-truncate"><field-container fielddisplayclass="slds-truncate" [field]="gdprAuditEntry.field_name"></field-container></div>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-            <div *ngIf="gdprAuditLog.length === 0" class="slds-text-heading--small slds-p-around--medium slds-align--absolute-center">
-                <system-label label="MSG_NOAUDITRECORDS_FOUND"></system-label>
-            </div>
-        </system-collapsable-tab>
-    </system-modal-content>
-    <system-modal-footer>
-        <button class="slds-button slds-button--neutral" (click)="closeModal()"><system-label label="LBL_CLOSE"></system-label></button>
-    </system-modal-footer>
+                              <th scope="col">
+                                   <div class="slds-truncate">
+                                        <system-label label="LBL_NAME"></system-label>
+                                   </div>
+                              </th>
+                              <th scope="col">
+                                   <div class="slds-truncate">
+                                        <system-label label="LBL_DATA"></system-label>
+                                   </div>
+                              </th>
+                              <th scope="col">
+                                   <div class="slds-truncate">
+                                        <system-label label="LBL_MARKETING"></system-label>
+                                   </div>
+                              </th>
+                         </tr>
+                    </thead>
+                    <tbody>
+                         @for (gdprEntry of gdprRelatedLog; track gdprEntry) {
+                         <tr>
+                              <td scope="row">
+                                   <system-display-datetime [date]="gdprEntry.date_entered"></system-display-datetime>
+                              </td>
+                              <td scope="row">
+                                   <div class="slds-truncate">{{gdprEntry.created_by_name}}</div>
+                              </td>
+                              <td scope="row">
+                                   <div class="slds-grid slds-grid_vertical-align-center">
+                                        <system-icon [module]="gdprEntry.module" size="xx-small"></system-icon>
+                                        <div class="slds-truncate">{{gdprEntry.module}}</div>
+                                   </div>
+                              </td>
+                              <td scope="row">
+                                   <div class="slds-truncate">{{gdprEntry.summary_text}}</div>
+                              </td>
+                              <td scope="row">
+                                   <system-checkbox [ngModel]="gdprEntry.gdpr_data_agreement == 1" [disabled]="true"></system-checkbox>
+                              </td>
+                              <td scope="row">
+                                   <system-checkbox [ngModel]="gdprEntry.gdpr_marketing_agreement == 1 || gdprEntry.gdpr_marketing_agreement == 'g'" [disabled]="true"></system-checkbox>
+                              </td>
+                         </tr>
+                         }
+                    </tbody>
+               </table>
+               @if (gdprRelatedLog.length === 0) {
+               <div class="slds-text-heading_small slds-p-around_medium slds-align_absolute-center">
+                    <system-label label="MSG_NO_GDPRRECORDS_FOUND"></system-label>
+               </div>
+               }
+          </system-collapsable-tab>
+          <system-collapsable-tab system-title="LBL_AUDITLOG" margin="none">
+               <table class="slds-table slds-table_bordered slds-table_cell-buffer">
+                    <thead>
+                         <tr class="slds-text-title_caps">
+                              <th scope="col">
+                                   <div class="slds-truncate">
+                                        <system-label label="LBL_DATE_MODIFIED"></system-label>
+                                   </div>
+                              </th>
+                              <th scope="col">
+                                   <div class="slds-truncate">
+                                        <system-label label="LBL_MODIFIED_BY"></system-label>
+                                   </div>
+                              </th>
+                              <th scope="col">
+                                   <div class="slds-truncate">
+                                        <system-label label="LBL_FIELD"></system-label>
+                                   </div>
+                              </th>
+                              <th scope="col">
+                                   <div class="slds-truncate">
+                                        <system-label label="LBL_VALUE"></system-label>
+                                   </div>
+                              </th>
+                         </tr>
+                    </thead>
+                    <tbody [system-view-provider]="{displayLabels: false, displayLinks: true, editable: false}">
+                         @for (gdprAuditEntry of gdprAuditLog; track gdprAuditEntry) {
+                         <tr [system-model-provider]="{id: null, module: model.module, data: gdprAuditEntry.model}">
+                              <td scope="row">
+                                   <system-display-datetime [date]="gdprAuditEntry.date_created"></system-display-datetime>
+                              </td>
+                              <td scope="row">
+                                   <div class="slds-truncate">{{gdprAuditEntry.created_by_name}}</div>
+                              </td>
+                              <td scope="row">
+                                   <div class="slds-truncate">
+                                        <field-label [fieldname]="gdprAuditEntry.field_name"></field-label>
+                                   </div>
+                              </td>
+                              <td scope="row">
+                                   <div class="slds-truncate">
+                                        <field-container fielddisplayclass="slds-truncate" [field]="gdprAuditEntry.field_name"></field-container>
+                                   </div>
+                              </td>
+                         </tr>
+                         }
+                    </tbody>
+               </table>
+               @if (gdprAuditLog.length === 0) {
+               <div class="slds-text-heading_small slds-p-around_medium slds-align_absolute-center">
+                    <system-label label="MSG_NOAUDITRECORDS_FOUND"></system-label>
+               </div>
+               }
+          </system-collapsable-tab>
+     </system-modal-content>
+     <system-modal-footer>
+          <button class="slds-button slds-button_neutral" (click)="closeModal()">
+               <system-label label="LBL_CLOSE"></system-label>
+          </button>
+     </system-modal-footer>
 </system-modal>

@@ -1,0 +1,42 @@
+<article class="slds-card slds-card_boundary slds-m-around_small">
+  <div class="slds-card__header slds-grid">
+    <h2 class="slds-card__header-title"><system-label label="LBL_LMS_GRANTED_SKILLS"/></h2>
+  </div>
+  <div class="slds-card__body slds-card__body_inner">
+    @if (isLoading()) {
+    <system-spinner/>
+    } @else if (rows().length == 0) {
+    <p class="slds-text-color_weak"><system-label label="MSG_LMS_NO_GRANTED_SKILLS"/></p>
+    } @else {
+    <p class="slds-text-color_weak slds-p-bottom_x-small">
+      <system-label [label]="!preview().holdsSkills ? 'MSG_LMS_SKILLS_NOT_HELD' : preview().isApplied ? 'MSG_LMS_SKILLS_APPLIED' : 'MSG_LMS_SKILLS_PREVIEW'"/>
+    </p>
+    <table class="slds-table slds-table_cell-buffer slds-table_bordered">
+      <thead>
+        <tr class="slds-line-height_reset">
+          <th scope="col"><div class="slds-truncate"><system-label label="LBL_SKILL"/></div></th>
+          <th scope="col"><div class="slds-truncate"><system-label label="LBL_LMS_GRANTED_LEVEL"/></div></th>
+          <th scope="col"><div class="slds-truncate"><system-label [label]="preview().isApplied ? 'LBL_LEVEL' : 'LBL_LMS_CURRENT_LEVEL'"/></div></th>
+          @if (!preview().isApplied && preview().holdsSkills) {
+          <th scope="col"><div class="slds-truncate"><system-label label="LBL_LMS_LEVEL_AFTER"/></div></th>
+          }
+          <th scope="col"><div class="slds-truncate"><system-label [label]="preview().isApplied ? 'LBL_VALID_UNTIL' : 'LBL_LMS_VALID_UNTIL_AFTER'"/></div></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.name) {
+        <tr>
+          <td><div class="slds-truncate">{{row.name}}</div></td>
+          <td>{{row.grantedLevel}}</td>
+          <td>{{preview().isApplied ? row.levelAfter : row.currentLevel}}</td>
+          @if (!preview().isApplied && preview().holdsSkills) {
+          <td>{{row.levelAfter}} <span class="slds-badge slds-badge_lightest slds-m-left_xx-small">{{row.outcome}}</span></td>
+          }
+          <td>{{row.validUntil}}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    }
+  </div>
+</article>

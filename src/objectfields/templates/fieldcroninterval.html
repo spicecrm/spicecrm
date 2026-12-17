@@ -1,8 +1,12 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
-    <system-input-cron-expression [readOnly]="true" [ngModel]="value"></system-input-cron-expression>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
+  <system-input-cron-expression [readOnly]="true" [ngModel]="value"></system-input-cron-expression>
 </field-generic-display>
-<div *ngIf="isEditMode()" [ngClass]="css_classes">
-    <system-input-cron-expression [(ngModel)]="value"></system-input-cron-expression>
-    <field-messages [fieldname]="fieldname"></field-messages>
+} @if (isEditMode()) {
+<div [ngClass]="css_classes">
+  <system-input-cron-expression [(ngModel)]="value"></system-input-cron-expression>
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

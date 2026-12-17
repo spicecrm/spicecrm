@@ -16,6 +16,11 @@ class CampaignTasksSchedulerJobTasks
         return $campaignTask->sendQueuedEmails();
     }
 
+    public function sendCampaignTaskEventEmails(): bool {
+        $campaignTask = BeanFactory::getBean('CampaignTasks');
+        return $campaignTask->sendQueuedEmails('EventWithCampaign');
+    }
+
     public function sendCampaignTaskNewsletters(): bool {
         $campaignTask = BeanFactory::getBean('CampaignTasks');
         return $campaignTask->sendQueuedEmails('NewsLetter');

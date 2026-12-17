@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, Pipe, PipeTransform, OnInit} from '@angular/core';
+import {Component, Pipe, PipeTransform, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {Observable, Subject} from "rxjs";
 
@@ -16,6 +16,7 @@ declare var moment: any;
 @Component({
     selector: 'administration-quotamanager',
     templateUrl: '../templates/administrationquotamanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationQuotaManager implements OnInit {

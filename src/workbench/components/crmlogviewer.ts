@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import { Component, EventEmitter, ViewChild } from '@angular/core';
+import { Component, EventEmitter, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { language } from '../../services/language.service';
 import { backend } from '../../services/backend.service';
 import { modal } from '../../services/modal.service';
@@ -17,6 +17,7 @@ declare var moment: any;
 
 @Component({
     templateUrl: '../templates/crmlogviewer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CRMLogViewer {

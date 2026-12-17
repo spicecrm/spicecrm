@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 import {language} from '../../../services/language.service';
@@ -20,6 +20,7 @@ import {modelattachments} from "../../../services/modelattachments.service";
     selector: 'field-read-receipt',
     templateUrl: '../templates/fieldreadreceipt.html',
     providers: [modelattachments],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldReadReceipt extends fieldGeneric {

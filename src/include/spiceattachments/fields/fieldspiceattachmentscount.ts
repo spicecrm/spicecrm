@@ -2,7 +2,8 @@
  * @module ModuleSpiceAttachments
  */
 import {
-    Component, Injector
+  Component, Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from "../../../services/model.service";
 import {view} from "../../../services/view.service";
@@ -17,6 +18,7 @@ import {Router} from "@angular/router";
 @Component({
     selector: 'field-spice-attachments-count',
     templateUrl: '../templates/fieldspiceattachmentscount.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldSpiceAttachmentsCount extends fieldGeneric {

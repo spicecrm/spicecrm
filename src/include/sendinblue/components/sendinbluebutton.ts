@@ -1,4 +1,4 @@
-import {Component,Injector} from '@angular/core';
+import {Component, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -10,6 +10,7 @@ import {toast} from "../../../services/toast.service";
 @Component({
     selector: 'sendinblue-button',
     templateUrl: '../templates/sendinbluebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SendinBlueButton {

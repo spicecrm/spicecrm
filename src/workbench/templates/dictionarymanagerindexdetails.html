@@ -1,99 +1,122 @@
-<div *ngIf="indexid">
-    <div class="slds-text-heading--small slds-p-around--x-small slds-theme--shade"><system-label label="LBL_INDEX_DETAILS"></system-label></div>
-    <div system-to-bottom>
-        <div class="slds-p-around--x-small">
-            <div class="slds-grid">
-                <div class="slds-form-element__control slds-size--1-of-2 slds-p-right--xxx-small">
-                    <label class="slds-form-element__label"><system-label label="LBL_NAME"></system-label></label>
-                    <system-input-text disabled [(ngModel)]="index.name"></system-input-text>
-                </div>
-                <div class="slds-large-size--1-of-2 slds-p-left--xxx-small slds-form-element__control">
-                    <label class="slds-form-element__label"><system-label label="LBL_TYPE"></system-label></label>
-                    <div class="slds-select_container">
-                        <select disabled class="slds-select" [(ngModel)]="index.indextype">
-                            <option value="primary">primary</option>
-                            <option value="index">index</option>
-                            <option value="unique">unique</option>
-                            <option value="foreign">foreign</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <div class="slds-grid">
-                <div class="slds-form-element__control slds-size--1-of-2 slds-p-right--xxx-small">
-                    <label class="slds-form-element__label"><system-label label="LBL_SCOPE"></system-label></label>
-                    <div class="slds-select_container">
-                        <select disabled class="slds-select" [(ngModel)]="index.scope">
-                            <option *ngIf="dictionarymanager.changescope == 'all'" value="g"><system-label label="LBL_GLOBAL"></system-label></option>
-                            <option value="c"><system-label label="LBL_CUSTOM"></system-label></option>
-                        </select>
-                    </div>
-                </div>
-                <div class="slds-size--1-of-4 slds-p-horizontal--xxx-small slds-form-element__control">
-                    <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
-                    <system-input-package [(ngModel)]="index.package"/>
-                </div>
-                <div class="slds-size--1-of-4 slds-p-left--xxx-small slds-form-element__control">
-                    <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
-                    <system-input-version [(ngModel)]="index.version"/>
-                </div>
-            </div>
-            <div *ngIf="index.indextype != 'foreign'" class="slds-grid">
-                <div class="slds-form-element slds-p-right--x-small slds-size--1-of-2">
-                    <span class="slds-form-element__label"><system-label label="LBL_AVAILABLE_ITEMS"></system-label></span>
-                    <div class="slds-picklist slds-picklist__options slds-size--1-of-1" cdkDropList #listOne="cdkDropList" [cdkDropListData]="availableDictionaryItems" [cdkDropListConnectedTo]="[listTwo]" (cdkDropListDropped)="onFieldDrop($event)">
-                        <div *ngFor="let domain of availableDictionaryItems" cdkDrag [cdkDragData]="domain" class="slds-drag--preview slds-picklist__item">
-                            <span class="slds-truncate">{{domain.name}}</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="slds-form-element slds-p-left--x-small slds-size--1-of-2">
-                    <span class="slds-form-element__label"><system-label label="LBL_INDEX_ITEMS"></system-label></span>
-                    <div class="slds-picklist slds-picklist__options slds-size--1-of-1 cdk-drag" cdkDropList #listTwo="cdkDropList" [cdkDropListData]="indexDictionaryItems" [cdkDropListConnectedTo]="[listOne]" (cdkDropListDropped)="onFieldDrop($event)">
-                        <div *ngFor="let domain of indexDictionaryItems" cdkDrag [cdkDragData]="domain" class="slds-drag--preview slds-picklist__item">
-                            <span class="slds-truncate">{{domain.name}}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div *ngIf="index.indextype == 'foreign'" class="slds-grid">
-                <div class="slds-form-element slds-p-right--x-small slds-size--1-of-2">
-                    <div class="slds-form-element">
-                        <label class="slds-form-element__label">Item</label>
-                        <div class="slds-form-element__control">
-                            <div class="slds-select_container">
-                                <select class="slds-select" [(ngModel)]="dictionaryItemId">
-                                    <option *ngFor="let item of availableDictionaryItems" [ngValue]="item.id">{{item.name}}</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="slds-form-element slds-p-right--x-small slds-size--1-of-4">
-                    <div class="slds-form-element">
-                        <label class="slds-form-element__label">foreign Definition</label>
-                        <div class="slds-form-element__control">
-                            <div class="slds-select_container">
-                                <select class="slds-select" [(ngModel)]="dictionaryForeignDefinitionId">
-                                    <option *ngFor="let def of foreignDefinitions" [ngValue]="def.id">{{def.name}}</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="slds-form-element slds-p-right--x-small slds-size--1-of-4">
-                    <div class="slds-form-element">
-                        <label class="slds-form-element__label">Foreign Item</label>
-                        <div class="slds-form-element__control">
-                            <div class="slds-select_container">
-                                <select [disabled]="!dictionaryForeignDefinitionId" class="slds-select" [(ngModel)]="dictionaryForeignItemId">
-                                    <option *ngFor="let item of foreignItems" [ngValue]="item.id">{{item.name}}</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+@if (indexid) {
+<div>
+  <div class="slds-text-heading_small slds-p-around_x-small slds-theme_shade">
+    <system-label label="LBL_INDEX_DETAILS"></system-label>
+  </div>
+  <div system-to-bottom>
+    <div class="slds-p-around_x-small">
+      <div class="slds-grid">
+        <div class="slds-form-element__control slds-size_1-of-2 slds-p-right_xxx-small">
+          <label class="slds-form-element__label"><system-label label="LBL_NAME"></system-label></label>
+          <system-input-text disabled [(ngModel)]="index.name"></system-input-text>
         </div>
+        <div class="slds-large-size_1-of-2 slds-p-left_xxx-small slds-form-element__control">
+          <label class="slds-form-element__label"><system-label label="LBL_TYPE"></system-label></label>
+          <div class="slds-select_container">
+            <select disabled class="slds-select" [(ngModel)]="index.indextype">
+              <option value="primary">primary</option>
+              <option value="index">index</option>
+              <option value="unique">unique</option>
+              <option value="foreign">foreign</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="slds-grid">
+        <div class="slds-form-element__control slds-size_1-of-2 slds-p-right_xxx-small">
+          <label class="slds-form-element__label"><system-label label="LBL_SCOPE"></system-label></label>
+          <div class="slds-select_container">
+            <select disabled class="slds-select" [(ngModel)]="index.scope">
+              @if (dictionarymanager.changescope == 'all') {
+              <option value="g">
+                <system-label label="LBL_GLOBAL"></system-label>
+              </option>
+              }
+              <option value="c">
+                <system-label label="LBL_CUSTOM"></system-label>
+              </option>
+            </select>
+          </div>
+        </div>
+        <div class="slds-size_1-of-4 slds-p-horizontal_xxx-small slds-form-element__control">
+          <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
+          <system-input-package [(ngModel)]="index.package" />
+        </div>
+        <div class="slds-size_1-of-4 slds-p-left_xxx-small slds-form-element__control">
+          <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
+          <system-input-version [(ngModel)]="index.version" />
+        </div>
+      </div>
+      @if (index.indextype != 'foreign') {
+      <div class="slds-grid">
+        <div class="slds-form-element slds-p-right_x-small slds-size_1-of-2">
+          <span class="slds-form-element__label"><system-label label="LBL_AVAILABLE_ITEMS"></system-label></span>
+          <div class="slds-picklist slds-picklist__options slds-size_1-of-1" cdkDropList #listOne="cdkDropList" [cdkDropListData]="availableDictionaryItems" [cdkDropListConnectedTo]="[listTwo]" (cdkDropListDropped)="onFieldDrop($event)">
+            @for (domain of availableDictionaryItems; track domain) {
+            <div cdkDrag [cdkDragData]="domain" class="slds-drag--preview slds-picklist__item">
+              <span class="slds-truncate">{{domain.name}}</span>
+            </div>
+            }
+          </div>
+        </div>
+        <div class="slds-form-element slds-p-left_x-small slds-size_1-of-2">
+          <span class="slds-form-element__label"><system-label label="LBL_INDEX_ITEMS"></system-label></span>
+          <div class="slds-picklist slds-picklist__options slds-size_1-of-1 cdk-drag" cdkDropList #listTwo="cdkDropList" [cdkDropListData]="indexDictionaryItems" [cdkDropListConnectedTo]="[listOne]" (cdkDropListDropped)="onFieldDrop($event)">
+            @for (domain of indexDictionaryItems; track domain) {
+            <div cdkDrag [cdkDragData]="domain" class="slds-drag--preview slds-picklist__item">
+              <span class="slds-truncate">{{domain.name}}</span>
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+      } @if (index.indextype == 'foreign') {
+      <div class="slds-grid">
+        <div class="slds-form-element slds-p-right_x-small slds-size_1-of-2">
+          <div class="slds-form-element">
+            <label class="slds-form-element__label">Item</label>
+            <div class="slds-form-element__control">
+              <div class="slds-select_container">
+                <select class="slds-select" [(ngModel)]="dictionaryItemId">
+                  @for (item of availableDictionaryItems; track item) {
+                  <option [ngValue]="item.id">{{item.name}}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slds-form-element slds-p-right_x-small slds-size_1-of-4">
+          <div class="slds-form-element">
+            <label class="slds-form-element__label">foreign Definition</label>
+            <div class="slds-form-element__control">
+              <div class="slds-select_container">
+                <select class="slds-select" [(ngModel)]="dictionaryForeignDefinitionId">
+                  @for (def of foreignDefinitions; track def) {
+                  <option [ngValue]="def.id">{{def.name}}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slds-form-element slds-p-right_x-small slds-size_1-of-4">
+          <div class="slds-form-element">
+            <label class="slds-form-element__label">Foreign Item</label>
+            <div class="slds-form-element__control">
+              <div class="slds-select_container">
+                <select [disabled]="!dictionaryForeignDefinitionId" class="slds-select" [(ngModel)]="dictionaryForeignItemId">
+                  @for (item of foreignItems; track item) {
+                  <option [ngValue]="item.id">{{item.name}}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      }
     </div>
+  </div>
 </div>
+}

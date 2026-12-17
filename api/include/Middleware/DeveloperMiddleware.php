@@ -12,7 +12,9 @@ use SpiceCRM\includes\utils\SpiceUtils;
 class DeveloperMiddleware
 {
     public function __invoke(Request $request, RequestHandler $handler): Response {
-        if (SpiceUtils::getStackTrace()) {
+        # gated on the authenticated caller, not just the raw config: otherwise PHP would print raw
+        # fatal errors (with absolute file paths) straight into the response body for anonymous callers too
+        if (SpiceUtils::getResponseStackTraceLevel()) {
             ini_set('display_errors', 1);
         }
 

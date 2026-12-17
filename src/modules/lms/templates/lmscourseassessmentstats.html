@@ -1,0 +1,30 @@
+<article class="slds-card slds-card_boundary slds-m-bottom_small">
+  <div class="slds-card__header slds-grid">
+    <h2 class="slds-card__header-title"><system-label label="LBL_SKILLASSESSMENT_RESULTS"/></h2>
+  </div>
+  <div class="slds-card__body slds-card__body_inner">
+    @if (isLoading()) {
+    <system-spinner/>
+    } @else {
+    @for (step of steps(); track step.id) {
+    <div class="slds-p-bottom_small">
+      <div class="slds-grid slds-grid_vertical-align-center slds-p-bottom_xx-small">
+        <span class="slds-truncate slds-grow" [title]="step.name">{{step.name}}</span>
+        <span class="slds-badge slds-badge_inverse slds-m-left_x-small" [style.background-color]="step.deliveryColor" [style.border-color]="step.deliveryColor">{{step.deliveryLabel}}</span>
+      </div>
+      <div class="slds-grid" style="height: 0.75rem; border-radius: 0.25rem; overflow: hidden; background: var(--slds-g-color-neutral-base-90, #e5e5e5)">
+        <div class="slds-theme_success" [style.width.%]="step.passedPercent"></div>
+        <div class="slds-theme_error" [style.width.%]="step.failedPercent"></div>
+      </div>
+      <div class="slds-grid slds-wrap slds-text-body_small slds-p-top_xx-small">
+        <span class="slds-m-right_small slds-text-color_success">{{step.passed}} <system-label label="LBL_ASSESSMENT_PASSED"/></span>
+        <span class="slds-m-right_small slds-text-color_error">{{step.failed}} <system-label label="LBL_ASSESSMENT_NOT_PASSED"/></span>
+        <span class="slds-col_bump-left slds-text-color_weak">{{step.averageLabel}}</span>
+      </div>
+    </div>
+    } @empty {
+    <div class="slds-text-color_weak"><system-label label="LBL_SKILLASSESSMENT_NO_STEPS"/></div>
+    }
+    }
+  </div>
+</article>

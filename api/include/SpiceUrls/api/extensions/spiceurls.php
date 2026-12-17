@@ -140,6 +140,12 @@ $routes = [
                 'type' => ValidationMiddleware::TYPE_STRING,
                 'description' => 'the name to set as display name for the url',
             ],
+            'icon' => [
+                'in' => 'query',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'description' => 'the icon the url is displayed with as sprite:icon, an empty string for none',
+                'example' => 'utility:knowledge_base',
+            ],
         ]
     ],
     [

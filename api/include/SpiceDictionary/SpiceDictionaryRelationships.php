@@ -3,7 +3,7 @@
 namespace SpiceCRM\includes\SpiceDictionary;
 
 use Exception;
-use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR;
+use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR ;
 use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
@@ -25,6 +25,11 @@ class SpiceDictionaryRelationships
     const customTable = 'syscustomdictionaryrelationships';
 
     /**
+     * the relationship types table name
+     */
+    const typesTable = 'sysdictionaryrelationshiptypes';
+
+    /**
      * the instance for the singelton
      *
      * @var SpiceDictionaryRelationships|null
@@ -32,44 +37,44 @@ class SpiceDictionaryRelationships
     private static ?SpiceDictionaryRelationships $instance = null;
 
     /**
-     * @var array loaded relationships with the id as the key
+     * @var array<string, array> loaded relationships with the id as the key, the only array that holds the relationship data
      */
     protected array $relationships = [];
 
     /**
-     * @var array loaded relationships with the name as the key
+     * @var array<string, string> relationship id with the relationship name as the key
      */
     protected array $relationshipsByName = [];
     /**
-     * @var array loaded relationships with the left dictionary id as the key
+     * @var array<string, array<string, string>> relationship ids (as key and value) with the left dictionary id as the key
      */
     protected array $relationshipsByLeftId = [];
     /**
-     * @var array loaded relationships with the right dictionary id as the key
+     * @var array<string, array<string, string>> relationship ids (as key and value) with the right dictionary id as the key
      */
     protected array $relationshipsByRightId = [];
     /**
-     * @var array loaded polymorph relationships with the left dictionary id as the key
+     * @var array<string, array<string, string>> polymorph ids (as key and value) with the left dictionary id as the key
      */
     protected array $polymorphRelationshipsByLeftId = [];
     /**
-     * @var array loaded polymorph relationships with the id as the key
+     * @var array<string, array> loaded polymorph relationships with the id as the key, the only array that holds the polymorph data
      */
     protected array $polymorphRelationships = [];
     /**
-     * @var array loaded polymorph relationships with the relationship id as the key
+     * @var array<string, array<string, string>> polymorph ids (as key and value) with the relationship id as the key
      */
     protected array $polymorphRelationshipsByRelationId = [];
     /**
-     * @var array loaded polymorph relationships with the relationship name as the key
+     * @var array<string, string> polymorph id with the polymorph relationship name as the key
      */
     protected array $polymorphRelationshipsByName = [];
     /**
-     * @var array loaded relationship fields with the id as the key
+     * @var array<string, array> loaded relationship fields with the id as the key, the only array that holds the field data
      */
     protected array $relationshipFields = [];
     /**
-     * @var array loaded relationship fields with the relationship id as the key
+     * @var array<string, string[]> relationship field ids with "<relationship id>::<dictionary id>" as the key
      */
     protected array $relationshipFieldsByRelationAndDefinitionId = [];
 
@@ -103,31 +108,31 @@ class SpiceDictionaryRelationships
         return self::$instance;
     }
 
-    public function __construct()
+    /**
+     * load the relationships from the cache or the database
+     * @param bool $load false creates an empty instance without loading anything
+     * @throws Exception
+     */
+    public function __construct(bool $load = true)
     {
+        if (!$load) return;
+
         # retrieve the relationship types
         $cached = SpiceCache::get(self::cacheName);
 
         if ($cached) {
             $this->relationshipTypes = $cached['relationshipTypes'];
             $this->relationships = $cached['relationships'];
-            $this->relationshipsByName = $cached['relationshipsByName'];
-            $this->relationshipsByLeftId = $cached['relationshipsByLeftId'];
-            $this->relationshipsByRightId = $cached['relationshipsByRightId'];
             $this->polymorphRelationships = $cached['polymorphRelationships'];
-            $this->polymorphRelationshipsByLeftId = $cached['polymorphRelationshipsByLeftId'];
-            $this->polymorphRelationshipsByRelationId = $cached['polymorphRelationshipsByRelationId'];
-            $this->polymorphRelationshipsByName = $cached['polymorphRelationshipsByName'];
             $this->relationshipFields = $cached['relationshipFields'];
-            $this->relationshipFieldsByRelationAndDefinitionId = $cached['relationshipFieldsByRelationAndDefinitionId'];
-
+            $this->buildLookups();
         } else {
             $this->reloadItems();
         }
     }
 
     /**
-     * write cache
+     * write the relationships, polymorphs, fields and types to the cache, the lookups are rebuilt from them when the cache is read
      * @return void
      */
     private function writeCache(): void
@@ -135,16 +140,159 @@ class SpiceDictionaryRelationships
         SpiceCache::set(self::cacheName, [
             'relationships' => $this->relationships,
             'relationshipTypes' => $this->relationshipTypes,
-            'relationshipsByName' => $this->relationshipsByName,
-            'relationshipsByLeftId' => $this->relationshipsByLeftId,
-            'relationshipsByRightId' => $this->relationshipsByRightId,
             'polymorphRelationships' => $this->polymorphRelationships,
-            'polymorphRelationshipsByLeftId' => $this->polymorphRelationshipsByLeftId,
-            'polymorphRelationshipsByRelationId' => $this->polymorphRelationshipsByRelationId,
-            'polymorphRelationshipsByName' => $this->polymorphRelationshipsByName,
             'relationshipFields' => $this->relationshipFields,
-            'relationshipFieldsByRelationAndDefinitionId' => $this->relationshipFieldsByRelationAndDefinitionId,
         ]);
+    }
+
+    /**
+     * rebuild all id lookups from the relationships, polymorphs and fields
+     * @return void
+     */
+    private function buildLookups(): void
+    {
+        $this->relationshipsByName = [];
+        $this->relationshipsByLeftId = [];
+        $this->relationshipsByRightId = [];
+        $this->polymorphRelationshipsByLeftId = [];
+        $this->polymorphRelationshipsByRelationId = [];
+        $this->polymorphRelationshipsByName = [];
+        $this->relationshipFieldsByRelationAndDefinitionId = [];
+
+        foreach ($this->relationships as $relationship) {
+            $this->addRelationshipToLookups($relationship);
+        }
+
+        foreach ($this->polymorphRelationships as $polymorphRelationship) {
+            $this->addPolymorphToLookups($polymorphRelationship);
+        }
+
+        foreach ($this->relationshipFields as $field) {
+            $this->addRelationshipFieldToLookups($field);
+        }
+    }
+
+    /**
+     * map the name and the left and right dictionary of a relationship to its id
+     * @param array $relationship
+     * @return void
+     */
+    private function addRelationshipToLookups(array $relationship): void
+    {
+        $this->relationshipsByName[$relationship['relationship_name']] = $relationship['id'];
+
+        if (!empty($relationship['lhs_sysdictionarydefinition_id'])) {
+            $this->relationshipsByLeftId[$relationship['lhs_sysdictionarydefinition_id']][$relationship['id']] = $relationship['id'];
+        }
+
+        if (!empty($relationship['rhs_sysdictionarydefinition_id'])) {
+            $this->relationshipsByRightId[$relationship['rhs_sysdictionarydefinition_id']][$relationship['id']] = $relationship['id'];
+        }
+    }
+
+    /**
+     * remove a relationship from the name and dictionary lookups
+     * @param array $relationship
+     * @return void
+     */
+    private function removeRelationshipFromLookups(array $relationship): void
+    {
+        if (($this->relationshipsByName[$relationship['relationship_name']] ?? null) === $relationship['id']) {
+            unset($this->relationshipsByName[$relationship['relationship_name']]);
+        }
+
+        unset($this->relationshipsByLeftId[$relationship['lhs_sysdictionarydefinition_id'] ?? ''][$relationship['id']]);
+        unset($this->relationshipsByRightId[$relationship['rhs_sysdictionarydefinition_id'] ?? ''][$relationship['id']]);
+    }
+
+    /**
+     * map the left dictionary, the relationship and the name of a polymorph to its id
+     * @param array $polymorphRelationship
+     * @return void
+     */
+    private function addPolymorphToLookups(array $polymorphRelationship): void
+    {
+        $this->polymorphRelationshipsByLeftId[$polymorphRelationship['lhs_sysdictionarydefinition_id']][$polymorphRelationship['id']] = $polymorphRelationship['id'];
+        $this->polymorphRelationshipsByRelationId[$polymorphRelationship['relationship_id']][$polymorphRelationship['id']] = $polymorphRelationship['id'];
+        $this->polymorphRelationshipsByName[$polymorphRelationship['relationship_name']] = $polymorphRelationship['id'];
+    }
+
+    /**
+     * remove a polymorph from the list and from all its lookups
+     * @param string $polymorphId
+     * @return void
+     */
+    private function removePolymorphFromList(string $polymorphId): void
+    {
+        $polymorphRelationship = $this->polymorphRelationships[$polymorphId] ?? null;
+
+        if (!$polymorphRelationship) return;
+
+        unset($this->polymorphRelationships[$polymorphId]);
+        unset($this->polymorphRelationshipsByLeftId[$polymorphRelationship['lhs_sysdictionarydefinition_id']][$polymorphId]);
+        unset($this->polymorphRelationshipsByRelationId[$polymorphRelationship['relationship_id']][$polymorphId]);
+
+        if (($this->polymorphRelationshipsByName[$polymorphRelationship['relationship_name']] ?? null) === $polymorphId) {
+            unset($this->polymorphRelationshipsByName[$polymorphRelationship['relationship_name']]);
+        }
+    }
+
+    /**
+     * a polymorph with the status of its main relationship and the polymorph relationship type
+     * @param array $polymorphRelationship
+     * @return array
+     */
+    private function withPolymorphDetails(array $polymorphRelationship): array
+    {
+        $mainType = $this->relationships[$polymorphRelationship['relationship_id']]['relationship_type'] ?? '';
+
+        return [
+            ...$polymorphRelationship,
+            'status' => $this->relationships[$polymorphRelationship['relationship_id']]['status'] ?? 'i',
+            # a polymorph of a many to many polymorph relationship is one itself, any other polymorph a one to many polymorph
+            'relationship_type' => $mainType == 'many-to-many-polymorph' ? $mainType : 'one-to-many-polymorph'
+        ];
+    }
+
+    /**
+     * map a relationship field to the key of its relationship and dictionary
+     * @param array $field
+     * @return void
+     */
+    private function addRelationshipFieldToLookups(array $field): void
+    {
+        $key = "{$field['sysdictionaryrelationship_id']}::{$field['sysdictionarydefinition_id']}";
+
+        if (!in_array($field['id'], $this->relationshipFieldsByRelationAndDefinitionId[$key] ?? [], true)) {
+            $this->relationshipFieldsByRelationAndDefinitionId[$key][] = $field['id'];
+        }
+    }
+
+    /**
+     * push/update a relationship field and map it to its relationship and dictionary
+     * @param array $field
+     * @return void
+     */
+    private function pushRelationshipFieldInList(array $field): void
+    {
+        $this->relationshipFields[$field['id']] = $field;
+        $this->addRelationshipFieldToLookups($field);
+    }
+
+    /**
+     * returns the relationships of the given ids, skipping ids that are not loaded
+     * @param string[] $relationshipIds
+     * @return array[] with the relationship id as the key
+     */
+    private function resolveRelationshipIds(array $relationshipIds): array
+    {
+        $relationships = [];
+
+        foreach ($relationshipIds as $relationshipId) {
+            if (isset($this->relationships[$relationshipId])) $relationships[$relationshipId] = $this->relationships[$relationshipId];
+        }
+
+        return $relationships;
     }
 
     /**
@@ -154,7 +302,7 @@ class SpiceDictionaryRelationships
      */
     public function getRelationshipById(string $id): ?array
     {
-        return $this->relationships[$id];
+        return $this->relationships[$id] ?? null;
     }
 
     /**
@@ -164,7 +312,13 @@ class SpiceDictionaryRelationships
      */
     public function getRelationshipByName(string $name): ?array
     {
-        return $this->relationshipsByName[$name] ?? $this->polymorphRelationshipsByName[$name];
+        if (isset($this->relationshipsByName[$name])) {
+            return $this->getRelationshipById($this->relationshipsByName[$name]);
+        }
+
+        $polymorphRelationship = $this->polymorphRelationships[$this->polymorphRelationshipsByName[$name] ?? ''] ?? null;
+
+        return $polymorphRelationship ? $this->withPolymorphDetails($polymorphRelationship) : null;
     }
 
     /**
@@ -186,7 +340,7 @@ class SpiceDictionaryRelationships
     {
         $this->relationshipTypes = [];
         $db = DBManagerFactory::getInstance();
-        $types = $db->query("SELECT * FROM sysdictionaryrelationshiptypes");
+        $types = $db->query("SELECT * FROM " . self::typesTable);
         while($type = $db->fetchByAssoc($types)){
             $this->relationshipTypes[$type['name']] = $type;
         }
@@ -228,22 +382,10 @@ class SpiceDictionaryRelationships
 
         foreach ($scopeTables as $scope => $table) {
 
-            $query = $db->query("SELECT *, '$scope' scope FROM $table");
+            $query = $db->query("SELECT {$table}.*, '$scope' scope FROM $table");
 
             while($relationship = $db->fetchByAssoc($query)){
-                $this->pushRelationshipInList($relationship);
-
-                // check if we have a typoe definiton and that type has a static method to add additonal rtelationships
-                $typeDefinition = $this->getRelationshipTypeDefinition($relationship['relationship_type']);
-                if($typeDefinition) {
-                    $reflection = new ReflectionClass($typeDefinition['class']);
-                    if ($reflection->hasMethod('loadAddRelationships') && (new ReflectionMethod($typeDefinition['class'], 'loadAddRelationships'))->isStatic()) {
-                        $addRelationships = $typeDefinition['class']::loadAddRelationships($relationship);
-                        foreach ($addRelationships as $addRelationship) {
-                            $this->pushRelationshipInList($addRelationship);
-                        }
-                    }
-                }
+                $this->pushRelationshipWithAddRelationships($relationship);
             }
         }
 
@@ -251,28 +393,41 @@ class SpiceDictionaryRelationships
     }
 
     /**
-     * push/update relationship in the list
+     * push the relationship in the list together with the additional relationships its type class adds
+     * @param array $relationship
+     * @return void
+     * @throws \ReflectionException when the class of the relationship type does not exist
+     */
+    private function pushRelationshipWithAddRelationships(array $relationship): void
+    {
+        $this->pushRelationshipInList($relationship);
+
+        // check if we have a typoe definiton and that type has a static method to add additonal rtelationships
+        $typeDefinition = $this->getRelationshipTypeDefinition($relationship['relationship_type']);
+        if($typeDefinition) {
+            $reflection = new ReflectionClass($typeDefinition['class']);
+            if ($reflection->hasMethod('loadAddRelationships') && (new ReflectionMethod($typeDefinition['class'], 'loadAddRelationships'))->isStatic()) {
+                $addRelationships = $typeDefinition['class']::loadAddRelationships($relationship);
+                foreach ($addRelationships as $addRelationship) {
+                    $this->pushRelationshipInList($addRelationship);
+                }
+            }
+        }
+    }
+
+    /**
+     * push/update a relationship and map its name and dictionaries to it, dropping the mappings of a previous name or dictionary
      * @param array $relationship
      * @return void
      */
-    private function pushRelationshipInList(array $relationship)
+    private function pushRelationshipInList(array $relationship): void
     {
+        if (isset($this->relationships[$relationship['id']])) {
+            $this->removeRelationshipFromLookups($this->relationships[$relationship['id']]);
+        }
+
         $this->relationships[$relationship['id']] = $relationship;
-        $this->relationshipsByName[$relationship['relationship_name']] = $relationship;
-
-        if (!empty($relationship['lhs_sysdictionarydefinition_id'])) {
-            if (!$this->relationshipsByLeftId[$relationship['lhs_sysdictionarydefinition_id']]) {
-                $this->relationshipsByLeftId[$relationship['lhs_sysdictionarydefinition_id']] = [];
-            }
-            $this->relationshipsByLeftId[$relationship['lhs_sysdictionarydefinition_id']][$relationship['id']] = $relationship;
-        }
-
-        if (!empty($relationship['rhs_sysdictionarydefinition_id'])) {
-            if (!$this->relationshipsByRightId[$relationship['rhs_sysdictionarydefinition_id']]) {
-                $this->relationshipsByRightId[$relationship['rhs_sysdictionarydefinition_id']] = [];
-            }
-            $this->relationshipsByRightId[$relationship['rhs_sysdictionarydefinition_id']][$relationship['id']] = $relationship;
-        }
+        $this->addRelationshipToLookups($relationship);
     }
 
     /**
@@ -287,30 +442,18 @@ class SpiceDictionaryRelationships
 
         $db = DBManagerFactory::getInstance();
 
-        $fields = $db->query("SELECT *, 'g' scope FROM sysdictionaryrelationshipfields WHERE deleted = 0");
+        $fields = $db->query("SELECT sysdictionaryrelationshipfields.*, 'g' scope FROM sysdictionaryrelationshipfields WHERE deleted = 0");
 
         while($field = $db->fetchByAssoc($fields)){
 
-            $this->relationshipFields[$field['id']] = $field;
-
-            if (!$this->relationshipFieldsByRelationAndDefinitionId["{$field['sysdictionaryrelationship_id']}::{$field['sysdictionarydefinition_id']}"]) {
-                $this->relationshipFieldsByRelationAndDefinitionId["{$field['sysdictionaryrelationship_id']}::{$field['sysdictionarydefinition_id']}"] = [];
-            }
-
-            $this->relationshipFieldsByRelationAndDefinitionId["{$field['sysdictionaryrelationship_id']}::{$field['sysdictionarydefinition_id']}"][] = $field;
+            $this->pushRelationshipFieldInList($field);
         }
 
-        $fields = $db->query("SELECT *, 'c' scope FROM syscustomdictionaryrelationshipfields WHERE deleted = 0");
+        $fields = $db->query("SELECT syscustomdictionaryrelationshipfields.*, 'c' scope FROM syscustomdictionaryrelationshipfields WHERE deleted = 0");
 
         while($field = $db->fetchByAssoc($fields)){
 
-            $this->relationshipFields[$field['id']] = $field;
-
-            if (!$this->relationshipFieldsByRelationAndDefinitionId["{$field['sysdictionaryrelationship_id']}::{$field['sysdictionarydefinition_id']}"]) {
-                $this->relationshipFieldsByRelationAndDefinitionId["{$field['sysdictionaryrelationship_id']}::{$field['sysdictionarydefinition_id']}"] = [];
-            }
-
-            $this->relationshipFieldsByRelationAndDefinitionId["{$field['sysdictionaryrelationship_id']}::{$field['sysdictionarydefinition_id']}"][] = $field;
+            $this->pushRelationshipFieldInList($field);
         }
 
         return $this->relationshipFields;
@@ -333,7 +476,7 @@ class SpiceDictionaryRelationships
 
         foreach ($tables as $scope => $table) {
 
-            $relationships = $db->query("SELECT *, '$scope' scope FROM $table");
+            $relationships = $db->query("SELECT {$table}.*, '$scope' scope FROM $table");
 
             while($polymorphRelationship = $db->fetchByAssoc($relationships)){
 
@@ -355,8 +498,8 @@ class SpiceDictionaryRelationships
     {
         $relationshipsArray = [];
         $combinedRelationships = [
-            $this->relationshipsByLeftId[$dictionaryDefinition->id] ?? [],
-            $this->relationshipsByRightId[$dictionaryDefinition->id] ?? [],
+            $this->resolveRelationshipIds($this->relationshipsByLeftId[$dictionaryDefinition->id] ?? []),
+            $this->resolveRelationshipIds($this->relationshipsByRightId[$dictionaryDefinition->id] ?? []),
             $this->getPolymorphRelationshipsForParentDictionary($dictionaryDefinition->id) ?? []
         ];
 
@@ -396,20 +539,63 @@ class SpiceDictionaryRelationships
     }
 
     /**
+     * get all relationships with full details for a given module, enriched with the resolved module names
+     * for the lhs/rhs side
+     * @param string $module
+     * @param bool $activeOnly
+     * @return array
+     * @throws \SpiceCRM\includes\ErrorHandlers\Exception
+     */
+    public function getRelationshipsForModule(string $module, bool $activeOnly = true): array
+    {
+        $moduleDetails = SpiceModules::getInstance()->getModuleDetails($module);
+
+        if (empty($moduleDetails['sysdictionarydefinition_id'])) {
+            return [];
+        }
+
+        return $this->getRelationshipsForDictionaryDefinition($moduleDetails['sysdictionarydefinition_id'], $activeOnly);
+    }
+
+    /**
+     * get all relationships with full details for a given dictionary definition, enriched with the resolved module
+     * names for the lhs/rhs side
+     * @param string $definitionId
+     * @param bool $activeOnly
+     * @return array
+     * @throws \SpiceCRM\includes\ErrorHandlers\Exception
+     */
+    public function getRelationshipsForDictionaryDefinition(string $definitionId, bool $activeOnly = true): array
+    {
+        $dictionaryDefinition = new SpiceDictionaryDefinition($definitionId);
+
+        $relationships = $this->getDictionaryRelationships($dictionaryDefinition, $activeOnly);
+
+        foreach ($relationships as &$relationship) {
+            $relationship['lhs_module'] = !empty($relationship['lhs_sysdictionarydefinition_id']) ? SpiceModules::getInstance()->getModuleByDictionaryDefinitionId($relationship['lhs_sysdictionarydefinition_id']) : null;
+            $relationship['rhs_module'] = !empty($relationship['rhs_sysdictionarydefinition_id']) ? SpiceModules::getInstance()->getModuleByDictionaryDefinitionId($relationship['rhs_sysdictionarydefinition_id']) : null;
+            $relationship['join_module'] = !empty($relationship['join_sysdictionarydefinition_id']) ? SpiceModules::getInstance()->getModuleByDictionaryDefinitionId($relationship['join_sysdictionarydefinition_id']) : null;
+        }
+        unset($relationship);
+
+        return array_values($relationships);
+    }
+
+    /**
      * get polymorph relationships for dictionary as a parent
      * @param string $definitionId
      * @return array
      */
     public function getPolymorphRelationshipsForParentDictionary(string $definitionId): array
     {
-        $polymorphs = $this->polymorphRelationshipsByLeftId[$definitionId];
+        $polymorphIds = $this->polymorphRelationshipsByLeftId[$definitionId] ?? [];
 
-        if (!$polymorphs) return [];
+        if (!$polymorphIds) return [];
 
         $relationships = [];
 
-        foreach($polymorphs as $polymorph){
-            $relationships[] = $this->relationships[$polymorph['relationship_id']];
+        foreach($polymorphIds as $polymorphId){
+            $relationships[] = $this->relationships[$this->polymorphRelationships[$polymorphId]['relationship_id']] ?? null;
         }
 
         return $relationships;
@@ -422,7 +608,7 @@ class SpiceDictionaryRelationships
      */
     public function getPolymorphParentModulesForRelationship(string $relationshipId): array
     {
-        $relationships = $this->polymorphRelationshipsByRelationId[$relationshipId];
+        $relationships = $this->getPolymorphListForRelationship($relationshipId);
 
         $modules = [];
         
@@ -442,7 +628,13 @@ class SpiceDictionaryRelationships
      */
     public function getPolymorphListForRelationship(string $relationshipId): array
     {
-        return $this->polymorphRelationshipsByRelationId[$relationshipId] ?? [];
+        $polymorphRelationships = [];
+
+        foreach ($this->polymorphRelationshipsByRelationId[$relationshipId] ?? [] as $polymorphId) {
+            $polymorphRelationships[$polymorphId] = $this->withPolymorphDetails($this->polymorphRelationships[$polymorphId]);
+        }
+
+        return $polymorphRelationships;
     }
 
     /**
@@ -479,7 +671,7 @@ class SpiceDictionaryRelationships
 
         $isNew = !DBManagerFactory::getInstance()->getOne("SELECT id FROM $table WHERE id='{$relationship['id']}'");
 
-        $this->updateRelationshipInList($relationship);
+        $this->pushRelationshipInList($relationship);
 
         unset($relationship['scope']);
 
@@ -502,8 +694,7 @@ class SpiceDictionaryRelationships
 
         foreach($fields as $field){
 
-            $this->relationshipFields[$field['id']] = $field;
-            $this->relationshipFieldsByRelationAndDefinitionId["{$field['sysdictionaryrelationship_id']}::{$field['sysdictionarydefinition_id']}"] = $field;
+            $this->pushRelationshipFieldInList($field);
 
             switch($field['scope']){
                 case 'c':
@@ -515,25 +706,6 @@ class SpiceDictionaryRelationships
                     SystemDeploymentCR::writeDBEntry("sysdictionaryrelationshipfields", $field['id'], $field, $field['sysdictionaryitem_id']);
                     break;
             }
-        }
-    }
-
-    /**
-     * update relationship
-     * @param array $relationship
-     * @return void
-     */
-    private function updateRelationshipInList(array $relationship): void
-    {
-        $this->relationships[$relationship['id']] = $relationship;
-        $this->relationshipsByName[$relationship['relationship_name']] = $relationship;
-
-        if (!empty($relationship['lhs_sysdictionarydefinition_id'])) {
-            $this->relationshipsByLeftId[$relationship['lhs_sysdictionarydefinition_id']][$relationship['id']] = $relationship;
-        }
-
-        if (!empty($relationship['rhs_sysdictionarydefinition_id'])) {
-            $this->relationshipsByRightId[$relationship['rhs_sysdictionarydefinition_id']][$relationship['id']] = $relationship;
         }
     }
 
@@ -552,7 +724,10 @@ class SpiceDictionaryRelationships
 
         SystemDeploymentCR::writeDBEntry($table, $id, ['status' => $status], $relationship['name']);
 
-        $this->updateRelationshipInList($relationship);
+        $relationship['status'] = $status;
+        $this->pushRelationshipInList($relationship);
+
+        $this->writeCache();
     }
 
     /**
@@ -569,18 +744,10 @@ class SpiceDictionaryRelationships
 
         SystemDeploymentCR::deleteDBEntry($table, $relationship['id'], $relationship['name']);
 
-        unset($this->relationships[$relationship['id']]);
-        unset($this->relationshipsByName[$relationship['relationship_name']]);
-
-        if (!empty($relationship['lhs_sysdictionarydefinition_id'])) {
-            unset($this->relationshipsByLeftId[$relationship['lhs_sysdictionarydefinition_id']][$relationship['id']]);;
-        }
-
-        if (!empty($relationship['rhs_sysdictionarydefinition_id'])) {
-            unset($this->relationshipsByRightId[$relationship['rhs_sysdictionarydefinition_id']][$relationship['id']]);
-        }
-
         $this->deleteRelationshipFields($relationshipId);
+
+        $this->removeRelationshipFromLookups($relationship);
+        unset($this->relationships[$relationship['id']]);
 
         $this->writeCache();
     }
@@ -617,7 +784,7 @@ class SpiceDictionaryRelationships
      */
     private function handlePolymorphAdd(array $relationship, array $relationshipPolymorphList, bool $isNew): void
     {
-        if ($relationship['relationship_type'] !== 'one-to-many-polymorph' || empty($relationshipPolymorphList)) return;
+        if (!in_array($relationship['relationship_type'], ['one-to-many-polymorph', 'many-to-many-polymorph']) || empty($relationshipPolymorphList)) return;
 
         $existingRelatedPolymorph = $isNew ? [] : $this->getPolymorphListForRelationship($relationship['id']);
         $newPolymorphList = [];
@@ -640,43 +807,24 @@ class SpiceDictionaryRelationships
             $table = $existing['scope'] == 'c' ? 'syscustomdictionaryrelationshippolymorphs' : 'sysdictionaryrelationshippolymorphs';
             SystemDeploymentCR::deleteDBEntry($table, $existing['id'], "polymorph::{$existing['id']}");
 
-            unset($this->polymorphRelationships[$existing['id']]);
-            unset($this->polymorphRelationshipsByLeftId[$existing['lhs_sysdictionarydefinition_id']]);
-            unset($this->polymorphRelationshipsByRelationId[$relationship['id']]);
-            unset($this->polymorphRelationshipsByName[$relationship['relationship_name']]);
+            $this->removePolymorphFromList($existing['id']);
         }
     }
 
     /**
-     * push/update a polymorph relationship
+     * push/update a polymorph relationship of the given relationship and map it to its left dictionary, relationship and name
      * @param string $relationshipId
      * @param array $polymorphRelationship
      * @return void
      */
-    private function pushPolymorphInList(string $relationshipId, array $polymorphRelationship)
+    private function pushPolymorphInList(string $relationshipId, array $polymorphRelationship): void
     {
+        if (empty($polymorphRelationship['relationship_id'])) $polymorphRelationship['relationship_id'] = $relationshipId;
+
+        $this->removePolymorphFromList($polymorphRelationship['id']);
+
         $this->polymorphRelationships[$polymorphRelationship['id']] = $polymorphRelationship;
-
-        # append the main relationship status field to the definition before pushing it to the cached lists
-        $polymorphRelationship = [
-            ...$polymorphRelationship,
-            'status' => $this->relationships[$polymorphRelationship['relationship_id']]['status'] ?? 'i',
-            'relationship_type' => 'one-to-many-polymorph'
-        ];
-
-        if (!$this->polymorphRelationshipsByLeftId[$polymorphRelationship['lhs_sysdictionarydefinition_id']]) {
-            $this->polymorphRelationshipsByLeftId[$polymorphRelationship['lhs_sysdictionarydefinition_id']] = [];
-        }
-
-        $this->polymorphRelationshipsByLeftId[$polymorphRelationship['lhs_sysdictionarydefinition_id']][$polymorphRelationship['id']] = $polymorphRelationship;
-
-        if (!$this->polymorphRelationshipsByRelationId[$relationshipId]) {
-            $this->polymorphRelationshipsByRelationId[$relationshipId] = [];
-        }
-
-        $this->polymorphRelationshipsByRelationId[$relationshipId][$polymorphRelationship['id']] = $polymorphRelationship;
-
-        $this->polymorphRelationshipsByName[$polymorphRelationship['relationship_name']] = $polymorphRelationship;
+        $this->addPolymorphToLookups($polymorphRelationship);
     }
 
     /**
@@ -687,6 +835,35 @@ class SpiceDictionaryRelationships
      */
     public function getRelationshipFieldsForJoinTable(string $dictionaryId, string $relationshipId): array
     {
-        return $this->relationshipFieldsByRelationAndDefinitionId["$relationshipId::$dictionaryId"] ?? [];
+        $fields = [];
+
+        foreach ($this->relationshipFieldsByRelationAndDefinitionId["$relationshipId::$dictionaryId"] ?? [] as $fieldId) {
+            if (isset($this->relationshipFields[$fieldId])) $fields[] = $this->relationshipFields[$fieldId];
+        }
+
+        return $fields;
+    }
+
+    /**
+     * initialize and set relationship types and relationships from the system package for installer, replacing the cached ones
+     * @param array $types
+     * @param array $relationships
+     * @return void
+     * @throws \ReflectionException when the class of a relationship type does not exist
+     */
+    public static function initializeFromSystemPackage(array $types, array $relationships): void
+    {
+        self::$instance = new self(false);
+
+        foreach ($types as $type) {
+            self::$instance->relationshipTypes[$type->name] = (array) $type;
+        }
+
+        foreach ($relationships as $relationship) {
+            $relationship->scope = 'g';
+            self::$instance->pushRelationshipWithAddRelationships((array) $relationship);
+        }
+
+        self::$instance->writeCache();
     }
 }

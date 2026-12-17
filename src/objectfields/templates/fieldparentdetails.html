@@ -1,7 +1,12 @@
-<div *ngIf="parentId && module == parentModule" [ngClass]="fieldconfig.cssclass" class="slds-box--border">
-    <div class="slds-p-around--xx-small slds-text-heading--label">
-        <field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-    </div>
-    <field-related-details-container  *ngIf="parentId" [module]="fieldconfig.module" [componentset]="fieldconfig.componentset" [id]="parentId"></field-related-details-container>
+@if (parentId && module == parentModule) {
+<div [ngClass]="fieldconfig.cssclass" class="slds-box_border">
+  <div class="slds-p-around_xx-small slds-text-heading_label">
+    @if (displayLabel) {
+    <field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+    }
+  </div>
+  @if (parentId) {
+  <field-related-details-container [module]="fieldconfig.module" [componentset]="fieldconfig.componentset" [id]="parentId"></field-related-details-container>
+  }
 </div>
-
+}

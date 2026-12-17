@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceAttachments
  */
-import {Component, Input, Injector} from '@angular/core';
+import {Component, Input, Injector, ChangeDetectionStrategy, input, Optional} from '@angular/core';
 import {helper} from "../../../services/helper.service";
 import {modal} from "../../../services/modal.service";
 import {userpreferences} from "../../../services/userpreferences.service";
@@ -19,6 +19,7 @@ import {firstValueFrom} from "rxjs";
     selector: 'spice-attachment-file',
     templateUrl: '../templates/spiceattachmentfile.html',
     providers: [SpiceAttachmentsPanel],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceAttachmentFile {
@@ -49,6 +50,11 @@ export class SpiceAttachmentFile {
      */
     @Input() public forceModalPreview: boolean = false;
 
+    /**
+     * true to show preview and download buttons instead of the date, for the read only tiles
+     */
+    public showActions = input<boolean>(false);
+
     constructor(
         private attachmentsPanelComponent: SpiceAttachmentsPanel,
         public userpreferences: userpreferences,
@@ -56,7 +62,7 @@ export class SpiceAttachmentFile {
         public toast: toast,
         public helper: helper,
         public injector: Injector,
-        public navigationtab: navigationtab,
+        @Optional() public navigationtab: navigationtab,
         public router: Router) {
     }
 

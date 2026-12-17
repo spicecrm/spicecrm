@@ -2,7 +2,7 @@
  * @module ModuleEmails
  */
 
-import {Component, EventEmitter, Output, Injector} from "@angular/core";
+import {Component, EventEmitter, Output, Injector, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
 import {metadata} from "../../../services/metadata.service";
@@ -12,6 +12,7 @@ import {metadata} from "../../../services/metadata.service";
  */
 @Component({
     templateUrl: "../templates/emailforwardbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailForwardButton {
@@ -29,6 +30,13 @@ export class EmailForwardButton {
         public modal: modal,
     ) {
 
+    }
+
+    /**
+     * hidden for a draft or a new email, there is nothing to answer yet
+     */
+    get hidden(): boolean {
+        return ['draft', 'created'].includes(this.model.getField('status'));
     }
 
     /**

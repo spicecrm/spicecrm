@@ -1,0 +1,43 @@
+<div class="slds-m-top_x-small">
+  @if (changedActionCount() > 0) {
+  <div class="slds-p-bottom_x-small">
+    <span class="slds-badge slds-badge_lightest">{{changedActionCount()}} <system-label label="LBL_CHANGED"/></span>
+  </div>
+  }
+  @if (showsNoChangeRequestWarning()) {
+  <div class="slds-text-color_error slds-p-bottom_x-small">
+    <system-label label="MSG_AI_ASSISTANT_NO_ACTIVE_CR"/>
+  </div>
+  }
+  @for (section of sections(); track section.agentName) {
+  <div class="slds-m-top_x-small">
+    <div class="slds-text-title_caps slds-p-bottom_xx-small">{{section.agentLabel}}</div>
+    @for (action of section.actions; track action.id) {
+    <div class="slds-m-top_xx-small">
+      <generative-ai-assistant-action [action]="action" (includedChange$)="setIncluded(action.id, $event)"/>
+    </div>
+    }
+    <div class="slds-grid slds-grid_vertical-align-center slds-m-top_xx-small">
+      <system-input-text
+          class="slds-grow"
+          placeholder="LBL_AI_ASSISTANT_PLAN_FEEDBACK"
+          [ngModel]="feedbackTexts()[section.agentName] ?? ''"
+          (ngModelChange)="setFeedbackText(section.agentName, $event)"
+          [disabled]="busy()"
+          (keydown.enter)="sendFeedback(section)"
+      />
+      <button class="slds-button slds-button_icon slds-m-left_x-small" system-title="LBL_SEND" [disabled]="busy()" (click)="sendFeedback(section)">
+        <system-button-icon icon="send"/>
+      </button>
+    </div>
+  </div>
+  }
+  <div class="slds-grid slds-p-top_x-small">
+    <button class="slds-button slds-button_brand slds-truncate slds-size_1-of-2" [disabled]="busy() || selectedActionCount() == 0" (click)="confirm$.emit()">
+      <span class="slds-truncate"><system-label label="LBL_AI_ASSISTANT_CONFIRM"/></span><span class="slds-p-left_xx-small slds-shrink-none">({{selectedActionCount()}})</span>
+    </button>
+    <button class="slds-button slds-button_neutral slds-truncate slds-size_1-of-2" [disabled]="busy()" (click)="cancel$.emit()">
+      <span class="slds-truncate"><system-label label="LBL_CANCEL"/></span>
+    </button>
+  </div>
+</div>

@@ -13,7 +13,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/configuration/demodata',
-        'oldroute'    => '/generadetdemodata',
         'class'       => SpiceDemoDataController::class,
         'function'    => 'generateB2B',
         'description' => 'create demo data in CRM for modules Accounts, Contacts, Leads & Opportunities',
@@ -22,7 +21,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/configuration/demodata/{module}',
-        'oldroute'    => '/generadetdemodata/{module}',
         'class'       => SpiceDemoDataController::class,
         'function'    => 'generateForModule',
         'description' => 'create demo data in CRM for selected module (Accounts, Contacts, Leads or Consumers)',
@@ -31,7 +29,7 @@ $routes = [
             'module' => [
                 'in' => 'path',
                 'description' => 'module name',
-                'type' => ValidationMiddleware::TYPE_STRING,
+                'type' => ValidationMiddleware::TYPE_MODULE,
                 'example' => 'Accounts',
                 'required' => true
             ]

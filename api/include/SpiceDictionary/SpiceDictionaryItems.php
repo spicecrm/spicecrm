@@ -3,7 +3,7 @@
 namespace SpiceCRM\includes\SpiceDictionary;
 
 use Exception;
-use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR;
+use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR ;
 use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
@@ -32,11 +32,11 @@ class SpiceDictionaryItems
      */
     private static ?SpiceDictionaryItems $instance = null;
     /**
-     * @var array loaded dictionary items with the id as the key
+     * @var array<string, array> loaded dictionary items with the id as the key, the only array that holds the item data
      */
     protected array $dictionaryItems = [];
     /**
-     * @var array loaded dictionary items with the dictionary id as the key
+     * @var array<string, string[]> item ids in database order with the dictionary id as the key
      */
     protected array $dictionaryItemsByDicId = [];
 
@@ -66,12 +66,26 @@ class SpiceDictionaryItems
 
         // check if we have a cached value
         $cached = SpiceCache::get(self::cacheName);
-        if($cached) {
+        if($cached && $this->holdsItemIdLists($cached)) {
             $this->dictionaryItems = $cached['dictionaryItems'];
             $this->dictionaryItemsByDicId = $cached['dictionaryItemsByDicId'];
         } else {
             $this->reloadItems();
         }
+    }
+
+    /**
+     * true when the cached dictionary lists hold item ids, false for a cache written before they did, which held the item rows
+     * @param array $cached
+     * @return bool
+     */
+    private function holdsItemIdLists(array $cached): bool
+    {
+        if (empty($cached['dictionaryItemsByDicId'])) return true;
+
+        $firstList = reset($cached['dictionaryItemsByDicId']);
+
+        return is_array($firstList) && (!$firstList || is_string(reset($firstList)));
     }
 
     private function writeCache(){
@@ -88,7 +102,7 @@ class SpiceDictionaryItems
      * @return mixed
      */
     public function getItem($itemId){
-        return $this->dictionaryItems[$itemId];
+        return $this->dictionaryItems[$itemId] ?? null;
     }
 
     /**
@@ -106,7 +120,7 @@ class SpiceDictionaryItems
 
             $db = DBManagerFactory::getInstance();
 
-            $queryItems = $db->query("SELECT *, '$scope' scope FROM $table");
+            $queryItems = $db->query("SELECT {$table}.*, '$scope' scope FROM $table");
 
             while($item = $db->fetchByAssoc($queryItems)){
                 $this->pushItemInList($item);
@@ -129,7 +143,7 @@ class SpiceDictionaryItems
      */
     public function getItemsForDictionary(string $dictionaryId, ?array $statusFilter = ['a']): array
     {
-        $items = $this->dictionaryItemsByDicId[$dictionaryId] ?? [];
+        $items = $this->resolveItemIds($this->dictionaryItemsByDicId[$dictionaryId] ?? []);
         usort($items, function($a, $b){return (int)$a['sequence'] > (int)$b['sequence'] ? 1 : -1;});
         return !$statusFilter ? $items : array_filter($items, fn($item) => in_array($item['status'], $statusFilter));
     }
@@ -142,8 +156,36 @@ class SpiceDictionaryItems
      */
     public function getItemsForTemplateDictionary(string $dictionaryId, ?array $statusFilter = ['a']): array
     {
-        $items = $this->dictionaryItemsByDicId[$dictionaryId] ?? [];
+        $items = $this->resolveItemIds($this->dictionaryItemsByDicId[$dictionaryId] ?? []);
         return array_filter($items, fn($item) => (!$statusFilter || in_array($item['status'], $statusFilter)) && !empty($item['sysdictionary_ref_id']));
+    }
+
+    /**
+     * get dictionary items that reference a given domain
+     * @param string $domainId
+     * @param array|null $statusFilter
+     * @return array
+     */
+    public function getItemsForDomain(string $domainId, ?array $statusFilter = ['a']): array
+    {
+        $items = array_filter($this->dictionaryItems, fn($item) => $item['sysdomaindefinition_id'] === $domainId);
+        return array_values(!$statusFilter ? $items : array_filter($items, fn($item) => in_array($item['status'], $statusFilter)));
+    }
+
+    /**
+     * returns the items of the given ids in the order of the ids
+     * @param string[] $itemIds
+     * @return array[]
+     */
+    private function resolveItemIds(array $itemIds): array
+    {
+        $items = [];
+
+        foreach ($itemIds as $itemId) {
+            if (isset($this->dictionaryItems[$itemId])) $items[] = $this->dictionaryItems[$itemId];
+        }
+
+        return $items;
     }
 
     private function getItemTable($id){
@@ -188,7 +230,7 @@ class SpiceDictionaryItems
     }
 
     /**
-     * push/update item in all list arrays
+     * push/update an item and list its id under its dictionary, moving it when its dictionary changed
      * @param array $item
      * @return void
      */
@@ -199,13 +241,36 @@ class SpiceDictionaryItems
         $item['non_db'] = $item['non_db'] ? intval($item['non_db']) : 0;
         $item['exclude_from_audited'] = $item['exclude_from_audited'] ? intval($item['exclude_from_audited']) : 0;
 
-        $this->dictionaryItems[$item['id']] = $item;
+        $previousDictionaryId = $this->dictionaryItems[$item['id']]['sysdictionarydefinition_id'] ?? null;
+        $dictionaryId = $item['sysdictionarydefinition_id'];
 
-        if (!$this->dictionaryItemsByDicId[$item['sysdictionarydefinition_id']]) {
-            $this->dictionaryItemsByDicId[$item['sysdictionarydefinition_id']] = [];
+        if ($previousDictionaryId !== null && $previousDictionaryId !== $dictionaryId) {
+            $this->removeItemIdFromDictionary($previousDictionaryId, $item['id']);
         }
 
-        $this->dictionaryItemsByDicId[$item['sysdictionarydefinition_id']][] = $this->dictionaryItems[$item['id']];
+        $this->dictionaryItems[$item['id']] = $item;
+
+        # an item that is saved again keeps its position, so the list only grows for new items
+        if (!in_array($item['id'], $this->dictionaryItemsByDicId[$dictionaryId] ?? [], true)) {
+            $this->dictionaryItemsByDicId[$dictionaryId][] = $item['id'];
+        }
+    }
+
+    /**
+     * remove one item id from the id list of a dictionary
+     * @param string $dictionaryId
+     * @param string $itemId
+     * @return void
+     */
+    private function removeItemIdFromDictionary(string $dictionaryId, string $itemId): void
+    {
+        $itemIds = array_values(array_diff($this->dictionaryItemsByDicId[$dictionaryId] ?? [], [$itemId]));
+
+        if ($itemIds) {
+            $this->dictionaryItemsByDicId[$dictionaryId] = $itemIds;
+        } else {
+            unset($this->dictionaryItemsByDicId[$dictionaryId]);
+        }
     }
 
     /**
@@ -239,7 +304,7 @@ class SpiceDictionaryItems
         SystemDeploymentCR::deleteDBEntry($this->getItemTable($id), $id, $def['name']);
 
         unset($this->dictionaryItems[$id]);
-        unset($this->dictionaryItemsByDicId[$def['sysdictionarydefinition_id']]);
+        $this->removeItemIdFromDictionary($def['sysdictionarydefinition_id'], $id);
 
         $this->writeCache();
 

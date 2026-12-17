@@ -1,7 +1,7 @@
 /**
  * @module ModuleOrgunits
  */
-import {AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, SkipSelf, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, SkipSelf, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {orgunitsViewService} from "../services/orgunitsview.service";
 import {model} from "../../../services/model.service";
 
@@ -12,6 +12,7 @@ import {model} from "../../../services/model.service";
 @Component({
     selector: 'orgunits-chart-view-box-add-options',
     templateUrl: '../templates/orgunitschartviewboxaddoptions.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OrgunitsChartViewBoxAddOptions {

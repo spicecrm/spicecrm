@@ -1,50 +1,52 @@
-<div class="slds-grid slds-page-header slds-p-horizontal--none slds-p-vertical--xx-small slds-grid--vertical-align-center"
-     style="border-radius: 0; border-left: 0; height: 50px">
-    <div class="slds-text-title_caps slds-p-left--small">{{ activeLogName }}</div>
-    <div class="slds-p-around_xx-small slds-col--bump-left">
-        <button *ngIf="activeLogName" class="slds-button slds-button--brand" (click)="delete()">
-            <system-label label="LBL_DELETE"></system-label>
-        </button>
-    </div>
+<div class="slds-grid slds-page-header slds-p-horizontal_none slds-p-vertical_xx-small slds-grid_vertical-align-center" style="border-radius: 0; border-left: 0; height: 50px">
+  <div class="slds-text-title_caps slds-p-left_small">{{ activeLogName }}</div>
+  <div class="slds-p-around_xx-small slds-col_bump-left">
+    @if (activeLogName) {
+    <button class="slds-button slds-button_brand" (click)="delete()">
+      <system-label label="LBL_DELETE"></system-label>
+    </button>
+    }
+  </div>
 </div>
 
 <div system-to-bottom [system-overlay-loading-spinner]="spiceimportsservice.isloadingLogs">
-    @if(!spiceimportsservice.isloadingLogs){
-        <div *ngIf="spiceimportsservice.activeImportData && itemLogs?.length <= 0" class="slds-align_absolute-center slds-height_full">
-            <system-illustration-no-records>
-                <system-label label="MSG_NO_LOGS_FOUND"></system-label>
-            </system-illustration-no-records>
-        </div>
-        <div *ngIf="!spiceimportsservice.activeImportData" class="slds-align_absolute-center slds-height_full">
-            <system-illustration-no-data>
-                <system-label label="LBL_MAKE_SELECTION"></system-label>
-            </system-illustration-no-data>
-        </div>
-        <div *ngFor="let log of itemLogs">
-            <div (click)="toggleOpen(log.id)" style="cursor: pointer"
-                 class="slds-p-left--small slds-border--bottom slds-border--right slds-grid">
-                <div class="slds-p-vertical--small  slds-col slds-size--2-of-12 slds-border--right">
-                    {{ log.msg }}
-                </div>
-                <div [hidden]="opened && log.id == activeLogId && itemHeader"
-                     class="slds-p-around--small  slds-col slds-size--9-of-12 slds-truncate">
-                    {{ log.data.join(' , ') }}
-                </div>
-                <div *ngIf="itemHeader" class="slds-p-around--small slds-size--1-of-12 slds-col_bump-left">
-                    <button class="slds-button slds-button_icon">
-                        <system-button-icon [icon]="getButtonicon(log.id)"></system-button-icon>
-                    </button>
-                </div>
-            </div>
-
-            <table *ngIf="opened && log.id == activeLogId && itemHeader" class="slds-table slds-table--bordered slds-table--cell-buffer">
-                <tbody>
-                <tr *ngFor="let field of log.data; let index = index">
-                    <td class="slds-truncate">{{ itemHeader[index] }}</td>
-                    <td class="slds-truncate">{{ field }}</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
+  @if(!spiceimportsservice.isloadingLogs){ @if (spiceimportsservice.activeImportData && itemLogs?.length <= 0) {
+  <div class="slds-align_absolute-center slds-height_full">
+    <system-illustration-no-records>
+      <system-label label="MSG_NO_LOGS_FOUND"></system-label>
+    </system-illustration-no-records>
+  </div>
+  } @if (!spiceimportsservice.activeImportData) {
+  <div class="slds-align_absolute-center slds-height_full">
+    <system-illustration-no-data>
+      <system-label label="LBL_MAKE_SELECTION"></system-label>
+    </system-illustration-no-data>
+  </div>
+  } @for (log of itemLogs; track log) {
+  <div>
+    <div (click)="toggleOpen(log.id)" style="cursor: pointer" class="slds-p-left_small slds-border_bottom slds-border_right slds-grid">
+      <div class="slds-p-vertical_small slds-col slds-size_2-of-12 slds-border_right">{{ log.msg }}</div>
+      <div [hidden]="opened && log.id == activeLogId && itemHeader" class="slds-p-around_small slds-col slds-size_9-of-12 slds-truncate">{{ log.data.join(' , ') }}</div>
+      @if (itemHeader) {
+      <div class="slds-p-around_small slds-size_1-of-12 slds-col_bump-left">
+        <button class="slds-button slds-button_icon">
+          <system-button-icon [icon]="getButtonicon(log.id)"></system-button-icon>
+        </button>
+      </div>
+      }
+    </div>
+    @if (opened && log.id == activeLogId && itemHeader) {
+    <table class="slds-table slds-table_bordered slds-table_cell-buffer">
+      <tbody>
+        @for (field of log.data; track field; let index = $index) {
+        <tr>
+          <td class="slds-truncate">{{ itemHeader[index] }}</td>
+          <td class="slds-truncate">{{ field }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
     }
+  </div>
+  } }
 </div>

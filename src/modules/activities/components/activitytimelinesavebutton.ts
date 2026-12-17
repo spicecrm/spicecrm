@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, EventEmitter, Output} from '@angular/core';
+import {Component, EventEmitter, Output, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -11,6 +11,7 @@ import {ObjectActionSaveButton} from "../../../objectcomponents/components/objec
 @Component({
     selector: 'activity-timeline-save-button',
     templateUrl: '../templates/activitytimelinesavebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineSaveButton {

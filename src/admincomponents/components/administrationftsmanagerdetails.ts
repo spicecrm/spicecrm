@@ -2,14 +2,14 @@
  * @module AdminComponentsModule
  */
 import {
-    AfterViewInit,
-    ComponentFactoryResolver,
-    Component,
-    Input,
-    NgModule,
-    ViewChild,
-    ViewContainerRef,
-    OnDestroy
+  AfterViewInit,
+  Component,
+  Input,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {HttpClient, HttpHeaders, HttpResponse} from "@angular/common/http";
 
@@ -22,6 +22,7 @@ import {ftsconfiguration} from '../services/ftsconfiguration.service';
 @Component({
     selector: 'administration-ftsmanager-details',
     templateUrl: '../templates/administrationftsmanagerdetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationFTSManagerDetails {

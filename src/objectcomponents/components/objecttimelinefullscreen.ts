@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {AfterViewInit, Component, HostListener, OnInit, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, HostListener, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {timeline} from "../../services/timeline.service";
 import {model} from "../../services/model.service";
 import {navigationtab} from "../../services/navigationtab.service";
@@ -14,6 +14,7 @@ declare var moment;
     selector: 'object-timeline-full-screen',
     templateUrl: '../templates/objecttimelinefullscreen.html',
     providers: [timeline, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTimelineFullScreen implements OnInit, AfterViewInit {
@@ -109,7 +110,7 @@ export class ObjectTimelineFullScreen implements OnInit, AfterViewInit {
         this.timeline.clearRecord();
     }
 
-    @HostListener('window:resize', ['$event'])
+    @HostListener('window:resize')
     public onResize() {
         this.timeline.smartView = this.listContainer.element.nativeElement.clientWidth < 742;
         this.timeline.smartFontSize = this.listContainer.element.nativeElement.clientWidth < 413;

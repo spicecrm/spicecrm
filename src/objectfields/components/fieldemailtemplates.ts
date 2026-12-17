@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, inject, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {configurationService} from '../../services/configuration.service';
 import {view} from '../../services/view.service';
@@ -11,17 +11,24 @@ import {Router} from '@angular/router';
 import {backend} from "../../services/backend.service";
 import {modal} from "../../services/modal.service";
 import {fieldGeneric} from "./fieldgeneric";
-import {SystemLoadingModal} from "../../systemcomponents/components/systemloadingmodal";
+import {EmailTemplatesService} from "../../services/emailtemplates.service";
+import {EmailTemplateI} from "../../services/interfaces.service";
 
 @Component({
     selector: 'field-email-templates',
     templateUrl: '../templates/fieldemailtemplates.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldEmailTemplates extends fieldGeneric implements OnInit {
 
     public isLoaded: boolean = false;
     public availableTemplates: any[] = [];
+
+    /**
+     * loads, filters and applies the email templates
+     */
+    private emailTemplates = inject(EmailTemplatesService);
 
     constructor(
         public model: model,
@@ -71,39 +78,16 @@ export class fieldEmailTemplates extends fieldGeneric implements OnInit {
      * ToDo: swicth to separate route without the old filter style
      */
     public ngOnInit() {
-
-        let emailTemplates = this.configuration.getData('EmailTemplates');
-        if ( emailTemplates && !this.fieldconfig?.ignoreCache ) this.filterTemplates( emailTemplates );
-        else {
-            let params = {
-                start: 0,
-                limit: 500,
-                listid: 'all'
-            };
-            this.backend.getRequest('module/EmailTemplates', params).subscribe(
-                (data: any) => {
-                    // set the templates
-                    this.configuration.setData('EmailTemplates', data.list);
-                    this.filterTemplates( data.list );
-                }
-            );
-        }
+        this.emailTemplates.getTemplates(!!this.fieldconfig?.ignoreCache).subscribe(templates => this.filterTemplates(templates));
     }
 
     /**
-     * Filter out the appropriate templates.
+     * keeps the templates usable for the parent module and the configured editor types
      * @param emailTemplates
      */
-    public filterTemplates( emailTemplates: any[] )
-    {
-        let allowedEditorTypes = [];
-        if ( this.fieldconfig?.editorTypes ) this.fieldconfig.editorTypes.split(",").every( t => allowedEditorTypes.push( t.trim() ));
-        this.availableTemplates = emailTemplates.filter(
-            et => et.type == 'email'
-                && (et.for_bean == '*' || et.for_bean == this.model.getFieldValue('parent_type'))
-                && ( allowedEditorTypes.length == 0 || !et.editor_type || allowedEditorTypes.includes( et.editor_type ))
-        );
-        this.availableTemplates.sort((a, b) =>  a.name.localeCompare(b.name));
+    public filterTemplates(emailTemplates: EmailTemplateI[]): void {
+        const allowedEditorTypes: string[] = this.fieldconfig?.editorTypes ? this.fieldconfig.editorTypes.split(',').map((editorType: string) => editorType.trim()) : [];
+        this.availableTemplates = this.emailTemplates.filterTemplates(emailTemplates, this.model.getFieldValue('parent_type'), allowedEditorTypes);
         this.isLoaded = true;
     }
 
@@ -114,46 +98,7 @@ export class fieldEmailTemplates extends fieldGeneric implements OnInit {
      */
     public chooseTemplate(event) {
         if (this.value != '') {
-            this.modal.openModal('SystemLoadingModal', false).subscribe(modalRef => {
-                this.backend.getRequest('module/EmailTemplates/' + this.value + '/parse/' + this.model.getFieldValue('parent_type') + '/' + this.model.getFieldValue('parent_id')).subscribe({
-                    next: (data: any) => {
-                        // overwrite if no subject or if action confirmed
-                        if (!this.model.getField(this.subjectField)) {
-                            this.model.setField(this.subjectField, data.subject);
-                        }
-                        else {
-                            this.modal.confirm('LBL_OVERWRITE_SUBJECT', 'LBL_OVERWRITE_SUBJECT')
-                                .subscribe(answer => {
-                                    if (answer) {
-                                        this.model.setField(this.subjectField, data.subject);
-                                    }
-                                });
-                        }
-                        // create a new document to manage the current html string (body)
-                        let virtualDocument = document.implementation.createHTMLDocument("Virtual Document");
-                        virtualDocument.documentElement.innerHTML = this.model.getFieldValue(this.bodyField);
-
-                        let selectedEleTemp = virtualDocument.querySelectorAll("div[data-spice-temp-quote]");
-                        let selectedEleSign = virtualDocument.querySelectorAll("div[data-signature]");
-                        let selectedEleReply = virtualDocument.querySelectorAll("div[data-spice-reply-quote]");
-
-                        selectedEleTemp[0]?.parentNode.removeChild(selectedEleTemp[0]);
-
-                        let newBody = [
-                            '<div class="spicecrm_temp_quote">' + data.body_html + '</div>',
-                            selectedEleSign[0]?.outerHTML,
-                            selectedEleReply[0]?.outerHTML
-                        ].join("<p><br></p>");
-
-                        this.model.setField(this.bodyField, newBody);
-
-                        // set the reply to addr
-                        this.model.setField(this.replytoaddrField, data.reply_to_addr);
-
-                        modalRef.instance.self.destroy();
-                    }
-                });
-            });
+            this.emailTemplates.applyTemplate(this.model, this.value, {subject: this.subjectField, body: this.bodyField, replyTo: this.replytoaddrField}).subscribe();
         } else {
             this.model.setField(this.bodyField, '');
         }

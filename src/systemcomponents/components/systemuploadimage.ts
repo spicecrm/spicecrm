@@ -1,20 +1,11 @@
 /**
  * @module SystemComponents
  */
-import {
-    Component,
-    EventEmitter,
-    Input,
-    OnDestroy,
-    OnInit,
-    Output,
-    Renderer2,
-    ViewChild,
-    ViewContainerRef
-} from "@angular/core";
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, Renderer2, ViewChild, ViewContainerRef, input} from '@angular/core';
 import {DomSanitizer} from '@angular/platform-browser';
 import {language} from "../../services/language.service";
 import {libloader} from "../../services/libloader.service";
+import {ImageSurface} from "../interfaces/systemcomponents.interfaces";
 
 /**
  * @ignore
@@ -27,6 +18,7 @@ declare var Croppie: any;
 @Component({
     selector: "system-upload-image",
     templateUrl: "../templates/systemuploadimage.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemUploadImage implements OnInit, OnDestroy {
@@ -56,9 +48,19 @@ export class SystemUploadImage implements OnInit, OnDestroy {
     @Input() public cropresize: boolean = false;
 
     /**
+     * renders the cropper on the surface the image will be shown on, left out for an image that works on any background
+     */
+    public surface = input<ImageSurface>();
+
+    /**
      * an event emitter with the image data of the resulting crop image
      */
     @Output() public imagedata: EventEmitter<any> = new EventEmitter<any>();
+
+    /**
+     * the surfaces an image can be cropped on, for the template
+     */
+    public surfaces = ImageSurface;
 
     /**
      * a reference to the modal itsel

@@ -1,16 +1,37 @@
-<div style="height: 100%;">
-    <div>
-        <acl-manager-header displaylabel="LBL_SPICEACLTYPES" displayicon="custom:custom87"></acl-manager-header>
-    </div>
-    <div #managercontent class="slds-grid" system-to-bottom-noscroll>
-        <acltypes-manager-types class="slds-size--1-of-2 slds-border--right" (typeselected)="setType($event)"></acltypes-manager-types>
-        <div class="slds-size--1-of-2" system-to-bottom-noscroll>
-            <div style="height: 50%;" class="slds-scrollable--y">
-                <acltypes-manager-types-fields [aclType]="activeType"></acltypes-manager-types-fields>
-            </div>
-            <div style="height: 50%;">
-                <acltypes-manager-types-actions [aclType]="activeType"/>
-            </div>
+<div style="height: 100%">
+  <div>
+    <acl-manager-header displaylabel="LBL_SPICEACLTYPES" displayicon="custom:custom87"></acl-manager-header>
+  </div>
+  <div #managercontent class="slds-grid" system-to-bottom-noscroll>
+    <acltypes-manager-types class="slds-size_1-of-2 slds-border_right" (typeselected)="setType($event)"></acltypes-manager-types>
+    @if (activeType.acltype) {
+      <div class="slds-size_1-of-2 slds-tabs_scoped slds-grid slds-grid_vertical" system-to-bottom-noscroll>
+        <ul class="slds-tabs_scoped__nav slds-shrink-none" role="tablist">
+          @for (tab of tabs; track tab.tab) {
+          <li class="slds-tabs_scoped__item" [class.slds-is-active]="activeTab() == tab.tab" role="presentation">
+            @let count = tab.tab == 'fields' ? activeType.aclfields.length : tab.tab == 'links' ? linkCount() : tab.tab == 'references' ? referenceCount() : activeType.aclactions.length;
+            <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activeTab.set(tab.tab)">
+              <system-label [label]="tab.label"/>
+              @if (count > 0) {
+              <span class="slds-badge slds-badge_lightest slds-m-left_xx-small">{{count}}</span>
+              }
+            </a>
+          </li>
+          }
+        </ul>
+        <div class="slds-tabs_scoped__content slds-grow slds-scrollable_y slds-p-around_none">
+          <acltypes-manager-types-fields [class.slds-hide]="activeTab() != 'fields'" [aclType]="activeType"></acltypes-manager-types-fields>
+          <acltypes-manager-types-linked-access-types [class.slds-hide]="activeTab() != 'links'" [aclModule]="activeType.acltype" [linkedAccessTypes]="activeType.acllinks" [eligibleLinks]="activeType.eligiblelinks" (countChange$)="linkCount.set($event)" />
+          <acltypes-manager-types-references [class.slds-hide]="activeTab() != 'references'" [aclModule]="activeType.acltype" [references]="activeType.aclreferences" [eligibleReferences]="activeType.eligiblereferences" (countChange$)="referenceCount.set($event)" />
+          <acltypes-manager-types-actions [class.slds-hide]="activeTab() != 'actions'" [aclType]="activeType" />
         </div>
+      </div>
+    } @else {
+    <div class="slds-size_1-of-2 slds-align_absolute-center">
+      <system-illustration-no-data>
+        <system-label label="LBL_MAKE_SELECTION"/>
+      </system-illustration-no-data>
     </div>
+    }
+  </div>
 </div>

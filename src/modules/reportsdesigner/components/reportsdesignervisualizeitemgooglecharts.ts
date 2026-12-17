@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {model} from "../../../services/model.service";
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
@@ -9,6 +9,7 @@ import {ReportsDesignerService} from "../services/reportsdesigner.service";
 @Component({
     selector: 'reports-designer-visualize-item-google-charts',
     templateUrl: '../templates/reportsdesignervisualizeitemgooglecharts.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerVisualizeItemGoogleCharts implements OnInit {
@@ -122,7 +123,7 @@ export class ReportsDesignerVisualizeItemGoogleCharts implements OnInit {
             title: '',
             dims: '111',
             type: 'Area',
-            colors: 'default',
+            colors: 'cimanager',
             dataseries: [],
             options: {},
             context: '',

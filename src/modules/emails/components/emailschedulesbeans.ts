@@ -2,7 +2,7 @@
  * @module ModuleEmails
  */
 
-import {ChangeDetectorRef, Component, OnDestroy} from '@angular/core';
+import {ChangeDetectorRef, Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {metadata} from "../../../services/metadata.service";
 import {backend} from "../../../services/backend.service";
@@ -12,6 +12,7 @@ import {language} from "../../../services/language.service";
 @Component({
     selector: "email-schedules-beans",
     templateUrl: "../templates/emailschedulesbeans.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

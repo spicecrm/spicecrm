@@ -26,17 +26,18 @@ class SpiceFTSAggregates
         $this->module = $module;
 
         foreach ($indexProperties as $indexProperty) {
-            if ($indexProperty['search']) {
-                $searchFields[] = $indexProperty['indexfieldname'];
-            }
-
             if (!empty($indexProperty['aggregate'])) {
 
                 // $this->aggregateFields[$indexProperty['fieldname']] = array(
+                # a runtime field carries no .agg subfield, it is aggregated and filtered on itself
+                $aggregateOnField = !empty($indexProperty['runtimefield']);
+
                 $this->aggregateFields[str_replace('->', '-', $indexProperty['indexfieldname'])] = [
                     'indexfieldname' => $indexProperty['indexfieldname'],
                     'fieldname' => $indexProperty['fieldname'],
                     'fielddetails' => SpiceFTSUtils::getDetailsForField($indexProperty['path']),
+                    'runtimefield' => $aggregateOnField,
+                    'aggfield' => $aggregateOnField ? $indexProperty['indexfieldname'] : $indexProperty['indexfieldname'] . '.agg',
                     'field' => $indexProperty['indexfieldname'] . '.agg',
                     'name' => $indexProperty['name'],
                     'type' => $indexProperty['aggregate'],
@@ -55,7 +56,7 @@ class SpiceFTSAggregates
                 // check if we have aggParams
                 if ($indexProperty['aggregateaddparams']) {
                     $addParamsSting = html_entity_decode(base64_decode($indexProperty['aggregateaddparams']));
-                    $addParamsSting = str_replace('$field', $indexProperty['indexfieldname'] . '.agg', $addParamsSting);
+                    $addParamsSting = str_replace('$field', $aggregateOnField ? $indexProperty['indexfieldname'] : $indexProperty['indexfieldname'] . '.agg', $addParamsSting);
                     $this->aggregateFields[str_replace('->', '-', $indexProperty['indexfieldname'])]['aggParams'] = json_decode($addParamsSting, true);
                 }
             }
@@ -97,7 +98,7 @@ class SpiceFTSAggregates
     {
         $postFilter = [];
         foreach ($this->aggregatesFilters as $aggregatesFilter => $aggregatesFilterValues) {
-            $postFilter['bool']['must'][] = SpiceFTSFilters::buildFiltersFromAggregate($this->aggregateFields[$aggregatesFilter]['indexfieldname'] ?: $aggregatesFilter, $aggregatesFilterValues);
+            $postFilter['bool']['must'][] = SpiceFTSFilters::buildFiltersFromAggregate($this->aggregateFields[$aggregatesFilter]['indexfieldname'] ?: $aggregatesFilter, $aggregatesFilterValues, !empty($this->aggregateFields[$aggregatesFilter]['runtimefield']));
         }
 
         return count($postFilter) > 0 ? $postFilter : false;
@@ -111,7 +112,7 @@ class SpiceFTSAggregates
     function buildAggFilters(){
         $aggFilters = [];
         foreach ($this->aggregatesFilters as $aggregatesFilter => $aggregatesFilterValues) {
-                $aggFilters['bool']['must'][] = SpiceFTSFilters::buildFiltersFromAggregate($this->aggregateFields[$aggregatesFilter]['indexfieldname'], $aggregatesFilterValues);
+                $aggFilters['bool']['must'][] = SpiceFTSFilters::buildFiltersFromAggregate($this->aggregateFields[$aggregatesFilter]['indexfieldname'] ?? $aggregatesFilter, $aggregatesFilterValues, !empty($this->aggregateFields[$aggregatesFilter]['runtimefield']));
         }
         return $aggFilters;
     }
@@ -128,7 +129,7 @@ class SpiceFTSAggregates
 
             foreach ($this->aggregatesFilters as $aggregatesFilter => $aggregatesFilterValues) {
                 if ($aggregatesFilter != $aggregateIndexFieldData['indexfieldname'] && $aggregatesFilter != $aggregateField) {
-                    $aggFilters['bool']['must'][] = SpiceFTSFilters::buildFiltersFromAggregate($this->aggregateFields[$aggregatesFilter]['indexfieldname'], $aggregatesFilterValues);
+                    $aggFilters['bool']['must'][] = SpiceFTSFilters::buildFiltersFromAggregate($this->aggregateFields[$aggregatesFilter]['indexfieldname'] ?? $aggregatesFilter, $aggregatesFilterValues, !empty($this->aggregateFields[$aggregatesFilter]['runtimefield']));
                 }
             }
 
@@ -136,28 +137,28 @@ class SpiceFTSAggregates
             switch ($aggregateIndexFieldData['type']) {
                 case 'datem':
                     $aggParams = ['date_histogram' => [
-                        'field' => $aggregateIndexFieldData['indexfieldname'] . '.agg',
+                        'field' => $aggregateIndexFieldData['aggfield'],
                         "calendar_interval" => "month",
                         "format" => 'MM/yyyy'
                     ]];
                     break;
                 case 'datew':
                     $aggParams = ['date_histogram' => [
-                        'field' => $aggregateIndexFieldData['indexfieldname'] . '.agg',
+                        'field' => $aggregateIndexFieldData['aggfield'],
                         "calendar_interval" => "week",
                         "format" => 'w/yyyy'
                     ]];
                     break;
                 case 'dateq':
                     $aggParams = ['date_histogram' => [
-                        'field' => $aggregateIndexFieldData['indexfieldname'] . '.agg',
+                        'field' => $aggregateIndexFieldData['aggfield'],
                         "calendar_interval" => "quarter",
                         "format" => 'MM/yyyy'
                     ]];
                     break;
                 case 'datey':
                     $aggParams = ['date_histogram' => [
-                        'field' => $aggregateIndexFieldData['indexfieldname'] . '.agg',
+                        'field' => $aggregateIndexFieldData['aggfield'],
                         "calendar_interval" => "year",
                         "format" => 'yyyy'
                     ]];
@@ -165,7 +166,7 @@ class SpiceFTSAggregates
                 case 'term':
                     $aggParams = ['terms' => [
                         'size' => !empty($aggregateIndexFieldData['aggregatesize']) ? (int) $aggregateIndexFieldData['aggregatesize'] : 10,
-                        'field' => $aggregateIndexFieldData['indexfieldname'] . '.agg'
+                        'field' => $aggregateIndexFieldData['aggfield']
                     ]];
 
                     // check if we shoudl aggregate empty values
@@ -183,7 +184,7 @@ class SpiceFTSAggregates
                     break;
                 default:
                     $aggParams = ['terms' => [
-                        'field' => $aggregateIndexFieldData['indexfieldname'] . '.agg'
+                        'field' => $aggregateIndexFieldData['aggfield']
                     ]];
                     break;
             }
@@ -225,10 +226,12 @@ class SpiceFTSAggregates
         }
 
 
+        # the tag counts follow the other selected aggregates, each filtered on its own field
         $aggFilters = [];
+        $taggingActive = SpiceModules::getInstance()->taggingActive($this->module);
         foreach ($this->aggregatesFilters as $aggregatesFilter => $aggregatesFilterValues) {
-            if (SpiceModules::getInstance()->taggingActive($this->module) && $aggregatesFilter != 'tags') {
-                $aggFilters['bool']['must'][] = SpiceFTSFilters::buildFiltersFromAggregate('tags', $aggregatesFilterValues);
+            if ($taggingActive && $aggregatesFilter != 'tags') {
+                $aggFilters['bool']['must'][] = SpiceFTSFilters::buildFiltersFromAggregate($this->aggregateFields[$aggregatesFilter]['indexfieldname'] ?? $aggregatesFilter, $aggregatesFilterValues, !empty($this->aggregateFields[$aggregatesFilter]['runtimefield']));
             }
         }
 
@@ -256,7 +259,7 @@ class SpiceFTSAggregates
         // add the field info so we can later on enrich thje reponse
         /*
         $aggregates[$aggregateName] = array(
-            'field' => $aggregateIndexFieldData['indexfieldname'] . '.agg',
+            'field' => $aggregateIndexFieldData['aggfield'],
             'name' => $aggregateIndexFieldData['name']
         );
         */
@@ -272,7 +275,7 @@ class SpiceFTSAggregates
         foreach ($aggregations as $aggField => $aggData) {
 
             $aggregations[$aggField]['aggregateindex'] = $aggField;
-            $aggregations[$aggField]['aggregatepriority'] = $this->aggregateFields[$aggField]['aggregatepriority'];;
+            $aggregations[$aggField]['aggregatepriority'] = $this->aggregateFields[$aggField]['aggregatepriority'];
             $aggregations[$aggField]['fieldname'] = $this->aggregateFields[$aggField]['fieldname'];
             $aggregations[$aggField]['fielddetails'] = $this->aggregateFields[$aggField]['fielddetails'];
             $aggregations[$aggField]['name'] = $this->aggregateFields[$aggField]['name'];

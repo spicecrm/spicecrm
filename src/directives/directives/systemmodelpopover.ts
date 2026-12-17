@@ -149,10 +149,19 @@ export class SystemModelPopOverDirective implements OnChanges, OnDestroy {
     }
 
     /**
-     * checks if the view disables the links and then onlyrneders a popover
+     * checks if the view disables the links or the module of the record grants no record view, then only renders a popover
      */
-    get disableLink() {
-        return (this.view && this.view.displayLinks === false) || this.enablelink === false;
+    get disableLink(): boolean {
+        return (this.view && this.view.displayLinks === false) || this.enablelink === false || !this.hasRecordViewAccess;
+    }
+
+    /**
+     * whether the module of the linked record grants detail or view, a module maintained in the administration withholds both
+     */
+    private get hasRecordViewAccess(): boolean {
+        const module = this.module || this.model?.module;
+
+        return !module || !!this.metadata.checkModuleAcl(module, 'detail') || !!this.metadata.checkModuleAcl(module, 'view');
     }
 
     /**

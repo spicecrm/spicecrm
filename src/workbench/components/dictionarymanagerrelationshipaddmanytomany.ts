@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, Input, OnInit
+  Component, Injector, Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {modal} from '../../services/modal.service';
@@ -24,6 +25,7 @@ import {
 @Component({
     selector: 'dictionary-manager-relationship-add-many-to-many',
     templateUrl: '../templates/dictionarymanagerrelationshipaddmanytomany.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipAddManyToMany implements OnInit {

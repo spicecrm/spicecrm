@@ -2,13 +2,10 @@
  * @module ModuleEmails
  */
 
-import {Component, DestroyRef, effect, EventEmitter, Injector, Output} from "@angular/core";
+import {Component, DestroyRef, effect, EventEmitter, Injector, Output, ChangeDetectionStrategy} from "@angular/core";
 import {configurationService} from "../../../services/configuration.service";
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
-import {
-    ProspectListsSetTargetsEmailAddressModal
-} from "../../prospectlists/components/prospectlistssettargetsemailaddressmodal";
 import {EmailPlanModal} from "./emailplanmodal";
 import {toast} from "../../../services/toast.service";
 import {language} from "../../../services/language.service";
@@ -22,6 +19,7 @@ import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 @Component({
     selector: "email-plan-button",
     templateUrl: "../templates/emailplanbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailPlanButton {

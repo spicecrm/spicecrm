@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from "../../services/backend.service";
 import {model} from "../../services/model.service";
 import {modal} from "../../services/modal.service";
@@ -12,6 +12,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: 'object-action-download-ics-button',
     template: '<span><system-label label="LBL_DOWNLOAD"></system-label></span>',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionDownloadIcsButton {

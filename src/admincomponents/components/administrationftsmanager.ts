@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, OnInit, Injector} from '@angular/core';
+import {Component, OnInit, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {ftsconfiguration} from '../services/ftsconfiguration.service';
@@ -12,6 +12,7 @@ import {modal} from "../../services/modal.service";
     selector: '[administration-ftsmanager]',
     templateUrl: '../templates/administrationftsmanager.html',
     providers: [ftsconfiguration],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationFTSManager {
@@ -87,7 +88,13 @@ export class AdministrationFTSManager {
     }
 
     public resetModule() {
-        this.ftsconfiguration.executeAction('reset');
+        this.modal.prompt("input", undefined, 'LBL_RESET', 'shade', 'reset', [{value:'reset', 'display': 'LBL_DELETE'},{value:'map', 'display': 'LBL_RESET_AND_MAP'}], 'radio').subscribe({
+            next: (res) => {
+                if(res) {
+                    this.ftsconfiguration.executeAction('reset', {action: res});
+                }
+            }
+        })
     }
 
 }

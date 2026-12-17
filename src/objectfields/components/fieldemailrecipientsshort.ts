@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Renderer2, ViewChild, ViewContainerRef, ElementRef} from '@angular/core';
+import {Component, Renderer2, ViewChild, ViewContainerRef, ElementRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -13,6 +13,7 @@ import {Router} from '@angular/router';
 @Component({
     templateUrl: '../templates/fieldemailrecipientsshort.html',
     styles: ['input, input:focus { border: none; outline: none;}'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldEmailRecipientsShort extends fieldGeneric {

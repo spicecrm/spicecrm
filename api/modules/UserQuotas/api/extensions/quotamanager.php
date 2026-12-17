@@ -18,7 +18,6 @@ $RESTManager->registerExtension('userquotas', '1.0');
 $routes = [
     [
         'method' => 'get',
-        'oldroute' => '/quotamanager/users',
         'route' => '/module/QuotaManager/users',
         'class' => QuotaManagerController::class,
         'function' => 'getQuotaUser',
@@ -28,7 +27,6 @@ $routes = [
     ],
     [
         'method' => 'get',
-        'oldroute' => '/quotamanager/quotas/{year}',
         'route' => '/module/QuotaManager/quotas/{year}',
         'class' => QuotaManagerController::class,
         'function' => 'getQuota',
@@ -46,7 +44,6 @@ $routes = [
     ],
     [
         'method' => 'post',
-        'oldroute' => '/quotamanager/quota/{userid}/{year}/{period}/{quota}',
         'route' => '/module/QuotaManager/quota/{userid}/{year}/{period}/{quota}',
         'class' => QuotaManagerController::class,
         'function' => 'setQuota',
@@ -85,7 +82,6 @@ $routes = [
     ],
     [
         'method' => 'delete',
-        'oldroute' => '/quotamanager/quota/{userid}/{year}/{period}',
         'route' => '/module/QuotaManager/quota/{userid}/{year}/{period}',
         'class' => QuotaManagerController::class,
         'function' => 'deleteQuota',

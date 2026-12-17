@@ -1,5 +1,9 @@
-<div *ngIf="modules.length > 0" class="slds-grid slds-p-vertical--x-small">
-    <div *ngFor="let module of modules" class="slds-p-horizontal--xx-small">
-        <activities-popover-addbar-button  [module]="module" [parent]="model"></activities-popover-addbar-button>
-    </div>
+@if (modules.length > 0) {
+<div class="slds-grid slds-p-vertical_x-small">
+  @for (module of modules; track module) {
+  <div class="slds-p-horizontal_xx-small">
+    <activities-popover-addbar-button [module]="module" [parent]="model"></activities-popover-addbar-button>
+  </div>
+  }
 </div>
+}

@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {modal} from '../../services/modal.service';
 import {backend} from '../../services/backend.service';
@@ -22,6 +22,7 @@ import {Subject, Observable} from 'rxjs';
 @Component({
     selector: 'field-file',
     templateUrl: '../templates/fieldfile.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldFile extends fieldGeneric {

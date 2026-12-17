@@ -43,7 +43,8 @@ class UserAccessLog extends SpiceBean
      */
     public function addRecord($action = 'loginsuccess', $loginName = null)
     {
-        $currentUser = AuthenticationController::getInstance()->getCurrentUser();
+        $authController = AuthenticationController::getInstance();
+        $currentUser = $authController->getCurrentUser();
 
         if ($loginName === null && $currentUser !== null) {
             $loginName = $currentUser->name;
@@ -52,7 +53,7 @@ class UserAccessLog extends SpiceBean
 //        $this->assigned_user_id = $currentUser ? $currentUser->id : null;
         $this->action = $action;
         $this->login_name = $loginName;
-        $this->impersonating_user_id = isset( $currentUser->impersonating_user_id[0] ) ? $currentUser->impersonating_user_id : null;
+        $this->impersonating_user_id = $authController->getImpersonatingUserId();
         if(!$this->save()) {
             throw new \Exception("unable to save useraccess log record");
         }

@@ -3,7 +3,8 @@
  */
 
 import {
-    Component,
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 /**
@@ -12,6 +13,7 @@ import {
 @Component({
     selector: 'system-installer-component',
     templateUrl: '../templates/systeminstallercomponent.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

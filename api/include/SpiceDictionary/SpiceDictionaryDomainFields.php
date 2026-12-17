@@ -84,7 +84,7 @@ class SpiceDictionaryDomainFields
 
         foreach ($scopeTables as $scope => $table) {
 
-            $query = $db->query("SELECT *, '$scope' as scope FROM $table");
+            $query = $db->query("SELECT {$table}.*, '$scope' as scope FROM $table");
 
             while ($field = $db->fetchByAssoc($query)) {
                 $this->pushFieldInList($field);
@@ -135,6 +135,12 @@ class SpiceDictionaryDomainFields
             foreach ($this->domainFields As $domainfield){
                 if($domainfield['sysdomaindefinition_id'] == $domainId) $filtered[] = $domainfield;
             }
+
+            # the sequence decides in which order the fields of a domain are created, the query they
+            # were read with has no ORDER BY so without this they arrive in whatever order the
+            # database returned them
+            usort($filtered, fn($a, $b) => (int) $a['sequence'] <=> (int) $b['sequence']);
+
             return $filtered;
         }
 

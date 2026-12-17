@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -12,6 +12,7 @@ import {Router} from '@angular/router';
 @Component({
     selector: 'field-multiple-enum-dropdown',
     templateUrl: '../templates/fieldmultipleenumdropdown.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldMultipleEnumDropdown extends fieldGeneric implements OnInit, OnDestroy {

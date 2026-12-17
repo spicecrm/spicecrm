@@ -1,7 +1,7 @@
 /**
  * @module SpiceTextsModule
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
 import {Subject} from "rxjs";
@@ -14,6 +14,7 @@ declare var _;
 @Component({
     templateUrl: '../templates/spicetextsaddmodal.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

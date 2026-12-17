@@ -1,183 +1,203 @@
-<div class="slds-p-around--xx-small">
-    <div class="slds-grid">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_NAME"></system-label></label>
-            <div class="slds-form-element__control">
-                <input [disabled]="readonly" class="slds-input" [(ngModel)]="relationship.name"/>
-            </div>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_RELATIONSHIP_NAME"></system-label></label>
-            <div class="slds-form-element__control">
-                <input [disabled]="readonly" class="slds-input" [(ngModel)]="relationship.relationship_name"/>
-            </div>
-        </div>
+<div class="slds-p-around_xx-small">
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_NAME"></system-label></label>
+      <div class="slds-form-element__control">
+        <input [disabled]="readonly" class="slds-input" [(ngModel)]="relationship.name" />
+      </div>
     </div>
-    <div class="slds-grid">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
-            <system-input-package [disabled]="readonly" [(ngModel)]="relationship.package"/>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
-            <system-input-version [disabled]="readonly" [(ngModel)]="relationship.version"/>
-        </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_RELATIONSHIP_NAME"></system-label></label>
+      <div class="slds-form-element__control">
+        <input [disabled]="readonly" class="slds-input" [(ngModel)]="relationship.relationship_name" />
+      </div>
     </div>
-    <div class="slds-grid">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_LHS_DICTIONARYDEFINITION"></system-label></label>
-            <div class="slds-form-element__control">
-                <input disabled class="slds-input"  [ngModel]="dictionarymanager.getDictionaryDefinitionName(relationship.lhs_sysdictionarydefinition_id)"/>
-            </div>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_RHS_DICTIONARYDEFINITION"></system-label></label>
-            <div class="slds-form-element__control">
-                <input disabled class="slds-input"  [ngModel]="dictionarymanager.getDictionaryDefinitionName(relationship.rhs_sysdictionarydefinition_id)"/>
-            </div>
-        </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
+      <system-input-package [disabled]="readonly" [(ngModel)]="relationship.package" />
     </div>
-    <div class="slds-grid">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_LHS_SYSDICTIONARYITEM"></system-label></label>
-            <system-select system-select-id-only [disabled]="readonly" [(ngModel)]="relationship.lhs_sysdictionaryitem_id" >
-                <system-select-option *ngFor="let item of lhs_items" [value]="item.id" [display]="item.name"/>
-            </system-select>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_RHS_SYSDICTIONARYITEM"></system-label></label>
-            <system-select system-select-id-only [disabled]="readonly" [(ngModel)]="relationship.rhs_sysdictionaryitem_id" >
-                <system-select-option *ngFor="let item of rhs_items" [value]="item.id" [display]="item.name"/>
-            </system-select>
-        </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
+      <system-input-version [disabled]="readonly" [(ngModel)]="relationship.version" />
     </div>
-    <div class="slds-grid">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_LHS_LINKNAME"></system-label></label>
-            <div class="slds-form-element__control">
-                <input [disabled]="readonly" class="slds-input" [(ngModel)]="relationship.lhs_linkname"/>
-            </div>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_RHS_LINKNAME"></system-label></label>
-            <div class="slds-form-element__control">
-                <input [disabled]="readonly" class="slds-input" [(ngModel)]="relationship.rhs_linkname"/>
-            </div>
-        </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_LHS_DICTIONARYDEFINITION"></system-label></label>
+      <div class="slds-form-element__control">
+        <input disabled class="slds-input" [ngModel]="dictionarymanager.getDictionaryDefinitionName(relationship.lhs_sysdictionarydefinition_id)" />
+      </div>
     </div>
-    <div class="slds-grid slds-p-vertical--xx-small">
-        <div class="slds-size--1-of-4 slds-form-element">
-            <system-checkbox [disabled]="readonly" [(ngModel)]="lhs_duplicatemerge" [asinteger]="true"><system-label label="LBL_LHS_DUPLICATEMERGE"></system-label></system-checkbox>
-        </div>
-        <div class="slds-size--1-of-4">
-            <system-checkbox [disabled]="readonly || rhs_linkdefault" [(ngModel)]="lhs_linkdefault" [asinteger]="true"><system-label label="LBL_LHS_LINKDEFAULT"></system-label></system-checkbox>
-        </div>
-        <div class="slds-size--1-of-4 slds-p-left--xx-small slds-form-element">
-            <system-checkbox [disabled]="readonly" [(ngModel)]="rhs_duplicatemerge" [asinteger]="true"><system-label label="LBL_RHS_DUPLICATEMERGE"></system-label></system-checkbox>
-        </div>
-        <div class="slds-size--1-of-4">
-            <system-checkbox [disabled]="readonly || lhs_linkdefault" [(ngModel)]="rhs_linkdefault" [asinteger]="true"><system-label label="LBL_RHS_LINKDEFAULT"></system-label></system-checkbox>
-        </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_RHS_DICTIONARYDEFINITION"></system-label></label>
+      <div class="slds-form-element__control">
+        <input disabled class="slds-input" [ngModel]="dictionarymanager.getDictionaryDefinitionName(relationship.rhs_sysdictionarydefinition_id)" />
+      </div>
     </div>
-    <div class="slds-grid">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_LHS_LINKLABEL"></system-label></label>
-            <div class="slds-form-element__control">
-                <system-input-label [disabled]="readonly" [(ngModel)]="relationship.lhs_linklabel" [label]="getLabel(relationship.lhs_linkname)"></system-input-label>
-            </div>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_RHS_LINKLABEL"></system-label></label>
-            <div class="slds-form-element__control">
-                <system-input-label [disabled]="readonly" [(ngModel)]="relationship.rhs_linklabel" [label]="getLabel(relationship.rhs_linkname)"></system-input-label>
-            </div>
-        </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_LHS_SYSDICTIONARYITEM"></system-label></label>
+      <system-select system-select-id-only [disabled]="readonly" [(ngModel)]="relationship.lhs_sysdictionaryitem_id">
+        @for (item of lhs_items; track item) {
+        <system-select-option [value]="item.id" [display]="item.name" />
+        }
+      </system-select>
     </div>
-    <div class="slds-grid">
-        <div class="slds-size--1-of-1 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_JOIN_DICTIONARYDEFINITION_ID"></system-label></label>
-            <system-select system-select-id-only [disabled]="readonly" [(ngModel)]="join_sysdictionarydefinition_id">
-                <system-select-option *ngFor="let relationsTable of relationsTables" [value]="relationsTable.id" [display]="relationsTable.name"/>
-            </system-select>
-        </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_RHS_SYSDICTIONARYITEM"></system-label></label>
+      <system-select system-select-id-only [disabled]="readonly" [(ngModel)]="relationship.rhs_sysdictionaryitem_id">
+        @for (item of rhs_items; track item) {
+        <system-select-option [value]="item.id" [display]="item.name" />
+        }
+      </system-select>
     </div>
-    <div class="slds-grid slds-p-vertical--xx-small">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element" system-title="LBL_LHS_CLONE_JOIN_ENTRIES">
-            <system-checkbox [disabled]="readonly" [(ngModel)]="lhs_clone_join_table"><system-label label="LBL_LHS_CLONE_JOIN_ENTRIES"/></system-checkbox>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element" system-title="LBL_RHS_CLONE_JOIN_ENTRIES">
-            <system-checkbox [disabled]="readonly" [(ngModel)]="rhs_clone_join_table"><system-label label="LBL_RHS_CLONE_JOIN_ENTRIES"/></system-checkbox>
-        </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_LHS_LINKNAME"></system-label></label>
+      <div class="slds-form-element__control">
+        <input [disabled]="readonly" class="slds-input" [(ngModel)]="relationship.lhs_linkname" />
+      </div>
     </div>
-    <div class="slds-grid">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_JOIN_LHS_SYSDICTIONARYITEM"></system-label></label>
-            <div class="slds-select_container">
-                <select [disabled]="!join_sysdictionarydefinition_id || readonly" [(ngModel)]="relationship.join_lhs_sysdictionaryitem_id" class="slds-select">
-                    <option *ngFor="let item of join_items" [value]="item.id">{{item.name}}</option>
-                </select>
-            </div>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_JOIN_RHS_SYSDICTIONARYITEM"></system-label></label>
-            <div class="slds-select_container">
-                <select [disabled]="!join_sysdictionarydefinition_id || readonly"  [(ngModel)]="relationship.join_rhs_sysdictionaryitem_id" class="slds-select">
-                    <option *ngFor="let item of join_items" [value]="item.id">{{item.name}}</option>
-                </select>
-            </div>
-        </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_RHS_LINKNAME"></system-label></label>
+      <div class="slds-form-element__control">
+        <input [disabled]="readonly" class="slds-input" [(ngModel)]="relationship.rhs_linkname" />
+      </div>
     </div>
-    <div class="slds-grid" *ngIf="relationshipTableType == 'metadata'">
-        <div class="slds-size--1-of-2 slds-p-right--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_RELATIONSHIP_ROLE_COLUMN"></system-label></label>
-            <div class="slds-select_container">
-                <select [disabled]="!join_sysdictionarydefinition_id || readonly" [(ngModel)]="relationship.relationship_role_column" class="slds-select">
-                    <option [value]=""></option>
-                    <option *ngFor="let item of join_items" [value]="item.id">{{item.name}}</option>
-                </select>
-            </div>
-        </div>
-        <div class="slds-size--1-of-2 slds-p-left--xx-small slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_RELATIONSHIP_ROLE_COLUMN_VALUE"></system-label></label>
-            <div class="slds-form-element__control">
-                <input [disabled]="!relationship.relationship_role_column || readonly" class="slds-input" [(ngModel)]="relationship.relationship_role_column_value"/>
-            </div>
-        </div>
+  </div>
+  <div class="slds-grid slds-p-vertical_xx-small">
+    <div class="slds-size_1-of-4 slds-form-element">
+      <system-checkbox [disabled]="readonly" [(ngModel)]="lhs_duplicatemerge" [asinteger]="true"><system-label label="LBL_LHS_DUPLICATEMERGE"></system-label></system-checkbox>
     </div>
+    <div class="slds-size_1-of-4">
+      <system-checkbox [disabled]="readonly || rhs_linkdefault" [(ngModel)]="lhs_linkdefault" [asinteger]="true"><system-label label="LBL_LHS_LINKDEFAULT"></system-label></system-checkbox>
+    </div>
+    <div class="slds-size_1-of-4 slds-p-left_xx-small slds-form-element">
+      <system-checkbox [disabled]="readonly" [(ngModel)]="rhs_duplicatemerge" [asinteger]="true"><system-label label="LBL_RHS_DUPLICATEMERGE"></system-label></system-checkbox>
+    </div>
+    <div class="slds-size_1-of-4">
+      <system-checkbox [disabled]="readonly || lhs_linkdefault" [(ngModel)]="rhs_linkdefault" [asinteger]="true"><system-label label="LBL_RHS_LINKDEFAULT"></system-label></system-checkbox>
+    </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_LHS_LINKLABEL"></system-label></label>
+      <div class="slds-form-element__control">
+        <system-input-label [disabled]="readonly" [(ngModel)]="relationship.lhs_linklabel" [label]="getLabel(relationship.lhs_linkname)"></system-input-label>
+      </div>
+    </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_RHS_LINKLABEL"></system-label></label>
+      <div class="slds-form-element__control">
+        <system-input-label [disabled]="readonly" [(ngModel)]="relationship.rhs_linklabel" [label]="getLabel(relationship.rhs_linkname)"></system-input-label>
+      </div>
+    </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-1 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_JOIN_DICTIONARYDEFINITION_ID"></system-label></label>
+      <system-select system-select-id-only [disabled]="readonly" [(ngModel)]="join_sysdictionarydefinition_id">
+        @for (relationsTable of relationsTables; track relationsTable) {
+        <system-select-option [value]="relationsTable.id" [display]="relationsTable.name" />
+        }
+      </system-select>
+    </div>
+  </div>
+  <div class="slds-grid slds-p-vertical_xx-small">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element" system-title="LBL_LHS_CLONE_JOIN_ENTRIES">
+      <system-checkbox [disabled]="readonly" [(ngModel)]="lhs_clone_join_table"><system-label label="LBL_LHS_CLONE_JOIN_ENTRIES" /></system-checkbox>
+    </div>
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element" system-title="LBL_RHS_CLONE_JOIN_ENTRIES">
+      <system-checkbox [disabled]="readonly" [(ngModel)]="rhs_clone_join_table"><system-label label="LBL_RHS_CLONE_JOIN_ENTRIES" /></system-checkbox>
+    </div>
+  </div>
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_JOIN_LHS_SYSDICTIONARYITEM"></system-label></label>
+      <div class="slds-select_container">
+        <select [disabled]="!join_sysdictionarydefinition_id || readonly" [(ngModel)]="relationship.join_lhs_sysdictionaryitem_id" class="slds-select">
+          @for (item of join_items; track item) {
+          <option [value]="item.id">{{item.name}}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_JOIN_RHS_SYSDICTIONARYITEM"></system-label></label>
+      <div class="slds-select_container">
+        <select [disabled]="!join_sysdictionarydefinition_id || readonly" [(ngModel)]="relationship.join_rhs_sysdictionaryitem_id" class="slds-select">
+          @for (item of join_items; track item) {
+          <option [value]="item.id">{{item.name}}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+  @if (relationshipTableType == 'metadata') {
+  <div class="slds-grid">
+    <div class="slds-size_1-of-2 slds-p-right_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_RELATIONSHIP_ROLE_COLUMN"></system-label></label>
+      <div class="slds-select_container">
+        <select [disabled]="!join_sysdictionarydefinition_id || readonly" [(ngModel)]="relationship.relationship_role_column" class="slds-select">
+          <option [value]=""></option>
+          @for (item of join_items; track item) {
+          <option [value]="item.id">{{item.name}}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="slds-size_1-of-2 slds-p-left_xx-small slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_RELATIONSHIP_ROLE_COLUMN_VALUE"></system-label></label>
+      <div class="slds-form-element__control">
+        <input [disabled]="!relationship.relationship_role_column || readonly" class="slds-input" [(ngModel)]="relationship.relationship_role_column_value" />
+      </div>
+    </div>
+  </div>
+  }
 </div>
-<system-collapsable-tab *ngIf="relationshipTableType == 'metadata'" [expanded]="false" tabtitle="LBL_JOIN_TABLE_ROLE_FIELDS_MAPPING">
-    <div *ngFor="let item of relationshipFieldsPerItem" class="slds-grid slds-grid--vertical-align-end">
-        <div class="slds-grid slds-grow">
-            <div class="slds-size--1-of-3 slds-p-left--xx-small slds-form-element">
-                <label class="slds-form-element__label"><system-label label="LBL_MAP_TO_FIELD_NAME_LEFT"></system-label></label>
-                <div class="slds-form-element__control">
-                    <input [disabled]="readonly" class="slds-input" [(ngModel)]="item.rightField.map_to_fieldname"/>
-                </div>
-            </div>
-            <div class="slds-size--1-of-3 slds-p-horizontal--xx-small slds-form-element">
-                <label class="slds-form-element__label"><system-label label="LBL_RELATIONSHIP_ROLE_COLUMN"></system-label></label>
-                <div class="slds-form-element__control">
-                    <ng-container *ngFor="let joinItem of join_items">
-                        <input *ngIf="joinItem.id == item.id" [disabled]="true" class="slds-input" [ngModel]="joinItem.name"/>
-                    </ng-container>
-                </div>
-            </div>
-            <div class="slds-size--1-of-3 slds-p-left--xx-small slds-form-element">
-                <label class="slds-form-element__label"><system-label label="LBL_MAP_TO_FIELD_NAME_RIGHT"></system-label></label>
-                <div class="slds-form-element__control">
-                    <input [disabled]="readonly" class="slds-input" [(ngModel)]="item.leftField.map_to_fieldname"/>
-                </div>
-            </div>
+@if (relationshipTableType == 'metadata') {
+<system-collapsable-tab [expanded]="false" tabtitle="LBL_JOIN_TABLE_ROLE_FIELDS_MAPPING">
+  @for (item of relationshipFieldsPerItem; track item) {
+  <div class="slds-grid slds-grid_vertical-align-end">
+    <div class="slds-grid slds-grow">
+      <div class="slds-size_1-of-3 slds-p-left_xx-small slds-form-element">
+        <label class="slds-form-element__label"><system-label label="LBL_MAP_TO_FIELD_NAME_LEFT"></system-label></label>
+        <div class="slds-form-element__control">
+          <input [disabled]="readonly" class="slds-input" [(ngModel)]="item.rightField.map_to_fieldname" />
         </div>
-        <div class="slds-p-bottom--x-small slds-p-horizontal--small">
-            <button (click)="deleteJoinTableFieldMapping(item.id)" [disabled]="readonly" class="slds-button slds-button--icon">
-                <system-button-icon icon="delete"></system-button-icon>
-            </button>
+      </div>
+      <div class="slds-size_1-of-3 slds-p-horizontal_xx-small slds-form-element">
+        <label class="slds-form-element__label"><system-label label="LBL_RELATIONSHIP_ROLE_COLUMN"></system-label></label>
+        <div class="slds-form-element__control">
+          @for (joinItem of join_items; track joinItem) { @if (joinItem.id == item.id) {
+          <input [disabled]="true" class="slds-input" [ngModel]="joinItem.name" />
+          } }
         </div>
+      </div>
+      <div class="slds-size_1-of-3 slds-p-left_xx-small slds-form-element">
+        <label class="slds-form-element__label"><system-label label="LBL_MAP_TO_FIELD_NAME_RIGHT"></system-label></label>
+        <div class="slds-form-element__control">
+          <input [disabled]="readonly" class="slds-input" [(ngModel)]="item.leftField.map_to_fieldname" />
+        </div>
+      </div>
     </div>
-    <div class="slds-align--absolute-center slds-p-around--small">
-        <button *ngIf="!readonly" (click)="addNewJoinTableFieldMapping()" [disabled]="!join_sysdictionarydefinition_id" class="slds-button slds-button--icon">
-            <system-button-icon icon="add"></system-button-icon>
-        </button>
+    <div class="slds-p-bottom_x-small slds-p-horizontal_small">
+      <button (click)="deleteJoinTableFieldMapping(item.id)" [disabled]="readonly" class="slds-button slds-button_icon">
+        <system-button-icon icon="delete"></system-button-icon>
+      </button>
     </div>
+  </div>
+  }
+  <div class="slds-align_absolute-center slds-p-around_small">
+    @if (!readonly) {
+    <button (click)="addNewJoinTableFieldMapping()" [disabled]="!join_sysdictionarydefinition_id" class="slds-button slds-button_icon">
+      <system-button-icon icon="add"></system-button-icon>
+    </button>
+    }
+  </div>
 </system-collapsable-tab>
+}

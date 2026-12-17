@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component,Injector} from "@angular/core";
+import {Component, Injector, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 import {model} from "../../services/model.service";
 import {modal} from "../../services/modal.service";
@@ -10,6 +10,7 @@ import {view} from "../../services/view.service";
 @Component({
     selector: "mailboxes-sendinblue-traffic-manager",
     templateUrl: "../templates/mailboxessendinbluetrafficmanager.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesSendinblueTrafficManager {

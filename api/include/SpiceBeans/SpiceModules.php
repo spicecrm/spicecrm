@@ -2,9 +2,13 @@
 
 namespace SpiceCRM\includes\SpiceBeans;
 
+use Exception;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDefinitions;
+use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDomains;
+use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryItems;
+use SpiceCRM\modules\SpiceACL\SpiceACL;
 
 /**
  * Class SpiceModules
@@ -33,6 +37,11 @@ class SpiceModules
      * @var array modules by dictionary id
      */
     private array $modulesByDictionaryId = [];
+
+    /**
+     * the domain id resolved per dictionary and field name, so a template shared by many modules is resolved once per request
+     */
+    private array $fieldDomainIds = [];
 
     /**
      * an associative array mapping the module id to the module name
@@ -66,7 +75,7 @@ class SpiceModules
 
     /**
      * @param false $forceReload necessary in repair database logic
-     * @throws \Exception
+     * @throws Exception
      */
     public function loadModules($forceReload = false): void {
 
@@ -74,11 +83,8 @@ class SpiceModules
 
         if (!$cached || $forceReload) {
 
-            # reset the modules session cache when reloading the modules from the database
-            unset($_SESSION['SpiceUI']['modules']);
-
             $this->modules = [];
-            $columns = ['id', 'acl', 'module', 'bean', 'beanfile', 'workflow', 'visible', 'tagging', 'sysdictionarydefinition_id', 'acl_multipleusers', 'socket_disabled'];
+            $columns = ['id', 'acl', 'module', 'singular', 'bean', 'track', 'beanfile', 'duplicatecheck', 'favorites', 'visible', 'tagging', 'sysdictionarydefinition_id', 'acl_multipleusers', 'socket_disabled', 'icon', 'module_label', 'singular_label'];
             $modules = DBManagerFactory::getInstance()->query("SELECT ".implode(', ', $columns).", 'g' scope FROM sysmodules UNION ALL SELECT ".implode(', ', $columns).", 'c' scope FROM syscustommodules");
             while ($module = DBManagerFactory::getInstance()->fetchByAssoc($modules)) {
                 $this->moduleList[$module['module']] = $module['module'];
@@ -122,6 +128,8 @@ class SpiceModules
                 }
             }
 
+            $this->setWorkflowFlags();
+
             $cached = [
                 'moduleMap' => $this->moduleMap,
                 'moduleDetails' => $this->modules,
@@ -146,6 +154,31 @@ class SpiceModules
     }
 
     /**
+     * flag every module that has an active workflow definition, only saves of these modules start workflows
+     * @return void
+     */
+    private function setWorkflowFlags(): void
+    {
+        $db = DBManagerFactory::getInstance();
+        $workflowModules = [];
+
+        if ($db->tableExists('workflowdefinitions')) {
+            $result = $db->query("SELECT DISTINCT workflowdefinition_module FROM workflowdefinitions WHERE is_active = 1 AND deleted = 0");
+            while ($row = $db->fetchByAssoc($result)) {
+                $workflowModules[$row['workflowdefinition_module']] = true;
+            }
+        }
+
+        foreach ($this->modules as $moduleName => $module) {
+            $this->modules[$moduleName]['workflow'] = isset($workflowModules[$moduleName]);
+        }
+
+        foreach ($this->modulesByDictionaryId as $definitionId => $module) {
+            $this->modulesByDictionaryId[$definitionId]['workflow'] = isset($workflowModules[$module['module']]);
+        }
+    }
+
+    /**
      * returns the sysmodule id of the module by name
      *
      * @param $moduleName
@@ -159,8 +192,39 @@ class SpiceModules
      * A getter for the module list.
      *
      * @return array
-     * @throws \Exception
+     * @throws Exception
      */
+    /**
+     * the module list reduced to the modules the current user may see, null as long as it was not built
+     *
+     * @var array|null
+     */
+    private ?array $userModuleList = null;
+
+    /**
+     * returns the module list reduced to the modules the current user holds an access right on, built once per request
+     *
+     * @return array
+     */
+    public function getUserModuleList(): array {
+        if ($this->userModuleList !== null) return $this->userModuleList;
+
+        if (empty($this->modules)) {
+            $this->loadModules();
+        }
+
+        $spiceACL = SpiceACL::getInstance();
+
+        # built from the unfiltered module details rather than from moduleList, which filterModuleList prunes in place -
+        # the reduced list has to be the same no matter what else already ran in the request
+        $this->userModuleList = [];
+        foreach (array_keys($this->modules) as $module) {
+            if (!$spiceACL || $spiceACL->hasAnyModuleAccess($module)) $this->userModuleList[$module] = $module;
+        }
+
+        return $this->userModuleList;
+    }
+
     public function getModuleList(): array {
         if (empty($this->moduleList)) {
             $this->loadModules();
@@ -235,7 +299,7 @@ class SpiceModules
      * A getter for the bean list.
      *
      * @return array
-     * @throws \Exception
+     * @throws Exception
      */
     public function getBeanList(): array {
         if (empty($this->beanList)) {
@@ -268,7 +332,7 @@ class SpiceModules
      * A getter for the bean classes.
      *
      * @return array
-     * @throws \Exception
+     * @throws Exception
      */
     public function getBeanClasses(): array {
         if (empty($this->beanClasses)) {
@@ -309,14 +373,48 @@ class SpiceModules
     }
 
     /**
-     * returns if the tagging is active for a module
+     * returns if the tagging is active for a module, which it is when the field tags of its dictionary has the domain tags; the column sysmodules.tagging is deprecated and no longer read
      *
-     * @param $module
-     * @return mixed
+     * @param string $module
+     * @return bool
+     * @throws Exception when the dictionary items or domains cannot be loaded
      */
-    public function taggingActive($module)
+    public function taggingActive(string $module): bool
     {
-        return $this->modules[$module]['tagging'];
+        $definitionId = $this->modules[$module]['sysdictionarydefinition_id'] ?? null;
+        $tagsDomain = SpiceDictionaryDomains::getInstance()->getDomainByName('tags');
+
+        if (empty($definitionId) || !$tagsDomain) return false;
+
+        return $this->getFieldDomainId($definitionId, 'tags') === $tagsDomain['id'];
+    }
+
+    /**
+     * returns the domain id of the item that defines the named field of a dictionary in the end, following its templates the way the dictionary is built: global items in sequence, then custom ones
+     *
+     * @param string $dictionaryId
+     * @param string $fieldName
+     * @return string|null
+     * @throws Exception when the dictionary items cannot be loaded
+     */
+    private function getFieldDomainId(string $dictionaryId, string $fieldName): ?string
+    {
+        if (array_key_exists($dictionaryId . '.' . $fieldName, $this->fieldDomainIds)) return $this->fieldDomainIds[$dictionaryId . '.' . $fieldName];
+
+        $items = SpiceDictionaryItems::getInstance()->getItemsForDictionary($dictionaryId);
+        $domainId = null;
+
+        foreach (['g', 'c'] as $scope) {
+            foreach (array_filter($items, fn(array $item): bool => ($item['scope'] ?? 'g') == $scope) as $item) {
+                if (!empty($item['sysdictionary_ref_id'])) {
+                    $domainId = $this->getFieldDomainId($item['sysdictionary_ref_id'], $fieldName) ?? $domainId;
+                } elseif ($item['name'] == $fieldName) {
+                    $domainId = $item['sysdomaindefinition_id'];
+                }
+            }
+        }
+
+        return $this->fieldDomainIds[$dictionaryId . '.' . $fieldName] = $domainId;
     }
 
     /**

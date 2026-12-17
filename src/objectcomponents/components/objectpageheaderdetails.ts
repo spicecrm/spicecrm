@@ -3,9 +3,10 @@
  */
 
 import {
-    Component,
-    ElementRef,
-    OnInit
+  Component,
+  ElementRef,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {metadata} from '../../services/metadata.service';
@@ -15,6 +16,7 @@ import {model} from '../../services/model.service';
 @Component({
     selector: 'object-page-header-details',
     templateUrl: '../templates/objectpageheaderdetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectPageHeaderDetails implements OnInit {

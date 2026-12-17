@@ -11,15 +11,17 @@ class ComposerStaticInit91604407326b7423faa9c75e3a2ce1a1
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
         '37a3dc5111fe8f707ab4c132ef1dbc62' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/functions_include.php',
         'a4a119a56e50fbb293281d9a48007e0e' => __DIR__ . '/..' . '/symfony/polyfill-php80/bootstrap.php',
-        '320cde22f66dd4f5d3fd621d3e88b98f' => __DIR__ . '/..' . '/symfony/polyfill-ctype/bootstrap.php',
         '0e6d7bf4a5811bfa5cf40c5ccd6fae6a' => __DIR__ . '/..' . '/symfony/polyfill-mbstring/bootstrap.php',
+        '320cde22f66dd4f5d3fd621d3e88b98f' => __DIR__ . '/..' . '/symfony/polyfill-ctype/bootstrap.php',
+        'e69f7f6ee287b969198c3c9d6777bd38' => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer/bootstrap.php',
+        'f598d06aa772fa33d905e87be6398fb1' => __DIR__ . '/..' . '/symfony/polyfill-intl-idn/bootstrap.php',
         '23c18046f52bef3eea034657bafda50f' => __DIR__ . '/..' . '/symfony/polyfill-php81/bootstrap.php',
         'e39a8b23c42d4e1452234d762b03835a' => __DIR__ . '/..' . '/ramsey/uuid/src/functions.php',
         '2cffec82183ee1cea088009cef9a6fc3' => __DIR__ . '/..' . '/ezyang/htmlpurifier/library/HTMLPurifier.composer.php',
+        '04c6c5c2f7095ccf6c481d3e53e1776f' => __DIR__ . '/..' . '/mustangostang/spyc/Spyc.php',
         '253c157292f75eb38082b5acb06f3f01' => __DIR__ . '/..' . '/nikic/fast-route/src/functions.php',
         '79f66bc0a1900f77abe4a9a299057a0a' => __DIR__ . '/..' . '/starkbank/ecdsa/src/ellipticcurve.php',
         'b33e3d135e5d9e47d845c576147bda89' => __DIR__ . '/..' . '/php-di/php-di/src/functions.php',
-        '2c102faa651ef8ea5874edb585946bce' => __DIR__ . '/..' . '/swiftmailer/swiftmailer/lib/swift_required.php',
     );
 
     public static $prefixLengthsPsr4 = array (
@@ -50,10 +52,17 @@ class ComposerStaticInit91604407326b7423faa9c75e3a2ce1a1
             'Symfony\\Polyfill\\Php81\\' => 23,
             'Symfony\\Polyfill\\Php80\\' => 23,
             'Symfony\\Polyfill\\Mbstring\\' => 26,
+            'Symfony\\Polyfill\\Intl\\Normalizer\\' => 33,
+            'Symfony\\Polyfill\\Intl\\Idn\\' => 26,
             'Symfony\\Polyfill\\Ctype\\' => 23,
+            'Symfony\\Contracts\\Service\\' => 26,
+            'Symfony\\Contracts\\EventDispatcher\\' => 34,
             'Symfony\\Component\\Yaml\\' => 23,
             'Symfony\\Component\\Process\\' => 26,
+            'Symfony\\Component\\Mime\\' => 23,
+            'Symfony\\Component\\Mailer\\' => 25,
             'Symfony\\Component\\Filesystem\\' => 29,
+            'Symfony\\Component\\EventDispatcher\\' => 34,
             'Svg\\' => 4,
             'SpiceCRM\\modules\\' => 17,
             'SpiceCRM\\includes\\' => 18,
@@ -86,6 +95,7 @@ class ComposerStaticInit91604407326b7423faa9c75e3a2ce1a1
             'Psr\\Http\\Server\\' => 16,
             'Psr\\Http\\Message\\' => 17,
             'Psr\\Http\\Client\\' => 16,
+            'Psr\\EventDispatcher\\' => 20,
             'Psr\\Container\\' => 14,
             'Psr\\Cache\\' => 10,
             'PhpOffice\\PhpSpreadsheet\\' => 25,
@@ -156,10 +166,13 @@ class ComposerStaticInit91604407326b7423faa9c75e3a2ce1a1
         'E' => 
         array (
             'Evenement\\' => 10,
+            'Egulias\\EmailValidator\\' => 23,
         ),
         'D' => 
         array (
             'Dompdf\\' => 7,
+            'Doctrine\\Common\\Lexer\\' => 22,
+            'DeviceDetector\\' => 15,
             'DI\\' => 3,
         ),
         'C' => 
@@ -216,9 +229,25 @@ class ComposerStaticInit91604407326b7423faa9c75e3a2ce1a1
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-mbstring',
         ),
+        'Symfony\\Polyfill\\Intl\\Normalizer\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer',
+        ),
+        'Symfony\\Polyfill\\Intl\\Idn\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/symfony/polyfill-intl-idn',
+        ),
         'Symfony\\Polyfill\\Ctype\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-ctype',
+        ),
+        'Symfony\\Contracts\\Service\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/symfony/service-contracts',
+        ),
+        'Symfony\\Contracts\\EventDispatcher\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/symfony/event-dispatcher-contracts',
         ),
         'Symfony\\Component\\Yaml\\' => 
         array (
@@ -228,9 +257,21 @@ class ComposerStaticInit91604407326b7423faa9c75e3a2ce1a1
         array (
             0 => __DIR__ . '/..' . '/symfony/process',
         ),
+        'Symfony\\Component\\Mime\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/symfony/mime',
+        ),
+        'Symfony\\Component\\Mailer\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/symfony/mailer',
+        ),
         'Symfony\\Component\\Filesystem\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/filesystem',
+        ),
+        'Symfony\\Component\\EventDispatcher\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/symfony/event-dispatcher',
         ),
         'Svg\\' => 
         array (
@@ -337,6 +378,10 @@ class ComposerStaticInit91604407326b7423faa9c75e3a2ce1a1
         'Psr\\Http\\Client\\' => 
         array (
             0 => __DIR__ . '/..' . '/psr/http-client/src',
+        ),
+        'Psr\\EventDispatcher\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/psr/event-dispatcher/src',
         ),
         'Psr\\Container\\' => 
         array (
@@ -522,9 +567,21 @@ class ComposerStaticInit91604407326b7423faa9c75e3a2ce1a1
         array (
             0 => __DIR__ . '/..' . '/evenement/evenement/src',
         ),
+        'Egulias\\EmailValidator\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/egulias/email-validator/src',
+        ),
         'Dompdf\\' => 
         array (
             0 => __DIR__ . '/..' . '/dompdf/dompdf/src',
+        ),
+        'Doctrine\\Common\\Lexer\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/doctrine/lexer/src',
+        ),
+        'DeviceDetector\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/matomo/device-detector',
         ),
         'DI\\' => 
         array (
@@ -589,6 +646,7 @@ class ComposerStaticInit91604407326b7423faa9c75e3a2ce1a1
         'HTML5_Parser' => __DIR__ . '/..' . '/dompdf/dompdf/lib/html5lib/Parser.php',
         'HTML5_Tokenizer' => __DIR__ . '/..' . '/dompdf/dompdf/lib/html5lib/Tokenizer.php',
         'HTML5_TreeBuilder' => __DIR__ . '/..' . '/dompdf/dompdf/lib/html5lib/TreeBuilder.php',
+        'Normalizer' => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer/Resources/stubs/Normalizer.php',
         'PDF417' => __DIR__ . '/..' . '/tecnickcom/tcpdf/include/barcodes/pdf417.php',
         'PEAR_Exception' => __DIR__ . '/..' . '/pear/pear_exception/PEAR/Exception.php',
         'PhpToken' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/PhpToken.php',
@@ -609,23 +667,23 @@ class ComposerStaticInit91604407326b7423faa9c75e3a2ce1a1
         'TwilioEmail' => __DIR__ . '/..' . '/sendgrid/sendgrid/lib/TwilioEmail.php',
         'UnhandledMatchError' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/UnhandledMatchError.php',
         'ValueError' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/ValueError.php',
-        'XMLSchema' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'nusoap_base' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'nusoap_client' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'nusoap_fault' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'nusoap_parser' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'nusoap_server' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'nusoap_wsdlcache' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'nusoap_xmlschema' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'soap_fault' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'soap_parser' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'soap_server' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'soap_transport_http' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'soapclient' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'soapval' => __DIR__ . '/..' . '/nusoap/nusoap.php',
+        'XMLSchema' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'nusoap_base' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'nusoap_client' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'nusoap_fault' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'nusoap_parser' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'nusoap_server' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'nusoap_wsdlcache' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'nusoap_xmlschema' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'soap_fault' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'soap_parser' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'soap_server' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'soap_transport_http' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'soapclient' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'soapval' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
         'tcpdi_parser' => __DIR__ . '/..' . '/karriere/pdf-merge/tcpi/tcpdi_parser.php',
-        'wsdl' => __DIR__ . '/..' . '/nusoap/nusoap.php',
-        'wsdlcache' => __DIR__ . '/..' . '/nusoap/nusoap.php',
+        'wsdl' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
+        'wsdlcache' => __DIR__ . '/..' . '/spicecrm/nusoap/nusoap.php',
     );
 
     public static function getInitializer(ClassLoader $loader)

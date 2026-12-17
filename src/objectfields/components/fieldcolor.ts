@@ -1,18 +1,18 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
 import {metadata} from '../../services/metadata.service';
 import {fieldGeneric} from './fieldgeneric';
 import {Router}   from '@angular/router';
-import _default from "chart.js/dist/plugins/plugin.tooltip";
 
 @Component({
     selector: 'field-color',
     templateUrl: '../templates/fieldcolor.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldColor  extends fieldGeneric {

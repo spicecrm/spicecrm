@@ -1,0 +1,32 @@
+<system-modal size="small">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_SCOPE_ROUTES" />
+  </system-modal-header>
+  <system-modal-content margin="none">
+    <div class="slds-scrollable_y slds-height_full">
+      <table class="slds-table slds-table_header-fixed slds-table_bordered slds-table_fixed-layout">
+        <thead>
+          <tr>
+            <th class="slds-cell-shrink" style="width: 5rem"><system-label label="LBL_METHOD" /></th>
+            <th class="slds-text-title_caps"><system-label label="LBL_ROUTE" /></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (route of routes; track route) {
+          <tr>
+            <td class="slds-cell-shrink slds-text-title_caps">{{route.method}}</td>
+            <td [title]="route.description">{{route.route}}</td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="2"><system-label label="MSG_NO_RECORDS_FOUND" /></td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CLOSE" /></button>
+  </system-modal-footer>
+</system-modal>

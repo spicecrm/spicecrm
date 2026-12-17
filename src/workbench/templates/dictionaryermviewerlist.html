@@ -1,0 +1,35 @@
+<div class="slds-grid slds-grid_vertical slds-grow" style="min-height: 0">
+  <div class="slds-p-around_x-small slds-border_bottom">
+    <system-input-text placeholder="LBL_ERM_SEARCH_PLACEHOLDER" [ngModel]="ermviewer.search()" (ngModelChange)="ermviewer.search.set($event)" />
+    <div class="slds-text-title_caps slds-p-top_x-small slds-p-bottom_xx-small"><system-label label="LBL_TYPE" /></div>
+    <div class="slds-grid slds-wrap">
+      @for (filter of typeFilters(); track filter.type) {
+      <button class="slds-button slds-button_neutral slds-button_small slds-m-right_xx-small slds-m-bottom_xx-small" [class.slds-button_brand]="filter.isActive" (click)="ermviewer.toggleType(filter.type)">
+        <span class="slds-m-right_xx-small" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%" [style.background]="typeColors[filter.type]"></span>
+        <system-label [label]="filter.label" /><span class="slds-m-left_xx-small">{{filter.count}}</span>
+      </button>
+      }
+    </div>
+  </div>
+  <div class="slds-scrollable_y slds-grow">
+    <ul>
+      @for (entity of filteredEntities(); track entity.id) {
+      <li class="slds-grid slds-grid_vertical-align-center slds-p-horizontal_small slds-p-vertical_xx-small slds-border_bottom" style="cursor: pointer; border-left: 3px solid transparent" [style.background]="activeIds().has(entity.id) ? '#eef4ff' : null" [style.border-left-color]="activeIds().has(entity.id) ? '#0176d3' : null" (click)="openEntity(entity)">
+        <span class="slds-m-right_x-small slds-shrink-none" style="display: inline-block; width: 8px; height: 8px; border-radius: 2px" [style.background]="typeColors[entity.type]"></span>
+        <div class="slds-grow" style="min-width: 0">
+          <div class="slds-truncate slds-text-title_bold">{{entity.name}}</div>
+          <div class="slds-truncate slds-text-body_small slds-text-color_weak">{{entity.table}}@if (entity.module) { · {{entity.module}}}</div>
+        </div>
+        @if (ermviewer.getRelationshipCount(entity.id); as count) {
+        <span class="slds-badge slds-badge_lightest slds-shrink-none" system-title="LBL_RELATIONSHIPS">{{count}}</span>
+        }
+      </li>
+      } @empty {
+      <li class="slds-p-around_small slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND" /></li>
+      }
+    </ul>
+  </div>
+  <div class="slds-p-around_x-small slds-border_top slds-text-body_small slds-text-color_weak">
+    {{filteredEntities().length}} / {{definitionCount()}} <system-label label="LBL_ERM_DEFINITIONS" />
+  </div>
+</div>

@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from "../../services/backend.service";
 import {metadata} from "../../services/metadata.service";
 import {language} from "../../services/language.service";
@@ -10,6 +10,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: 'administration-job-failed-list',
     templateUrl: '../templates/administrationjobfailedlist.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationJobFailedList implements OnInit {

@@ -150,14 +150,13 @@ export class modelutilities {
             case "boolean":
                 return value == "1" || value > 0 || value == true ? true : false;
             case "json":
+                if (_.isObject(value)) return value;
+                if (!value) return {};
                 try {
-                    if (_.isObject(value)) {
-                        return value;
-                    } else {
-                        return value ? JSON.parse(value) : {};
-                    }
+                    return JSON.parse(value);
                 } catch (e) {
-                    return {};
+                    // keep the raw content so it stays visible and editable instead of being replaced by an empty object and saved back over the record
+                    return value;
                 }
             // todo: type mutlienum!
             case "link":
@@ -196,6 +195,7 @@ export class modelutilities {
             case "relate":
             case "parent":
             case "linked":
+            case "linkeduser":
             case "linkedparent":
                 // no need to sent that to the backend
                 return null;
@@ -697,4 +697,17 @@ export class modelutilities {
         }
     }
 
+    /**
+     * black or white, whichever reads better on the given #rrggbb or #rgb background, white for any other css color
+     * @param backgroundColor
+     */
+    public getReadableTextColor(backgroundColor: string): string {
+        const hex = backgroundColor.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
+        if (!hex) return '#ffffff';
+
+        const channels = (hex.length == 3 ? hex.split('').map(digit => digit + digit) : hex.match(/../g)).map(channel => parseInt(channel, 16));
+        const luminance = (0.299 * channels[0] + 0.587 * channels[1] + 0.114 * channels[2]) / 255;
+
+        return luminance > 0.6 ? '#000000' : '#ffffff';
+    }
 }

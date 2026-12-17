@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, ComponentRef} from "@angular/core";
+import {Component, ComponentRef, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {modelutilities} from "../../services/modelutilities.service";
 import {AdminGroupI} from "../interfaces/systemui.interfaces";
@@ -14,6 +14,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'admin-menu-manager-edit-group-modal',
     templateUrl: '../templates/adminmenumanagereditgroupmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdminMenuManagerEditGroupModal {

@@ -1,9 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {
-    Component, Input, OnChanges, SimpleChanges, EventEmitter, Output
-} from '@angular/core';
+import {Component, Input, OnChanges, SimpleChanges, EventEmitter, Output, ChangeDetectionStrategy, input} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -11,17 +9,20 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'system-filter-builder-expression-group',
     templateUrl: '../templates/systemfilterbuilderfilterexpressiongroup.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemFilterBuilderFilterExpressionGroup implements OnChanges {
 
+    /**
+     * true to offer the extended fields: non-db fields, links and linked fields, grouped
+     */
+    public showExtendedFields = input<boolean>(false);
+
+
     @Input() public module: string;
     @Input() public filtergroup: any;
     @Input() public candelete: boolean = false;
-    /**
-     * flag to display all fields
-     */
-    @Input() public displayAllFields: boolean = false;
 
     @Output() public expressionChanged: EventEmitter<any> = new EventEmitter<any>();
 

@@ -2,9 +2,10 @@
  * @module ModuleDashboard
  */
 import {
-    Component,
-    EventEmitter,
-    Output,
+  Component,
+  EventEmitter,
+  Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modellist} from '../../../services/modellist.service';
@@ -14,6 +15,7 @@ import {dashboardlayout} from '../services/dashboardlayout.service';
     selector: 'dashboard-select-panel-add-button',
     templateUrl: '../templates/dashboardselectpaneladdbutton.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardSelectPanelAddButton {

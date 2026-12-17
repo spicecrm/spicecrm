@@ -1,5 +1,5 @@
 <?php
-
+/***** SPICE-HEADER-SPACEHOLDER *****/
 /**
  * determine if we have a lgnauge specific filter set to be applied
  */

@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Input
+  Component, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {dictionarymanager} from '../services/dictionarymanager.service';
@@ -14,6 +15,7 @@ import {view} from "../../services/view.service";
     selector: 'dictionary-manager-relationships-details',
     templateUrl: '../templates/dictionarymanagerrelationshipsdetails.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipsDetails {
@@ -26,6 +28,7 @@ export class DictionaryManagerRelationshipsDetails {
         'one-to-many': 'LBL_ONE_TO_MANY',
         'many-to-one': 'LBL_ONE_TO_MANY',
         'one-to-many-polymorph': 'LBL_1_TO_N_POLYMORPHIC',
+        'many-to-many-polymorph': 'LBL_N_TO_M_POLYMORPHIC',
         'many-to-many': 'LBL_MANY_TO_MANY',
         'many-to-many-bean': 'LBL_MANY_TO_MANY',
         'many-to-many-prospectlists': 'LBL_MANY_TO_MANY_PROSPECTLISTS',
@@ -64,11 +67,17 @@ export class DictionaryManagerRelationshipsDetails {
     public ngOnInit() {
         // create a backup
         this.backup = JSON.stringify(this.dictionaryRelationship);
+        this.isPolymorph = ['one-to-many-polymorph', 'many-to-many-polymorph'].includes(this.dictionaryRelationship.relationship_type);
 
         // try to get the polymorphs
         this.dictionaryRelationshipPolymorphs = this.dictionarymanager.dictionaryrelationshippolymorphs.filter(p => p.relationship_id == this.dictionaryRelationship.id);
         this.dictionaryRelationshipFields = this.dictionarymanager.dictionaryrelationshipfields.filter(f => f.sysdictionaryrelationship_id == this.dictionaryRelationship.id);
     }
+
+    /**
+     * true for the relationship types with polymorph entries, whose dialog is shown large
+     */
+    public isPolymorph: boolean = false;
 
     get readonly() {
         return this.dictionaryRelationship.status == 'a' || (

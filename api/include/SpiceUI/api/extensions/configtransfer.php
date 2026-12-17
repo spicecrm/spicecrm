@@ -130,4 +130,4 @@ $routes = [
 /**
  * register the Extension
  */
-RESTManager::getInstance()->registerExtension('configtransfer', '2.0', ['export_system_package_enabled' => SpiceConfig::getInstance()->get('systemvardefs.create_system_file_enabled') == 1], $routes);
+RESTManager::getInstance()->registerExtension('configtransfer', '2.0', [], $routes);

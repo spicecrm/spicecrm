@@ -1,9 +1,11 @@
-<div class="slds-theme--default slds-p-around--x-small" system-to-bottom>
-    @if (model.id) {
-        <system-componentset [componentset]="componentset"></system-componentset>
-    } @else {
-        <div class="slds-size--1-of-1 slds-height_full slds-align--absolute-center">
-            <system-illustration-no-records><system-label label="LBL_NO_RECORD_SELECTED"/></system-illustration-no-records>
-        </div>
-    }
+<div class="slds-theme_default slds-p-around_x-small" system-to-bottom>
+     @if (model.id) {
+     <system-componentset [componentset]="componentset"></system-componentset>
+     } @else {
+     <div class="slds-size_1-of-1 slds-height_full slds-align_absolute-center">
+          <system-illustration-no-records>
+               <system-label label="LBL_NO_RECORD_SELECTED" />
+          </system-illustration-no-records>
+     </div>
+     }
 </div>

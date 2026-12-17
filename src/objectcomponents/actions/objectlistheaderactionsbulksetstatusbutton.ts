@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActionSetItemI} from "../interfaces/objectcomponents.interfaces";
 import {metadata} from "../../services/metadata.service";
 import {modal} from "../../services/modal.service";
@@ -9,6 +9,7 @@ import {backend} from "../../services/backend.service";
 @Component({
     selector: 'object-list-header-actions-bulk-set-status-button',
     templateUrl: '../templates/objectlistheaderactionsbulksetstatusbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

@@ -1,0 +1,162 @@
+<div class="slds-grid slds-grid_vertical slds-grow" style="min-height: 0">
+  <div class="slds-grid slds-grid_vertical-align-center slds-p-around_x-small slds-border_bottom">
+    <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-m-right_x-small slds-shrink-none" [system-title]="ermviewer.isListOpen() ? 'LBL_ERM_HIDE_LIST' : 'LBL_ERM_SHOW_LIST'" (click)="ermviewer.isListOpen.set(!ermviewer.isListOpen())">
+      <system-button-icon [icon]="ermviewer.isListOpen() ? 'chevronleft' : 'chevronright'" />
+    </button>
+    <div class="slds-button-group slds-m-right_x-small slds-shrink-none" role="group">
+      <button class="slds-button slds-button_neutral" [class.slds-button_brand]="ermviewer.mode() === 'overview'" (click)="ermviewer.showOverview()"><system-label label="LBL_ERM_OVERVIEW" /></button>
+      <button class="slds-button slds-button_neutral" [class.slds-button_brand]="ermviewer.mode() === 'focus'" [disabled]="!ermviewer.selectedId() && !ermviewer.focusId()" (click)="ermviewer.focusOn(ermviewer.selectedId() || ermviewer.focusId())"><system-label label="LBL_FOCUS" /></button>
+    </div>
+    <div class="slds-button-group slds-m-right_x-small slds-shrink-none" role="group">
+      <button class="slds-button slds-button_neutral" [class.slds-button_brand]="ermviewer.depth() === 1" [disabled]="ermviewer.mode() !== 'focus'" (click)="ermviewer.setDepth(1)"><system-label label="LBL_ERM_ONE_LEVEL" /></button>
+      <button class="slds-button slds-button_neutral" [class.slds-button_brand]="ermviewer.depth() === 2 && !ermviewer.isTwoLevelsTooMany()" [disabled]="ermviewer.mode() !== 'focus' || ermviewer.isTwoLevelsTooMany()" [attr.title]="twoLevelsHint()" (click)="ermviewer.setDepth(2)"><system-label label="LBL_ERM_TWO_LEVELS" /></button>
+    </div>
+    <div class="slds-dropdown-trigger slds-dropdown-trigger_click slds-shrink-none" system-dropdown-trigger [autoClose]="false">
+      <button class="slds-button slds-button_neutral">
+        <system-label label="LBL_OPTIONS" />
+        <system-button-icon class="slds-m-left_xx-small" icon="down" />
+      </button>
+      <div class="slds-dropdown slds-dropdown_left slds-p-around_small">
+        <system-checkbox class="slds-show slds-p-vertical_xxx-small" [disabled]="ermviewer.mode() !== 'focus'" [ngModel]="ermviewer.showFields()" (ngModelChange)="ermviewer.setOption('showFields', $event)"><system-label label="LBL_FIELDS" /></system-checkbox>
+        <system-checkbox class="slds-show slds-p-vertical_xxx-small" [disabled]="ermviewer.mode() !== 'focus'" [ngModel]="ermviewer.showCross()" (ngModelChange)="ermviewer.setOption('showCross', $event)"><system-label label="LBL_ERM_CROSS_RELATIONSHIPS" /></system-checkbox>
+        <system-checkbox class="slds-show slds-p-vertical_xxx-small" [ngModel]="ermviewer.showLabels()" (ngModelChange)="ermviewer.setOption('showLabels', $event)"><system-label label="LBL_LABELS" /></system-checkbox>
+        <system-checkbox class="slds-show slds-p-vertical_xxx-small" [ngModel]="ermviewer.showPolymorph()" (ngModelChange)="ermviewer.setOption('showPolymorph', $event)"><system-label label="LBL_ERM_POLYMORPH" /></system-checkbox>
+        <system-checkbox class="slds-show slds-p-vertical_xxx-small" [ngModel]="ermviewer.showSystem()" (ngModelChange)="ermviewer.setOption('showSystem', $event)"><system-label label="LBL_ERM_SYSTEM_RELATIONSHIPS" /></system-checkbox>
+        <system-checkbox class="slds-show slds-p-vertical_xxx-small" [ngModel]="ermviewer.showJoin()" (ngModelChange)="ermviewer.setOption('showJoin', $event)"><system-label label="LBL_ERM_JOIN_TABLES" /></system-checkbox>
+        <system-checkbox class="slds-show slds-p-vertical_xxx-small" [disabled]="ermviewer.mode() !== 'overview'" [ngModel]="ermviewer.connectedOnly()" (ngModelChange)="ermviewer.setOption('connectedOnly', $event)"><system-label label="LBL_ERM_CONNECTED_ONLY" /></system-checkbox>
+      </div>
+    </div>
+    <div class="slds-col_bump-left slds-button-group slds-shrink-none" role="group">
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_ZOOM_OUT" (click)="zoom(0.8)"><system-button-icon icon="zoomout" /></button>
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_ZOOM_IN" (click)="zoom(1.25)"><system-button-icon icon="zoomin" /></button>
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_ERM_FIT" (click)="fit()"><system-button-icon icon="expand_alt" /></button>
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_ERM_RELAYOUT" (click)="ermviewer.relayout()"><system-button-icon icon="refresh" /></button>
+    </div>
+    <div class="slds-dropdown-trigger slds-dropdown-trigger_click slds-m-left_xx-small slds-shrink-none" system-dropdown-trigger>
+      <button class="slds-button slds-button_icon slds-button_icon-border-filled" system-title="LBL_DOWNLOAD" [disabled]="!ermviewer.nodes().length"><system-button-icon icon="download" /></button>
+      <div class="slds-dropdown slds-dropdown_right slds-dropdown_actions">
+        <ul class="slds-dropdown__list" role="menu">
+          <li class="slds-dropdown__item" role="presentation"><a href="javascript:void(0);" role="menuitem" (click)="exportSvg()"><span class="slds-truncate"><system-label label="LBL_ERM_EXPORT_SVG" /></span></a></li>
+          <li class="slds-dropdown__item" role="presentation"><a href="javascript:void(0);" role="menuitem" (click)="exportPng()"><span class="slds-truncate"><system-label label="LBL_ERM_EXPORT_PNG" /></span></a></li>
+          @if (ermviewer.mode() === 'focus') {
+          <li class="slds-dropdown__item" role="presentation"><a href="javascript:void(0);" role="menuitem" (click)="exportPdf()"><span class="slds-truncate"><system-label label="LBL_ERM_EXPORT_PDF" /></span></a></li>
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="slds-grid slds-grid_vertical-align-center slds-p-horizontal_small slds-p-vertical_xx-small slds-border_bottom slds-text-body_small">
+    @if (ermviewer.mode() === 'overview') {
+    <span class="slds-text-title_bold slds-p-right_xx-small"><system-label label="LBL_ERM_OVERVIEW" /></span>
+    } @else {
+    <button class="slds-button" (click)="ermviewer.showOverview()"><system-label label="LBL_ERM_OVERVIEW" /></button>
+    <span class="slds-p-horizontal_xx-small">›</span>
+    @for (crumb of breadcrumbs(); track crumb.index) {
+    <button class="slds-button" (click)="ermviewer.focusHistory(crumb.index)">{{crumb.entity.name}}</button>
+    <span class="slds-p-horizontal_xx-small">›</span>
+    }
+    <span class="slds-text-title_bold slds-p-right_xx-small">{{focusEntity()?.name}}</span>
+    }
+    <span class="slds-text-color_weak">· {{ermviewer.nodes().length}} <system-label label="LBL_ERM_ENTITIES" /> · {{ermviewer.edges().length}} <system-label label="LBL_RELATIONSHIPS" /></span>
+    @if (ermviewer.note()) {
+    <span class="slds-col_bump-left slds-text-color_weak slds-truncate">{{ermviewer.note()}}</span>
+    } @else if (ermviewer.mode() === 'overview' && ermviewer.nodes().length > 150) {
+    <span class="slds-col_bump-left slds-text-color_weak slds-truncate"><system-label label="MSG_ERM_OVERVIEW_TIP" /></span>
+    }
+  </div>
+  <div class="slds-is-relative slds-grow slds-theme_shade" style="min-height: 0; overflow: hidden">
+    <svg #svg width="100%" height="100%" style="display: block; font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; user-select: none" [style.cursor]="isPanning() ? 'grabbing' : 'grab'" (mousedown)="startPan($event)" (click)="clickBackground()" (wheel)="zoomWheel($event)">
+      <defs>
+        <filter id="erm-shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-opacity=".12" /></filter>
+      </defs>
+      <g [attr.transform]="viewTransform()">
+        <g #diagram>
+          <g>
+            @for (edge of edgeViews(); track edge.id) {
+            <g [attr.opacity]="edge.opacity" style="cursor: pointer" (click)="selectEdge($event, edge.id)">
+              <path [attr.d]="edge.path" stroke="transparent" stroke-width="12" fill="none" />
+              <path [attr.d]="edge.path" [attr.stroke]="edge.color" [attr.stroke-width]="edge.width" fill="none" stroke-linejoin="round" [attr.stroke-dasharray]="edge.isDashed ? '6 4' : null" />
+              <path [attr.d]="edge.decoration" [attr.stroke]="edge.color" [attr.stroke-width]="edge.width" fill="none" />
+              @for (circle of edge.circles; track $index) {
+              <circle [attr.cx]="circle.x" [attr.cy]="circle.y" r="4" fill="#fff" [attr.stroke]="edge.color" [attr.stroke-width]="edge.width" />
+              }
+            </g>
+            }
+          </g>
+          <g>
+            @for (edge of edgeViews(); track edge.id) {
+            @if (edge.label) {
+            <g [attr.transform]="'translate(' + edge.label.x + ',' + edge.label.y + ')'" style="cursor: pointer" (click)="selectEdge($event, edge.id)">
+              <rect [attr.x]="-edge.label.width / 2" y="-8" [attr.width]="edge.label.width" height="15" rx="3" fill="#fff" fill-opacity=".95" stroke="#e0e0e0" />
+              <text text-anchor="middle" y="3" font-size="10" fill="#5c5c5c">{{edge.label.text}}</text>
+            </g>
+            }
+            }
+          </g>
+          <g>
+            @for (node of nodeViews(); track node.id) {
+            <g [attr.transform]="node.transform" [attr.opacity]="node.opacity" style="cursor: pointer" (mousedown)="startNodeDrag($event, node.id)" (click)="selectNode($event, node.id)" (dblclick)="ermviewer.focusOn(node.id)" (mouseenter)="setHover(node.id)" (mouseleave)="setHover(null)">
+              <title>{{node.title}}</title>
+              <clipPath [attr.id]="'erm-clip-' + node.id"><rect [attr.width]="node.w" [attr.height]="node.h" rx="4" /></clipPath>
+              <rect [attr.width]="node.w" [attr.height]="node.h" rx="4" fill="#fff" filter="url(#erm-shadow)" />
+              <g [attr.clip-path]="'url(#erm-clip-' + node.id + ')'">
+                <rect [attr.width]="node.w" [attr.height]="headerHeight" [attr.fill]="node.headerColor" />
+                @for (row of node.rows; track $index) {
+                @if (row.isToggle) {
+                <g (click)="toggleRows($event, node.id)">
+                  <rect [attr.y]="row.y" [attr.width]="node.w" [attr.height]="rowHeight" [attr.fill]="row.fill" />
+                  <text x="10" [attr.y]="row.y + 14" font-size="11" fill="#0176d3">{{row.name}}</text>
+                </g>
+                } @else {
+                <g (click)="clickRow($event, node.id, row)">
+                  <rect [attr.y]="row.y" [attr.width]="node.w" [attr.height]="rowHeight" [attr.fill]="row.fill" />
+                  @if (row.role) {
+                  <text x="7" [attr.y]="row.y + 13" font-size="8" font-weight="700" [attr.fill]="row.role === 'pk' ? '#a96404' : '#0176d3'">{{row.role | uppercase}}</text>
+                  }
+                  @if (row.isExpandable) {
+                  <text x="17" [attr.y]="row.y + 14" font-size="10" fill="#0176d3">{{row.isExpanded ? '▾' : '▸'}}</text>
+                  }
+                  @if (row.isSubField) {
+                  <text x="40" [attr.y]="row.y + 14" font-size="11" fill="#5c5c5c">{{row.name}}</text>
+                  } @else {
+                  <text x="28" [attr.y]="row.y + 14" font-size="12" fill="#2b2b2b" [attr.font-weight]="row.role ? 600 : null">{{row.name}}@if (row.isRequired) {<tspan fill="#ba0517">*</tspan>}</text>
+                  }
+                  @if (row.domain) {
+                  <text [attr.x]="node.w - 8" [attr.y]="row.y + 14" text-anchor="end" font-size="11" [attr.fill]="row.isExpandable ? '#0176d3' : '#8a8a8a'">{{row.domain}}</text>
+                  }
+                </g>
+                }
+                }
+                @if (node.rows.length) {
+                <line x1="0" [attr.x2]="node.w" [attr.y1]="headerHeight" [attr.y2]="headerHeight" stroke="#8c8c8c" />
+                }
+              </g>
+              <text x="10" y="19.5" font-weight="600" font-size="13" fill="#232323">{{node.name}}</text>
+              <rect [attr.width]="node.w" [attr.height]="node.h" rx="4" fill="none" [attr.stroke]="node.strokeColor" [attr.stroke-width]="node.strokeWidth" />
+            </g>
+            }
+          </g>
+        </g>
+      </g>
+    </svg>
+    @if (!ermviewer.nodes().length) {
+    <div class="slds-align_absolute-center slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND" /></div>
+    }
+    <div class="slds-is-absolute slds-box slds-box_x-small slds-theme_default slds-text-body_small" style="left: 12px; bottom: 12px">
+      <div class="slds-grid slds-grid_vertical-align-center">
+        <span class="slds-text-title_caps slds-p-right_x-small"><system-label label="LBL_LEGEND" /></span>
+        <system-utility-icon style="cursor: pointer" size="xx-small" [icon]="isLegendOpen() ? 'chevrondown' : 'chevronup'" (click)="isLegendOpen.set(!isLegendOpen())" />
+      </div>
+      @if (isLegendOpen()) {
+      <div class="slds-p-top_xx-small">
+        <div class="slds-grid slds-grid_vertical-align-center"><svg width="64" height="16"><path d="M4 8H60M12 2V14M18 2V14" stroke="#555" stroke-width="1.3" fill="none" /></svg><system-label class="slds-p-left_x-small" label="LBL_ERM_EXACTLY_ONE" /></div>
+        <div class="slds-grid slds-grid_vertical-align-center"><svg width="64" height="16"><path d="M4 8H60M12 2V14" stroke="#555" stroke-width="1.3" fill="none" /><circle cx="22" cy="8" r="4" fill="#fff" stroke="#555" stroke-width="1.3" /></svg><system-label class="slds-p-left_x-small" label="LBL_ERM_ZERO_OR_ONE" /></div>
+        <div class="slds-grid slds-grid_vertical-align-center"><svg width="64" height="16"><path d="M4 8H60M46 8L60 1M46 8L60 15" stroke="#555" stroke-width="1.3" fill="none" /><circle cx="41" cy="8" r="4" fill="#fff" stroke="#555" stroke-width="1.3" /></svg><system-label class="slds-p-left_x-small" label="LBL_ERM_ZERO_TO_MANY" /></div>
+        <div class="slds-grid slds-grid_vertical-align-center"><svg width="64" height="16"><path d="M4 8H60" stroke="#7f4fc9" stroke-width="1.6" /></svg><system-label class="slds-p-left_x-small" label="LBL_ERM_N_TO_M_LEGEND" /></div>
+        <div class="slds-grid slds-grid_vertical-align-center"><svg width="64" height="16"><path d="M4 8H60" stroke="#06a59a" stroke-width="1.4" stroke-dasharray="6 4" /></svg><system-label class="slds-p-left_x-small" label="LBL_ERM_POLYMORPH_LEGEND" /></div>
+        <div class="slds-grid slds-grid_vertical-align-center"><svg width="64" height="16"><path d="M4 8H60" stroke="#b9b9b9" stroke-width="1.2" /></svg><system-label class="slds-p-left_x-small" label="LBL_ERM_SYSTEM_LEGEND" /></div>
+      </div>
+      }
+    </div>
+  </div>
+</div>

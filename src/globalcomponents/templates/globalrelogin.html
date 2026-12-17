@@ -1,66 +1,18 @@
 <system-modal size="prompt">
-    <system-modal-header [hiddenCloseButton]="true">
-        <system-label label="MSG_SESSIONEXPIRED"></system-label>
-    </system-modal-header>
-    <system-modal-content margin="medium" [system-overlay-loading-spinner]="loggingIn">
-        <div class="slds-grid slds-grid--vertical ">
-            <div *ngIf="configuration.data.startupMode == 'recovery'" class="slds-notify slds-notify_alert slds-alert_error" role="alert">
-                <system-icon icon="error" sprite="utility" addclasses="slds-m-right_x-small slds-icon-text-warning" divClass="slds-icon-utility-error"/>
-                <h2>{{loginLabels.ERR_RECOVERY_MODE_ENABLED?.default ?? 'The system is currently in recovery mode. Only admin login allowed.'}}</h2>
-            </div>
-            <div *ngIf="configuration.data.startupMode == 'maintenance'" class="slds-notify slds-notify_alert slds-alert_warning" role="alert">
-                <system-icon icon="error" sprite="utility" addclasses="slds-m-right_x-small slds-icon-text-warning" divClass="slds-icon-utility-error"/>
-                <h2>{{loginLabels.ERR_MAINTENANCE_MODE_ENABLED?.default ?? 'The system is currently in maintenance mode. Only admin login allowed.'}}</h2>
-            </div>
-            <div class="slds-p-vertical--small slds-align--absolute-center">
-                <system-label label="MSG_SESSIONEXPIRED" length="long"></system-label>
-            </div>
-            <div class="slds-form-element slds-m-vertical--small">
-                <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
-                    <system-utility-icon icon="user" addclasses="slds-input__icon slds-icon-text-default"></system-utility-icon>
-                    <input disabled type="text" name="username"  [(ngModel)]="session.authData.userName" class="slds-input slds-p-vertical--xx-small"/>
-                </div>
-            </div>
-            <ng-container *ngIf="!login.oauthIssuer || login.oauthIssuer == 'SpiceCRM'">
-                <div class="slds-form-element slds-m-vertical--small">
-                    <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
-                        <system-utility-icon icon="lock" addclasses="slds-icon slds-input__icon slds-input__icon_left slds-icon-text-default"></system-utility-icon>
-                        <input [disabled]="loggingIn" type="password" name="password" autocomplete  [(ngModel)]="password" class="slds-input slds-p-vertical--xx-small" tabindex="2" placeholder="Password" />
-                    </div>
-                    <div *ngIf="twoFactorAuthCodeRequired" class="slds-form-element slds-m-vertical--small slds-grid slds-grid--vertical-align-center">
-                        <div [ngClass]="{'slds-input-has-icon--left-right': optional2FAMethods.sms || optional2FAMethods.email, 'slds-input-has-icon_group-right': optional2FAMethods.sms || optional2FAMethods.email}" class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left slds-grow">
-                            <system-utility-icon icon="scan" addclasses="slds-icon slds-input__icon slds-input__icon_left slds-icon-text-default"></system-utility-icon>
-                            <input #twofactorinput [disabled]="loggingIn" type="text" name="code2fa" autocomplete="off" [(ngModel)]="code2fa" class="slds-input slds-p-vertical--xx-small" tabindex="2" [placeholder]="loginLabels.LBL_ENTER_CODE?.default ?? 'Enter code'" />
-                            @if (optional2FAMethods.sms || optional2FAMethods.email) {
-                                <div class="slds-input__icon-group slds-input__icon-group_right" style="margin-top: 0">
-                                    @if (optional2FAMethods.sms) {
-                                        <button (click)="resendAuthCode('sms', $event)" tabindex="-1" class="slds-button slds-button_icon slds-input__icon_right" title="Clear">
-                                            <system-button-icon icon="sms"/>
-                                        </button>
-                                    }
-                                    @if (optional2FAMethods.email) {
-                                        <button (click)="resendAuthCode('email', $event)" tabindex="-1" class="slds-button slds-button_icon slds-input__icon_right" title="Clear">
-                                            <system-button-icon icon="email"/>
-                                        </button>
-                                    }
-                                </div>
-                            }
-                        </div>
-                        <system-checkbox *ngIf="rememberDeviceVisible" [(ngModel)]="rememberDevice" name="remember-device" class="slds-m-left--xx-small">
-                            <system-label label="LBL_REMEMBER_DEVICE"/>
-                        </system-checkbox>
-                    </div>
-                </div>
-                <div class="slds-p-vertical--xx-small">
-                    <button class="slds-button slds-button--brand slds-button_stretch" [disabled]="!password" (click)="relogin()"><system-label label="LBL_LOGIN"></system-label></button>
-                </div>
-            </ng-container>
-            <div *ngIf="login.oauthIssuer != 'SpiceCRM'" class="slds-p-top--small">
-                <global-login-oauth2 [authenticatedUser]="session.authData.userName" [issuer]="login.oauthIssuer" (token)="tokenLogin($event)"></global-login-oauth2>
-            </div>
-            <div class="slds-p-top--small slds-m-top--small slds-border--top">
-                <button class="slds-button slds-button--neutral slds-button_stretch" (click)="logout()"><system-label label="LBL_LOGOUT"></system-label></button>
-            </div>
-        </div>
-    </system-modal-content>
+  <system-modal-header [hiddenCloseButton]="true">
+    <system-label label="MSG_SESSIONEXPIRED"/>
+  </system-modal-header>
+  <system-modal-content margin="medium" [system-overlay-loading-spinner]="loggingIn()">
+    <div class="slds-grid slds-grid_vertical">
+      <div class="slds-p-vertical_small slds-align_absolute-center">
+        <system-label label="MSG_SESSIONEXPIRED" length="long"/>
+      </div>
+      <global-login-form [fixedUsername]="session.authData.userName" [issuer]="issuer" [disabled]="loggingIn()" (credentials$)="relogin($event)"/>
+      <div class="slds-p-top_small slds-m-top_small slds-border_top">
+        <button class="slds-button slds-button_neutral slds-button_stretch" (click)="logout()">
+          <system-label label="LBL_LOGOUT"/>
+        </button>
+      </div>
+    </div>
+  </system-modal-content>
 </system-modal>

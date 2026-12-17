@@ -118,7 +118,9 @@ class One2MBeanRelationship extends One2MRelationship
 
             $leftModule = $leftDefinition->getModuleName();
 
-            $rightDefinition = new SpiceDictionaryDefinition($relationship->relationship->rhs_sysdictionarydefinition_id);
+            # resolve the field in the dictionary the link fields are built for: for a template relationship
+            # the rhs definition is the template, which has no fields of its own
+            $rightDefinition = new SpiceDictionaryDefinition($definitionId);
             $rightField = SpiceDictionary::getInstance()->getFieldByDefinitionNameAndItemId($rightDefinition->name, $relationship->relationship->rhs_sysdictionaryitem_id);
 
             $fields[$relationship->relationship->rhs_linkname] = [
@@ -147,6 +149,7 @@ class One2MBeanRelationship extends One2MRelationship
                     'type' => 'relate',
                     'id_name' => $rightField->name,
                     'link' => $relationship->relationship->rhs_linkname,
+                    'rname' => $relationship->relationship->rhs_sysdictionaryitem_name ?: 'name',
                     'source' => 'non-db',
                     'module' => $leftModule,
                     'vname' => $relationship->relationship->rhs_relatelabel
@@ -358,6 +361,25 @@ class One2MBeanRelationship extends One2MRelationship
         ];
     }
 
+    /**
+     * checks that the sort field of a related list is a database field of the related bean
+     * @param SpiceBean|false|null $relatedSeed
+     * @param mixed $fieldName
+     * @return bool
+     */
+    private function isSortableField($relatedSeed, $fieldName): bool
+    {
+        if (!$relatedSeed || !is_string($fieldName) || !preg_match('/^\w+$/', $fieldName)) return false;
+        $fieldDef = $relatedSeed->field_defs[$fieldName] ?? null;
+        return is_array($fieldDef) && (empty($fieldDef['source']) || $fieldDef['source'] == 'db');
+    }
+
+    /**
+     * the query (or with return_as_array its parts) reading the related records of the link, false for the RHS side; an unknown sort field is ignored
+     * @param SpiceDictionaryLink $link
+     * @param array|bool $params
+     * @return string|array|false
+     */
     public function getQuery($link, $params = [])
     {
         //There was an old signature with $return_as_array as the second parameter. We should respect this if $params is true
@@ -409,8 +431,10 @@ class One2MBeanRelationship extends One2MRelationship
                 //Limit is not compatible with return_as_array
                 $query = "SELECT id FROM $from WHERE $where";
                 // add the sort param from the relationship
-                if($params['sort']['sortfield']){
-                    $query .= " ORDER BY {$rhsTable}.{$params['sort']['sortfield']} {$params['sort']['sortdirection']}";
+                $sortField = $params['sort']['sortfield'] ?? null;
+                if ($sortField && $this->isSortableField(BeanFactory::getBean($this->def['rhs_module']), $sortField)) {
+                    $sortDirection = strtoupper((string) ($params['sort']['sortdirection'] ?? '')) == 'DESC' ? 'DESC' : 'ASC';
+                    $query .= " ORDER BY {$rhsTable}.{$sortField} {$sortDirection}";
                 }
                 if (!empty($params['limit']) && $params['limit'] > 0) {
                     $offset = isset($params['offset']) ? $params['offset'] : 0;

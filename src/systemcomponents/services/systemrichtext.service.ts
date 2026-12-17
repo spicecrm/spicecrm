@@ -63,6 +63,16 @@ export class systemrichtextservice {
     }
 
     /**
+     * the css scoped to the content area of an editor, as data url for a link tag
+     * @param css
+     */
+    public scopeEditorCss(css: string): Promise<string> {
+        return import('less')
+            .then(() => less.render(`.slds-rich-text-editor__textarea {${css}}`))
+            .then(result => 'data:text/css;charset=utf-8,' + encodeURIComponent(result.css));
+    }
+
+    /**
      * Executed command from editor header buttons exclude toggleEditorMode
      * @param command string from triggerCommand
      */

@@ -9,11 +9,11 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/configuration/packages/repositories',
-        'oldroute'    => '/packages/repositories',
         'class'       => PackageController::class,
         'function'    => 'getRepositories',
         'description' => 'get the links to available repositories to retrieve packages from',
-        'options'     => ['adminOnly' => true, 'validate' => true],
+        'scope'       => 'read',
+        'options'     => ['adminOnly' => true, 'aclAction' => 'operationsadvanced', 'validate' => true],
     ],
     [
         'method'      => 'get',
@@ -21,7 +21,8 @@ $routes = [
         'class'       => PackageController::class,
         'function'    => 'getPackages',
         'description' => 'get all packages',
-        'options'     => ['adminOnly' => true, 'validate' => true]
+        'scope'       => 'read',
+        'options'     => ['adminOnly' => true, 'aclAction' => 'operationsadvanced', 'validate' => true]
     ],
     [
         'method'      => 'get',
@@ -29,7 +30,8 @@ $routes = [
         'class'       => PackageController::class,
         'function'    => 'getPackages',
         'description' => 'get all packages for selected repository',
-        'options'     => ['adminOnly' => true, 'validate' => true],
+        'scope'       => 'read',
+        'options'     => ['adminOnly' => true, 'aclAction' => 'operationsadvanced', 'validate' => true],
         'parameters'  => [
             'repository' => [
                 'in' => 'path',
@@ -43,11 +45,11 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/configuration/packages/package/{package}[/{repository}]',
-        'oldroute'       => '/packages/package/{package}[/{repository}]',
         'class'       => PackageController::class,
         'function'    => 'loadPackage',
         'description' => 'load a specific package from a specific repository',
-        'options'     => ['adminOnly' => true, 'validate' => true],
+        'scope'       => 'edit',
+        'options'     => ['adminOnly' => true, 'aclAction' => 'operationsadvanced', 'validate' => true],
         'parameters'  => [
             'package' => [
                 'in' => 'path',
@@ -71,16 +73,17 @@ $routes = [
         'class'       => PackageController::class,
         'function'    => 'reloadSystemPackage',
         'description' => 'reload system package file',
-        'options'     => ['adminOnly' => true]
+        'scope'       => 'edit',
+        'options'     => ['adminOnly' => true, 'aclAction' => 'operationsadvanced']
     ],
     [
         'method'      => 'delete',
         'route'       => '/configuration/packages/package/{package}',
-        'oldroute'    => '/packages/package/{package}',
         'class'       => PackageController::class,
         'function'    => 'deletePackage',
         'description' => 'unload a specific package',
-        'options'     => ['adminOnly' => true, 'validate' => true],
+        'scope'       => 'delete',
+        'options'     => ['adminOnly' => true, 'aclAction' => 'operationsadvanced', 'validate' => true],
         'parameters'  => [
             'package' => [
                 'in' => 'path',
@@ -94,11 +97,11 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/configuration/packages/language/{language}[/{repository}]',
-        'oldroute'    => '/packages/language/{language}[/{repository}]',
         'class'       => PackageController::class,
         'function'    => 'loadLanguage',
         'description' => 'load a specific language into current configuration from a specific repository',
-        'options'     => ['adminOnly' => true, 'validate' => true],
+        'scope'       => 'edit',
+        'options'     => ['adminOnly' => true, 'aclAction' => 'operationsadvanced', 'validate' => true],
         'parameters'  => [
             'language' => [
                 'in' => 'path',
@@ -119,11 +122,11 @@ $routes = [
     [
         'method'      => 'delete',
         'route'       => '/configuration/packages/language/{language}',
-        'oldroute'    => '/packages/language/{language}',
         'class'       => PackageController::class,
         'function'    => 'deleteLanguage',
         'description' => 'remove a specific language and its translations from current configuration',
-        'options'     => ['adminOnly' => true, 'validate' => true],
+        'scope'       => 'delete',
+        'options'     => ['adminOnly' => true, 'aclAction' => 'operationsadvanced', 'validate' => true],
         'parameters'  => [
             'language' => [
                 'in' => 'path',
@@ -140,12 +143,16 @@ $routes = [
         'class'       => PackageController::class,
         'function'    => 'loadRepositoriesMetadata',
         'description' => 'load packages and version from all repositories for the system',
-        'options'     => ['adminOnly' => true, 'validate' => true],
+        'scope'       => 'read',
+        'options'     => ['adminOnly' => true, 'aclAction' => 'operationsadvanced', 'validate' => true],
     ],
 ];
 
 /**
  * register the Extension
  */
-RESTManager::getInstance()->registerExtension('adminpackages', '1.0', ['system_package_visible' => SpiceConfig::getInstance()->get('systemvardefs.system_package_visible') == 1], $routes);
+RESTManager::getInstance()->registerExtension('adminpackages', '1.0', [
+    'system_package_visible' => SpiceConfig::getInstance()->get('systemvardefs.system_package_visible') == 1,
+    'export_system_package_enabled' => SpiceConfig::getInstance()->get('systemvardefs.create_system_file_enabled') == 1
+], $routes);
 

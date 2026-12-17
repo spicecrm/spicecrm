@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, EventEmitter, OnInit} from "@angular/core";
+import {Component, EventEmitter, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
 import {model} from "../../services/model.service";
@@ -9,6 +9,7 @@ import {session} from "../../services/session.service";
 
 @Component({
     templateUrl: "../templates/mailboxesmanagertestmodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesmanagerTestModal implements OnInit {

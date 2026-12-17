@@ -2,7 +2,7 @@
 namespace SpiceCRM\modules\Leads;
 
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
-use SpiceCRM\extensions\includes\GenerativeAI\GenerativeAIAgent;
+use SpiceCRM\includes\GenerativeAI\GenerativeAIAgent;
 use SpiceCRM\includes\DataStreams\wrappers\UploadStream;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\SpiceAttachments\SpiceAttachments;
@@ -86,7 +86,7 @@ class Lead extends Person {
      * @param string $promptId
      * @param array{file: string, filename: string, mime: string, md5: string} $file
      * @return SpiceBean
-     * @throws Exception
+     * @throws Exception when the AI request fails or its answer contains no lead data
      * @throws \Exception
      */
     public function generateLeadByAIPrompt(string $promptId, array $file): SpiceBean
@@ -132,14 +132,36 @@ class Lead extends Person {
 
         unset($file['file']);
 
-        $result = $agent->submit();
-        $data = json_decode($result->parts[0]->text, true)[0];
+        $data = $this->parseGeneratedLeadData(GenerativeAIAgent::getResponseText($agent->submit()));
         $data['id'] = $lead->id;
 
         $lead->populateFromRow($data);
         $lead->save();
 
         return $lead;
+    }
+
+    /**
+     * the lead field values from the AI answer, which may be a JSON object or a list holding one, optionally wrapped in a markdown code fence
+     * @param string $responseText
+     * @return array<string, mixed>
+     * @throws Exception when the answer holds no JSON object
+     */
+    private function parseGeneratedLeadData(string $responseText): array
+    {
+        $json = trim(preg_replace('/^```(?:json)?\s*|\s*```$/i', '', trim($responseText)));
+        $decoded = json_decode($json, true);
+
+        # a responseItemsSchema prompt answers with a list of objects, a responseJsonSchema prompt with a single object
+        if (is_array($decoded) && array_is_list($decoded)) {
+            $decoded = $decoded[0] ?? null;
+        }
+
+        if (!is_array($decoded) || empty($decoded)) {
+            throw new Exception('The AI response contains no lead data.');
+        }
+
+        return $decoded;
     }
 }
 

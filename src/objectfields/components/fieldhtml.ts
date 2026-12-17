@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {ChangeDetectorRef, Component, Injector, OnInit} from '@angular/core';
+import {ChangeDetectorRef, Component, ElementRef, Injector, OnInit, ChangeDetectionStrategy, signal, viewChild} from '@angular/core';
 import {DomSanitizer, SafeHtml} from '@angular/platform-browser';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
@@ -20,6 +20,7 @@ declare var _;
 @Component({
     selector: 'field-html',
     templateUrl: '../templates/fieldhtml.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldHtml extends fieldGeneric implements OnInit {
@@ -72,6 +73,31 @@ export class fieldHtml extends fieldGeneric implements OnInit {
     public useStylesheets: boolean;
 
     public signaturePreviousPosition: number = -1;
+    /**
+     * true when the value is a full html document or carries its own styles and is therefore rendered isolated in an iframe
+     */
+    public isDocument = signal<boolean>(false);
+
+    /**
+     * the value as it is displayed, markup inside code escaped
+     */
+    private displayHtml: string = '';
+    /**
+     * holds the html document rendered in the isolated iframe
+     */
+    public documentHtml: SafeHtml = '';
+    /**
+     * the document currently set in the isolated iframe, to rebuild it only on change
+     */
+    private documentHtmlCached: string;
+    /**
+     * holds the css height of the isolated document iframe
+     */
+    public documentFrameHeight = signal<string>(undefined);
+    /**
+     * reference to the iframe rendering the isolated html document
+     */
+    private documentFrame = viewChild<ElementRef<HTMLIFrameElement>>('documentFrame');
 
     constructor(public model: model,
                 public view: view,
@@ -193,14 +219,6 @@ export class fieldHtml extends fieldGeneric implements OnInit {
         this.cdRef.detectChanges();
     }
 
-    public encodeHtml(value) {
-        return String(value)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
-
     /**
      * load mailbox signature from backend or from cache and render the signature
      * push the signature option
@@ -300,6 +318,9 @@ export class fieldHtml extends fieldGeneric implements OnInit {
             } else {
                 this.stylesheetToUse = this.metadata.getHtmlStylesheetToUse(this.model.module, this.fieldname);
             }
+        } else if (!_.isEmpty(this.fieldconfig.stylesheetId)) {
+            // a field without stylesheet field still renders with the stylesheet its container hands in
+            this.stylesheetToUse = this.fieldconfig.stylesheetId;
         }
     }
 
@@ -310,11 +331,11 @@ export class fieldHtml extends fieldGeneric implements OnInit {
      */
     public setSanitizedValue() {
         if (this.value) {
-            if (this.value.includes('</html>')) {
-                this.fullValue = this.value;
+            if (this.displayHtml.includes('</html>')) {
+                this.fullValue = this.displayHtml;
             } else {
                 // added <base target="_blank"> so all links open in new window
-                this.fullValue = `<html><head><base target="_blank">${this.styleTag}</head><body class="spice">${this.value}</body></html>`;
+                this.fullValue = `<html><head><base target="_blank">${this.styleTag}</head><body class="spice">${this.displayHtml}</body></html>`;
             }
         }
 
@@ -341,18 +362,38 @@ export class fieldHtml extends fieldGeneric implements OnInit {
         }));
     }
 
+    /**
+     * renders the value for display, markup inside code shown as text, without changing the value itself
+     */
     public setHtmlValue() {
-        let regexp = /<code>[\s\S]*?<\/code>/g;
-        let match = regexp.exec(this.value);
-        while (match != null) {
-            this.value = this.value
-                .replace(match, this.encodeHtml(match))
-                .replace('&lt;code&gt;', '<code>')
-                .replace('&lt;/code&gt;', '</code>');
-            match = regexp.exec(this.value);
-        }
-        this.parsedHtml = this.sanitized.bypassSecurityTrustHtml(this.value);
+        // the display copy only: writing it back through the value setter re-entered this method endlessly and changed the record
+        const html = this.displayHtml = (this.value ?? '').replace(/<code>([\s\S]*?)<\/code>/g, (code: string, content: string): string => `<code>${content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>`);
+        // a stylesheet or styles inside the value would apply to the whole app, so such a value is only rendered inside the iframe
+        this.isDocument.set(!!html && (html.includes('</html>') || /<style[\s>]/i.test(html) || !!this.metadata.getHtmlStylesheetCode(this.stylesheetId)));
+        this.parsedHtml = this.sanitized.bypassSecurityTrustHtml(this.isDocument() ? html.replace(/<style[\s\S]*?<\/style>|<link[^>]*>/gi, '') : html);
         this.setSanitizedValue();
+        this.setDocumentHtml();
+    }
+
+    /**
+     * sets the html of the isolated document iframe, keeping the reference while the document is unchanged
+     */
+    public setDocumentHtml() {
+        if (!this.isDocument() || this.fullValue == this.documentHtmlCached) return;
+        this.documentHtml = this.sanitized.bypassSecurityTrustHtml(this.fullValue);
+        this.documentHtmlCached = this.fullValue;
+    }
+
+    /**
+     * sizes the document iframe to the height of its content unless a height is configured
+     */
+    public fitDocumentFrame() {
+        if (this.fieldconfig.height) {
+            this.documentFrameHeight.set(/^\d+$/.test(String(this.fieldconfig.height)) ? this.fieldconfig.height + 'px' : this.fieldconfig.height);
+            return;
+        }
+        const contentHeight = this.documentFrame()?.nativeElement.contentDocument?.documentElement.scrollHeight;
+        if (contentHeight) this.documentFrameHeight.set(contentHeight + 'px');
     }
 
     public save(content) {

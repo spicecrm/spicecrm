@@ -47,7 +47,7 @@ export class ReporterIntegrationToolsButton implements OnChanges, AfterViewInit 
      * return disabled if there is no active plugins or user has no permission to export
      */
     get isDisabled() {
-        if (this.integrationParams.activePlugins) {
+        if (this.integrationParams?.activePlugins) {
             for (let plugin in this.integrationParams.activePlugins) {
                 if (!this.integrationParams.activePlugins.hasOwnProperty(plugin)) continue;
                 switch (plugin) {
@@ -85,7 +85,7 @@ export class ReporterIntegrationToolsButton implements OnChanges, AfterViewInit 
         this.actionComponentRefs.forEach(ref => ref.destroy());
         this.actionComponentRefs = [];
 
-        if (this.integrationParams.activePlugins) {
+        if (this.integrationParams?.activePlugins) {
             for (let plugin in this.integrationParams.activePlugins) {
                 if (!this.integrationParams.activePlugins.hasOwnProperty(plugin)) continue;
 

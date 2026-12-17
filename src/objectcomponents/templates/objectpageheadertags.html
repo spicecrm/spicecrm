@@ -1,36 +1,36 @@
-<div *ngIf="taggingEnabled" class="slds-show--medium slds-p-top--xx-small">
-    <system-stencil *ngIf="model.isLoading; else displayContent"></system-stencil>
-    <ng-template #displayContent>
-        <div class="slds-grid slds-grid--vertical-align-center">
-            <div class="slds-p-right--xx-small slds-grid slds-gutters_direct-xxx-small" *ngIf="objecttags.length">
-                <div *ngFor="let tag of objecttags;let i=index" class="slds-col">
-                    <span class="slds-badge slds-badge_lightest">
-                        {{tag}}
-                        <span *ngIf="isEditing" class="slds-badge__icon slds-badge__icon_right" (click)="removeByIndex(i)">
-                            <system-utility-icon icon="close" size="xx-small"></system-utility-icon>
-                        </span>
-                    </span>
-                </div>
-            </div>
-            <div *ngIf="objecttags.length == 0 && !isEditing" class="slds-p-right--xx-small">
-                <div style="font-style:italic"><system-label label="LBL_NO_TAGS_ASSIGNED"></system-label></div>
-            </div>
-            <div *ngIf="!isEditing && canEdit">
-                <button class="slds-button slds-button_icon" (click)="editTags()">
-                    <system-button-icon [icon]="'edit'"></system-button-icon>
-                </button>
-            </div>
-            <div *ngIf="isEditing" class="slds-grid slds-grow">
-                <div class="slds-form-element slds-grow">
-                    <system-input-tags (tagemitter)="addTag($event)"></system-input-tags>
-                </div>
-                <button class="slds-p-left--xx-small slds-button slds-button_icon" (click)="cancelEdit()">
-                    <system-button-icon [icon]="'close'"></system-button-icon>
-                </button>
-                <button class="slds-button slds-button_icon" (click)="saveTags()">
-                    <system-button-icon [icon]="'check'"></system-button-icon>
-                </button>
-            </div>
-        </div>
-    </ng-template>
+@if (taggingEnabled) {
+<div class="slds-show_medium slds-p-top_xx-small">
+     @if (model.isLoading) {
+     <system-stencil/>
+     } @else {
+     <div #tagContainer class="slds-grid slds-wrap slds-grid_vertical-align-center" (focusout)="handleFocusOut($event)">
+          @for (tag of objecttags; track tag; let i = $index) {
+          <span class="slds-badge slds-badge_lightest slds-m-left_none slds-m-right_xx-small slds-m-vertical_xxx-small">
+               @if (isEditing()) {
+               {{tag}}
+               <button class="slds-button_reset slds-badge__icon slds-badge__icon_right" system-title="LBL_REMOVE" (click)="removeByIndex(i)">
+                    <system-utility-icon icon="close" size="xx-small"/>
+               </button>
+               } @else {
+               <button class="slds-button_reset slds-text-link" system-title="LBL_SHOW_RECORDS" (click)="openTagList(tag)">{{tag}}</button>
+               }
+          </span>
+          }
+          @if (objecttags.length == 0 && !isEditing()) {
+          <span class="slds-text-color_weak slds-m-right_xx-small" style="font-style: italic">
+               <system-label label="LBL_NO_TAGS_ASSIGNED"/>
+          </span>
+          }
+          @if (isEditing()) {
+          <system-input-tags class="slds-m-right_xx-small" style="min-width: 12rem" [excludeTags]="objecttags" [allowNew]="canCreateTags"
+                             (add$)="addTag($event)" (escape$)="closeEdit()"/>
+          }
+          @if (canEdit) {
+          <button class="slds-button slds-button_icon" [attr.aria-pressed]="isEditing()" [system-title]="isEditing() ? 'LBL_DONE' : 'LBL_EDIT'" (click)="toggleEdit()">
+               <system-button-icon [icon]="isEditing() ? 'check' : 'edit'"/>
+          </button>
+          }
+     </div>
+     }
 </div>
+}

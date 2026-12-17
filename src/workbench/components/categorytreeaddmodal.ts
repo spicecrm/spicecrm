@@ -1,22 +1,32 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, EventEmitter, OnInit} from "@angular/core";
+import {ChangeDetectionStrategy, Component, inject, OnInit, output, signal, Signal, computed, WritableSignal} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
-import {language} from "../../services/language.service";
 import {backend} from "../../services/backend.service";
 import {modelutilities} from "../../services/modelutilities.service";
 import {toast} from "../../services/toast.service";
 import {modal} from "../../services/modal.service";
-import {broadcast} from "../../services/broadcast.service";
+import {CategoryTreeI} from "../interfaces/workbench.interfaces";
+import {configurationService} from "../../services/configuration.service";
+import {JsonSchemaI} from "../../services/interfaces.service";
 
+/**
+ * modal to create a category tree or to change the name, the add params component and the add params json schema of an existing one
+ */
 @Component({
     selector: 'category-tree-add-modal',
     templateUrl: '../templates/categorytreeaddmodal.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false
 })
 
 export class CategoryTreeAddModal implements OnInit {
+
+    /**
+     * emits the saved tree back to the category tree manager
+     */
+    public action = output<CategoryTreeI>();
 
     /**
      * holds self instance
@@ -24,125 +34,128 @@ export class CategoryTreeAddModal implements OnInit {
     public self: any;
 
     /**
+     * the tree to be changed, left unset to create a new one
+     */
+    public tree: CategoryTreeI;
+
+    /**
      * holds name of the category tree
      */
-    public name: string;
-
-    /**
-     * holds component config
-     */
-    public componentconfig: any = {};
-
-    /**
-     * holds components
-     */
-    public components: any[] = [];
+    public name: WritableSignal<string> = signal(null);
 
     /**
      * holds value of the selected component name
      */
-    public selectedComponent: string;
+    public selectedComponent: WritableSignal<string> = signal(null);
 
     /**
-     * holds array of category trees
+     * the id of the json schema describing the add params of the nodes
      */
-    public categoryTrees: any[] = [];
+    public selectedJsonSchema: WritableSignal<string> = signal<string>('');
 
     /**
-     * holds id of the newly created category tree
+     * the json schemas the add params of the nodes can be described with, sorted by their name
      */
-    public newActiveTreeId: string;
+    public jsonSchemas: WritableSignal<JsonSchemaI[]> = signal<JsonSchemaI[]>([]);
 
     /**
-     * emits the action CategoryTreeManager
+     * holds components
      */
-    public action: EventEmitter<any> = new EventEmitter<any>();
+    public components: WritableSignal<{component: string}[]> = signal([]);
 
-    constructor(
-        public metadata: metadata,
-        public language: language,
-        public backend: backend,
-        public utils: modelutilities,
-        public toast: toast,
-        public modal: modal,
-        public broadcast: broadcast
-    ) { }
+    /**
+     * indicates that an existing tree is changed rather than a new one created
+     */
+    public isEdit: Signal<boolean> = computed(() => !!this.tree);
 
-    public ngOnInit():void {
-        this.componentconfig = this.metadata.getComponentConfig('CategoryTreeAddModal');
+    /**
+     * disables save button
+     */
+    public disabled: Signal<boolean> = computed(() => !this.name());
 
+    /**
+     * the metadata service resolving the selectable components
+     */
+    private metadata = inject(metadata);
+
+    /**
+     * the backend service handling the requests
+     */
+    private backend = inject(backend);
+
+    /**
+     * the model utilities used to generate the tree id
+     */
+    private utils = inject(modelutilities);
+
+    /**
+     * the toast service reporting the save result
+     */
+    private toast = inject(toast);
+
+    /**
+     * the modal service rendering the await dialog
+     */
+    private modal = inject(modal);
+
+    /**
+     * the json schemas loaded by the sysjsonschemas load task
+     */
+    private configurationService = inject(configurationService);
+
+    public ngOnInit(): void {
         this.getComponentsList();
+        this.jsonSchemas.set([...this.configurationService.getJsonSchemas()].sort((a, b) => (a.label ?? '').localeCompare(b.label ?? '')));
+
+        if (this.tree) {
+            this.name.set(this.tree.name);
+            this.selectedComponent.set(this.tree.add_params_component);
+            this.selectedJsonSchema.set(this.tree.sysjsonschema_id ?? '');
+        }
     }
 
     /**
      * retrieves an array of components
      */
-    public getComponentsList():void {
-        this.components = this.metadata.getComponentSetObjects(this.componentconfig.componentset);
+    public getComponentsList(): void {
+        let componentconfig = this.metadata.getComponentConfig('CategoryTreeAddModal');
+        this.components.set(this.metadata.getComponentSetObjects(componentconfig.componentset));
     }
 
     /**
      * closes the modal window
      */
-    public close() {
+    public close(): void {
         this.self.destroy();
     }
 
     /**
-     * disables save button
-     */
-    get disabled(): boolean {
-      if (!this.name) return true;
-    }
-
-    /**
-     * returns the selected component's name
-     * @return string
-     */
-    get value(): string {
-        return this.selectedComponent;
-    }
-
-    /**
-     * sets the selected component (component's name not id)
-     * @param component
-     */
-    set value(component: string) {
-        this.selectedComponent = component;
-    }
-
-    /**
-     * saving category tree
+     * creates the tree or writes back the changed one, emitting the saved tree to the caller
      */
     public save(): void {
+        if (this.disabled()) return;
+
+        let tree: CategoryTreeI = {
+            id: this.tree ? this.tree.id : this.utils.generateGuid(),
+            name: this.name(),
+            add_params_component: this.selectedComponent(),
+            sysjsonschema_id: this.selectedJsonSchema() ?? ''
+        };
+
         const loadingModal = this.modal.await('LBL_SAVING_DATA');
+        const route = `configuration/spiceui/core/categorytrees/${tree.id}`;
+        const request = this.tree ? this.backend.putRequest(route, {}, tree) : this.backend.postRequest(route, {}, tree);
 
-        // sets id of the new active tree
-        this.newActiveTreeId = this.utils.generateGuid();
-
-        this.backend.postRequest(`configuration/spiceui/core/categorytrees/${this.newActiveTreeId}`, {}, {
-            id: this.newActiveTreeId,
-            name: this.name,
-            add_params_component: this.selectedComponent
-        }).subscribe({
+        request.subscribe({
             next: () => {
-
-                // emit updated categoryTrees array back to CategoryTreeManager
-                let data = {
-                    id: this.newActiveTreeId,
-                    name: this.name,
-                    add_params_component: this.selectedComponent
-                }
-                this.categoryTrees.push(data);
-                this.action.emit('save');
                 loadingModal.emit(true);
-
+                this.action.emit(tree);
                 this.close();
-                this.toast.sendToast('LBL_CATEGORYTREE_SAVED', 'success')
+                this.toast.sendToast('LBL_CATEGORYTREE_SAVED', 'success');
             },
             error: () => {
-                loadingModal.emit(true)
-                this.toast.sendToast('LBL_SAVING_ERROR', 'error')
+                loadingModal.emit(true);
+                this.toast.sendToast('LBL_SAVING_ERROR', 'error');
             }
         });
     }

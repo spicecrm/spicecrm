@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
 
@@ -11,6 +11,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'field-model-info',
     templateUrl: '../templates/fieldmodelinfo.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FieldModelInfoComponent

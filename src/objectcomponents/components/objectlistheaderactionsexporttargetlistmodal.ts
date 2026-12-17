@@ -4,7 +4,8 @@
 
 
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../services/metadata.service';
@@ -23,6 +24,7 @@ import {Observable, Subject} from "rxjs";
     selector: 'object-list-header-actions-export-targetlist-modal',
     templateUrl: '../templates/objectlistheaderactionsexporttargetlistmodal.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionsExportTargetlistModal {

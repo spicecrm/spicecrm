@@ -2,10 +2,11 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    ViewChild,
-    ViewContainerRef,
-    ElementRef, EventEmitter
+  Component,
+  ViewChild,
+  ViewContainerRef,
+  ElementRef, EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router}   from '@angular/router';
 import {model} from '../../services/model.service';
@@ -16,6 +17,7 @@ import {metadata} from '../../services/metadata.service';
 @Component({
     templateUrl: '../templates/objecteditmodalwreference.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectEditModalWReference {

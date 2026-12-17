@@ -1,7 +1,7 @@
 /**
  * @module SpiceImporterModule
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 
 import {SpiceImporterService} from '../services/spiceimporter.service';
@@ -14,6 +14,7 @@ declare var _: any;
 @Component({
     selector: 'spice-importer-map',
     templateUrl: '../templates/spiceimportermap.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceImporterMap {

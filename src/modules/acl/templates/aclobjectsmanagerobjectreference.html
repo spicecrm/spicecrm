@@ -1,0 +1,19 @@
+<div class="slds-box_border">
+  <h2 class="slds-text-heading_small slds-p-around_x-small">
+    <system-label label="LBL_OWNERSHIP"/>
+  </h2>
+  <div class="slds-grid slds-wrap slds-p-horizontal_small slds-p-bottom_x-small">
+    @for (flag of flags; track flag.value) {
+    <div class="slds-size_1-of-2 slds-medium-size_1-of-4">
+      <system-checkbox [disabled]="!isEditMode()" [ngModel]="isFlagSet(flag.value)" (ngModelChange)="setFlag(flag.value, $event)">{{flag.display}}</system-checkbox>
+    </div>
+    }
+  </div>
+</div>
+<aclobjects-manager-object-linked-access-types [reference]="reference()"/>
+<div class="slds-box_border slds-m-top_x-small">
+  <h2 class="slds-text-heading_small slds-p-around_x-small">
+    <system-label label="LBL_FIELDVALUES"/>
+  </h2>
+  <aclobjects-manager-object-fieldvalues [reference]="reference()"/>
+</div>

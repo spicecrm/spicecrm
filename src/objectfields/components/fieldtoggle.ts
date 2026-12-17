@@ -1,4 +1,4 @@
-import {Component, OnInit} from "@angular/core";
+import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {fieldGeneric} from "./fieldgeneric";
 import {model} from "../../services/model.service";
 import {Router} from "@angular/router";
@@ -10,6 +10,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: 'field-toggle',
     templateUrl: '../templates/fieldtoggle.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
@@ -81,7 +82,7 @@ export class fieldToggle extends fieldGeneric implements OnInit{
      * @return boolean
      * */
     get disabled(): boolean {
-        return !this.model.checkAccess('edit');
+        return !this.model.checkAccess('edit') && !this.relatedmodels?.canEditRelationshipMappedField(this.fieldname, this.model);
     }
 
     /**

@@ -1,54 +1,62 @@
-<article class="slds-post slds-border--bottom slds-p-top--small">
-    <header class="slds-post__header slds-media">
-        <div class="slds-media__figure">
-            <span *ngIf="!note.user_image" class="slds-icon_container slds-icon-standard-empty slds-icon_container--circle">
-                <system-utility-icon [icon]="'user'" [size]="'x-small'" [addclasses]="'slds-icon'" [colorclass]="''"></system-utility-icon>
-            </span>
-            <img style="height: 40px; width: 40px" *ngIf="note.user_image" [src]="note.user_image"/>
-        </div>
-        <div *ngIf="!isEditing" class="slds-media__body">
-            <div class="slds-grid slds-grid--align-spread slds-has-flexi-truncate">
-                <p>
-                    <a href="javascript:void(0);">{{note.user_name}}</a> <ng-container *ngIf="!note.global"> • <system-utility-icon [icon]="'lock'" [size]="'xx-small'"></system-utility-icon></ng-container>
-                </p>
-                <system-utility-icon class="slds-col--bump-left slds-p-horizontal--x-small" icon="edit" size="xx-small" (click)="edit()" *ngIf="!hideDeleteButton()"></system-utility-icon>
-                <system-utility-icon icon="delete" size="xx-small" (click)="delete()" *ngIf="!hideDeleteButton()"></system-utility-icon>
-            </div>
-            <p class="slds-text-body--small"><a href="javascript:void(0);" class="slds-text-link--reset">{{getNoteTimeFromNow()}}</a></p>
-        </div>
-        <div *ngIf="isEditing" class="slds-media__body">
-            <div class="slds-publisher slds-publisher_comment slds-is-active">
-                <textarea class="slds-publisher__input slds-input_bare slds-text-longform"  style="height: 10rem;" [(ngModel)]="note.text"></textarea>
-                <div class="slds-publisher__actions slds-grid slds-grid_align-spread">
-                    <ul class="slds-grid">
-                        <li>
-                            <button class="slds-button slds-button_icon slds-button_icon-container" (click)="togglePrivate()">
-                                <system-utility-icon [icon]="getPrivateIcon()" [size]="'xx-small'"></system-utility-icon>
-                            </button>
-                        </li>
-                        <!--li>
-                            <button disabled class="slds-button slds-button_icon slds-button_icon-container">
-                                <system-button-icon icon="adduser"></system-button-icon>
-                            </button>
-                        </li-->
-                        <!--li>
-                            <button disabled class="slds-button slds-button_icon slds-button_icon-container">
-                                <system-button-icon icon="attach"></system-button-icon>
-                            </button>
-                        </li-->
-                    </ul>
-                    <ul class="slds-grid">
-                        <li>
-                            <button class="slds-button slds-button_icon slds-button_icon-container" (click)="saveNote()">
-                                <system-button-icon sprite="utility" icon="check"></system-button-icon>
-                            </button>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </header>
-    <div *ngIf="!isEditing" [innerHTML]="htmlValue">
-        <!--p>{{note.text}}</p-->
+<article class="slds-post" [class.slds-border_bottom]="!showsComments()">
+  <header class="slds-post__header slds-media">
+    <div class="slds-media__figure">
+      <spice-note-avatar [image]="note().user_image"/>
     </div>
+    <div class="slds-media__body">
+      <div class="slds-grid slds-grid_align-spread slds-has-flexi-truncate">
+        <p class="slds-truncate">
+          <span class="slds-text-title_bold">{{note().user_name}}</span>
+          @if (!note().global) {
+          <system-utility-icon class="slds-p-left_xx-small" icon="lock" size="xx-small" system-title="LBL_PRIVATE"/>
+          }
+        </p>
+        @if (canChange() && !isEditing()) {
+        <spice-note-action-menu class="slds-shrink-none" (edit$)="isEditing.set(true)" (delete$)="delete()"/>
+        }
+      </div>
+      <p class="slds-text-body_small slds-text-color_weak">{{timeFromNow()}}</p>
+    </div>
+  </header>
+  @if (isEditing()) {
+  <spice-note-publisher [text]="note().text" [global]="note().global" [autofocus]="true" [busy]="isSaving()" (publish$)="save($event)" (cancel$)="isEditing.set(false)"/>
+  } @else {
+  <div class="slds-post__content slds-text-longform" style="white-space: pre-wrap">{{note().text}}</div>
+  }
+  <footer class="slds-post__footer">
+    <ul class="slds-post__footer-actions-list slds-list_horizontal">
+      <li class="slds-col slds-item slds-m-right_medium">
+        <button class="slds-button_reset slds-post__footer-action" aria-haspopup="false" (click)="isCommenting.set(true)">
+          <system-utility-icon class="slds-m-right_xx-small" icon="comments" size="xx-small"/>
+          <system-label label="LBL_COMMENT"/>
+        </button>
+      </li>
+    </ul>
+    @if (note().replies.length > 0) {
+    <ul class="slds-post__footer-meta-list slds-list_horizontal slds-has-dividers_right slds-text-title">
+      <li class="slds-item"><span class="slds-p-right_xx-small">{{note().replies.length}}</span><system-label [label]="commentCountLabel()"/></li>
+    </ul>
+    }
+  </footer>
 </article>
+@if (showsComments()) {
+<div class="slds-feed__item-comments">
+  @if (note().replies.length > 0) {
+  <ul>
+    @for (reply of note().replies; track reply.id) {
+    <li><spice-note-reply [note]="reply"/></li>
+    }
+  </ul>
+  }
+  @if (isCommenting()) {
+  <div class="slds-media slds-comment">
+    <div class="slds-media__figure">
+      <spice-note-avatar [image]="currentUserImage" size="small"/>
+    </div>
+    <div class="slds-media__body">
+      <spice-note-publisher placeholder="LBL_WRITE_COMMENT" [showVisibility]="false" [autofocus]="true" [busy]="isSaving()" (publish$)="comment($event)" (cancel$)="isCommenting.set(false)"/>
+    </div>
+  </div>
+  }
+</div>
+}

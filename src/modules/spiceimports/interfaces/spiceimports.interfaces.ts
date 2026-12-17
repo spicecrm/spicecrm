@@ -13,6 +13,7 @@ export interface importLog {
     data: any;
     import_id: string;
     reference_id: string;
+    reference_type: string;
     reference_summary: string;
     showdetails?: boolean
 }

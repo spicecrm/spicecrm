@@ -1,128 +1,228 @@
-<workbench-header titlelabel="LBL_FIELDSET_MANAGER"></workbench-header>
-<div class="slds-p-around--small slds-border--bottom">
-    <div class="slds-grid slds-grid--vertical-align-center slds-form--inline">
-        <div class="slds-form-element">
-            <label class="slds-form-element__label"><system-label label="LBL_MODULE"></system-label></label>
-            <div class="slds-form-element__control" style="min-width:250px;">
-                <system-select [(ngModel)]="module" [idOnly]="true" [disabled]="modules.length == 0">
-                    <system-select-option value="*" display="*"/>
-                    @for (m of modules; track m) {
-                        <system-select-option [value]="m" [display]="m"/>
-                    }
-                </system-select>
-            </div>
-        </div>
-        <div class="slds-form-element" *ngIf="module">
-            <label class="slds-form-element__label"><system-label label="LBL_FIELDSET"></system-label></label>
-            <div class="slds-form-element__control" style="min-width:400px;">
-                <system-select [(ngModel)]="fieldset" [idOnly]="true" [disabled]="!module || (moduleFieldsets?.global.length == 0 && moduleFieldsets?.custom.length == 0)">
-                    @if (moduleFieldsets?.custom.length > 0) {
-                        @for (sysFieldset of moduleFieldsets.custom; track sysFieldset.id){
-                            <system-select-option [value]="sysFieldset.id" [display]="sysFieldset.name" [group]="'custom' + language.getLabel('LBL_FIELDSET')"/>
-                        }
-                    }
-                    @if (moduleFieldsets?.global.length > 0) {
-                        @for (sysFieldset of moduleFieldsets.global; track sysFieldset.id){
-                        <system-select-option [value]="sysFieldset.id" [display]="sysFieldset.name" [group]="'global' + language.getLabel('LBL_FIELDSET')"/>
-                        }
-                    }
-                </system-select>
-            </div>
-        </div>
-        <div class="slds-form-element slds-col--bump-left">
-            <button [disabled]="!currentFieldSet" class="slds-button slds-button--brand" (click)="openCopyModal()" >
-                <span><system-label label="LBL_COPY"></system-label></span>
-            </button>
-            <button [disabled]="!allowBarButtons" type="button" class="slds-button slds-button_icon slds-button_icon-border-filled" (click)="addFieldset()"><system-utility-icon [icon]="'add'" [size]="'x-small'"></system-utility-icon></button>
-        </div>
-    </div>
-</div>
-<div *ngIf="currentFieldSet" class="slds-theme--default">
-    <div class="slds-p-around--small slds-border--bottom slds-theme--default">
-        <div class="slds-grid slds-grid--vertical-align-end">
-            <div class="slds-form-element slds-p-right--x-small slds-size--1-of-5">
-                <label class="slds-form-element__label"><system-label label="LBL_SCOPE"></system-label></label>
-                <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
-                    <system-utility-icon addclasses="slds-icon slds-input__icon slds-input__icon_left slds-icon-text-default" [icon]="fieldSetType == 'global' ? 'world' : 'user'"></system-utility-icon>
-                    <input type="text" disabled class="slds-input" [ngModel]="fieldSetType"/>
+<div class="slds-grid slds-grid_vertical slds-height_full">
+    <workbench-header titlelabel="LBL_FIELDSET_MANAGER">
+        <workbench-header-controls>
+            <div>
+                <div class="slds-grid slds-grid_vertical-align-center slds-form_inline">
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label"><system-label label="LBL_MODULE"/></label>
+                        <div class="slds-form-element__control" style="min-width:250px;">
+                            <system-input-module [(ngModel)]="currentModule" [displayAsterisk]="true" (ngModelChange)="onModuleChange()"/>
+                        </div>
+                    </div>
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label"><system-label label="LBL_FIELDSET"/></label>
+                        <div class="slds-form-element__control" style="min-width:400px;">
+                            <system-select [ngModel]="$safeNavigationMigration(currentFieldSet?.id)" (ngModelChange)="fieldsetManagerService.loadCurrentFieldsetData($event)" [idOnly]="true" [disabled]="fieldsetsOptions?.custom.length == 0 && fieldsetsOptions?.global.length == 0">
+                                @if (fieldsetsOptions?.custom.length > 0) {
+                                    @for (sysFieldset of fieldsetsOptions.custom; track sysFieldset.id){
+                                        <system-select-option [value]="sysFieldset.id" [display]="sysFieldset.name" [group]="'custom' + language.getLabel('LBL_FIELDSET')"/>
+                                    }
+                                }
+                                @if (fieldsetsOptions?.global.length > 0) {
+                                    @for (sysFieldset of fieldsetsOptions.global; track sysFieldset.id){
+                                        <system-select-option [value]="sysFieldset.id" [display]="sysFieldset.name" [group]="'global' + language.getLabel('LBL_FIELDSET')"/>
+                                    }
+                                }
+                            </system-select>
+                        </div>
+                    </div>
+                    <div class="slds-form-element slds-col_bump-left">
+                        <button [disabled]="!allowBarButtons" (click)="fieldsetManagerService.createFieldset()" class="slds-button slds-button_icon slds-button_icon-border-filled">
+                            <system-button-icon icon="add"/>
+                        </button>
+                        <button [disabled]="!allowBarButtons || !currentFieldSet" class="slds-button slds-button_icon slds-button_icon-border-filled" (click)="fieldsetManagerService.duplicateMainFieldset()" >
+                            <system-button-icon icon="copy"/>
+                        </button>
+                        <button [disabled]="!currentFieldSet || !allowBarButtons" (click)="deleteFieldset()" system-title="LBL_DELETE" class="slds-button slds-button_icon slds-button_icon-border-filled">
+                            <system-button-icon icon="delete"/>
+                        </button>
+                        <button [disabled]="!tracker.canUndo()" (click)="tracker.undo()" class="slds-button slds-button_icon slds-button_icon-border-filled">
+                            <system-button-icon icon="undo"/>
+                        </button>
+                        <button [disabled]="!tracker.canRedo()" (click)="tracker.redo()" class="slds-button slds-button_icon slds-button_icon-border-filled">
+                            <system-button-icon icon="redo"/>
+                        </button>
+                        <button [disabled]="!tracker.changes().hasAnyChanges" (click)="save()" class="slds-button slds-button_icon slds-button_icon-border-filled">
+                            <system-button-icon icon="save"/>
+                        </button>
+                    </div>
                 </div>
             </div>
-            <div class="slds-form-element slds-p-right--x-small slds-size--1-of-5">
-                <label class="slds-form-element__label"><system-label label="LBL_NAME"></system-label></label>
-                <div class="slds-form-element__control">
-                    <input [disabled]="!view.isEditMode()" type="text" class="slds-input" [(ngModel)]="currentFieldSetName"/>
-                </div>
-            </div>
-            <div class="slds-form-element slds-p-right--x-small slds-size--1-of-5">
-                <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"></system-label></label>
-                <div class="slds-form-element__control">
-                    <system-input-package [(ngModel)]="currentFieldSetPackage"/>
-                </div>
-            </div>
-            <div class="slds-form-element slds-p-right--x-small slds-size--1-of-5">
-                <label class="slds-form-element__label"><system-label label="LBL_VERSION"></system-label></label>
-                <div class="slds-form-element__control">
-                    <system-input-version [(ngModel)]="currentFieldSetVersion"></system-input-version>
-                </div>
-            </div>
-            <div class="slds-form-element slds-p-right--x-small slds-size--1-of-5">
-                <label class="slds-form-element__label"><system-label label="LBL_ID"></system-label></label>
-                <div class="slds-form-element__control">
-                    <input type="text" disabled class="slds-input" [ngModel]="currentFieldSet"/>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="slds-grid">
-        <div class="slds-size--3-of-5 slds-p-horizontal--small slds-p-top--x-small slds-border--right" system-to-bottom marginBottom="57">
-            <div class="slds-tree_container" role="application" style="max-width: none;">
-                <ul class="slds-tree" role="tree" aria-labelledby="treeheading">
-                    <li *ngFor="let currentFieldSetItem of currentFieldSetItems" role="treeitem" [attr.aria-level]="currentFieldSetItem.level" (click)="selectItem(currentFieldSetItem, getDisplayType(currentFieldSetItem))" [ngClass]="{'slds-theme--shade' : isSelected(currentFieldSetItem.id)}">
-                        <div class="slds-tree__item slds-grid  slds-grid--vertical-align-center">
-                            <system-custom-icon *ngIf="getDisplayType(currentFieldSetItem) != ''" [icon]="getDisplayType(currentFieldSetItem)" size="x-small"></system-custom-icon>
-                            <div style="white-space:nowrap;">
-                                <a href="javascript:void(0);" role="presentation" class="slds-truncate">{{getDisplayName(currentFieldSetItem)}}</a>
-                            </div>
-                            <div class="slds-col_bump-left">
-                                <button [disabled]="!view.isEditMode() || currentFieldSetItem.type == 'field' || currentFieldSetItem.customModeGlobalField" class="slds-button slds-button--icon" title="add item"  (click)="addItem(currentFieldSetItem.data.fieldset)">
-                                    <system-button-icon [icon]="'new'"></system-button-icon>
-                                </button>
-                                <button [disabled]="!view.isEditMode() || currentFieldSetItem.type == 'field'" class="slds-button slds-button--icon" title="customize" (click)="openCopyModal(currentFieldSetItem)">
-                                    <system-button-icon [icon]="'copy'"></system-button-icon>
-                                </button>
-                                <button [disabled]="!view.isEditMode() || ((currentFieldSetItem.parentScope=='global' && edit_mode!='all') && currentFieldSetItem.type=='field')" class="slds-button slds-button--icon || customModeGlobalField" title="unlink item" (click)="unlinkItem(currentFieldSetItem)">
-                                    <system-button-icon [icon]="'remove_link'"></system-button-icon>
-                                </button>
+        </workbench-header-controls>
+    </workbench-header>
+    @if(currentFieldSet){
+        <div system-inner-drop-list-group class="slds-theme_default slds-grow slds-grid slds-grid_vertical">
+            <div class="slds-p-bottom_x-small slds-p-horizontal_x-small slds-border_bottom slds-theme_default">
+                <div class="slds-grid slds-grid_vertical-align-end">
+                    <div class="slds-form-element slds-p-right_x-small slds-size_1-of-6">
+                        <label class="slds-form-element__label"><system-label label="LBL_NAME"/>
+                            <system-utility-icon [icon]="currentFieldSet.scope == 'global' ? 'world' : 'user'" size="x-small" addclasses="slds-icon-text-default"/>
+                        </label>
+                        <div class="slds-form-element__control">
+                            <input type="text" [disabled]="!allowBarButtons" class="slds-input" [ngModel]="currentFieldSet.name" (ngModelChange)="onFieldsetNameChange($event)"/>
+                        </div>
+                    </div>
+                    <div class="slds-form-element slds-p-right_x-small slds-size_1-of-8">
+                        <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"/></label>
+                        <div class="slds-form-element__control">
+                            <system-input-package [disabled]="!allowBarButtons" [(ngModel)]="currentFieldSet.package"/>
+                        </div>
+                    </div>
+                    <div class="slds-form-element slds-p-right_x-small slds-size_1-of-8">
+                        <label class="slds-form-element__label"><system-label label="LBL_VERSION"/></label>
+                        <div class="slds-form-element__control">
+                            <system-input-version [disabled]="!allowBarButtons" [(ngModel)]="currentFieldSet.version"/>
+                        </div>
+                    </div>
+                    <div class="slds-form-element slds-p-right_x-small slds-size_1-of-6">
+                        <label class="slds-form-element__label"><system-label label="LBL_ID"/></label>
+                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_right">
+                            <input type="text" disabled class="slds-input" [ngModel]="currentFieldSet.id"/>
+                            <button system-title="LBL_COPY_TO_CLIPBOARD" (click)="copyIdToClipboard()" class="slds-button slds-button_icon slds-input__icon slds-input__icon_right">
+                                <system-button-icon icon="copy" size="xx-small"/>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="slds-form-element slds-p-right_x-small">
 
-                                <button [disabled]="!view.isEditMode() || currentFieldSetItem.index + 1 == currentFieldSetItem.count || currentFieldSetItem.customModeGlobalField" class="slds-button slds-button--icon" title="move down" (click)="moveDown(currentFieldSetItem)">
-                                    <system-button-icon [icon]="'down'"></system-button-icon>
-                                </button>
-
-                                <button [disabled]="!view.isEditMode() || currentFieldSetItem.index == 0 || currentFieldSetItem.customModeGlobalField" class="slds-button slds-button--icon" title="move up" (click)="moveUp(currentFieldSetItem)">
-                                    <system-button-icon [icon]="'up'"></system-button-icon>
+                        <button (click)="openLookupModal()" system-title="LBL_RECORD" class="slds-button slds-button_icon slds-button_icon-border">
+                            <system-button-icon icon="data_model"/>
+                        </button>
+                        <button (click)="view.isEditMode() ? view.setViewMode() : view.setEditMode()" [system-title]="view.isEditMode() ? 'LBL_VIEW_MODE' : 'LBL_EDIT_MODE'" class="slds-button slds-button_icon slds-button_icon-border">
+                            <system-button-icon [icon]="view.isEditMode() ? 'document_preview' : 'edit_form'"/>
+                        </button>
+                        <button (click)="toggleShowViewFieldsetNames()" system-title="LBL_TITLE" class="slds-button slds-button_icon slds-button_icon-border-filled">
+                            <system-button-icon [icon]="fieldsetManagerService.showViewFieldsetNames() ? 'preview' : 'hide'"/>
+                        </button>
+                        <button [disabled]="fieldsetManagerService.hasSubfieldsets()" (click)="fieldsetManagerService.tableViewMode.update(v => !v)" [class.slds-is-selected]="fieldsetManagerService.tableViewMode()" [system-title]="fieldsetManagerService.tableViewMode() ? 'LBL_DETAILS' : 'LBL_TABLE'" class="slds-button slds-button_icon slds-button_icon-border-filled">
+                            <system-button-icon [icon]="fieldsetManagerService.tableViewMode() ? 'summarydetail' : 'table'"/>
+                        </button>
+                        <system-input-radio-button-group [ngModel]="fieldsetManagerService.viewSize()" (ngModelChange)="fieldsetManagerService.viewSize.set($event)" [inputOptions]="layout.screenSizeOptions" class="slds-m-left_x-small"/>
+                        <button (click)="fieldsetManagerService.showAddPanel.set(!fieldsetManagerService.showAddPanel())" [class.slds-is-selected]="fieldsetManagerService.showAddPanel()" system-title="LBL_ADD" class="slds-button slds-button_icon slds-button_icon-border-filled">
+                            <system-button-icon icon="add"/>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="slds-grow">
+                <system-split-container class="slds-height_full">
+                    <system-split-container-left containerClass="slds-grow slds-border_right slds-height_full">
+                        <div cdkScrollable class="fieldset-manager-drag-boundary slds-height_full slds-p-horizontal_small slds-scrollable_y slds-p-top_x-small slds-theme_default">
+                            @if (fieldsetManagerService.tableViewMode()) {
+                                <div [style.width]="fieldsetManagerService.viewSize()" class="slds-align_absolute-center">
+                                    <div>
+                                        @if (fieldsetManagerService.viewSize() != '100%') {
+                                            <div class="slds-size_1-of-1 slds-grid slds-grid_vertical-align-center slds-is-relative slds-m-vertical_xx-small" style="height: 16px; border-left: 1px solid #aaa; border-right: 1px solid #aaa;">
+                                                <div style="height: 1px; width: 100%; background: #aaa"></div>
+                                                <span class="slds-theme_default slds-p-horizontal_xx-small slds-is-absolute" style="left: 50%; transform: translateX(-50%);">
+                                            {{fieldsetManagerService.viewSize()}}
+                                        </span>
+                                            </div>
+                                        }
+                                        <fieldset-manager-view-list/>
+                                    </div>
+                                </div>
+                            } @else {
+                                <div system-inner-drop-list [cdkDropListData]="fieldsetManagerService.rootDisplayItem()" [id]="currentFieldSet.id" (cdkDragDropped)="handleDrop($event)" [class.fieldset-manager-droplist-highlight]="innerDropListsService.isListEntered(currentFieldSet.id)" [style.width]="fieldsetManagerService.viewSize()" style="min-height: 50px" class="slds-size_1-of-1 slds-align_absolute-center slds-grid_vertical slds-p-around_xxx-small">
+                                    @if (fieldsetManagerService.viewSize() != '100%') {
+                                        <div class="slds-size_1-of-1 slds-grid slds-grid_vertical-align-center slds-is-relative slds-m-vertical_xx-small" style="height: 16px; border-left: 1px solid #aaa; border-right: 1px solid #aaa;">
+                                            <div style="height: 1px; width: 100%; background: #aaa"></div>
+                                            <span class="slds-theme_default slds-p-horizontal_xx-small slds-is-absolute" style="left: 50%; transform: translateX(-50%);">
+                                            {{fieldsetManagerService.viewSize()}}
+                                        </span>
+                                        </div>
+                                    }
+                                    @for(item of fieldsetManagerService.currentDisplayItems(); track item.id) {
+                                        @if(item.type == 'fieldset') {
+                                            <fieldset-manager-view-fieldset [item]="item" system-inner-drop-list-item [cdkDragData]="item" [ngStyle]="fieldsetManagerService.showViewFieldsetNames() ? {'margin-bottom': '.25rem'} : null" class="spice-display-block slds-size_1-of-1 slds-m-vertical_xx-small"/>
+                                        } @else {
+                                            <fieldset-manager-view-field [item]="item" system-inner-drop-list-item [cdkDragData]="item" class="slds-size_1-of-1"/>
+                                        }
+                                    }
+                                </div>
+                            }
+                            <div class="slds-p-around_small slds-theme_default spice-sticky-bottom slds-align_absolute-center slds-border_top slds-m-top_small">
+                                <button class="slds-button slds-button_icon" system-title="LBL_ADD" (click)="addItem()">
+                                    <system-button-icon [icon]="'new'"/>
                                 </button>
                             </div>
                         </div>
-                    </li>
-                </ul>
-            </div>
-            <div class="slds-p-around--small slds-align--absolute-center slds-border--top slds-m-top--small">
-                <button [disabled]="!view.isEditMode()" class="slds-button slds-button--icon" title="add item" (click)="addItem()">
-                    <system-button-icon [icon]="'new'"></system-button-icon>
-                </button>
+                    </system-split-container-left>
+                    <system-split-container-right containerClass="slds-size_2-of-5 slds-scrollable_y slds-height_full">
+                        <div class="slds-height_full slds-p-horizontal_small slds-p-vertical_x-small slds-size_1-of-1">
+                            @if (fieldsetManagerService.showAddPanel()) {
+                                <div class="fieldset-manager-add-panel">
+                                    <h4 class="slds-m-bottom_x-small slds-text-title_caps">
+                                        <system-label label="LBL_NEW"/>
+                                    </h4>
+                                    <div system-inner-drop-list [dropInDisabled]="true" [cdkDropListHasAnchor]="true" id="fieldset-manager-add-new-item" class="slds-m-bottom_x-small slds-grid">
+                                        @if (!fieldsetManagerService.tableViewMode()) {
+                                        <div system-inner-drop-list-item cdkDragData="fieldset" style="border-radius: 3px;" class="slds-m-right_x-small slds-drag--preview slds-theme_shade slds-grid slds-p-vertical_xx-small slds-p-horizontal_x-small">
+                                            <div *cdkDragPlaceholder class="fieldset-manager-drag-placeholder">
+                                                <div style="border-radius: 3px;" class="slds-m-right_x-small slds-theme_shade slds-grid slds-p-vertical_xx-small slds-p-horizontal_x-small">
+                                                    <system-label label="LBL_FIELDSET"/>
+                                                </div>
+                                            </div>
+                                            <div *cdkDragPreview class="fieldset-manager-drag-preview slds-drag--preview">
+                                                <system-label label="LBL_FIELDSET"/>
+                                            </div>
+                                            <button cdkDragHandle class="slds-button slds-button_icon slds-m-right_x-small"><system-button-icon icon="rows"/></button>
+                                            <system-label label="LBL_FIELDSET"/>
+                                        </div>
+                                        }
+                                        <div system-inner-drop-list-item cdkDragData="field" style="border-radius: 3px;" class="slds-drag--preview slds-theme_shade slds-grid slds-p-vertical_xx-small slds-p-horizontal_x-small">
+                                            <div *cdkDragPlaceholder class="fieldset-manager-drag-placeholder">
+                                                <div style="border-radius: 3px;" class="slds-theme_shade slds-grid slds-p-vertical_xx-small slds-p-horizontal_x-small">
+                                                  <system-label label="LBL_FIELD"/>
+                                                </div>
+                                            </div>
+                                            <div *cdkDragPreview class="fieldset-manager-drag-preview slds-drag--preview">
+                                                <system-label label="LBL_FIELD"/>
+                                            </div>
+                                            <button cdkDragHandle class="slds-button slds-button_icon slds-m-right_x-small"><system-button-icon icon="rows"/></button>
+                                            <system-label label="LBL_FIELD"/>
+                                        </div>
+                                    </div>
+                                    @if (fieldDefList.length > 0) {
+                                        <h4 class="slds-m-bottom_x-small slds-text-title_caps">
+                                            <system-label label="LBL_FIELDS"/>
+                                        </h4>
+                                        <div class="slds-grid slds-theme_shade slds-p-vertical_xx-small slds-p-horizontal_x-small slds-border_bottom">
+                                            <div class="slds-no-flex" style="width: 2rem;"></div>
+                                            <div class="slds-grow"><system-label label="LBL_NAME"/></div>
+                                            <div class="slds-grow"><system-label label="LBL_TECHNICAL_NAME"/></div>
+                                        </div>
+                                        <div system-inner-drop-list [dropInDisabled]="true" [cdkDropListHasAnchor]="true" id="fieldset-manager-add-field">
+                                            <div class="slds-theme_shade slds-p-vertical_x-small slds-p-horizontal_x-small">
+                                                <system-input-text [(ngModel)]="fieldSearchTerm" icon="search" class="spice-display-block slds-m-bottom_xx-small"/>
+                                            </div>
+                                            @for (field of filteredFieldDefList(); track field.id) {
+                                                <div system-inner-drop-list-item [cdkDragData]="field.id" class="slds-grid slds-p-vertical_xx-small slds-p-horizontal_x-small slds-border_bottom">
+                                                    <div *cdkDragPreview class="fieldset-manager-drag-preview slds-drag--preview">
+                                                        {{field.name}}
+                                                    </div>
+                                                    <div *cdkDragPlaceholder class="fieldset-manager-drag-placeholder">
+                                                        {{field.name}}
+                                                    </div>
+                                                    <div class="slds-no-flex" style="width: 2rem;">
+                                                        <button cdkDragHandle class="slds-button slds-button_icon"><system-button-icon icon="rows"/></button>
+                                                    </div>
+                                                    <div class="slds-grow">{{field.name}}</div>
+                                                    <div class="slds-grow">{{field.id}}</div>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            } @else if (fieldsetManagerService.selectedItemData() && fieldsetManagerService.selectedDisplayItem()?.type == 'fieldset') {
+                                <fieldsetmanager-fieldset-details/>
+                            } @else if (fieldsetManagerService.selectedItemData() && fieldsetManagerService.selectedDisplayItem()?.type == 'field') {
+                                <fieldsetmanager-field-details/>
+                            }
+                        </div>
+                    </system-split-container-right>
+                </system-split-container>
             </div>
         </div>
-        <div class="slds-size--2-of-5 slds-p-horizontal--small slds-p-vertical--x-small">
-            <fieldsetmanager-fieldset-details *ngIf="selectedItem?.type == 'fieldset'" [fieldset]="selectedItem"></fieldsetmanager-fieldset-details>
-            <fieldsetmanager-field-details *ngIf="selectedItem?.type == 'field'" [module]="currentModule" [field]="selectedItem"></fieldsetmanager-field-details>
-        </div>
-    </div>
-    <div class="slds-text-align--right slds-p-around--small slds-border--top">
-        <button  [disabled]="!view.isEditMode()" type="button" class="slds-button slds-button--brand" (click)="saveChanges()">
-            <system-label label="LBL_SAVE"></system-label>
-        </button>
-        <button [disabled]="!view.isEditMode()" class="slds-button slds-button--neutral" system-title="LBL_DELETE" (click)="delete()">
-            <system-button-icon icon="delete"></system-button-icon>
-        </button>
-    </div>
+    }
 </div>

@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input, OnChanges,} from "@angular/core";
+import {Component, Input, OnChanges, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {libloader} from "../../services/libloader.service";
 
@@ -10,6 +10,7 @@ declare let JsBarcode: any;
 @Component({
     selector: "field-barcode-renderer",
     templateUrl: "../templates/fieldbarcoderenderer.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldBarcodeRenderer implements OnChanges {

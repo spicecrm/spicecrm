@@ -2,17 +2,19 @@
  * @module ModuleACL
  */
 import {
-    AfterViewInit,
-    ComponentFactoryResolver,
-    Component,
-    ElementRef,
-    NgModule,
-    ViewChild,
-    ViewContainerRef,
-    Output,
-    EventEmitter,
-    Input,
-    OnChanges, output, signal
+  AfterViewInit,
+  Component,
+  ElementRef,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  Output,
+  EventEmitter,
+  Input,
+  OnChanges,
+  output,
+  signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {metadata} from '../../../services/metadata.service';
@@ -23,6 +25,7 @@ import {modelutilities} from '../../../services/modelutilities.service';
 @Component({
     templateUrl: '../templates/aclprofilesmanageraddobjectmodal.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLProfilesManagerAddObjectModal {

@@ -1,7 +1,7 @@
 /**
  * @module ModuleEmails
  */
-import {Component, ViewContainerRef, ViewChild, AfterViewInit, OnInit} from "@angular/core";
+import {Component, ViewContainerRef, ViewChild, AfterViewInit, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
 import {view} from "../../../services/view.service";
@@ -12,6 +12,7 @@ import {language} from "../../../services/language.service";
 @Component({
     templateUrl: "../templates/emailtoleadmodal.html",
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailToLeadModal implements OnInit, AfterViewInit {

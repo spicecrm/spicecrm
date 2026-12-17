@@ -1,34 +1,51 @@
-<div style="width: 30px; height: 30px;" class="slds-m-right--x-small slds-align--absolute-center">
-    <system-file-icon *ngIf="!file.thumbnail" [filename]="file.display_name ? file.display_name : file.filename" divClass="" [filemimetype]="file.file_mime_type"  size="small"></system-file-icon>
-    <div *ngIf="file.thumbnail">
-        <img [src]="'data:image/jpg;base64,' + file.thumbnail"/>
-    </div>
+<div style="width: 30px; height: 30px" class="slds-m-right_x-small slds-align_absolute-center">
+  @if (!file.thumbnail) {
+  <system-file-icon [filename]="file.display_name ? file.display_name : file.filename" divClass="" [filemimetype]="file.file_mime_type" size="small"></system-file-icon>
+  } @if (file.thumbnail) {
+  <div>
+    <img [src]="'data:image/jpg;base64,' + file.thumbnail" />
+  </div>
+  }
 </div>
 <div class="slds-media__body">
-    <div class="slds-grid slds-grid_vertical-align-center slds-grid--align-spread slds-has-flexi-truncate">
-        <h3 class="slds-truncate slds-text-heading--x-small slds-p-right--xxx-small" (click)="preview($event)">
-            <a href="javascript:void(0);">{{file.display_name ? file.display_name : file.filename}}</a>
-        </h3>
-        <div *ngIf="!uploading && editmode" class="slds-shrink-none">
-            <button  class="slds-button slds-button--icon" (click)="deleteFile()">
-                <system-button-icon icon="clear"></system-button-icon>
-            </button>
-        </div>
+  <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-has-flexi-truncate">
+    <h3 class="slds-truncate slds-p-right_xxx-small" (click)="preview($event)">
+      <a href="javascript:void(0);">{{file.display_name ? file.display_name : file.filename}}</a>
+    </h3>
+    @if (!uploading && editmode) {
+    <div class="slds-shrink-none">
+      <button class="slds-button slds-button_icon" (click)="deleteFile()">
+        <system-button-icon icon="clear"></system-button-icon>
+      </button>
     </div>
-    <div *ngIf="!uploading" class="slds-tile__detail slds-text-body--small">
-        <ul class="slds-list--horizontal slds-has-dividers--left">
-            <li class="slds-item">{{filedate}}</li>
-            <li class="slds-item">{{humanFileSize}}</li>
-        </ul>
+    } @else if (!uploading && showActions()) {
+    <div class="slds-shrink-none slds-m-left_x-small">
+      <button class="slds-button slds-button_icon" system-title="LBL_PREVIEW" (click)="preview($event)">
+        <system-button-icon icon="preview"/>
+      </button>
+      <button class="slds-button slds-button_icon" system-title="LBL_DOWNLOAD" (click)="downloadFile()">
+        <system-button-icon icon="download"/>
+      </button>
     </div>
-    <div *ngIf="uploading" class="slds-grid slds-grid_vertical-align-center slds-grid--align-spread slds-has-flexi-truncate">
-        <div class="slds-progress-bar">
-            <span class="slds-progress-bar__value" [ngStyle]="progressbarstyle">
-                <span class="slds-assistive-text">Progress: 25%</span>
-            </span>
-        </div>
-        <div class="slds-text-align--right" style="width: 50px;">
-            {{file.uploadprogress}} %
-        </div>
+    }
+  </div>
+  @if (!uploading) {
+  <div class="slds-tile__detail slds-text-body_small">
+    <ul class="slds-list_horizontal slds-has-dividers_left">
+      @if (!showActions()) {
+      <li class="slds-item">{{filedate}}</li>
+      }
+      <li class="slds-item">{{humanFileSize}}</li>
+    </ul>
+  </div>
+  } @if (uploading) {
+  <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-has-flexi-truncate">
+    <div class="slds-progress-bar">
+      <span class="slds-progress-bar__value" [ngStyle]="progressbarstyle">
+        <span class="slds-assistive-text">Progress: 25%</span>
+      </span>
     </div>
+    <div class="slds-text-align_right" style="width: 50px">{{file.uploadprogress}} %</div>
+  </div>
+  }
 </div>

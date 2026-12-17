@@ -4,7 +4,7 @@
  * @module services
  */
 import {Injectable} from '@angular/core';
-import {HttpClient, HttpEventType, HttpHeaders, HttpParams} from "@angular/common/http";
+import {HttpClient, HttpDownloadProgressEvent, HttpEventType, HttpHeaders, HttpParams, HttpResponse} from "@angular/common/http";
 import {Subject, Observable, BehaviorSubject, Subscription} from 'rxjs';
 
 import {configurationService} from './configuration.service';
@@ -229,9 +229,10 @@ export class backend {
      * @param params an object with additonal params to be sent to the backend with the get request
      * @param body an object being sent as body/payload with the request
      * @param refID
+     * @param additionalHeaders headers sent additionally to the session headers, not applied to staged requests
      * @return an Observable that is resolved with the JSON decoded response from the request. If an error occurs the error is returns as error from the Observable
      */
-    public postRequest(route: string = "", params: any = {}, body: any = {}, refID?: string): Observable<any> {
+    public postRequest(route: string = "", params: any = {}, body: any = {}, refID?: string, additionalHeaders: Record<string, string> = {}): Observable<any> {
 
         const responseSubject = new Subject<any>();
 
@@ -243,6 +244,7 @@ export class backend {
             this.increasePendingCount();
 
             let headers = this.getHeaders();
+            Object.entries(additionalHeaders).forEach(([name, value]) => headers = headers.set(name, value));
             if (body) {
                 headers = headers.set("Content-Type", "application/json");
             } else {
@@ -275,6 +277,61 @@ export class backend {
                 this.pendingRequests[refID] = subscription;
             }
         }
+        return responseSubject.asObservable();
+    }
+
+    /**
+     * POST request whose response is a stream of newline delimited JSON objects; emits each object as soon as its line arrived and completes with the response
+     * @param route the route to be called on the backend
+     * @param params additional query params
+     * @param body the payload
+     */
+    public postStreamRequest(route: string, params: object = {}, body: object = {}): Observable<unknown> {
+        const responseSubject = new Subject<unknown>();
+        let processedLength = 0;
+
+        // emits every complete line of the text received so far that was not emitted yet
+        const emitLines = (text: string, isComplete: boolean) => {
+            const end = isComplete ? text.length : text.lastIndexOf('\n') + 1;
+            if (end <= processedLength) return;
+
+            text.substring(processedLength, end).split('\n').filter(line => line.trim()).forEach(line => {
+                try {
+                    responseSubject.next(JSON.parse(line));
+                } catch (e) {
+                    // a line that is not JSON, e.g. a PHP notice, is skipped
+                }
+            });
+            processedLength = end;
+        };
+
+        this.increasePendingCount();
+
+        this.http.request('POST', this.configurationService.getBackendUrl() + '/' + encodeURI(route), {
+            body,
+            headers: this.getHeaders().set('Content-Type', 'application/json'),
+            params: this.prepareParams(params),
+            observe: 'events',
+            reportProgress: true,
+            responseType: 'text'
+        }).subscribe({
+            next: event => {
+                if (event.type === HttpEventType.DownloadProgress) {
+                    emitLines((event as HttpDownloadProgressEvent).partialText ?? '', false);
+                } else if (event.type === HttpEventType.Response) {
+                    emitLines((event as HttpResponse<string>).body ?? '', true);
+                    this.decreasePendingCount();
+                    responseSubject.complete();
+                }
+            },
+            error: err => {
+                this.decreasePendingCount();
+                if (!this.handleError(err, route, 'POST', {getParams: params, body}, responseSubject)) {
+                    responseSubject.error(err);
+                }
+            }
+        });
+
         return responseSubject.asObservable();
     }
 
@@ -613,9 +670,10 @@ export class backend {
      * @param route  the route to be called on the backend e.g. 'modules/Account/<guid>'
      * @param params an object with additional params to be sent to the backend with the get request
      * @param refID
+     * @param additionalHeaders headers sent additionally to the session headers, not applied to staged requests
      * @return an Observable that is resolved with the JSON decoded response from the request. If an error occurs the error is returns as error from the Observable
      */
-    public deleteRequest(route: string = "", params: any = {}, refID?: string): Observable<any> {
+    public deleteRequest(route: string = "", params: any = {}, refID?: string, additionalHeaders: Record<string, string> = {}): Observable<any> {
 
         const responseSubject = new Subject<any>();
 
@@ -624,9 +682,13 @@ export class backend {
             this.stageRequest('DELETE', route, {getParams: params}, responseSubject);
         } else {
             this.increasePendingCount();
+
+            let headers = this.getHeaders();
+            Object.entries(additionalHeaders).forEach(([name, value]) => headers = headers.set(name, value));
+
             const subscription = this.http.delete(
                 this.configurationService.getBackendUrl() + "/" + route,
-                {headers: this.getHeaders(), params: this.prepareParams(params)}
+                {headers: headers, params: this.prepareParams(params)}
             ).subscribe({
                 next: (res) => {
                     this.decreasePendingCount();

@@ -1,8 +1,9 @@
-import {Component, ComponentRef, EventEmitter, OnDestroy} from '@angular/core';
+import {Component, ComponentRef, EventEmitter, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'administration-backup-manager-preview-modal',
     templateUrl: '../templates/administrationbackupmanagerpreviewmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

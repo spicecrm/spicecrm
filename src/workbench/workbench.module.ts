@@ -12,6 +12,7 @@ import {ObjectFields} from "../objectfields/objectfields";
 import {ObjectComponents} from "../objectcomponents/objectcomponents";
 import {GlobalComponents} from "../globalcomponents/globalcomponents";
 import {DragDropModule} from '@angular/cdk/drag-drop';
+import {CdkScrollableModule} from '@angular/cdk/scrolling';
 
 // COMPONENTs
 import {DictionaryManagerItemStatus} from "./components/dictionarymanageritemstatus";
@@ -36,6 +37,9 @@ import {DictionaryManagerRelationshipAddOneToManyPolymorph} from "./components/d
 import {DictionaryManagerRelationshipContainerOneToManyPolymorph} from "./components/dictionarymanagerrelationshipcontaineronetomanypolymorph";
 import {DictionaryManagerRelationshipContainerOneToManyPolymorphAddRelated} from "./components/dictionarymanagerrelationshipcontaineronetomanypolymorphaddrelated";
 import {DictionaryManagerRelationshipContainerManyToMany} from "./components/dictionarymanagerrelationshipcontainermanytomany";
+import {DictionaryManagerRelationshipContainerManyToManyPolymorph} from "./components/dictionarymanagerrelationshipcontainermanytomanypolymorph";
+import {DictionaryManagerRelationshipAddManyToManyPolymorph} from "./components/dictionarymanagerrelationshipaddmanytomanypolymorph";
+import {DictionaryManagerRelationshipPolymorphs} from "./components/dictionarymanagerrelationshippolymorphs";
 import {DictionaryManagerRelationshipContainerManyToManyProspectlists} from "./components/dictionarymanagerrelationshipcontainermanytomanyprospectlists";
 import {DictionaryManagerRelationshipAddParent} from "./components/dictionarymanagerrelationshipaddparent";
 import {DictionaryManagerRelationshipContainerParent} from "./components/dictionarymanagerrelationshipcontainerparent";
@@ -46,6 +50,7 @@ import {DictionaryManagerIndexAddType} from "./components/dictionarymanagerindex
 import {DictionaryManagerIndexDetails} from "./components/dictionarymanagerindexdetails";
 import {DictionaryManagerFields} from "./components/dictionarymanagerfields";
 import {DictionaryManagerDeleteFieldsModal} from "./components/dictionarymanagerdeletefieldsmodal";
+import {DictionaryManagerReshuffleModal} from "./components/dictionarymanagerreshufflemodal";
 import {DictionaryManagerDeleteModal} from "./components/dictionarymanagerdeletemodal";
 
 import {DictionaryIndexes} from "./components/dictionaryindexes";
@@ -56,7 +61,8 @@ import {DomainManagerDefinitions} from "./components/domainmanagerdefinitions";
 import {DomainManagerFields} from "./components/domainmanagerfields";
 import {DomainManagerFieldTabs} from "./components/domainmanagerfieldtabs";
 import {DomainManagerFieldDetails} from "./components/domainmanagerfielddetails";
-import {DomainManagerFieldValidation} from "./components/domainmanagerfieldvalidation";
+import {DomainManagerFieldValidationOptions} from "./components/domainmanagerfieldvalidationoptions";
+import {DomainManagerFieldValidationForeign} from "./components/domainmanagerfieldvalidationforeign";
 import {DomainManagerAddDefinitionModal} from "./components/domainmanageradddefinitionmodal";
 import {DomainManagerAddFieldModal} from "./components/domainmanageraddfieldmodal";
 import {DomainManagerSelectValidation} from "./components/domainmanagerselectvalidation";
@@ -67,7 +73,7 @@ import {FieldsetManager} from "./components/fieldsetmanager";
 import {FieldsetManagerFieldsetDetails} from "./components/fieldsetmanagerfieldsetdetails";
 import {FieldsetManagerFieldDetails} from "./components/fieldsetmanagerfielddetails";
 import {FieldsetManagerAddDialog} from "./components/fieldsetmanageradddialog";
-import {FieldsetManagerEditDialog} from "./components/fieldsetmanagereditdialog";
+import {FieldsetManagerCreateFieldsetModal} from "./components/fieldsetmanagercreatefieldsetmodal";
 
 import {ActionsetManager} from "./components/actionsetmanager";
 import {ActionsetManagerActionDetails} from "./components/actionsetmanageractiondetails";
@@ -125,6 +131,7 @@ import {ModuleConfigAddDialog} from "./components/moduleconfigadddialog";
 import {FieldsetManagerCopyDialog} from "./components/fieldsetmanagercopydialog";
 import {WorkbenchConfigOptionFieldset} from "./components/workbenchconfigoptionfieldset";
 import {WorkbenchConfigOptionModulefilter} from "./components/workbenchconfigoptionmodulefilter";
+import {WorkbenchConfigOptionOutputtemplate} from "./components/workbenchconfigoptionoutputtemplate";
 import {WorkbenchConfigOptionActionset} from "./components/workbenchconfigoptionactionset";
 import {WorkbenchConfigOptionBoolean} from "./components/workbenchconfigoptionboolean";
 import {WorkbenchConfigOptionComponentset} from "./components/workbenchconfigoptioncomponentset";
@@ -165,8 +172,10 @@ import {AdminMenuManager} from "./components/adminmenumanager";
 import {AdminMenuManagerEditGroupModal} from "./components/adminmenumanagereditgroupmodal"
 import {AdminMenuManagerEditComponentModal} from "./components/adminmenumanagereditcomponentmodal";
 import {GitPullFromRepository} from "./components/gitpullfromrepository";
-import {GitStatusOfRepository} from "./components/gitstatusofrepository";
+import {GitPullFromRepositoryLoginModal} from "./components/gitpullfromrepositoryloginmodal";
+import {GitLogModal} from "./components/gitlogmodal";
 import {DictionaryManagerRepairAll} from "./components/dictionarymanagerrepairall";
+import {DictionaryManagerDatabaseAnalysis} from "./components/dictionarymanagerdatabaseanalysis";
 import {DictionaryManagerRelationshipAddEmailAddress} from "./components/dictionarymanagerrelationshipaddemailaddress";
 import {DictionaryManagerRelationshipContainerEmailAddress} from "./components/dictionarymanagerrelationshipcontaineremailaddress";
 import {DictionaryManagerCloneDefinitionModal} from "./components/dictionarymanagerclonedefinitionmodal";
@@ -192,7 +201,10 @@ import {WorkbenchConfigOptionKanban} from "./components/workbenchconfigoptionkan
 import {DomainManagerDefinitionUsageModal} from "./components/domainmanagerdefinitionusagemodal";
 import {DictionaryManagerUsageModal} from "./components/dictionarymanagereusagemodal";
 import {DictionaryManagerFilterItemsPipe} from "./pipes/dictionarymanagerfilteritems.pipe";
+import {AdminMenuManagerFilterGroupsPipe} from "./pipes/adminmenumanagerfiltergroups.pipe";
 import {DictionaryManagerFieldDefinitionModal} from "./components/dictionarymanagerfielddefinitionmodal";
+import {DictionaryManagerQueryModal} from "./components/dictionarymanagerquerymodal";
+import {DictionaryManagerQueryModalDetails} from "./components/dictionarymanagerquerymodaldetails";
 import {MailboxesSpiceGatewayManager} from "./components/mailboxesspicegatewaymanager";
 import {
     DictionaryManagerRelationshipAddManyToManySelf
@@ -200,7 +212,27 @@ import {
 import {DictionaryRelationships} from "./components/dictionaryrelationships";
 import {DictionaryRelationshipsDefinitions} from "./components/dictionaryrelationshipsdefinitions";
 import {DomainValidations} from "./components/domainvalidations";
+import {DomainValidationsList} from "./components/domainvalidationslist";
+import {DictionaryErmViewer} from "./components/dictionaryermviewer";
+import {DictionaryErmViewerList} from "./components/dictionaryermviewerlist";
+import {DictionaryErmViewerCanvas} from "./components/dictionaryermviewercanvas";
+import {DictionaryErmViewerDetails} from "./components/dictionaryermviewerdetails";
+import {DictionaryErmViewerMain} from "./components/dictionaryermviewermain";
+import {DictionaryManagerErmModal} from "./components/dictionarymanagerermmodal";
+import {DomainValidationValues} from "./components/domainvalidationvalues";
+import {DomainValidationForeign} from "./components/domainvalidationforeign";
 import {DomainValidationUsageModal} from "./components/domainvalidationusagemodal";
+import {WorkbenchConfigOptionDictionaryid} from "./components/workbenchconfigoptiondictionaryid";
+import {WorkbenchConfigOptionJson} from "./components/workbenchconfigoptionjson";
+import {WorkbenchConfigOptionDictionaryname} from "./components/workbenchconfigoptiondictionaryname";
+import {WorkbenchConfigOptionJsonarray} from "./components/workbenchconfigoptionjsonarray";
+import {WorkbenchConfigOptionEnum} from "./components/workbenchconfigoptionenum";
+import {WorkbenchConfigOptionIcon} from "./components/workbenchconfigoptionicon";
+import {FieldsetManagerViewFieldset} from "./components/fieldsetmanagerviewfieldset";
+import {FieldsetManagerViewField} from "./components/fieldsetmanagerviewfield";
+import {FieldsetManagerViewList} from "./components/fieldsetmanagerviewlist";
+import {FieldsetManagerViewListItem} from "./components/fieldsetmanagerviewlistitem";
+
 
 
 @NgModule({
@@ -213,7 +245,9 @@ import {DomainValidationUsageModal} from "./components/domainvalidationusagemoda
         ObjectComponents,
         GlobalComponents,
         DragDropModule,
-        DictionaryManagerFilterItemsPipe
+        CdkScrollableModule,
+        DictionaryManagerFilterItemsPipe,
+        AdminMenuManagerFilterGroupsPipe
     ],
     declarations: [
         CategoryTreeManager,
@@ -226,7 +260,8 @@ import {DomainValidationUsageModal} from "./components/domainvalidationusagemoda
         DomainManagerFields,
         DomainManagerFieldTabs,
         DomainManagerFieldDetails,
-        DomainManagerFieldValidation,
+        DomainManagerFieldValidationOptions,
+        DomainManagerFieldValidationForeign,
         DomainManagerAddDefinitionModal,
         DomainManagerAddFieldModal,
         DomainManagerSelectValidation,
@@ -259,6 +294,9 @@ import {DomainValidationUsageModal} from "./components/domainvalidationusagemoda
         DictionaryManagerRelationshipAddEmailAddress,
         DictionaryManagerRelationshipContainerEmailAddress,
         DictionaryManagerRelationshipContainerManyToMany,
+        DictionaryManagerRelationshipContainerManyToManyPolymorph,
+        DictionaryManagerRelationshipAddManyToManyPolymorph,
+        DictionaryManagerRelationshipPolymorphs,
         DictionaryManagerRelationshipContainerManyToManyProspectlists,
         DictionaryManagerRelationshipAddParent,
         DictionaryManagerRelationshipContainerParent,
@@ -269,8 +307,10 @@ import {DomainValidationUsageModal} from "./components/domainvalidationusagemoda
         DictionaryManagerIndexDetails,
         DictionaryManagerFields,
         DictionaryManagerDeleteFieldsModal,
+        DictionaryManagerReshuffleModal,
         DictionaryManagerDeleteModal,
         DictionaryManagerRepairAll,
+        DictionaryManagerDatabaseAnalysis,
         DictionaryIndexes,
         DictionaryIndexesDefinitions,
         DictionaryRelationships,
@@ -279,7 +319,7 @@ import {DomainValidationUsageModal} from "./components/domainvalidationusagemoda
         FieldsetManagerFieldsetDetails,
         FieldsetManagerFieldDetails,
         FieldsetManagerAddDialog,
-        FieldsetManagerEditDialog,
+        FieldsetManagerCreateFieldsetModal,
         FieldsetManagerCopyDialog,
         ActionsetManager,
         ActionsetManagerActionDetails,
@@ -292,6 +332,7 @@ import {DomainValidationUsageModal} from "./components/domainvalidationusagemoda
         WorkbenchConfigOptionDefault,
         WorkbenchConfigOptionFieldset,
         WorkbenchConfigOptionModulefilter,
+        WorkbenchConfigOptionOutputtemplate,
         WorkbenchConfigOptionComponentset,
         WorkbenchConfigOptionModule,
         WorkbenchConfigOptionActionset,
@@ -366,7 +407,8 @@ import {DomainValidationUsageModal} from "./components/domainvalidationusagemoda
         AdminMenuManagerEditGroupModal,
         AdminMenuManagerEditComponentModal,
         GitPullFromRepository,
-        GitStatusOfRepository,
+        GitPullFromRepositoryLoginModal,
+        GitLogModal,
         HooksManager,
         HooksManagerHooks,
         HooksManagerHooksEditModal,
@@ -384,10 +426,31 @@ import {DomainValidationUsageModal} from "./components/domainvalidationusagemoda
         HL7ManagerRule,
         WorkbenchConfigOptionKanban,
         DictionaryManagerFieldDefinitionModal,
+        DictionaryManagerQueryModal,
+        DictionaryManagerQueryModalDetails,
         MailboxesSpiceGatewayManager,
         DictionaryManagerRelationshipAddManyToManySelf,
         DomainValidations,
+        DomainValidationsList,
+        DictionaryErmViewer,
+        DictionaryErmViewerList,
+        DictionaryErmViewerCanvas,
+        DictionaryErmViewerDetails,
+        DictionaryErmViewerMain,
+        DictionaryManagerErmModal,
+        DomainValidationValues,
+        DomainValidationForeign,
         DomainValidationUsageModal,
+        WorkbenchConfigOptionDictionaryid,
+        WorkbenchConfigOptionDictionaryname,
+        WorkbenchConfigOptionJson,
+        WorkbenchConfigOptionJsonarray,
+        WorkbenchConfigOptionEnum,
+        WorkbenchConfigOptionIcon,
+        FieldsetManagerViewField,
+        FieldsetManagerViewFieldset,
+        FieldsetManagerViewList,
+        FieldsetManagerViewListItem
     ],
     exports: [
         SortPipe,

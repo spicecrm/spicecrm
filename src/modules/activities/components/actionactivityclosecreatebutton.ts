@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, Optional, Injector, OnInit} from '@angular/core';
+import {Component, Optional, Injector, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -15,6 +15,7 @@ import {modalwindow} from "../../../services/modalwindow.service";
 @Component({
     selector: 'action-activity-close-create-button',
     templateUrl: '../templates/actionactivityclosecreatebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActionActivityCloseCreateButton implements OnInit {

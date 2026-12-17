@@ -1,0 +1,20 @@
+<workbench-header titlelabel="LBL_GENERATIVEAIMANAGER">
+  <workbench-header-controls>
+    <div class="slds-grid slds-grid_vertical-align-center">
+      <button (click)="aIService.undo()" [disabled]="!aIService.canUndo()" class="slds-button slds-button_icon slds-button_icon-border-filled">
+        <system-button-icon icon="undo" />
+      </button>
+      <button (click)="aIService.redo()" [disabled]="!aIService.canRedo()" class="slds-button slds-button_icon slds-button_icon-border-filled">
+        <system-button-icon icon="redo" />
+      </button>
+      <button (click)="save()" [disabled]="isSaving() || !aIService.hasChanges()" class="slds-button slds-button_brand">
+        <system-label label="LBL_SAVE"></system-label>
+      </button>
+    </div>
+  </workbench-header-controls>
+</workbench-header>
+
+<div [system-overlay-loading-spinner]="aIService.isLoading()" class="slds-grid" system-to-bottom-noscroll>
+  <generative-ai-manager-prompt-list class="slds-size_1-of-3 slds-show slds-scrollable_y"></generative-ai-manager-prompt-list>
+  <generative-ai-manager-prompt-detail class="slds-size_2-of-3 slds-show slds-scrollable_y"></generative-ai-manager-prompt-detail>
+</div>

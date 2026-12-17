@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component, ViewChild, ViewContainerRef,
-    ElementRef, OnInit
+  Component, ViewChild, ViewContainerRef,
+  ElementRef, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -13,6 +14,7 @@ declare var _: any;
 @Component({
     selector: 'object-recordview-detail-1',
     templateUrl: '../templates/objectrecordviewdetail1.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordViewDetail1 implements OnInit {

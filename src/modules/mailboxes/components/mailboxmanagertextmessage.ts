@@ -2,9 +2,10 @@
  * @module ModuleMailboxes
  */
 import {
-    Component,
-    Input,
-    OnInit
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
@@ -17,6 +18,7 @@ import {mailboxesEmails} from "../services/mailboxesemail.service";
     providers: [model, view],
     selector: "mailbox-manager-textmessage",
     templateUrl: "../templates/mailboxmanagertextmessage.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxManagerTextMessage implements OnInit {

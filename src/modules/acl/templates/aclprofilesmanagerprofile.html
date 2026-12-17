@@ -1,177 +1,219 @@
-<div *ngIf="!profileid;else objectlist" style="height: 100%;" class="slds-align_absolute-center">
-    <span class="slds-text-heading--small">Please select a profile</span>
+@if (!profileid) {
+<div style="height: 100%" class="slds-align_absolute-center">
+  <span class="slds-text-heading_small">Please select a profile</span>
 </div>
-<ng-template #objectlist>
-    <div class="slds-tabs_scoped">
-        <ul class="slds-tabs_scoped__nav" role="tablist">
-            <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': activetab=='profiles'}" title="Profiles" role="presentation"><a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='profiles'"><system-label label="LBL_SPICEACLOBJECTS"></system-label></a></li>
-            <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': activetab=='users'}" system-title="LBL_USERS" role="presentation"><a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='users'"><system-label label="LBL_USERS"></system-label></a></li>
-            <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': activetab=='orgunits'}" system-title="LBL_ORGUNITS" role="presentation"><a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='orgunits'"><system-label label="LBL_ORGUNITS"></system-label></a></li>
-            <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': activetab=='details'}" system-title="LBL_DETAILS" role="presentation"><a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='details'"><system-label label="LBL_DETAILS"></system-label></a></li>
-        </ul>
-        <div system-to-bottom *ngIf="activetab=='profiles'">
-            <div *ngIf="loadingobjects; else objectsdisplay" class="slds-p-around--medium slds-align--absolute-center">
-                <system-spinner></system-spinner>
-            </div>
-            <ng-template #objectsdisplay>
-                <table class="slds-table slds-table_bordered slds-table_cell-buffer">
-                    <thead>
-                    <tr class="slds-text-title_caps">
-                        <th scope="col">
-                            <div class="slds-truncate"><system-label label="LBL_MODULE"></system-label></div>
-                        </th>
-                        <th scope="col">
-                            <div class="slds-truncate"><system-label label="LBL_NAME"></system-label></div>
-                        </th>
-                        <th scope="col" style="width: 3rem;"></th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr *ngFor="let aclobject of aclobjects">
-                        <td>
-                            <div class="slds-truncate">{{aclobject.module}}</div>
-                        </td>
-                        <td>
-                            <div class="slds-truncate">{{aclobject.name}}</div>
-                        </td>
-                        <td style="width: 3rem;">
-                            <div class="slds-grid">
-                                <system-custom-icon *ngIf="aclobject.status == 'r'" icon="light-bulb-on" size="x-small" addclasses="slds-icon slds-icon-text-default"></system-custom-icon>
-                                <system-custom-icon *ngIf="aclobject.status != 'r'" icon="light-bulb-off" size="x-small" addclasses="slds-icon slds-icon-text-light"></system-custom-icon>
-                                <system-utility-icon icon="delete" size="x-small" style="cursor: pointer" (click)="removeProfile(aclobject.id)"></system-utility-icon>
-                            </div>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
-                <div class="slds-p-around--medium slds-align_absolute-center">
-                    <button class="slds-button" (click)="selectProfile()">
-                        <system-button-icon icon="new"></system-button-icon>
-                    </button>
-                </div>
-            </ng-template>
-        </div>
-        <div system-to-bottom *ngIf="activetab=='users'">
-            <div *ngIf="loadingusers; else usersdisplay" class="slds-p-around--medium slds-align--absolute-center">
-                <system-spinner message="LBL_LOADING"></system-spinner>
-            </div>
-            <ng-template #usersdisplay>
-                <div class="slds-grid slds-grid--align-spread slds-grid--vertical-align-center slds-p-around--x-small">
-                    <div class="slds-col--bump-right">
-                        <system-checkbox [(ngModel)]="aclallusers"><system-label label="LBL_ALL_USERS" /></system-checkbox>
-                    </div>
-                    <div class="slds-p-right--x-small slds-size--1-of-4" [ngClass]="{'slds-hidden': aclallusers}">
-                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_right">
-                            <input type="text" class="slds-input" [(ngModel)]="userNameFilter" system-placeholder="LBL_FILTER"/>
-                            <button class="slds-input__icon slds-input__icon_right slds-button slds-button_icon" (click)="userNameFilter = ''"><!--tabindex="-1"-->
-                                <system-button-icon [icon]="'clear'"></system-button-icon>
-                            </button>
-                        </div>
-                    </div>
-                    <pagination-controls [ngClass]="{'slds-hidden': aclallusers}" [(page)]="page" [limit]="20" [total_records]="aclusers.length" variation="short"></pagination-controls>
-                </div>
-                <div *ngIf="!aclallusers">
-                    <table class="slds-table slds-table_cell-buffer slds-table_bordered">
-                        <thead>
-                            <tr class="slds-text-title_caps">
-                                <th *ngFor="let listField of listFields">
-                                    <div style="display: flow-root">
-                                        <label class="slds-truncate slds-float_left">
-                                            <system-label-fieldname [field]="listField.field" [fieldconfig]="listField.fieldconfig" module="Users"></system-label-fieldname>
-                                        </label>
-                                    </div >
-                                </th>
-                                <th style="width: 3rem">
-                                    <system-label label="LBL_ACTIONS"></system-label>
-                                </th>
-                                <th *ngIf="listFields.length === 0">
-                                    <system-label label="LBL_NAME"></system-label>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        <tr *ngFor="let aclUser of aclusers | filterACLUsers: userNameFilter | paginate: {page: page, limit: 20}" [system-model-provider]="{id: aclUser.id, module: 'Users', data: aclUser}" class="slds-hint-parent slds-p-horizontal--x-small">
-                            <td *ngFor="let listField of listFields">
-                                <field-container [field]="listField.field" [fieldconfig]="listField.fieldconfig" fielddisplayclass="slds-truncate"/>
-                            </td>
-                            <td class="slds-text-align--center">
-                                <system-utility-icon class="slds-grid--align-center" icon="delete" size="x-small" style="cursor: pointer" (click)="removeUser(aclUser.id, $event)"></system-utility-icon>
-                            </td>
-                            <td *ngIf="listFields.length === 0">
-                                {{aclUser.summary_text}}
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                    <div class="slds-p-around--medium slds-align_absolute-center">
-                        <button class="slds-button" (click)="selectUser()">
-                            <system-button-icon icon="new"></system-button-icon>
-                        </button>
-                    </div>
-                </div>
-            </ng-template>
-        </div>
-        <div system-to-bottom *ngIf="activetab=='orgunits'">
-            <div *ngIf="loadingorgunits; else orgunitdisplay" class="slds-p-around--medium slds-align--absolute-center">
-                <system-spinner message="LBL_LOADING"></system-spinner>
-            </div>
-            <ng-template #orgunitdisplay>
-                <table class="slds-table slds-table_bordered slds-table_cell-buffer">
-                    <thead>
-                    <tr class="slds-text-title_caps">
-                        <th scope="col">
-                            <div class="slds-truncate"><system-label label="LBL_ORGUNIT"></system-label></div>
-                        </th>
-                        <th scope="col" style="width: 3rem;"></th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr *ngFor="let aclorgunit of aclorgunits">
-                        <td>
-                            <div class="slds-truncate">{{aclorgunit.name}}</div>
-                        </td>
-                        <td style="width: 3rem;">
-                            <div class="slds-grid">
-                                <system-utility-icon icon="delete" size="x-small" style="cursor: pointer" (click)="removeOrgUnit(aclorgunit.id, $event)"></system-utility-icon>
-                            </div>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
-                <div class="slds-p-around--medium slds-align_absolute-center">
-                    <button class="slds-button" (click)="selectOrgUnit()">
-                        <system-button-icon icon="new"></system-button-icon>
-                    </button>
-                </div>
-            </ng-template>
-        </div>
-        <div *ngIf="activetab=='details'">
-            <div class="slds-p-around--x-small">
-                <div class="slds-form-element">
-                    <label class="slds-form-element__label"><system-label label="LBL_NAME"></system-label></label>
-                    <div class="slds-form-element__control">
-                        <input  class="slds-input" type="text" [(ngModel)]="profile.name" />
-                    </div>
-                </div>
-                <div class="slds-form-element">
-                    <label class="slds-form-element__label"><system-label label="LBL_DESCRIPTION"></system-label></label>
-                    <div class="slds-form-element__control">
-                        <textarea class="slds-textarea" [(ngModel)]="profile.description"></textarea>
-                    </div>
-                </div>
-                <div class="slds-form-element">
-                    <label class="slds-form-element__label"><system-label label="LBL_APPLICABLE_SCOPE"></system-label></label>
-                    <div class="slds-grid">
-                        <system-input-radio [name]="'aclprofilescope'+profile.id" value="a" [(ngModel)]="profile.spiceaclprofilescope"><system-label label="LBL_ALL"/></system-input-radio>
-                        <system-input-radio [name]="'aclprofilescope'+profile.id" value="i" [(ngModel)]="profile.spiceaclprofilescope"><system-label label="LBL_INTERNAL_ONLY"/></system-input-radio>
-                        <system-input-radio [name]="'aclprofilescope'+profile.id" value="e" [(ngModel)]="profile.spiceaclprofilescope"><system-label label="LBL_EXTERNAL_ONLY"/></system-input-radio>
-                    </div>
-                </div>
-                <system-checkbox [(ngModel)]="profile.for_portal_users"><system-label label="LBL_FOR_PORTAL_USERS"></system-label></system-checkbox>
-                <div class="slds-p-vertical--x-small slds-align--absolute-center">
-                    <button class="slds-button slds-button--brand" (click)="save()"><system-label label="LBL_SAVE"></system-label></button>
-                </div>
-            </div>
-        </div>
+} @else {
+<div class="slds-tabs_scoped">
+  <ul class="slds-tabs_scoped__nav" role="tablist">
+    <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': activetab=='profiles'}" title="Profiles" role="presentation">
+      <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='profiles'"><system-label label="LBL_SPICEACLOBJECTS"></system-label></a>
+    </li>
+    <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': activetab=='users'}" system-title="LBL_USERS" role="presentation">
+      <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='users'"><system-label label="LBL_USERS"></system-label></a>
+    </li>
+    <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': activetab=='orgunits'}" system-title="LBL_ORGUNITS" role="presentation">
+      <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='orgunits'"><system-label label="LBL_ORGUNITS"></system-label></a>
+    </li>
+    <li class="slds-tabs_scoped__item" [ngClass]="{'slds-is-active': activetab=='details'}" system-title="LBL_DETAILS" role="presentation">
+      <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='details'"><system-label label="LBL_DETAILS"></system-label></a>
+    </li>
+  </ul>
+  @if (activetab=='profiles') {
+  <div system-to-bottom>
+    @if (loadingobjects) {
+    <div class="slds-p-around_medium slds-align_absolute-center">
+      <system-spinner></system-spinner>
     </div>
-</ng-template>
+    } @else {
+    <table class="slds-table slds-table_bordered slds-table_cell-buffer">
+      <thead>
+        <tr class="slds-text-title_caps">
+          <th scope="col">
+            <div class="slds-truncate">
+              <system-label label="LBL_MODULE"></system-label>
+            </div>
+          </th>
+          <th scope="col">
+            <div class="slds-truncate">
+              <system-label label="LBL_NAME"></system-label>
+            </div>
+          </th>
+          <th scope="col" style="width: 3rem"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (aclobject of aclobjects; track aclobject) {
+        <tr>
+          <td>
+            <div class="slds-truncate">{{aclobject.module}}</div>
+          </td>
+          <td>
+            <div class="slds-truncate">{{aclobject.name}}</div>
+          </td>
+          <td style="width: 3rem">
+            <div class="slds-grid">
+              @if (aclobject.status == 'r') {
+              <system-custom-icon icon="light-bulb-on" size="x-small" addclasses="slds-icon slds-icon-text-default"></system-custom-icon>
+              } @if (aclobject.status != 'r') {
+              <system-custom-icon icon="light-bulb-off" size="x-small" addclasses="slds-icon slds-icon-text-light"></system-custom-icon>
+              }
+              <system-utility-icon icon="delete" size="x-small" style="cursor: pointer" (click)="removeProfile(aclobject.id)"></system-utility-icon>
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    <div class="slds-p-around_medium slds-align_absolute-center">
+      <button class="slds-button" (click)="selectProfile()">
+        <system-button-icon icon="new"></system-button-icon>
+      </button>
+    </div>
+    }
+  </div>
+  } @if (activetab=='users') {
+  <div system-to-bottom>
+    @if (loadingusers) {
+    <div class="slds-p-around_medium slds-align_absolute-center">
+      <system-spinner message="LBL_LOADING"></system-spinner>
+    </div>
+    } @else {
+    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-p-around_x-small">
+      <div class="slds-col_bump-right">
+        <system-checkbox [(ngModel)]="aclallusers"><system-label label="LBL_ALL_USERS" /></system-checkbox>
+      </div>
+      <div class="slds-p-right_x-small slds-size_1-of-4" [ngClass]="{'slds-hidden': aclallusers}">
+        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_right">
+          <input type="text" class="slds-input" [(ngModel)]="userNameFilter" system-placeholder="LBL_FILTER" />
+          <button class="slds-input__icon slds-input__icon_right slds-button slds-button_icon" (click)="userNameFilter = ''">
+            <!--tabindex="-1"-->
+            <system-button-icon [icon]="'clear'"></system-button-icon>
+          </button>
+        </div>
+      </div>
+      <pagination-controls [ngClass]="{'slds-hidden': aclallusers}" [(page)]="page" [limit]="20" [total_records]="aclusers.length" variation="short"></pagination-controls>
+    </div>
+    @if (!aclallusers) {
+    <div>
+      <table class="slds-table slds-table_cell-buffer slds-table_bordered">
+        <thead>
+          <tr class="slds-text-title_caps">
+            @for (listField of listFields; track listField) {
+            <th>
+              <div style="display: flow-root">
+                <label class="slds-truncate slds-float_left">
+                  <system-label-fieldname [field]="listField.field" [fieldconfig]="listField.fieldconfig" module="Users"></system-label-fieldname>
+                </label>
+              </div>
+            </th>
+            }
+            <th style="width: 3rem">
+              <system-label label="LBL_ACTIONS"></system-label>
+            </th>
+            @if (listFields.length === 0) {
+            <th>
+              <system-label label="LBL_NAME"></system-label>
+            </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (aclUser of aclusers | filterACLUsers: userNameFilter | paginate: {page: page, limit: 20}; track aclUser) {
+          <tr [system-model-provider]="{id: aclUser.id, module: 'Users', data: aclUser}" class="slds-hint-parent slds-p-horizontal_x-small">
+            @for (listField of listFields; track listField) {
+            <td>
+              <field-container [field]="listField.field" [fieldconfig]="listField.fieldconfig" fielddisplayclass="slds-truncate" />
+            </td>
+            }
+            <td class="slds-text-align_center">
+              <system-utility-icon class="slds-grid_align-center" icon="delete" size="x-small" style="cursor: pointer" (click)="removeUser(aclUser.id, $event)"></system-utility-icon>
+            </td>
+            @if (listFields.length === 0) {
+            <td>{{aclUser.summary_text}}</td>
+            }
+          </tr>
+          }
+        </tbody>
+      </table>
+      <div class="slds-p-around_medium slds-align_absolute-center">
+        <button class="slds-button" (click)="selectUser()">
+          <system-button-icon icon="new"></system-button-icon>
+        </button>
+      </div>
+    </div>
+    } }
+  </div>
+  } @if (activetab=='orgunits') {
+  <div system-to-bottom>
+    @if (loadingorgunits) {
+    <div class="slds-p-around_medium slds-align_absolute-center">
+      <system-spinner message="LBL_LOADING"></system-spinner>
+    </div>
+    } @else {
+    <table class="slds-table slds-table_bordered slds-table_cell-buffer">
+      <thead>
+        <tr class="slds-text-title_caps">
+          <th scope="col">
+            <div class="slds-truncate">
+              <system-label label="LBL_ORGUNIT"></system-label>
+            </div>
+          </th>
+          <th scope="col" style="width: 3rem"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (aclorgunit of aclorgunits; track aclorgunit) {
+        <tr>
+          <td>
+            <div class="slds-truncate">{{aclorgunit.name}}</div>
+          </td>
+          <td style="width: 3rem">
+            <div class="slds-grid">
+              <system-utility-icon icon="delete" size="x-small" style="cursor: pointer" (click)="removeOrgUnit(aclorgunit.id, $event)"></system-utility-icon>
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    <div class="slds-p-around_medium slds-align_absolute-center">
+      <button class="slds-button" (click)="selectOrgUnit()">
+        <system-button-icon icon="new"></system-button-icon>
+      </button>
+    </div>
+    }
+  </div>
+  } @if (activetab=='details') {
+  <div>
+    <div class="slds-p-around_x-small">
+      <div class="slds-form-element">
+        <label class="slds-form-element__label"><system-label label="LBL_NAME"></system-label></label>
+        <div class="slds-form-element__control">
+          <input class="slds-input" type="text" [(ngModel)]="profile.name" />
+        </div>
+      </div>
+      <div class="slds-form-element">
+        <label class="slds-form-element__label"><system-label label="LBL_DESCRIPTION"></system-label></label>
+        <div class="slds-form-element__control">
+          <textarea class="slds-textarea" [(ngModel)]="profile.description"></textarea>
+        </div>
+      </div>
+      <div class="slds-form-element">
+        <label class="slds-form-element__label"><system-label label="LBL_APPLICABLE_SCOPE"></system-label></label>
+        <div class="slds-grid">
+          <system-input-radio [name]="'aclprofilescope'+profile.id" value="a" [(ngModel)]="profile.spiceaclprofilescope"><system-label label="LBL_ALL" /></system-input-radio>
+          <system-input-radio [name]="'aclprofilescope'+profile.id" value="i" [(ngModel)]="profile.spiceaclprofilescope"><system-label label="LBL_INTERNAL_ONLY" /></system-input-radio>
+          <system-input-radio [name]="'aclprofilescope'+profile.id" value="e" [(ngModel)]="profile.spiceaclprofilescope"><system-label label="LBL_EXTERNAL_ONLY" /></system-input-radio>
+        </div>
+      </div>
+      <system-checkbox [(ngModel)]="profile.for_portal_users"><system-label label="LBL_FOR_PORTAL_USERS"></system-label></system-checkbox>
+      <div class="slds-p-vertical_x-small slds-align_absolute-center">
+        <button class="slds-button slds-button_brand" (click)="save()">
+          <system-label label="LBL_SAVE"></system-label>
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+</div>
+}

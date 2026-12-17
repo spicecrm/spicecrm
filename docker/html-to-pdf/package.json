@@ -1,0 +1,14 @@
+{
+  "name": "spicecrm-html-to-pdf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Renders HTML to PDF via headless Chromium (puppeteer), matching the SpicePDFServiceHandler contract.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "puppeteer-core": "^22.15.0"
+  }
+}

@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceAttachments
  */
-import {Component, OnDestroy} from '@angular/core';
+import {Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {Subscription} from "rxjs";
 import {navigationtab} from "../../../services/navigationtab.service";
 import {modelattachments} from "../../../services/modelattachments.service";
@@ -20,6 +20,7 @@ import {toast} from "../../../services/toast.service";
     selector: 'spice-attachments-container',
     templateUrl: '../templates/spiceattachmentscontainer.html',
     providers: [modelattachments, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

@@ -1,0 +1,9 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()"><system-label label="LBL_ERM_VIEWER" /></system-modal-header>
+  <system-modal-content margin="none" [scrollable]="false">
+    <dictionary-erm-viewer-main [focusDefinitionId]="definitionId()" [isEmbedded]="true" />
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CLOSE" /></button>
+  </system-modal-footer>
+</system-modal>

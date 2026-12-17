@@ -1,25 +1,46 @@
-<div *ngIf="duplicatedModels.showPanel" class="slds-card slds-card_boundary slds-m-bottom--medium">
-    <div class="slds-card__header slds-grid slds-grid--vertical-align-center">
-        <header class="slds-media slds-media--center slds-has-flexi-truncate">
-            <system-icon [icon]="'merge'" [size]="'small'" [sprite]="'standard'"></system-icon>
-            <div class="slds-grid slds-grid--vertical-align-center slds-media__body slds-truncate">
-                <h2>
-                    <a href="javascript:void(0);" class="slds-text-link--reset">
-                        <span class="slds-text-heading--small"><system-label label="LBL_DUPLICATES"></system-label><span *ngIf="!relatedmodels.isloading"> ({{duplicatedModels.foundDuplicates.length}}/{{duplicatedModels.acceptedDuplicates.length}})</span></span>
-                    </a>
-                </h2>
-                <system-utility-icon class="slds-m-horizontal--xx-small" *ngIf="duplicatedModels.foundDuplicates.length > 0 || duplicatedModels.acceptedDuplicates.length > 0" icon="up" [ngStyle]="arrowIconStyle" style="transition: .5s;" size="x-small" (click)="showDuplicates($event)"></system-utility-icon>
-            </div>
-        </header>
-        <object-merge-button [mergemodels]="duplicatedModels.foundDuplicates"></object-merge-button>
-    </div>
-    <div class="slds-card__body" [hidden]="hideDuplicates">
-        <object-relatedlist-table [duplicateTable]="true" [listfields]="listfields" [listitemactionset]="componentconfig.listitemactionset"></object-relatedlist-table>
-        <ng-template #showDuplicateTile>
-            <div class="slds-card__body--inner slds-grid slds-wrap slds-gutters_direct-xx-small" *ngIf="fieldset; else showDuplicateTile">
-                <object-related-duplicate-tile class="slds-size--1-of-1 slds-large-size--1-of-3 slds-col" *ngFor="let duplicate of duplicatedModels.foundDuplicates" [system-model-provider]="{module:model.module, data:duplicate}"></object-related-duplicate-tile>
-            </div>
-        </ng-template>
-    </div>
-    <object-related-duplicates-card-footer></object-related-duplicates-card-footer>
+@if (duplicatedModels.showPanel) {
+<div class="slds-card slds-card_boundary slds-m-bottom_medium">
+     <div class="slds-card__header slds-grid slds-grid_vertical-align-center">
+          <header class="slds-media slds-media_center slds-has-flexi-truncate">
+               <system-icon [icon]="'merge'" [size]="'small'" [sprite]="'standard'"></system-icon>
+               <div class="slds-grid slds-grid_vertical-align-center slds-media__body slds-truncate">
+                    <h2>
+                         <a href="javascript:void(0);" class="slds-text-link_reset">
+                              <span class="slds-text-heading_small">
+                                   <system-label label="LBL_DUPLICATES"></system-label>
+                                   @if (!relatedmodels.isloading) {
+                                   <span>({{duplicatedModels.foundDuplicates.length}}/{{duplicatedModels.acceptedDuplicates.length}})</span>
+                                   }
+                              </span>
+                         </a>
+                    </h2>
+                    @if (duplicatedModels.foundDuplicates.length > 0 || duplicatedModels.acceptedDuplicates.length > 0) {
+                    <system-utility-icon class="slds-m-horizontal_xx-small" icon="up" [ngStyle]="arrowIconStyle" style="transition: 0.5s" size="x-small" (click)="showDuplicates($event)"></system-utility-icon>
+                    }
+               </div>
+          </header>
+          <object-merge-button [mergemodels]="duplicatedModels.foundDuplicates"></object-merge-button>
+     </div>
+     <div class="slds-card__body" [hidden]="hideDuplicates">
+          <object-relatedlist-table [duplicateTable]="true" [listfields]="listfields" [listitemactionset]="componentconfig.listitemactionset"></object-relatedlist-table>
+          <ng-template #showDuplicateTile>
+               @if (fieldset) {
+               <div class="slds-card__body_inner slds-grid slds-wrap slds-gutters_direct-xx-small">
+                    @for (duplicate of duplicatedModels.foundDuplicates; track duplicate) {
+                    <object-related-duplicate-tile class="slds-size_1-of-1 slds-large-size_1-of-3 slds-col" [system-model-provider]="{module:model.module, data:duplicate}"></object-related-duplicate-tile>
+                    }
+               </div>
+               } @else { @if (fieldset) {
+               <div class="slds-card__body_inner slds-grid slds-wrap slds-gutters_direct-xx-small">
+                    @for (duplicate of duplicatedModels.foundDuplicates; track duplicate) {
+                    <object-related-duplicate-tile class="slds-size_1-of-1 slds-large-size_1-of-3 slds-col" [system-model-provider]="{module:model.module, data:duplicate}"></object-related-duplicate-tile>
+                    }
+               </div>
+               } @else {
+               <ng-template [ngTemplateOutlet]="showDuplicateTile"></ng-template>
+               } }
+          </ng-template>
+     </div>
+     <object-related-duplicates-card-footer></object-related-duplicates-card-footer>
 </div>
+}

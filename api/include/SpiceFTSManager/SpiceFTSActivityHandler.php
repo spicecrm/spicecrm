@@ -1,32 +1,5 @@
 <?php
-/*********************************************************************************
-* This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
-* and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
-* You can contact us at info@spicecrm.io
-*
-* SpiceCRM is free software: you can redistribute it and/or modify
-* it under the terms of the GNU General Public License as published by
-* the Free Software Foundation, either version 3 of the License, or
-* (at your option) any later version
-*
-* The interactive user interfaces in modified source and object code versions
-* of this program must display Appropriate Legal Notices, as required under
-* Section 5 of the GNU Affero General Public License version 3.
-*
-* In accordance with Section 7(b) of the GNU Affero General Public License version 3,
-* these Appropriate Legal Notices must retain the display of the "Powered by
-* SugarCRM" logo. If the display of the logo is not reasonably feasible for
-* technical reasons, the Appropriate Legal Notices must display the words
-* "Powered by SugarCRM".
-*
-* SpiceCRM is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program.  If not, see <http://www.gnu.org/licenses/>.
-********************************************************************************/
-
+/***** SPICE-HEADER-SPACEHOLDER *****/
 namespace SpiceCRM\includes\SpiceFTSManager;
 
 use SpiceCRM\includes\authentication\AuthenticationController;
@@ -84,7 +57,7 @@ class SpiceFTSActivityHandler
 
             // check acl access for the user as well as if a filter object is set
             //if(!SpiceACL::getInstance()->checkACLAccess($module, 'list') || ($objects && count($objects) > 0 && array_search_insensitive($module, $objects) === false)){
-            if ((!SpiceACL::getInstance()->checkAccess($module, 'list') && !SpiceACL::getInstance()->checkAccess($module, 'listrelated')) || !$elastichandler->checkIndex($module)) {
+            if ((!SpiceACL::getInstance()->checkAccess($module, 'list') && !SpiceACL::getInstance()->checkAccess($module, 'listrelated')) || !SpiceFTSHandler::getInstance()->indexInitialized($module)) {
                 continue;
             }
 
@@ -154,7 +127,7 @@ class SpiceFTSActivityHandler
             'aggs' => [
                 'module' => [
                     'terms' => [
-                        'field' => $elastichandler->gettModuleTermFieldName(), //'_module' for ES7, '_type' for ES6
+                        'field' => '_module',
                         'size' => 10
                     ]
                 ],
@@ -190,7 +163,7 @@ class SpiceFTSActivityHandler
         }
 
         $elastichandler = new ElasticHandler();
-        $results = json_decode($elastichandler->query('POST', join(',', $queryModules) . '/_search', null, $query), true);
+        $results = $elastichandler->queryArray('POST', join(',', $queryModules) . '/_search', [], $query);
 
         $moduleHandler = new SpiceBeanHandler();
 
@@ -287,17 +260,21 @@ class SpiceFTSActivityHandler
 
             $moduleDetails['endDateFieldName'] = self::hasEndDateField($module) ? '_activityenddate' : '_activitydate';
 
+            # whole day modules are queried on date granularity only - keep this local so the
+            # truncated range does not carry over into the modules processed afterwards
+            $moduleStartDate = $startdate;
+            $moduleEndDate = $enddate;
             if (in_array($moduleDetails['type'], ['Day', 'Full'])) {
-                $enddate = TimeDate::getInstance()->asDbDate(TimeDate::getInstance()->fromDb($enddate));
-                $startdate = TimeDate::getInstance()->asDbDate(TimeDate::getInstance()->fromDb($startdate));
+                $moduleEndDate = TimeDate::getInstance()->asDbDate(TimeDate::getInstance()->fromDb($enddate));
+                $moduleStartDate = TimeDate::getInstance()->asDbDate(TimeDate::getInstance()->fromDb($startdate));
             }
 
             // date range filter
             $moduleQuery['bool']['filter']['bool']['must'][] = [
                 'bool' => [
                     'must' => [
-                        ['range' => ['_activitydate' => ['lte' => $enddate]]],
-                        ['range' => [$moduleDetails['endDateFieldName'] => ['gte' => $startdate]]]
+                        ['range' => ['_activitydate' => ['lte' => $moduleEndDate]]],
+                        ['range' => [$moduleDetails['endDateFieldName'] => ['gte' => $moduleStartDate]]]
                     ]
                 ]
             ];
@@ -350,7 +327,7 @@ class SpiceFTSActivityHandler
         $query['size'] = (!empty(SpiceConfig::getInstance()->config['fts']['calendareventssize']) ? SpiceConfig::getInstance()->config['fts']['calendareventssize'] : 100);
 
         $elastichandler = new ElasticHandler();
-        $results = json_decode($elastichandler->query('POST', join(',', $queryModules) . '/_search', null, $query), true);
+        $results = $elastichandler->queryArray('POST', join(',', $queryModules) . '/_search', [], $query);
 
 
         $moduleHandler = new SpiceBeanHandler();

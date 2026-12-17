@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {view} from "../../../services/view.service";
 import {Router} from "@angular/router";
@@ -14,6 +14,7 @@ import {configurationService} from "../../../services/configuration.service";
 @Component({
     selector: 'field-report-category',
     templateUrl: '../templates/fieldreportcategory.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FieldReportCategory extends fieldGeneric {

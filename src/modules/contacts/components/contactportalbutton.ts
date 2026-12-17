@@ -1,7 +1,7 @@
 /**
  * @module ModuleContacts
  */
-import {Component, ViewContainerRef, OnInit} from "@angular/core";
+import {Component, ViewContainerRef, OnInit, ChangeDetectionStrategy} from "@angular/core";
 
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
@@ -11,6 +11,7 @@ import {modal} from "../../../services/modal.service";
 @Component({
     selector: "contact-portal-button",
     templateUrl: "../templates/contactportalbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ContactPortalButton implements OnInit {

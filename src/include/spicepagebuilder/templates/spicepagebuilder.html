@@ -1,6 +1,9 @@
-<div class="slds-grid slds-height_full" cdkDropListGroup style="overflow: hidden;">
-    <ng-container *ngIf="dropListGroupDefined">
-        <spice-page-builder-panel [customSections]="spicePageBuilderService.customSections"  [customItems]="spicePageBuilderService.customItems" class="slds-size--1-of-4 spice-display-block slds-height_full slds-border--right" style="box-shadow: 10px 0 20px 0 #1b1b1b;"></spice-page-builder-panel>
-        <spice-page-builder-renderer [ngClass]="!spicePageBuilderService.stylesheet?.id ? '' : (' spice-page-builder-' + spicePageBuilderService.stylesheet.id)" class="slds-size--3-of-4 spice-display-block slds-height_full"></spice-page-builder-renderer>
-    </ng-container>
+<div class="slds-grid slds-height_full" cdkDropListGroup style="overflow: hidden">
+  @if (dropListGroupDefined) {
+  <spice-page-builder-panel class="spice-display-block slds-height_full slds-border_right" style="width: 20rem; flex: none"></spice-page-builder-panel>
+  <spice-page-builder-renderer [ngClass]="!spicePageBuilderService.stylesheet?.id ? '' : (' spice-page-builder-' + spicePageBuilderService.stylesheet.id)" class="slds-grow spice-display-block slds-height_full" style="min-width: 0"></spice-page-builder-renderer>
+  @if (spicePageBuilderService.selection()) {
+  <spice-page-builder-inspector class="spice-display-block slds-height_full slds-border_left" style="width: 20rem; flex: none"/>
+  }
+  }
 </div>

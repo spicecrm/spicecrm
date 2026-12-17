@@ -5,6 +5,7 @@ namespace SpiceCRM\includes\authentication\api\controllers;
 
 use Psr\Http\Message\ServerRequestInterface as Request;
 use SpiceCRM\includes\authentication\AuthenticationController;
+use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\ErrorHandlers\UnauthorizedException;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
 
@@ -36,5 +37,18 @@ class LoginController
     {
         AuthenticationController::getInstance()->logout();
         return $res->withJson(true);
+    }
+
+    /**
+     * close the session of the current user and open a new one as the impersonated user
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws ForbiddenException
+     */
+    public function impersonateUser(Request $req, Response $res, array $args): Response
+    {
+        return $res->withJson(AuthenticationController::getInstance()->impersonateUser($args['id']));
     }
 }

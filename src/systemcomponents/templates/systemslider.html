@@ -1,16 +1,16 @@
 <div class="slds-form-element">
-    <div class="slds-form-element__control">
-        <div class="slds-slider slds-grid">
-            <div class="slds-p-right--x-small"><ng-content></ng-content></div>
-            <div class="slds-align--absolute-center slds-grow slds-is-relative">
-                <input type="range" [min]="min" [step]="step" [max]="max" class="slds-slider__range" [(ngModel)]="value" [disabled]="disabled">
-                <div style="width: 100%; top: calc(50% - 2px); position: absolute; padding-left: 16px; pointer-events: none;" class="slds-grid slds-grid--align-end">
-                    <div [ngClass]="{'slds-theme--default': theme == 'default','slds-theme--shade': theme == 'shade',}" [style.width.%]="100 - displayBarValue" style="height: 4px;"></div>
-                </div>
-            </div>
-            <ng-container *ngIf="displayValue">
-                <span class="slds-slider__value" aria-hidden="true">{{value}}</span>
-            </ng-container>
+  <div class="slds-form-element__control">
+    <div class="slds-slider slds-grid">
+      <div class="slds-p-right_x-small"><ng-content></ng-content></div>
+      <div class="slds-align_absolute-center slds-grow slds-is-relative">
+        <input type="range" [min]="min" [step]="step" [max]="max" class="slds-slider__range" [(ngModel)]="value" [disabled]="disabled" />
+        <div style="width: 100%; top: calc(50% - 2px); position: absolute; padding-left: 16px; pointer-events: none" class="slds-grid slds-grid_align-end">
+          <div [ngClass]="{'slds-theme_default': theme == 'default','slds-theme_shade': theme == 'shade',}" [style.width.%]="100 - displayBarValue" style="height: 4px"></div>
         </div>
+      </div>
+      @if (displayValue) {
+      <span class="slds-slider__value" aria-hidden="true"><system-display-number [number]="value" [precision]="precision"></system-display-number></span>
+      }
     </div>
+  </div>
 </div>

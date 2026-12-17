@@ -2,8 +2,9 @@
  * @module ModuleACL
  */
 import {
-    Component,
-    OnInit
+  Component,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -14,6 +15,7 @@ import {backend} from '../../../services/backend.service';
 @Component({
     selector: 'aclobjects-manager-object-details',
     templateUrl: '../templates/aclobjectsmanagerobjectdetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLObjectsManagerObjectDetails implements OnInit {

@@ -2,21 +2,23 @@
  * @module ModuleEmails
  */
 import {
-    Component,
-    Input,
-    Output,
-    ElementRef,
-    Renderer2,
-    ViewChild,
-    ViewContainerRef,
-    OnDestroy,
-    EventEmitter
+  Component,
+  Input,
+  Output,
+  ElementRef,
+  Renderer2,
+  ViewChild,
+  ViewContainerRef,
+  OnDestroy,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {language} from "../../../services/language.service";
 
 @Component({
     selector: "email-to-lead-emailtext",
     templateUrl: "../templates/emailtoleademailtext.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailToLeadEmailText implements OnDestroy {

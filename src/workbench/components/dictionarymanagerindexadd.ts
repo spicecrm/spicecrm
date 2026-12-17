@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, OnInit
+  Component, Injector, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -23,6 +24,7 @@ import {
 @Component({
     selector: 'dictionary-manager-index-add',
     templateUrl: '../templates/dictionarymanagerindexadd.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerIndexAdd implements OnInit{

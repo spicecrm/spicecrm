@@ -2,9 +2,10 @@
  * @module ModuleOrgunits
  */
 import {
-    Component,
-    OnInit,
-    SkipSelf
+  Component,
+  OnInit,
+  SkipSelf,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {relatedmodels} from "../../../services/relatedmodels.service";
@@ -17,6 +18,7 @@ import {metadata} from "../../../services/metadata.service";
     selector: 'orgunits-chart-container',
     templateUrl: '../templates/orgunitschartcontainer.html',
     providers: [model, relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OrgunitsChartContainer implements OnInit {

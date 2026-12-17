@@ -1,0 +1,33 @@
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"/>
+}
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="false">
+  @for (attempt of attempts(); track attempt.date) {
+  <div class="slds-p-vertical_x-small" [class.slds-border_top]="!$first">
+    <div class="slds-grid slds-grid_vertical-align-center slds-p-bottom_x-small">
+      <span class="slds-badge" [class.slds-theme_success]="attempt.passed" [class.slds-theme_warning]="!attempt.passed"><system-label [label]="attempt.passed ? 'LBL_ASSESSMENT_PASSED' : 'LBL_ASSESSMENT_NOT_PASSED'"/></span>
+      <span class="slds-p-left_x-small slds-text-title_bold">{{attempt.correct}} / {{attempt.total}}</span>
+      <span class="slds-p-left_x-small slds-text-color_weak">{{attempt.displayDate}}</span>
+    </div>
+    @for (question of attempt.questions; track $index; let questionIndex = $index) {
+    <div class="slds-p-bottom_x-small">
+      <p class="slds-text-title_bold">{{questionIndex + 1}}. {{question.question}}</p>
+      <ul class="slds-p-left_medium">
+        @for (option of question.options; track $index; let optionIndex = $index) {
+        <li class="slds-grid slds-grid_vertical-align-center" [class.slds-text-color_success]="optionIndex === question.right" [class.slds-text-color_error]="optionIndex === question.chosen && optionIndex !== question.right">
+          <span class="slds-p-right_xx-small" [style.width.rem]="1">
+            @if (optionIndex === question.chosen) {
+            <system-utility-icon [icon]="optionIndex === question.right ? 'check' : 'close'" size="xx-small" [colorclass]="optionIndex === question.right ? 'slds-icon-text-success' : 'slds-icon-text-error'"/>
+            }
+          </span>
+          {{option}}
+        </li>
+        }
+      </ul>
+    </div>
+    }
+  </div>
+  } @empty {
+  <span class="slds-text-color_weak"><system-label label="MSG_ASSESSMENT_NO_ATTEMPTS"/></span>
+  }
+</field-generic-display>

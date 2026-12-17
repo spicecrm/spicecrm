@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, forwardRef, Input, OnChanges, OnInit, Output
+  Component, EventEmitter, forwardRef, Input, OnChanges, OnInit, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {configurationService} from '../../services/configuration.service';
 import {metadata} from '../../services/metadata.service';
@@ -19,6 +20,7 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputState implements OnChanges, ControlValueAccessor {

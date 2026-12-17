@@ -2,8 +2,9 @@
  * @module GlobalComponents
  */
 import {
-    Component,
-    OnInit
+  Component,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -14,6 +15,7 @@ import {navigationtab} from "../../services/navigationtab.service";
 @Component({
     selector: 'global-navigation-menu-item-action-new',
     templateUrl: '../templates/globalnavigationmenuitemactionnew.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationMenuItemActionNew implements OnInit {

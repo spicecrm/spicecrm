@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {view} from '../../../services/view.service';
 import {backend} from '../../../services/backend.service';
@@ -9,6 +9,7 @@ import {model} from '../../../services/model.service';
 
 @Component({
     templateUrl: '../templates/accountccdetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AccountCCDetails implements OnInit {

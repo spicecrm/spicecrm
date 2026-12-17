@@ -20,7 +20,6 @@ $RESTManager->registerExtension('userpreferences', '1.0');
 $routes = [
     [
         'method' => 'get',
-        'oldroute' => '/user/{userId}/preferences/{category}',
         'route' => '/module/Users/{userId}/preferences/{category}',
         'class' => UsersPreferencesController::class,
         'function' => 'getPreferences',
@@ -49,7 +48,6 @@ $routes = [
     ],
     [
         'method' => 'get',
-        'oldroute' => '/user/{userId}/preferences/{category}/{names}',
         'route' => '/module/User/{userId}/preferences/{category}/{names}',
         'class' => UsersPreferencesController::class,
         'function' => 'getUserPreferences',
@@ -77,7 +75,6 @@ $routes = [
     ],
     [
         'method' => 'post',
-        'oldroute' => '/user/{userId}/preferences/{category}',
         'route' => '/module/Users/{userId}/preferences/{category}',
         'class' => UsersPreferencesController::class,
         'function' => 'set_user_preferences',

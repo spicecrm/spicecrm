@@ -2,21 +2,23 @@
  * @module ModuleMailboxes
  */
 import {
-    Component,
-    ElementRef,
-    EventEmitter,
-    Input,
-    OnDestroy,
-    Output,
-    Renderer2,
-    ViewChild,
-    ViewContainerRef,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  Output,
+  Renderer2,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {language} from "../../../services/language.service";
 
 @Component({
     selector: "mailbox-email-to-lead-emailtext",
     templateUrl: "../templates/mailboxemailtoleademailtext.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxEmailToLeadEmailText implements OnDestroy {

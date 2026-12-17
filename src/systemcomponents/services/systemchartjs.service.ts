@@ -4,7 +4,6 @@ import {
     GoogleChartSelectedObject,
     GoogleChartDataI,
     GoogleChartOptionsI,
-    GoogleChartTypeMultiDimensional,
     GoogleChartTypeOneDimensional, ChartJSTypeOneDimensional
 } from "../interfaces/systemcomponents.interfaces";
 import {Subject} from "rxjs";

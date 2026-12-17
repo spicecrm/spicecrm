@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ElementRef, EventEmitter, Output, ViewChild} from '@angular/core';
+import {Component, ElementRef, EventEmitter, Output, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {animate, style, transition, trigger} from "@angular/animations";
 
 import {language} from '../../../services/language.service';
@@ -21,6 +21,7 @@ import {ObjectModalModuleLookup} from "../../../objectcomponents/components/obje
     selector: 'media-file-picker',
     templateUrl: '../templates/mediafilepicker.html',
     providers: [view, modellist, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MediaFilePicker extends ObjectModalModuleLookup {

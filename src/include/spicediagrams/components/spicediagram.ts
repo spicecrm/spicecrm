@@ -1,22 +1,26 @@
 import {
-    AfterViewInit,
-    Component,
-    effect,
-    ElementRef,
-    input,
-    InputSignal,
-    OnChanges,
-    output,
-    OutputEmitterRef,
-    SimpleChanges,
-    ViewChild
+  AfterViewInit,
+  Component,
+  effect,
+  ElementRef,
+  input,
+  InputSignal,
+  OnChanges,
+  output,
+  OutputEmitterRef,
+  SimpleChanges,
+  ViewChild,
+  inject,
+  OnDestroy
 } from '@angular/core';
-import {SpiceDiagramService} from "../services/spicediagrams.service";
+import {SpiceDiagramHostService, SpiceDiagramService} from "../services/spicediagrams.service";
 import {
+    DiagramHostEditorI,
     DiagramItemI,
     DiagramLinkChangeI,
     DiagramOptionsI,
-    DiagramItemChangeI
+    DiagramItemChangeI,
+    DiagramReferenceElementI
 } from "../interfaces/spicediagrams.interfaces";
 import {model} from "../../../services/model.service";
 
@@ -28,9 +32,14 @@ import {model} from "../../../services/model.service";
         SpiceDiagramService,
         model
     ],
-    host: {class: 'spice-display-block'}
+    host: {class: 'spice-display-block'},
+    styles: [`
+        .spice-diagram__container:focus {
+            outline: none;
+        }
+    `]
 })
-export class SpiceDiagram implements AfterViewInit, OnChanges {
+export class SpiceDiagram implements AfterViewInit, OnChanges, OnDestroy {
     /**
      * holds the passed items of the diagram
      */
@@ -47,6 +56,10 @@ export class SpiceDiagram implements AfterViewInit, OnChanges {
      * holds the module name for editing
      */
     public module: InputSignal<string> = input();
+    /**
+     * the elements that stand for records, drawn into the diagram when it is loaded, undefined to leave them as saved
+     */
+    public referenceElements = input<DiagramReferenceElementI[]>();
     /**
      * emit on item create
      */
@@ -73,6 +86,16 @@ export class SpiceDiagram implements AfterViewInit, OnChanges {
      */
     @ViewChild('diagramContainer', {read: ElementRef}) diagramContainer: ElementRef;
 
+    /**
+     * the component around the diagram that zooms it and selects the records of its elements, missing when there is none
+     */
+    private host = inject(SpiceDiagramHostService, {optional: true});
+
+    /**
+     * the editor as registered with the host
+     */
+    private hostEditor: DiagramHostEditorI | undefined;
+
     constructor(public spiceDiagramService: SpiceDiagramService) {
 
         this.listenToCreateEvent();
@@ -85,6 +108,10 @@ export class SpiceDiagram implements AfterViewInit, OnChanges {
     public ngOnChanges(changes: SimpleChanges): void {
         if (changes.items) {
             this.spiceDiagramService.setItems(this.items());
+        }
+
+        if (changes.referenceElements) {
+            this.spiceDiagramService.setReferenceElements(this.referenceElements());
         }
 
         if (changes.diagramData) {
@@ -101,8 +128,35 @@ export class SpiceDiagram implements AfterViewInit, OnChanges {
         this.spiceDiagramService.initialize(this.diagramContainer.nativeElement, this.options()).subscribe(loaded => {
             if (loaded) {
                 this.spiceDiagramService.loadData(this.diagramData());
+                this.registerWithHost();
             }
         });
+    }
+
+    /**
+     * focuses the diagram on a click into it, the editor only receives its keyboard shortcuts such as delete while it has the focus
+     */
+    public focusDiagram(): void {
+        this.diagramContainer.nativeElement.focus({preventScroll: true});
+    }
+
+    /**
+     * removes the editor from the host
+     */
+    public ngOnDestroy(): void {
+        if (this.hostEditor) this.host?.unregister(this.hostEditor);
+    }
+
+    /**
+     * registers the editor with the component around the diagram
+     */
+    private registerWithHost(): void {
+        if (!this.host) return;
+        this.hostEditor = {
+            canvas: this.spiceDiagramService.bpmnJS.get('canvas'),
+            linkElementReference: (elementId, reference) => this.spiceDiagramService.linkElementReference(elementId, reference)
+        };
+        this.host.register(this.hostEditor);
     }
 
     /**

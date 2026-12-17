@@ -1,0 +1,81 @@
+<system-modal size="large">
+    <system-modal-header (close)="close()">
+        <system-label label="LBL_QUERY"/>
+    </system-modal-header>
+    <system-modal-content margin="small">
+        <div class="slds-grid slds-grid_vertical">
+            <system-input-textarea [rows]="6"
+                                   [(ngModel)]="where"
+                                   [disabled]="querying"
+                                   placeholder="LBL_WHERE_CLAUSE_PLACEHOLDER">
+            </system-input-textarea>
+            <div class="slds-box_border slds-grow slds-p-around_small slds-m-top_x-small slds-scrollable" style="height: 50vh;">
+                @if (error || count !== null) {
+                    @if (records) {
+                        <div class="slds-scrollable slds-height_full">
+                            <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_striped">
+                                <thead>
+                                    <tr class="slds-line-height_reset">
+                                        <th style="width: 1.5rem" scope="col"></th>
+                                        @for (col of recordColumns; track col) {
+                                            <th scope="col">
+                                                <div class="slds-truncate">{{ col }}</div>
+                                            </th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (record of records; track record) {
+                                        <tr>
+                                            <td class="slds-text-align_center">
+                                                <button class="slds-button slds-button_icon" (click)="openRecordDetails(record)">
+                                                    <system-button-icon icon="table"/>
+                                                </button>
+                                            </td>
+                                            @for (col of recordColumns; track col) {
+                                                <td data-label="{{col}}">
+                                                    <div class="slds-truncate">{{ record[col] }}</div>
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    } @else {
+                        <div class="slds-height_full slds-align_absolute-center">
+                            @if (error) {
+                                <div class="slds-text-color_destructive">
+                                    {{ error }}
+                                </div>
+                            }
+                            @if (count !== null) {
+                                <div class="slds-grid slds-grid_vertical">
+                                    @if (canShowRecords) {
+                                        <div class="slds-p-around_small">
+                                            <button class="slds-button slds-button_neutral slds-m-top_x-small" [disabled]="loadingrecords" (click)="loadRecords()">
+                                                <system-label label="LBL_SHOW_RECORDS"/>&nbsp;({{ count }})
+                                            </button>
+                                        </div>
+                                    } @else {
+                                        <span>
+                                            {{ count }}&nbsp;<system-label label="LBL_RECORDS_FOUND"/>
+                                        </span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </system-modal-content>
+    <system-modal-footer>
+        <button class="slds-button slds-button_neutral" (click)="close()">
+            <system-label label="LBL_CANCEL"/>
+        </button>
+        <button class="slds-button slds-button_brand" [disabled]="!where || querying" (click)="execute()">
+            <system-label label="LBL_QUERY"/>
+        </button>
+    </system-modal-footer>
+</system-modal>

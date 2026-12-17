@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {HttpClient, HttpHeaders, HttpResponse} from "@angular/common/http";
 
 /**
@@ -10,6 +10,7 @@ import {HttpClient, HttpHeaders, HttpResponse} from "@angular/common/http";
 @Component({
     selector: 'global-newsfeed',
     templateUrl: '../templates/globalnewsfeed.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNewsFeed {

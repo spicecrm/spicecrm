@@ -1,125 +1,134 @@
 <system-modal>
-    <system-modal-header (close)="close()"><system-label label="LBL_DICTIONARY_ITEM_DETAILS"></system-label></system-modal-header>
-    <system-modal-content>
-        <div class="slds-p-around--x-small">
-            <div class="slds-grid">
-                <div class="slds-size--1-of-2 slds-form-element slds-m-around--xxx-small">
-                    <div class="slds-form-element__control">
-                        <label class="slds-form-element__label"><system-label label="LBL_NAME"></system-label></label>
-                        <system-input-text [maxlength]="128" disabled [(ngModel)]="dictionaryitem.name"></system-input-text>
-                    </div>
-                </div>
-                <div class="slds-size--1-of-4 slds-form-element slds-m-around--xxx-small">
-                    @if(!dictionaryitem.sysdictionary_ref_id) {
-                        <div class="slds-form-element__control slds-p-right--xx-small">
-                            <label class="slds-form-element__label">
-                                <system-label label="LBL_DOMAIN"></system-label>
-                            </label>
-                            @if(dictionaryitem.status == 'a'){
-                                <input type="text" [disabled]="dictionaryitem.status == 'a'" class="slds-input" [ngModel]="dictionarymanager.getDomainName(dictionaryitem.sysdomaindefinition_id)"/>
-                            } @else {
-                                <system-select system-select-id-only [(ngModel)]="dictionaryitem.sysdomaindefinition_id">
-                                    <system-select-option *ngFor="let domain of domains" [value]="domain.id" [display]="domain.name"/>
-                                </system-select>
-                            }
-                        </div>
-                    } @else {
-                        <div class="slds-form-element__control slds-p-left--xx-small">
-                            <label class="slds-form-element__label"><system-label label="LBL_TEMPLATE"></system-label></label>
-                            <input type="text" disabled class="slds-input" [ngModel]="dictionarymanager.getDictionaryDefinitionName(dictionaryitem.sysdictionary_ref_id)"/>
-                        </div>
-                    }
-                </div>
-                <div class="slds-size--1-of-4 slds-form-element__control slds-m-around--xxx-small">
-                    <label class="slds-form-element__label"><system-label label="LBL_SCOPE"></system-label></label>
-                    <div class="slds-select_container">
-                        <select disabled class="slds-select" [(ngModel)]="dictionaryitem.scope">
-                            <option value="g"><system-label label="LBL_GLOBAL"></system-label></option>
-                            <option value="c"><system-label label="LBL_CUSTOM"></system-label></option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            @if(!dictionaryitem.sysdictionary_ref_id) {
-                <div>
-                    <label class="slds-form-element__label">
-                        <system-label label="LBL_LABEL"></system-label>
-                    </label>
-                    <system-input-label [(ngModel)]="dictionaryitem.label"></system-input-label>
-                </div>
-                <div class="slds-grid slds-p-vertical--xx-small">
-                    <div class="slds-size--1-of-2 slds-form-element__control slds-p-right--xx-small">
-                        <label class="slds-form-element__label">
-                            <system-label label="LBL_INPUT_HELPER"/>
-                        </label>
-                        <system-input-label [(ngModel)]="dictionaryitem.labelinputhelper"></system-input-label>
-                    </div>
-                    <div class="slds-size--1-of-2 slds-form-element__control slds-p-left--xx-small">
-                        <label class="slds-form-element__label">
-                            <system-label label="LBL_DEFAULT_VALUE"/>
-                        </label>
-                        <system-input-text [(ngModel)]="dictionaryitem.default_value"></system-input-text>
-                    </div>
-                </div>
-                <div class="slds-grid slds-p-vertical--xx-small">
-                    <div class="slds-size--1-of-5 slds-form-element__control">
-                        <system-checkbox [(ngModel)]="dictionaryitem.required" [asinteger]="true">
-                            <system-label label="LBL_REQUIRED"/>
-                        </system-checkbox>
-                    </div>
-                    <div class="slds-size--1-of-5 slds-form-element__control">
-                        <system-checkbox [(ngModel)]="dictionaryitem.non_db" (ngModelChange)="onNonDBSet($event)" [asinteger]="true">
-                            <system-label label="LBL_NON_DB"/>
-                        </system-checkbox>
-                    </div>
-                    <div class="slds-size--1-of-5 slds-form-element__control">
-                        <system-checkbox [(ngModel)]="dictionaryitem.duplicate_merge" [disabled]="dictionaryitem.non_db == 1" [asinteger]="true">
-                            <system-label label="LBL_DUPLICATE_MERGE"/>
-                        </system-checkbox>
-                    </div>
-                    <div class="slds-size--1-of-5 slds-form-element__control">
-                        <system-checkbox [(ngModel)]="dictionaryitem.is_sensitive" [asinteger]="true">
-                            <system-label label="LBL_SENSITIVE"/>
-                        </system-checkbox>
-                    </div>
-                    <div class="slds-size--1-of-5 slds-form-element__control">
-                        <system-checkbox [(ngModel)]="dictionaryitem.unified_search" [asinteger]="true">
-                            <system-label label="LBL_SEARCH"/>
-                        </system-checkbox>
-                    </div>
-                </div>
-                <div class="slds-form-element slds-m-vertical--xxx-small">
-                    <label class="slds-form-element__label">
-                        <system-label label="LBL_COMMENT"></system-label>
-                    </label>
-                    <div class="slds-form-element__control">
-                        <system-input-text maxlength="150" [(ngModel)]="dictionaryitem.description"></system-input-text>
-                    </div>
-                </div>
-            }
-            <div class="slds-grid slds-m-vertical--xxx-small slds-gutters_direct-xx-small">
-                <div class="slds-col slds-size--1-of-2 slds-form-element">
-                    <label class="slds-form-element__label">
-                        <system-label label="LBL_PACKAGE"></system-label>
-                    </label>
-                    <div class="slds-form-element__control">
-                        <system-input-package [(ngModel)]="dictionaryitem.package"/>
-                    </div>
-                </div>
-                <div class="slds-col slds-size--1-of-2 slds-form-element">
-                    <label class="slds-form-element__label">
-                        <system-label label="LBL_VERSION"></system-label>
-                    </label>
-                    <div class="slds-form-element__control">
-                        <system-input-version [(ngModel)]="dictionaryitem.version"/>
-                    </div>
-                </div>
-            </div>
+  <system-modal-header (close)="close()"><system-label label="LBL_DICTIONARY_ITEM_DETAILS"></system-label></system-modal-header>
+  <system-modal-content>
+    <div class="slds-p-around_x-small">
+      <div class="slds-grid">
+        <div class="slds-size_1-of-2 slds-form-element slds-m-around_xxx-small">
+          <div class="slds-form-element__control">
+            <label class="slds-form-element__label"><system-label label="LBL_NAME"></system-label></label>
+            <system-input-text [maxlength]="128" disabled [(ngModel)]="dictionaryitem.name"></system-input-text>
+          </div>
         </div>
-    </system-modal-content>
-    <system-modal-footer>
-        <button class="slds-button slds-button--neutral" (click)="close()"><system-label label="LBL_CANCEL"/></button>
-        <button [disabled]="!canSave" class="slds-button slds-button--brand" (click)="save()"><system-label label="LBL_SAVE"/></button>
-    </system-modal-footer>
+        <div class="slds-size_1-of-4 slds-form-element slds-m-around_xxx-small">
+          @if(!dictionaryitem.sysdictionary_ref_id) {
+          <div class="slds-form-element__control slds-p-right_xx-small">
+            <label class="slds-form-element__label">
+              <system-label label="LBL_DOMAIN"></system-label>
+            </label>
+            @if(dictionaryitem.status == 'a'){
+            <input type="text" [disabled]="dictionaryitem.status == 'a'" class="slds-input" [ngModel]="dictionarymanager.getDomainName(dictionaryitem.sysdomaindefinition_id)" />
+            } @else {
+            <system-select system-select-id-only [(ngModel)]="dictionaryitem.sysdomaindefinition_id">
+              @for (domain of domains; track domain) {
+              <system-select-option [value]="domain.id" [display]="domain.name" />
+              }
+            </system-select>
+            }
+          </div>
+          } @else {
+          <div class="slds-form-element__control slds-p-left_xx-small">
+            <label class="slds-form-element__label"><system-label label="LBL_TEMPLATE"></system-label></label>
+            <input type="text" disabled class="slds-input" [ngModel]="dictionarymanager.getDictionaryDefinitionName(dictionaryitem.sysdictionary_ref_id)" />
+          </div>
+          }
+        </div>
+        <div class="slds-size_1-of-4 slds-form-element__control slds-m-around_xxx-small">
+          <label class="slds-form-element__label"><system-label label="LBL_SCOPE"></system-label></label>
+          <div class="slds-select_container">
+            <select disabled class="slds-select" [(ngModel)]="dictionaryitem.scope">
+              <option value="g">
+                <system-label label="LBL_GLOBAL"></system-label>
+              </option>
+              <option value="c">
+                <system-label label="LBL_CUSTOM"></system-label>
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+      @if(!dictionaryitem.sysdictionary_ref_id) {
+      <div>
+        <label class="slds-form-element__label">
+          <system-label label="LBL_LABEL"></system-label>
+        </label>
+        <system-input-label [(ngModel)]="dictionaryitem.label"></system-input-label>
+      </div>
+      <div class="slds-grid slds-p-vertical_xx-small">
+        <div class="slds-size_1-of-2 slds-form-element__control slds-p-right_xx-small">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_INPUT_HELPER" />
+          </label>
+          <system-input-label [(ngModel)]="dictionaryitem.labelinputhelper"></system-input-label>
+        </div>
+        <div class="slds-size_1-of-2 slds-form-element__control slds-p-left_xx-small">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_DEFAULT_VALUE" />
+          </label>
+          <system-input-text [(ngModel)]="dictionaryitem.default_value"></system-input-text>
+        </div>
+      </div>
+      <div class="slds-grid slds-p-vertical_xx-small">
+        <div class="slds-size_1-of-5 slds-form-element__control">
+          <system-checkbox [(ngModel)]="dictionaryitem.required" [asinteger]="true">
+            <system-label label="LBL_REQUIRED" />
+          </system-checkbox>
+        </div>
+        <div class="slds-size_1-of-5 slds-form-element__control">
+          <system-checkbox [(ngModel)]="dictionaryitem.non_db" (ngModelChange)="onNonDBSet($event)" [asinteger]="true">
+            <system-label label="LBL_NON_DB" />
+          </system-checkbox>
+        </div>
+        <div class="slds-size_1-of-5 slds-form-element__control">
+          <system-checkbox [(ngModel)]="dictionaryitem.duplicate_merge" [disabled]="dictionaryitem.non_db == 1" [asinteger]="true">
+            <system-label label="LBL_DUPLICATE_MERGE" />
+          </system-checkbox>
+        </div>
+        <div class="slds-size_1-of-5 slds-form-element__control">
+          <system-checkbox [(ngModel)]="dictionaryitem.is_sensitive" [asinteger]="true">
+            <system-label label="LBL_SENSITIVE" />
+          </system-checkbox>
+        </div>
+        <div class="slds-size_1-of-5 slds-form-element__control">
+          <system-checkbox [(ngModel)]="dictionaryitem.unified_search" [asinteger]="true">
+            <system-label label="LBL_SEARCH" />
+          </system-checkbox>
+        </div>
+      </div>
+      <div class="slds-form-element slds-m-vertical_xxx-small">
+        <label class="slds-form-element__label">
+          <system-label label="LBL_COMMENT"></system-label>
+        </label>
+        <div class="slds-form-element__control">
+          <system-input-text maxlength="150" [(ngModel)]="dictionaryitem.description"></system-input-text>
+        </div>
+      </div>
+      }
+      <div class="slds-grid slds-m-vertical_xxx-small slds-gutters_direct-xx-small">
+        <div class="slds-col slds-size_1-of-2 slds-form-element">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_PACKAGE"></system-label>
+          </label>
+          <div class="slds-form-element__control">
+            <system-input-package [(ngModel)]="dictionaryitem.package" />
+          </div>
+        </div>
+        <div class="slds-col slds-size_1-of-2 slds-form-element">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_VERSION"></system-label>
+          </label>
+          <div class="slds-form-element__control">
+            <system-input-version [(ngModel)]="dictionaryitem.version" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CANCEL" />
+    </button>
+    <button [disabled]="!canSave" class="slds-button slds-button_brand" (click)="save()">
+      <system-label label="LBL_SAVE" />
+    </button>
+  </system-modal-footer>
 </system-modal>
-

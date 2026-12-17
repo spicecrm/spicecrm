@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component, EventEmitter,
-    Input, Output,
+  Component, EventEmitter,
+  Input, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {model} from '../../services/model.service';
@@ -21,6 +22,7 @@ declare var _;
     host: {
         'class': 'slds-hint-parent',
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTableRow

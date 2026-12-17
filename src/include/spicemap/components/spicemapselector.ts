@@ -2,11 +2,12 @@
  * @module AddComponentsModule
  */
 import {
-    Component,
-    AfterViewInit,
-    ViewChild,
-    ViewContainerRef,
-    NgZone, EventEmitter
+  Component,
+  AfterViewInit,
+  ViewChild,
+  ViewContainerRef,
+  NgZone, EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
@@ -20,6 +21,7 @@ declare var google: any;
 @Component({
     selector: 'spice-map-selector',
     templateUrl: '../templates/spicemapselector.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceMapSelector implements AfterViewInit {

@@ -1,11 +1,12 @@
 /**
  * @module SystemComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'system-illustration-no-data',
     templateUrl: '../templates/systemillustrationnodata.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemIllustrationNoData {}

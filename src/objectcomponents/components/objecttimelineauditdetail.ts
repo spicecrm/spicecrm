@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnChanges, OnInit, Optional} from "@angular/core";
+import {Component, Input, OnChanges, OnInit, Optional, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {model} from "../../services/model.service";
 import {language} from "../../services/language.service";
@@ -12,6 +12,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: "object-timeline-audit-detail",
     templateUrl: "../templates/objecttimelineauditdetail.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTimelineAuditDetail {

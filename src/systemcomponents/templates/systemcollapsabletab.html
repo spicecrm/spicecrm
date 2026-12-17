@@ -1,24 +1,33 @@
-<div class="slds-section" [ngClass]="{'slds-is-open': expanded, 'slds-m-around--none': margin == 'none'}">
-    <h3 *ngIf="_title != ''" class="slds-section__title">
-        <ng-container *ngIf="collapsable; else simpleheader">
-            <button aria-expanded="true" class="slds-button slds-section__title-action" (click)="togglePanel()">
-                <system-utility-icon icon="switch" size="x-small" addclasses="slds-section__title-action-icon slds-button__icon slds-button__icon_left"></system-utility-icon>
-                <div class="slds-grid slds-grid--vertical-align-center">
-                    <system-icon *ngIf="moduleicon" [module]="moduleicon" size="x-small"></system-icon>
-                    <span class="slds-truncate"><system-label [label]="_title"></system-label></span>
-                    <system-icon-help-text *ngIf="_helpText" [helpText]="_helpText" [verticalPositionBottom]="tabHelpTextVerticalPositionBottom"></system-icon-help-text>
-                </div>
-            </button>
-        </ng-container>
-        <ng-template #simpleheader>
-            <div class="slds-grid slds-grid--vertical-align-center slds-section__title-action" style="cursor: default">
-                <system-icon *ngIf="moduleicon" [module]="moduleicon" size="x-small"></system-icon>
-                <span class="slds-truncate"><system-label [label]="_title"></system-label></span>
-                <system-icon-help-text *ngIf="_helpText" [helpText]="_helpText" [verticalPositionBottom]="tabHelpTextVerticalPositionBottom"></system-icon-help-text>
-            </div>
-        </ng-template>
-    </h3>
-    <div [@tabanimation]="expanded" [style.display]="!expanded ? 'none': 'block'">
-        <ng-content></ng-content>
+<div class="slds-section" [ngClass]="{'slds-is-open': expanded, 'slds-m-around_none': margin == 'none'}">
+  @if (_title != '') {
+  <h3 class="slds-section__title">
+    @if (collapsable) {
+    <button aria-expanded="true" class="slds-button slds-section__title-action" (click)="togglePanel()">
+      <system-utility-icon icon="switch" size="x-small" addclasses="slds-section__title-action-icon slds-button__icon slds-button__icon_left"></system-utility-icon>
+      <div class="slds-grid slds-grid_vertical-align-center">
+        @if (moduleicon) {
+        <system-icon [module]="moduleicon" size="x-small"></system-icon>
+        }
+        <span class="slds-truncate"><system-label [label]="_title"></system-label></span>
+        @if (_helpText) {
+        <system-icon-help-text [helpText]="_helpText" [verticalPositionBottom]="tabHelpTextVerticalPositionBottom"></system-icon-help-text>
+        }
+      </div>
+    </button>
+    } @else {
+    <div class="slds-grid slds-grid_vertical-align-center slds-section__title-action" style="cursor: default">
+      @if (moduleicon) {
+      <system-icon [module]="moduleicon" size="x-small"></system-icon>
+      }
+      <span class="slds-truncate"><system-label [label]="_title"></system-label></span>
+      @if (_helpText) {
+      <system-icon-help-text [helpText]="_helpText" [verticalPositionBottom]="tabHelpTextVerticalPositionBottom"></system-icon-help-text>
+      }
     </div>
+    }
+  </h3>
+  }
+  <div [@tabanimation]="expanded" [style.display]="!expanded ? 'none': 'block'">
+    <ng-content></ng-content>
+  </div>
 </div>

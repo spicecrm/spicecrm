@@ -2,8 +2,16 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, ComponentFactoryResolver, Component, Input, NgModule, ViewChild, ViewContainerRef, EventEmitter,
-    OnInit, Output
+  AfterViewInit,
+  Component,
+  Input,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  EventEmitter,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
@@ -18,6 +26,7 @@ import {Router} from '@angular/router';
     host: {
         "(click)": "navigateTo()"
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderSearchRecentItem implements OnInit {

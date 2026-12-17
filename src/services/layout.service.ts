@@ -1,7 +1,7 @@
 /**
  * @module services
  */
-import {Injectable, EventEmitter} from '@angular/core';
+import {Injectable, EventEmitter, signal} from '@angular/core';
 
 /**
  * a helper service that supprts managing the layout dimensions. This is added where the mediaqueries are not suffieit because e.g. components are rendered differently depending on teh sreensize
@@ -16,6 +16,11 @@ export class layout {
     public headerheight = 90;
 
     /**
+     * true while a page shows its own header instead of the global header of logged in users, e.g. the public documentation
+     */
+    public isGlobalHeaderHidden = signal<boolean>(false);
+
+    /**
      * returns the size of the screen in the proper size category
      *
      * >1024 => large
@@ -28,4 +33,25 @@ export class layout {
         if (width >= 768) return 'medium';
         return 'small';
     }
+
+    /**
+     * holds the screen size options
+     */
+    public screenSizeOptions = [
+        {
+            title: 'LBL_DESKTOP',
+            icon: 'desktop',
+            value: '100%',
+        },
+        {
+            title: 'LBL_TABLET',
+            icon: 'tablet_portrait',
+            value: '768px',
+        },
+        {
+            title: 'LBL_MOBILE',
+            icon: 'phone_portrait',
+            value: '320px',
+        }
+    ];
 }

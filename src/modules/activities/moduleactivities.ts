@@ -57,6 +57,8 @@ import {ActivityTimelineSummary} from './components/activitytimelinesummary';
 import {ActivityTimelineAggregates} from './components/activitytimelineaggregates';
 import {ActivityTimelineSummaryItemView} from './components/activitytimelinesummaryitemview';
 import {ActivityTimelineSummaryButton} from './components/activitytimelinesummarybutton';
+import {ActivityTimelineAISummaryButton} from './components/activitytimelineaisummarybutton';
+import {ActivityTimelineAISummary} from './components/activitytimelineaisummary';
 import {ActivityTimelineSummaryAggregates} from './components/activitytimelinesummaryaggregates';
 
 import {fieldActivityDate} from './fields/fieldactivitydate';
@@ -122,6 +124,8 @@ import {ActionActivityNewOccurrenceButton} from "./components/actionactivitynewo
         ActivityTimelineAggregates,
         ActivityTimelineSummaryItemView,
         ActivityTimelineSummaryButton,
+        ActivityTimelineAISummaryButton,
+        ActivityTimelineAISummary,
         ActivityTimelineSummaryAggregates,
         ActivityTimelineSpiceMailButton,
         ActivityTextMessagesChat,

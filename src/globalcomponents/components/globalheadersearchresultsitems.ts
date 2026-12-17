@@ -2,10 +2,11 @@
  * @module GlobalComponents
  */
 import {
-    Component,
-    Input,
-    Output,
-    EventEmitter
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {language} from '../../services/language.service';
@@ -14,6 +15,7 @@ import {fts} from '../../services/fts.service';
 @Component({
     selector: 'global-header-search-results-items',
     templateUrl: '../templates/globalheadersearchresultsitems.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderSearchResultsItems {

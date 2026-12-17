@@ -1,7 +1,30 @@
-<div system-to-bottom role="tabpanel">
-    <div class="slds-grid slds-wrap">
-        <div class="slds-size--1-of-2 slds-p-around--xx-small" *ngFor="let language of languages">
-            <package-loader-language [package]="language" [repository]="repository"></package-loader-language>
-        </div>
-    </div>
+@if (isCompact()) {
+<div class="slds-scrollable_y slds-height_full">
+  <ng-container *ngTemplateOutlet="languageList"/>
 </div>
+} @else {
+<div system-to-bottom>
+  <ng-container *ngTemplateOutlet="languageList"/>
+</div>
+}
+<ng-template #languageList>
+<div role="tabpanel" class="slds-p-bottom_medium">
+  @for (group of groups(); track group.state) {
+  <section>
+    <h2 class="slds-text-title_caps slds-p-top_medium slds-p-bottom_x-small slds-border_bottom" [class.slds-p-horizontal_x-small]="isCompact()">
+      <system-label [label]="group.label"/>
+      <span class="slds-text-color_weak slds-p-left_xx-small">{{group.languages.length}}</span>
+    </h2>
+    <div class="slds-p-top_small" [class.slds-p-horizontal_x-small]="isCompact()" [style.display]="'grid'" [style.gap]="'0.75rem'" [style.grid-template-columns]="group.gridColumns">
+      @for (lang of group.languages; track lang.language_code) {
+      <package-loader-language [package]="lang" [isCompact]="isCompact()"/>
+      }
+    </div>
+  </section>
+  } @empty {
+  <div class="slds-p-vertical_large slds-text-align_center slds-text-color_weak">
+    <system-label label="MSG_NO_RECORDS_FOUND"/>
+  </div>
+  }
+</div>
+</ng-template>

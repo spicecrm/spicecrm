@@ -1,6 +1,9 @@
-<div *ngIf="isAdmin() && !loadTasks" class="slds-p-around--xx-small" system-title="LBL_RELOAD_CONFIGURATION" (click)="reloadConf()">
-    <system-utility-icon [icon]="'sync'" [size]="'x-small'"></system-utility-icon>
+@if (isAdmin() && !loadTasks) {
+<div class="slds-p-around_xx-small" system-title="LBL_RELOAD_CONFIGURATION" (click)="reloadConf()">
+  <system-utility-icon [icon]="'sync'" [size]="'x-small'"></system-utility-icon>
 </div>
-<div *ngIf="isAdmin() && loadTasks" class="slds-p-around--xx-small" system-title="LBL_RELOAD_CONFIGURATION">
-    <system-spinner size="12"></system-spinner>
+} @if (isAdmin() && loadTasks) {
+<div class="slds-p-around_xx-small" system-title="LBL_RELOAD_CONFIGURATION">
+  <system-spinner size="12"></system-spinner>
 </div>
+}

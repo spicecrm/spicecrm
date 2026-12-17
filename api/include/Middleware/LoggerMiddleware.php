@@ -8,12 +8,23 @@ use Slim\Routing\RouteContext;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\Logger\APILogEntryHandler;
 use SpiceCRM\includes\Logger\LoggerManager;
+use SpiceCRM\includes\RESTManager;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\utils\SpiceUtils;
 
 class LoggerMiddleware
 {
+    /**
+     * lowercase names of the request headers that carry secrets and are masked in the log
+     */
+    private const MASKED_HEADERS = ['authorization', 'x-on-behalf-of-personal-token'];
+
+    /**
+     * the text written into the log in place of a secret
+     */
+    private const MASK = '**********************';
+
     /**
      * @var the log entry
      */
@@ -28,8 +39,18 @@ class LoggerMiddleware
 
     private $startingTime;
 
+    /**
+     * true when the route has the option maskResponseBody, its response carries a secret that must not be logged
+     */
+    private bool $hasMaskedResponseBody = false;
+
     const DIRECTION_INBOUND  = 'I';
     const DIRECTION_OUTBOUND = 'O';
+
+    /**
+     * content types of responses that deliver a file stream, their body is not written into the log
+     */
+    private const STREAM_CONTENT_TYPES = ['application/zip', 'application/octet-stream'];
 
     public function __construct() {
 
@@ -73,6 +94,8 @@ class LoggerMiddleware
             $this->logEntry->route  = $route->getPattern();
             $this->logEntry->method = $route->getMethods()[0];
             $this->logEntry->request_args   = json_encode($route->getArguments());
+            $routeDefinition = RESTManager::getInstance()->getRoute($route->getIdentifier(), strtolower($request->getMethod()));
+            $this->hasMaskedResponseBody = !empty($routeDefinition['options']['maskResponseBody']);
         }
 
         // will be converted to the complete url when be used in text context, therefore it is cast to a string...
@@ -87,8 +110,10 @@ class LoggerMiddleware
 
         // overwrite the auth header record so it is not readable
         $headers = $request->getHeaders();
-        if(isset($headers['Authorization'])) {
-            $headers['Authorization'] = '**********************';
+        foreach (array_keys($headers) as $headerName) {
+            if (in_array(strtolower($headerName), self::MASKED_HEADERS)) {
+                $headers[$headerName] = self::MASK;
+            }
         }
         $this->logEntry->request_headers  =  json_encode($headers);
         $this->logEntry->request_body    = "";
@@ -160,7 +185,8 @@ class LoggerMiddleware
             $this->logEntry->http_status_code = $response->getStatusCode();
             $this->logEntry->runtime = (microtime(true) - $this->startingTime)*1000;
             $this->logEntry->response_headers = $this->buildResponseHeaders($response->getHeaders());
-            $this->logEntry->response_body = $response->getBody()->__toString();
+            # a file stream must not be read into the log, that would load the whole file into memory and consume the stream
+            $this->logEntry->response_body = $this->isStream($response) ? 'STREAM' : ($this->hasMaskedResponseBody ? self::MASK : $response->getBody()->__toString());
 
             // update the log...
             foreach ($this->logtables as $lt) {
@@ -183,5 +209,16 @@ class LoggerMiddleware
         return json_encode($ret);
     }
 
+    /**
+     * tells whether the response delivers a file stream
+     *
+     * @param Response $response
+     * @return bool
+     */
+    private function isStream(Response $response): bool
+    {
+        $contentType = strtolower(trim(explode(';', $response->getHeaderLine('Content-Type'))[0]));
+        return in_array($contentType, self::STREAM_CONTENT_TYPES, true);
+    }
 
 }

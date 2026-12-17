@@ -1,7 +1,7 @@
 /*
 SpiceUI 2021.01.001
 
-Copyright (c) 2016-present, aac services.k.s - All rights reserved.
+Copyright (c) 2016-present, SpiceCRM Flexco - All rights reserved.
 Redistribution and use in source and binary forms, without modification, are permitted provided that the following conditions are met:
 - Redistributions of source code must retain this copyright and license notice, this list of conditions and the following disclaimer.
 - Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
@@ -14,8 +14,9 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
  * @module ObjectComponents
  */
 import {
-    AfterViewInit,
-    Component, ElementRef, HostListener, OnInit, ViewChild, ViewContainerRef
+  AfterViewInit,
+  Component, ElementRef, HostListener, OnInit, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {view} from "../../services/view.service";
@@ -30,6 +31,7 @@ declare var moment;
     selector: 'object-timeline',
     templateUrl: '../templates/objecttimeline.html',
     providers: [view, timeline],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTimeline implements OnInit, AfterViewInit {
@@ -84,7 +86,7 @@ export class ObjectTimeline implements OnInit, AfterViewInit {
         this.timeline.reload();
     }
 
-    @HostListener('window:resize', ['$event']) public onResize() {
+    @HostListener('window:resize') public onResize() {
         this.timeline.smartView = this.el.nativeElement.getBoundingClientRect().width < 730;
         this.timeline.smartFontSize = this.el.nativeElement.getBoundingClientRect().width < 380;
     }

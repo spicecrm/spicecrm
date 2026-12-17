@@ -1,0 +1,20 @@
+@if (!!module && module != '*') {
+<div class="slds-form-element slds-m-vertical_xxx-small">
+  <workbench-config-label [option]="option.option" [description]="option.description"></workbench-config-label>
+  <div class="slds-grid">
+    <div class="slds-form-element__control slds-p-left_xxx-small slds-size_2-of-3">
+      <div class="slds-combobox_container">
+        <system-select [disabled]="!view.isEditMode() || disabled || customPrompts() === null || globalPrompts() === null" [(ngModel)]="configValues[option.option]" system-select-id-only>
+          @if (customPrompts() === null || globalPrompts() === null) {
+          <system-select-option value="" [inactive]="true"></system-select-option>
+          } @if (customPrompts()?.length > 0) { @for (prompt of customPrompts(); track prompt) {
+          <system-select-option [value]="prompt.id" [display]="prompt.name" [group]="'Custom ' + language.getLabel('LBL_AIPROMPT')"></system-select-option>
+          } } @if (globalPrompts()?.length > 0) { @for (prompt of globalPrompts(); track prompt) {
+          <system-select-option [value]="prompt.id" [display]="prompt.name" [group]="'Global ' + language.getLabel('LBL_AIPROMPT')"></system-select-option>
+          } }
+        </system-select>
+      </div>
+    </div>
+  </div>
+</div>
+}

@@ -2,13 +2,14 @@
  * @module ModuleLeads
  */
 import {
-    Component,
-    Output,
-    EventEmitter,
-    OnInit,
-    ViewContainerRef,
-    ViewChild,
-    SkipSelf
+  Component,
+  Output,
+  EventEmitter,
+  OnInit,
+  ViewContainerRef,
+  ViewChild,
+  SkipSelf,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -21,6 +22,7 @@ import {SystemLoadingModal} from "../../../systemcomponents/components/systemloa
     selector: 'lead-convert-opportunity-modal',
     templateUrl: '../templates/leadconvertopportunitymodal.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadConvertOpportunityModal implements OnInit {

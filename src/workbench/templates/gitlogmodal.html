@@ -1,0 +1,50 @@
+<system-modal size="large" [hidden]="loading">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_LOG"></system-label>
+  </system-modal-header>
+  <system-modal-content system-modal-content-grow margin="none">
+    <div class="slds-height_full slds-scrollable_y">
+      <table class="slds-table slds-table_header-fixed slds-table_fixed-layout slds-table_bordered">
+        <thead>
+          <tr class="slds-line-height_reset">
+            <th style="width: 12rem" scope="col">
+              <div class="slds-truncate slds-p-around_x-small">
+                <system-label label="LBL_DATE"></system-label>
+              </div>
+            </th>
+            <th style="width: 10rem" scope="col">
+              <div class="slds-truncate slds-p-around_x-small">
+                <system-label label="LBL_USER_NAME"></system-label>
+              </div>
+            </th>
+            <th scope="col">
+              <div class="slds-truncate slds-p-around_x-small">
+                <system-label label="LBL_GIT_COMMAND"></system-label>
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of log; track $index) {
+          <tr class="slds-hint-parent">
+            <td>
+              <div class="slds-truncate">{{entry.request_date}}</div>
+            </td>
+            <td>
+              <div class="slds-truncate">{{entry.user_name}}</div>
+            </td>
+            <td>
+              <div class="slds-truncate">{{entry.git_command}}</div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CLOSE"></system-label>
+    </button>
+  </system-modal-footer>
+</system-modal>

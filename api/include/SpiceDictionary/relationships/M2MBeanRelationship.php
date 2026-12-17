@@ -13,6 +13,12 @@ class M2MBeanRelationship extends M2MRelationship
     var $type = "many-to-many-bean";
     var $basetype = 'many-to-many';
 
+    /**
+     * the query (or with return_as_array its parts) reading the related records of the link; a sort field that is neither a relationship field nor a database field of the related bean is ignored
+     * @param SpiceDictionaryLink $link
+     * @param array $params
+     * @return string|array
+     */
     public function getQuery($link, $params = [])
     {
         if ($this->linkIsLHS($link)) {
@@ -82,19 +88,19 @@ class M2MBeanRelationship extends M2MRelationship
                 }
             }
 
-            if(is_null($sortField)) $sortField = $params['sort']['sortfield'];
+            # a sort field that is neither a relationship field nor a database field of the related bean is ignored
+            if (is_null($sortField) && $this->isSortableBeanField($relatedSeed, $params['sort']['sortfield'] ?? null)) {
+                $sortField = $params['sort']['sortfield'];
+            }
 
             if ($this->linkIsLHS($link)) {
                 $sortFieldTable = $this->def['rhs_table'];
-                if($params['sort']['sortfield']) { // CR1000382
-                    $sort = ' ORDER BY ' . $sortFieldTable . '.' . $sortField . ' ' . ($params['sort']['sortdirection'] ?: 'ASC');
-                }
             } else {
                 // if we have an order by and the inner join, we need to reset $from .= ", $whereTable" to $from = $rel_table . " ";
                 $sortFieldTable = $this->def['lhs_table'];
-                if($params['sort']['sortfield']) { // CR1000382
-                    $sort = ' ORDER BY ' . $sortFieldTable . '.' . $sortField . ' ' . ($params['sort']['sortdirection'] ?: 'ASC');
-                }
+            }
+            if (!is_null($sortField)) { // CR1000382
+                $sort = ' ORDER BY ' . $sortFieldTable . '.' . $sortField . ' ' . $this->getSortDirection($params['sort']);
             }
         }
 

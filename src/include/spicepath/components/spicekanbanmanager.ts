@@ -1,4 +1,4 @@
-import {Component, ComponentRef, Injector, OnInit} from '@angular/core';
+import {Component, ComponentRef, inject, Injector, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {modal} from '../../../services/modal.service';
 import {metadata} from '../../../services/metadata.service';
@@ -8,21 +8,54 @@ import {SpiceBeanGuidesI, SpiceBeanGuideStageI} from "../interfaces/kanbanmanage
 import {KanbanManagerService} from "../services/kanbanmanager.service";
 import {SpiceKanbanManagerAddModal} from "./spicekanbanmanageraddmodal";
 import {modelutilities} from "../../../services/modelutilities.service";
-import {ChangeHistoryService} from "../../../workbench/services/changehistory.service";
+import {ChangeTrackerService} from "../../../workbench/services/changetracker.service";
 import {backend} from "../../../services/backend.service";
 
-
+/**
+ * workbench view to manage the kanban bean guides of a module with their stages, checks and stage texts
+ */
 @Component({
     selector: 'spice-kanban-manager',
     templateUrl: '../templates/spicekanbanmanager.html',
-    providers: [KanbanManagerService, ChangeHistoryService],
+    providers: [KanbanManagerService, ChangeTrackerService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
+export class SpiceKanbanManager implements OnInit {
 
+    /**
+     * modal service to open the add/edit/migrate modals
+     */
+    public modal = inject(modal);
 
-export class SpiceKanbanManager implements OnInit{
+    /**
+     * injector handed to the modals so they share this view's providers
+     */
+    public injector = inject(Injector);
 
+    /**
+     * metadata service for module and field definitions
+     */
+    public metadata = inject(metadata);
 
+    /**
+     * model utilities for guid generation
+     */
+    public modelUtilities = inject(modelutilities);
+
+    /**
+     * kanban manager service holding the tracked data
+     */
+    public kanbanManagerService = inject(KanbanManagerService);
+
+    /**
+     * backend service for REST requests
+     */
+    public backend = inject(backend);
+
+    /**
+     * true while the bean guides are loading
+     */
     public loading: boolean;
 
     /**
@@ -30,37 +63,47 @@ export class SpiceKanbanManager implements OnInit{
      */
     public _moduleName: string = '';
 
-
+    /**
+     * globally scoped bean guides
+     */
     public beanGuides: SpiceBeanGuidesI[] = [];
+
+    /**
+     * custom scoped bean guides
+     */
     public beanGuidesCustom: SpiceBeanGuidesI[] = [];
 
+    /**
+     * globally scoped bean guides of the selected module
+     */
     public moduleBeanGuides: SpiceBeanGuidesI[] = [];
+
+    /**
+     * custom scoped bean guides of the selected module
+     */
     public moduleBeanGuidesCustom: SpiceBeanGuidesI[] = [];
 
+    /**
+     * true when the kanban preview is shown
+     */
     public preview: boolean = false;
 
-    public activeStages: any;
-
+    /**
+     * kanbans without name or systextid that can be migrated
+     */
     public kanbansToMigrate: any[];
 
+    /**
+     * true when there is nothing to migrate
+     */
     public migrateBtnDisabled: boolean = true;
 
-    constructor(
-        public modal: modal,
-        public injector: Injector,
-        public metadata: metadata,
-        public modelUtilities: modelutilities,
-        public kanbanManagerService: KanbanManagerService,
-        public backend: backend
-    ) {
-    }
-
     set selectedStage(val: SpiceBeanGuideStageI) {
-        this.kanbanManagerService.selectedStage = val;
+        this.kanbanManagerService.selectedStage.set(val);
     }
 
     get selectedStage() {
-        return this.kanbanManagerService.selectedStage;
+        return this.kanbanManagerService.selectedStage();
     }
 
     set selectedBeanGuide(val: SpiceBeanGuidesI) {
@@ -93,7 +136,10 @@ export class SpiceKanbanManager implements OnInit{
         });
     }
 
-    openAddModal() {
+    /**
+     * opens the modal to add a new bean guide
+     */
+    public openAddModal() {
         this.modal.openModal('SpiceKanbanManagerAddModal', true, this.injector).subscribe((modalRef: ComponentRef<SpiceKanbanManagerAddModal>)  => {
             modalRef.instance.selectedBeanGuide  = {
                 id: this.modelUtilities.generateGuid(),
@@ -101,6 +147,7 @@ export class SpiceKanbanManager implements OnInit{
                 status_field: '',
                 name: '',
                 scope: '',
+                timetracked: 0,
                 systextid: `kanban_${this.moduleName.toLowerCase()}_`
             };
             modalRef.instance.emitSelectedBeanGuide.subscribe(selected => {
@@ -111,10 +158,17 @@ export class SpiceKanbanManager implements OnInit{
         });
     }
 
+    /**
+     * toggles the kanban preview
+     */
     public togglePreview () {
         this.preview = !this.preview;
     }
 
+    /**
+     * opens the modal to edit a bean guide
+     * @param selectedBeanGuide the bean guide to edit
+     */
     public openEditModal(selectedBeanGuide) {
         this.modal.openModal('SpiceKanbanManagerAddModal', true, this.injector).subscribe((modalRef)  => {
             modalRef.instance.selectedBeanGuide = selectedBeanGuide;
@@ -122,6 +176,9 @@ export class SpiceKanbanManager implements OnInit{
         });
     }
 
+    /**
+     * collects the kanbans without name or systextid that can be migrated
+     */
     public checkMigrateKanbans() {
 
         const modulesObj = window._.groupBy(this.beanGuides.filter(g => !g.name || !g.systextid).concat(this.beanGuidesCustom.filter(g => !g.name || !g.systextid)), 'module');
@@ -135,6 +192,9 @@ export class SpiceKanbanManager implements OnInit{
         this.migrateBtnDisabled = this.kanbansToMigrate.length == 0;
     }
 
+    /**
+     * opens the migrate modal
+     */
     public migrate() {
         this.modal.openModal('SpiceKanbanManagerMigrateModal', true, this.injector).subscribe((modalRef) => {
             modalRef.instance.migrateKanbans = this.kanbansToMigrate;
@@ -174,5 +234,4 @@ export class SpiceKanbanManager implements OnInit{
         this.backend.postRequest('configuration/configurator/spicebeanguides', null, { config: reqGlobal });
         this.backend.postRequest('configuration/configurator/spicebeancustomguides', null, { config: reqCustom });
     }
-
 }

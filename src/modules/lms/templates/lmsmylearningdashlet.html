@@ -1,0 +1,26 @@
+<div class="slds-grid slds-grid_vertical slds-size_1-of-1" style="height: 100%">
+  <div class="slds-grid slds-grid_vertical-align-center slds-border_bottom slds-p-around_x-small slds-no-flex">
+    <system-icon module="LMSEnrollments" size="small"/>
+    <h2 class="slds-text-heading_medium slds-p-right_small"><system-label label="LBL_LMS_MY_LEARNING"/></h2>
+    <a href="javascript:void(0);" class="slds-col_bump-left slds-p-right_x-small" (click)="showAll()"><system-label label="LBL_SHOW_ALL"/></a>
+    <button class="slds-button slds-button_icon slds-button_icon-border" system-title="LBL_REFRESH" [disabled]="isLoading()" (click)="load()">
+      <system-button-icon icon="refresh"/>
+    </button>
+  </div>
+  <div class="slds-col slds-grid slds-grid_vertical-align-center" style="min-height: 0">
+    @if (isLoading()) {
+    <div class="slds-is-relative slds-p-around_large slds-size_1-of-1"><system-spinner/></div>
+    } @else {
+    <div class="slds-grid slds-wrap slds-size_1-of-1 slds-p-around_x-small">
+      @for (figure of figures(); track figure.label) {
+      <div class="slds-col slds-size_1-of-2 slds-large-size_1-of-4 slds-p-around_xx-small">
+        <a href="javascript:void(0);" class="slds-box slds-box_x-small slds-show slds-text-align_center slds-text-link_reset" (click)="open(figure)">
+          <div class="slds-text-heading_large">{{figure.count}}</div>
+          <div class="slds-text-body_small slds-text-color_weak slds-truncate"><system-label [label]="figure.label"/></div>
+        </a>
+      </div>
+      }
+    </div>
+    }
+  </div>
+</div>

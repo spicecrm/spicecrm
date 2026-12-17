@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 import {language} from '../../../services/language.service';
@@ -17,6 +17,7 @@ declare var _: any;
     selector: 'activity-participation-panel',
     templateUrl: '../templates/activityparticipationpanel.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityParticipationPanel{

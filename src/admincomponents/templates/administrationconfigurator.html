@@ -1,55 +1,69 @@
-<div class="slds-grid slds-grid--vertical slds-height_full">
-    <div class="slds-grid slds-grid--align-spread slds-p-around--medium">
-        <h2 class="slds-text-heading--medium "><system-label label="LBL_DICTIONARY_ITEM"></system-label>: {{componentconfig.dictionary}} ({{count}} <system-label label="LBL_RECORDS"></system-label>)</h2>
-        <button class="slds-button slds-button--neutral" (click)="addEntry()"><system-label label="LBL_ADD"></system-label></button>
-    </div>
-    <div class="slds-grow" style="min-height: 0" [system-overlay-loading-spinner]="administrationconfigurator.loading" (system-to-bottom)="loadmore()">
-        <table class="slds-table slds-table--bordered">
-            <thead style="position: sticky; top: 0; z-index: 20" class="slds-theme--shade">
-            <tr class="slds-text-title--caps">
-                <th *ngFor="let field of itemFields" scope="col" (click)="sort(field.name)">
-                    <div class="slds-truncate slds-p-horizontal--small">
-                        {{field.name}}
-                        <span *ngIf="isFieldRequired(field)" class="slds-required">*</span>
-                        <ng-container *ngIf="administrationconfigurator.sorting.field == field.name">
-                            <system-utility-icon *ngIf="administrationconfigurator.sorting.direction == 'asc'" [icon]="'arrowup'" [size]="'x-small'"></system-utility-icon>
-                            <system-utility-icon *ngIf="administrationconfigurator.sorting.direction == 'dsc'" [icon]="'arrowdown'" [size]="'x-small'"></system-utility-icon>
-                        </ng-container>
-                    </div>
-                </th>
-                <th scope="col" style="width:2rem; position: sticky; right: 0">
-                    <div class="slds-button-group slds-float--right" role="group">
-                        <button class="slds-button slds-button--icon-border" (click)="toggleFilter()">
-                            <system-button-icon [icon]="'filterList'" [size]="'small'"></system-button-icon>
-                        </button>
-                    </div>
-                </th>
-            </tr>
-            <tr *ngIf="displayFilters" class="slds-theme--shade">
-                <td *ngFor="let field of getFields(true)">
-                    <div class="slds-form-element">
-                        <div class="slds-form-element__control">
-                            <input type="text" class="slds-input" [(ngModel)]="filters[field.name]"/>
-                        </div>
-                    </div>
-                </td>
-                <td class="slds-theme--shade" style="position: sticky; right: 0">
-                    <div class="slds-button-group slds-float--right" role="group">
-                        <button class="slds-button slds-button--icon-border" (click)="clearFilter()">
-                            <system-button-icon [icon]="'clear'" [size]="'small'"></system-button-icon>
-                        </button>
-                        <button class="slds-button slds-button--icon-border" (click)="toggleFilter()">
-                            <system-button-icon [icon]="'chevronup'" [size]="'small'"></system-button-icon>
-                        </button>
-                    </div>
-                </td>
-            </tr>
-            </thead>
-            <tbody>
-                @for (entry of getEntries(); track entry.id) {
-                    <tr class="slds-align-top slds-theme--default" administration-configurator-item  [parentWidth]="width" [entry]="entry" [fields]="getFields()"></tr>
-                }
-            </tbody>
-        </table>
-    </div>
+<div class="slds-grid slds-grid_vertical slds-height_full">
+  <div class="slds-grid slds-grid_align-spread slds-p-around_medium">
+    <h2 class="slds-text-heading_medium">
+      <system-label label="LBL_DICTIONARY_ITEM"></system-label>
+      : {{componentconfig.dictionary}} ({{count}}
+      <system-label label="LBL_RECORDS"></system-label>
+      )
+    </h2>
+    <button class="slds-button slds-button_neutral" (click)="addEntry()">
+      <system-label label="LBL_ADD"></system-label>
+    </button>
+  </div>
+  <div class="slds-grow" style="min-height: 0" [system-overlay-loading-spinner]="administrationconfigurator.loading" (system-to-bottom)="loadmore()">
+    <table class="slds-table slds-table_bordered">
+      <thead style="position: sticky; top: 0; z-index: 20" class="slds-theme_shade">
+        <tr class="slds-text-title_caps">
+          @for (field of itemFields; track field) {
+          <th scope="col" (click)="sort(field.name)">
+            <div class="slds-truncate slds-p-horizontal_small">
+              {{field.name}} @if (isFieldRequired(field)) {
+              <span class="slds-required">*</span>
+              } @if (administrationconfigurator.sorting.field == field.name) { @if (administrationconfigurator.sorting.direction == 'asc') {
+              <system-utility-icon [icon]="'arrowup'" [size]="'x-small'"></system-utility-icon>
+              } @if (administrationconfigurator.sorting.direction == 'dsc') {
+              <system-utility-icon [icon]="'arrowdown'" [size]="'x-small'"></system-utility-icon>
+              } }
+            </div>
+          </th>
+          }
+          <th scope="col" style="width: 2rem; position: sticky; right: 0">
+            <div class="slds-button-group slds-float_right" role="group">
+              <button class="slds-button slds-button_icon-border" (click)="toggleFilter()">
+                <system-button-icon [icon]="'filterList'" [size]="'small'"></system-button-icon>
+              </button>
+            </div>
+          </th>
+        </tr>
+        @if (displayFilters) {
+        <tr class="slds-theme_shade">
+          @for (field of getFields(true); track field) {
+          <td>
+            <div class="slds-form-element">
+              <div class="slds-form-element__control">
+                <input type="text" class="slds-input" [(ngModel)]="filters[field.name]" />
+              </div>
+            </div>
+          </td>
+          }
+          <td class="slds-theme_shade" style="position: sticky; right: 0">
+            <div class="slds-button-group slds-float_right" role="group">
+              <button class="slds-button slds-button_icon-border" (click)="clearFilter()">
+                <system-button-icon [icon]="'clear'" [size]="'small'"></system-button-icon>
+              </button>
+              <button class="slds-button slds-button_icon-border" (click)="toggleFilter()">
+                <system-button-icon [icon]="'chevronup'" [size]="'small'"></system-button-icon>
+              </button>
+            </div>
+          </td>
+        </tr>
+        }
+      </thead>
+      <tbody>
+        @for (entry of getEntries(); track entry.id) {
+        <tr class="slds-align-top slds-theme_default" administration-configurator-item [parentWidth]="width" [entry]="entry" [fields]="getFields()"></tr>
+        }
+      </tbody>
+    </table>
+  </div>
 </div>

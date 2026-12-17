@@ -2,7 +2,8 @@
  * @module ModuleActivities
  */
 import {
-    Component, OnDestroy, ViewChild, ViewContainerRef, Input
+  Component, OnDestroy, ViewChild, ViewContainerRef, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
@@ -19,6 +20,7 @@ declare var moment: any;
 @Component({
     selector: 'activity-timeline-aggregates',
     templateUrl: '../templates/activitytimelineaggregates.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineAggregates {

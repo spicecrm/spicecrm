@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, AfterViewInit, OnInit, OnDestroy, Input} from "@angular/core";
+import {Component, AfterViewInit, OnInit, OnDestroy, Input, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {view} from "../../../services/view.service";
 import {metadata} from "../../../services/metadata.service";
@@ -18,6 +18,7 @@ import {accountHierarchy} from "../services/accounthierarchy.service";
     host: {
         "[attr.aria-level]": "nodedata.level"
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AccountHierarchyNode implements OnInit {

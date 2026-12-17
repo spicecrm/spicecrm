@@ -7,6 +7,9 @@ use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
 
+/**
+ * @deprecated
+ */
 class ImapController
 {
 

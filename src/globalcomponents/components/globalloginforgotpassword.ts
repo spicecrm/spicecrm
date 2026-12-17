@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, EventEmitter, Output} from '@angular/core';
+import {Component, EventEmitter, Output, ChangeDetectionStrategy} from '@angular/core';
 import {configurationService} from '../../services/configuration.service';
 import {toast} from '../../services/toast.service';
 import {HttpClient} from "@angular/common/http";
@@ -10,6 +10,7 @@ import {HttpClient} from "@angular/common/http";
 @Component({
     selector: 'global-login-forgot-password',
     templateUrl: '../templates/globalloginforgotpassword.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalLoginForgotPassword {

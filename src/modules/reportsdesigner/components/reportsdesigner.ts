@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {ChangeDetectorRef, Component, Injector, OnDestroy} from '@angular/core';
+import {ChangeDetectorRef, Component, Injector, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
 import {reporterconfig} from "../../../modules/reports/services/reporterconfig";
@@ -22,6 +22,7 @@ import {Subscription} from "rxjs";
         model
     ],
     templateUrl: '../templates/reportsdesigner.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesigner implements OnDestroy {

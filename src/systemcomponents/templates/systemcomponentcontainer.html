@@ -1,6 +1,8 @@
 <!-- a loading spinner -->
-<div *ngIf="!loaded" [title]="containerComponent" style="width:100%;" class="slds-align--absolute-center slds-p-around--xx-small">
-    <system-spinner size="12"></system-spinner>
+@if (!loaded) {
+<div [title]="containerComponent" style="width: 100%" class="slds-align_absolute-center slds-p-around_xx-small">
+  <system-spinner size="12"></system-spinner>
 </div>
+}
 <!-- the container -->
 <ng-template #container></ng-template>

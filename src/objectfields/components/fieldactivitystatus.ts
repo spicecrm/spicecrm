@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {fieldEnum} from "./fieldenum";
 import {Router} from "@angular/router";
 import {model} from "../../services/model.service";
@@ -16,6 +16,7 @@ declare var moment: any;
 @Component({
     selector: 'field-activity-status',
     templateUrl: '../templates/fieldactivitystatus.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

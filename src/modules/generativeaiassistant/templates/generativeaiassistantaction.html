@@ -1,0 +1,48 @@
+<div class="slds-box_border slds-p-around_xx-small" [class.slds-theme_shade]="action().isChanged" style="min-width: 0; max-width: 100%; overflow-wrap: anywhere;">
+  <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-p-around_xx-small">
+    <div class="slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate">
+      @if (isRecordSave()) {
+      <system-icon [module]="action().module" size="x-small" divClass="slds-align_absolute-center slds-p-right_xx-small"/>
+      } @else {
+      <system-icon icon="settings" sprite="utility" size="x-small" divClass="slds-align_absolute-center slds-p-right_xx-small"/>
+      }
+      <span class="slds-truncate" [title]="action().description">{{summaryText()}}</span>
+      @if (action().isChanged) {
+      <span class="slds-badge slds-badge_lightest slds-m-left_x-small slds-shrink-none"><system-label label="LBL_CHANGED"/></span>
+      }
+    </div>
+    <input type="checkbox" class="slds-m-left_x-small" [checked]="action().included" (change)="includedChange$.emit($any($event.target).checked)"/>
+    <button class="slds-button slds-button_icon slds-m-left_x-small" system-title="LBL_DETAILS" (click)="toggleExpanded()">
+      <system-button-icon [icon]="expanded() ? 'chevronup' : 'chevrondown'" size="x-small"/>
+    </button>
+  </div>
+  @if (expanded()) {
+  <div class="slds-p-top_x-small slds-p-left_large">
+    @if (isRecordSave()) {
+      @for (entry of fieldEntries(); track entry.label) {
+      <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+        <div class="slds-size_2-of-5 slds-text-color_weak" style="min-width: 0;">{{entry.label}}</div>
+        <div class="slds-size_3-of-5" style="min-width: 0; overflow-wrap: anywhere;">{{entry.value}}</div>
+      </div>
+      }
+    } @else {
+      <ng-container [ngTemplateOutlet]="detailList" [ngTemplateOutletContext]="{$implicit: details()}"/>
+    }
+  </div>
+  }
+</div>
+
+<ng-template #detailList let-details>
+  <ul class="slds-text-body_small">
+    @for (detail of details; track $index) {
+    <li class="slds-p-vertical_xxx-small" style="overflow-wrap: anywhere;">
+      @if (detail.label) {<span class="slds-text-color_weak">{{detail.label}}</span>}@if (detail.label && detail.value) {<span class="slds-text-color_weak">: </span>}{{detail.value}}
+      @if (detail.children.length) {
+      <div class="slds-p-left_small">
+        <ng-container [ngTemplateOutlet]="detailList" [ngTemplateOutletContext]="{$implicit: detail.children}"/>
+      </div>
+      }
+    </li>
+    }
+  </ul>
+</ng-template>

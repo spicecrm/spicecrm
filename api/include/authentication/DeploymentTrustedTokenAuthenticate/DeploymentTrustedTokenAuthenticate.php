@@ -33,7 +33,7 @@ class DeploymentTrustedTokenAuthenticate implements AuthenticatorI
         $decodedToken = base64_decode($authData->token->access_token);
         [$systemId, $headerToken] = explode('::', $decodedToken);
 
-        $dbToken = $db->fetchOne("SELECT token, expire_date FROM systemdeploymentsystems_tokens WHERE system_id = '$systemId'");
+        $dbToken = $db->fetchOne("SELECT token, expire_date FROM systemdeploymentsystems_tokens WHERE system_id = " . $db->quoted((string) $systemId));
 
         if (!$dbToken || $dbToken['token'] != $headerToken) {
             throw new UnauthorizedException('Invalid Token', 'InvalidToken');

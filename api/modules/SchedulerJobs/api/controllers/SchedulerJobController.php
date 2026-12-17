@@ -23,6 +23,7 @@ class SchedulerJobController
      * @param Response $res
      * @param array $args
      * @return Response
+     * @throws \Exception
      */
     public function loadJobLog(Request $req, Response $res, array $args): Response
     {
@@ -30,14 +31,16 @@ class SchedulerJobController
         $params = $req->getQueryParams();
         $logArray = [];
         $failedOnlyCondition = $params['failedOnly'] ? " AND l.resolution = 'failed' " : '';
-        $fromDateTimeCondition = $params['fromDateTime'] ? " AND l.executed_on >= '{$params['fromDateTime']}' " : '';
+        $fromDateTimeCondition = $params['fromDateTime'] ? " AND l.executed_on >= {$db->quoted($params['fromDateTime'])} " : '';
+        $sortDirection = strtoupper((string) $params['sortDirection']) === 'DESC' ? 'DESC' : 'ASC';
+        $id = $db->quoted($args['id']);
 
-        $query = $db->limitQuery("SELECT l.*, t.id rel_id, 'SchedulerJobTasks' rel_module, t.name name FROM schedulerjob_log l, schedulerjobtasks t WHERE t.id = l. schedulerjobtask_id AND l. schedulerjob_id = '{$args['id']}' $failedOnlyCondition $fromDateTimeCondition ORDER BY l.executed_on {$params['sortDirection']}", $params['offset'], $params['limit']);
+        $query = $db->limitQuery("SELECT l.*, t.id rel_id, 'SchedulerJobTasks' rel_module, t.name name FROM schedulerjob_log l, schedulerjobtasks t WHERE t.id = l. schedulerjobtask_id AND l. schedulerjob_id = $id $failedOnlyCondition $fromDateTimeCondition ORDER BY l.executed_on $sortDirection", $params['offset'], $params['limit']);
 
 
         $failedOnlyCondition = $params['failedOnly'] ? " AND resolution = 'failed' " : '';
-        $fromDateTimeCondition = $params['fromDateTime'] ? " AND executed_on >= '{$params['fromDateTime']}' " : '';
-        $countRes = $db->fetchOne("SELECT COUNT(id) c FROM  schedulerjob_log where schedulerjob_id = '{$args['id']}' $failedOnlyCondition $fromDateTimeCondition");
+        $fromDateTimeCondition = $params['fromDateTime'] ? " AND executed_on >= {$db->quoted($params['fromDateTime'])} " : '';
+        $countRes = $db->fetchOne("SELECT COUNT(id) c FROM  schedulerjob_log where schedulerjob_id = $id $failedOnlyCondition $fromDateTimeCondition");
 
         while ($log = $db->fetchByAssoc($query)) $logArray[] = $log;
 

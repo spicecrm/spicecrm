@@ -1,4 +1,4 @@
-import {ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {fieldGeneric} from "./fieldgeneric";
 import {Router} from "@angular/router";
 import {model} from "../../services/model.service";
@@ -13,6 +13,7 @@ import _ from "underscore";
     selector: 'field-version',
     templateUrl: '../templates/fieldversion.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

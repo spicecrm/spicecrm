@@ -1,119 +1,212 @@
-<ng-container *ngIf="loaded; else loading">
-    <div class="slds-grid slds-grid_vertical-align-center slds-grid--align-spread slds-p-around--small">
-        <h2 class="slds-text-heading_medium">System and Storage Statistics Summary</h2>
-        <button class="slds-button slds-button_icon slds-button_icon-border-filled" (click)="refresh()">
-            <system-button-icon icon="refresh"></system-button-icon>
-        </button>
+@if (loaded()) {
+<div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-p-around_small">
+  <h2 class="slds-text-heading_medium">System and Storage Statistics Summary
+    <span class="slds-text-color_weak slds-m-left_x-small">{{humanReadableSize(totalsize())}}</span>
+  </h2>
+  <button class="slds-button slds-button_icon slds-button_icon-border-filled" (click)="refresh()">
+    <system-button-icon icon="refresh"></system-button-icon>
+  </button>
+</div>
+<div class="slds-grid slds-wrap slds-grid_vertical-stretch slds-gutters_direct-x-small slds-p-around_x-small">
+  <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-m-bottom_x-small">
+    <div class="slds-box_border slds-theme_default slds-height_full">
+      <div class="slds-grid slds-grid_vertical-align-center slds-theme_shade slds-border_bottom slds-p-vertical_xx-small slds-p-horizontal_x-small">
+        <system-utility-icon icon="database" size="x-small" addclasses="slds-m-right_x-small"/>
+        <h3 class="slds-text-heading_small slds-truncate">
+          <system-label label="LBL_DATABASE"/>
+        </h3>
+      </div>
+      <div class="slds-p-around_x-small">
+        <dl class="slds-dl_horizontal">
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_ENGINE"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate" [title]="databasedetails().engine">{{databasedetails().engine}}</dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_VERSION"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate" [title]="databasedetails().version">{{databasedetails().version}}</dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_CHARSET"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate" [title]="databasedetails().charset">{{databasedetails().charset}}</dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_RECORDS"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate">
+            <system-display-number system-display-number-nodigits [number]="totaldbrecords()"/>
+          </dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_SIZE"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate">{{humanReadableSize(totaldbsize())}}</dd>
+        </dl>
+      </div>
     </div>
-    <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-m-bottom--medium">
-        <thead>
-            <tr class="slds-text-title_caps">
-                <th scope="col">
-                    Object
-                </th>
-                <th class="slds-text-align--right slds-p-horizontal--xx-small" scope="col">
-                    Records
-                </th>
-                <th scope="col">
-                    Size
-                </th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>
-                    <div class="slds-truncate" >Database</div>
-                </td>
-                <td>
-                    <div class="slds-truncate slds-text-align--right"><system-display-number system-display-number-nodigits [number]="totaldbrecords" ></system-display-number></div>
-                </td>
-                <td>
-                    <div class="slds-truncate" >{{humanReadableSize(totaldbsize)}}</div>
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <div class="slds-truncate" >Elasticsearch</div>
-                </td>
-                <td>
-                    <div class="slds-truncate slds-text-align--right" ><system-display-number system-display-number-nodigits [number]="totalelasticrecords('primaries')" ></system-display-number> / <system-display-number system-display-number-nodigits [number]="totalelasticrecords('total')" ></system-display-number></div>
-                </td>
-                <td>
-                    <div class="slds-truncate" >{{humanReadableSize(totalelasticsize('primaries'))}} / {{humanReadableSize(totalelasticsize('total'))}}</div>
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <div class="slds-truncate" >Uploadfiles</div>
-                </td>
-                <td>
-                    <div class="slds-truncate slds-text-align--right" ><system-display-number system-display-number-nodigits [number]="uploadcount" ></system-display-number></div>
-                </td>
-                <td>
-                    <div class="slds-truncate" >{{humanReadableSize(uploadsize)}}</div>
-                </td>
-            </tr>
-        </tbody>
-        <tfoot>
-            <tr class="slds-theme--shade slds-text-title_caps">
-                <th>
-                    <div class="slds-truncate" >total</div>
-                </th>
-                <th>
-                    <div class="slds-truncate" ></div>
-                </th>
-                <th>
-                    <div class="slds-truncate" >{{humanReadableSize(totalsize)}}</div>
-                </th>
-            </tr>
-        </tfoot>
+  </div>
+  <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-m-bottom_x-small">
+    <div class="slds-box_border slds-theme_default slds-height_full">
+      <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-theme_shade slds-border_bottom slds-p-vertical_xx-small slds-p-horizontal_x-small">
+        <div class="slds-grid slds-grid_vertical-align-center slds-truncate">
+          <system-utility-icon icon="search" size="x-small" addclasses="slds-m-right_x-small"/>
+          <h3 class="slds-text-heading_small slds-truncate">
+            <system-label label="LBL_SEARCHENGINE"/>
+          </h3>
+        </div>
+        <administration-health-circle class="slds-m-left_x-small" [health]="searchenginedetails().health"/>
+      </div>
+      <div class="slds-p-around_x-small">
+        <dl class="slds-dl_horizontal">
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_TYPE"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate" [title]="searchenginedetails().type">{{searchenginedetails().type}}</dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_VERSION"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate" [title]="searchenginedetails().version">{{searchenginedetails().version}}</dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_FTS_PREFIX"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate" [title]="searchenginedetails().prefix">{{searchenginedetails().prefix}}</dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_RECORDS"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate">
+            <system-display-number system-display-number-nodigits [number]="totalelasticrecords('primaries')"/>
+            /
+            <system-display-number system-display-number-nodigits [number]="totalelasticrecords('total')"/>
+          </dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_SIZE"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate">{{humanReadableSize(totalelasticsize('primaries'))}} / {{humanReadableSize(totalelasticsize('total'))}}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-m-bottom_x-small">
+    <div class="slds-box_border slds-theme_default slds-height_full">
+      <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-theme_shade slds-border_bottom slds-p-vertical_xx-small slds-p-horizontal_x-small">
+        <div class="slds-grid slds-grid_vertical-align-center slds-truncate">
+          <system-utility-icon icon="upload" size="x-small" addclasses="slds-m-right_x-small"/>
+          <h3 class="slds-text-heading_small slds-truncate">
+            <system-label label="LBL_DATA_STREAM"/>
+          </h3>
+        </div>
+        <administration-health-circle class="slds-m-left_x-small" [health]="streamdetails().health"/>
+      </div>
+      <div class="slds-p-around_x-small">
+        <dl class="slds-dl_horizontal">
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_NAME"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate" [title]="streamdetails().name">{{streamdetails().name}}</dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_CLASS"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate" [title]="streamdetails().class">{{streamclassname()}}</dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_PATH"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate" [title]="streamdetails().path">{{streamdetails().path}}</dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_FILES"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate">
+            <system-display-number system-display-number-nodigits [number]="uploadcount()"/>
+          </dd>
+          <dt class="slds-dl_horizontal__label slds-truncate">
+            <system-label label="LBL_SIZE"/>
+          </dt>
+          <dd class="slds-dl_horizontal__detail slds-truncate">{{humanReadableSize(uploadsize())}}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+<h2 class="slds-text-heading_medium slds-p-around_small">System and Storage Statistics Details</h2>
+<div class="slds-box_border slds-theme_default slds-m-horizontal_x-small slds-m-bottom_small">
+  <div [marginBottom]="detailsBottomMargin" system-to-bottom>
+    <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table_header-fixed">
+      <thead>
+        <tr class="slds-text-title_caps">
+          <th scope="col" class="slds-is-sortable" [class.slds-is-sorted]="sortfield() == 'name'">
+            <a href="javascript:void(0);" class="slds-th__action slds-text-link_reset slds-grid slds-grid_vertical-align-center slds-p-horizontal_xx-small" (click)="sortby('name')">
+              <span class="slds-truncate">Table</span>
+              @if (sortIcon('name')) {
+              <system-utility-icon [icon]="sortIcon('name')" size="xx-small" addclasses="slds-m-left_xx-small"/>
+              }
+            </a>
+          </th>
+          <th scope="col" class="slds-is-sortable" [class.slds-is-sorted]="sortfield() == 'records'">
+            <a href="javascript:void(0);" class="slds-th__action slds-text-link_reset slds-grid slds-grid_vertical-align-center slds-p-horizontal_xx-small slds-grid_align-end" (click)="sortby('records')">
+              <span class="slds-truncate">Records</span>
+              @if (sortIcon('records')) {
+              <system-utility-icon [icon]="sortIcon('records')" size="xx-small" addclasses="slds-m-left_xx-small"/>
+              }
+            </a>
+          </th>
+          <th scope="col" class="slds-is-sortable" [class.slds-is-sorted]="sortfield() == 'size'">
+            <a href="javascript:void(0);" class="slds-th__action slds-text-link_reset slds-grid slds-grid_vertical-align-center slds-p-horizontal_xx-small" (click)="sortby('size')">
+              <span class="slds-truncate">Size</span>
+              @if (sortIcon('size')) {
+              <system-utility-icon [icon]="sortIcon('size')" size="xx-small" addclasses="slds-m-left_xx-small"/>
+              }
+            </a>
+          </th>
+          <th scope="col" class="slds-is-sortable" [class.slds-is-sorted]="sortfield() == 'indexedrecords'">
+            <a href="javascript:void(0);" class="slds-th__action slds-text-link_reset slds-grid slds-grid_vertical-align-center slds-p-horizontal_xx-small slds-grid_align-end" (click)="sortby('indexedrecords')">
+              <span class="slds-truncate">indexed Records</span>
+              @if (sortIcon('indexedrecords')) {
+              <system-utility-icon [icon]="sortIcon('indexedrecords')" size="xx-small" addclasses="slds-m-left_xx-small"/>
+              }
+            </a>
+          </th>
+          <th scope="col" class="slds-is-sortable" [class.slds-is-sorted]="sortfield() == 'indexsize'">
+            <a href="javascript:void(0);" class="slds-th__action slds-text-link_reset slds-grid slds-grid_vertical-align-center slds-p-horizontal_xx-small" (click)="sortby('indexsize')">
+              <span class="slds-truncate">Index Size</span>
+              @if (sortIcon('indexsize')) {
+              <system-utility-icon [icon]="sortIcon('indexsize')" size="xx-small" addclasses="slds-m-left_xx-small"/>
+              }
+            </a>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (table of stats().database; track table.name) {
+        <tr>
+          <td>
+            <div class="slds-truncate">{{table.name}}</div>
+          </td>
+          <td>
+            <div class="slds-truncate slds-text-align_right">
+              <system-display-number [number]="table.records" system-display-number-nodigits/>
+            </div>
+          </td>
+          <td>
+            <div class="slds-truncate">{{humanReadableSize(table.size)}}</div>
+          </td>
+          <td>
+            <div class="slds-truncate slds-text-align_right">
+              @if (ftsDocumentCount(table.name, 'primaries')) {
+              <system-display-number [number]="ftsDocumentCount(table.name, 'primaries')" system-display-number-nodigits/>
+              /
+              <system-display-number [number]="ftsDocumentCount(table.name, 'total')" system-display-number-nodigits/>
+              }
+            </div>
+          </td>
+          <td>
+            <div class="slds-truncate">@if (ftsIndexSize(table.name, 'primaries')) { {{ftsIndexSize(table.name, 'primaries')}} / {{ftsIndexSize(table.name, 'total')}} }</div>
+          </td>
+        </tr>
+        }
+      </tbody>
     </table>
-    <h2 class="slds-p-around--small">System and Storage Statistics Details</h2>
-    <div class="slds-border--top" system-to-bottom>
-        <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-table--header-fixed">
-            <thead>
-                <tr class="slds-text-title_caps">
-                    <th scope="col">
-                        <div class="slds-truncate" (click)="sortby('name', false)">Table</div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate slds-p-horizontal--xx-small slds-text-align--right" (click)="sortby('records')">Records</div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate" (click)="sortby('size')">Size</div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate slds-p-horizontal--xx-small slds-text-align--right">indexed Records</div>
-                    </th>
-                    <th scope="col">
-                        <div class="slds-truncate">Index Size</div>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let table of stats.database">
-                    <td>
-                        <div class="slds-truncate" >{{table.name}}</div>
-                    </td>
-                    <td>
-                        <div class="slds-truncate slds-text-align--right"><system-display-number [number]="table.records" system-display-number-nodigits></system-display-number></div>
-                    </td>
-                    <td>
-                        <div class="slds-truncate" >{{humanReadableSize(table.size)}}</div>
-                    </td>
-                    <td>
-                        <div class="slds-truncate slds-text-align--right"><ng-container *ngIf="ftsDocumentCount(table.name, 'primaries')"><system-display-number [number]="ftsDocumentCount(table.name, 'primaries')" system-display-number-nodigits></system-display-number> / <system-display-number [number]="ftsDocumentCount(table.name, 'total')" system-display-number-nodigits></system-display-number></ng-container></div>
-                    </td>
-                    <td>
-                        <div class="slds-truncate" ><ng-container *ngIf="ftsIndexSize(table.name, 'primaries')">{{ftsIndexSize(table.name, 'primaries')}} / {{ftsIndexSize(table.name, 'total')}}</ng-container></div>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</ng-container>
-<ng-template #loading>
-    <div class="slds-align--absolute-center slds-height_full slds-size--1-of-1">
-        <system-spinner></system-spinner>
-    </div>
-</ng-template>
+  </div>
+</div>
+} @else {
+<div class="slds-align_absolute-center slds-height_full slds-size_1-of-1">
+  <system-spinner></system-spinner>
+</div>
+}

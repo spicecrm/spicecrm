@@ -2,11 +2,12 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    Input,
-    Output,
-    OnInit,
-    EventEmitter,
+  Component,
+  Input,
+  Output,
+  OnInit,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -23,6 +24,7 @@ import {language} from '../../services/language.service';
         ':host  .mce-tinymce{border-radius: 4px}',
         ':host  .mce-widget{font-family: \'Titillium Web\', sans-serif;}'
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRepositoryManagerAddModule implements OnInit {

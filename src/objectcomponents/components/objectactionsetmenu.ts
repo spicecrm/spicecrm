@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component, ElementRef, Renderer2, Input, Output, OnDestroy, EventEmitter, ViewChild,
-    ViewContainerRef
+  Component, ElementRef, Renderer2, Input, Output, OnDestroy, EventEmitter, ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -15,6 +16,7 @@ import {helper} from '../../services/helper.service';
     selector: 'object-actionset-menu',
     templateUrl: '../templates/objectactionsetmenu.html',
     providers: [popup, helper],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionsetMenu implements  OnDestroy {
@@ -61,11 +63,11 @@ export class ObjectActionsetMenu implements  OnDestroy {
     }
 
     getButtonSizeClass() {
-        if (this.buttonsize !== '') return 'slds-button--icon-' + this.buttonsize;
+        if (this.buttonsize !== '') return 'slds-button_icon-' + this.buttonsize;
     }
 
     getDropdownLocationClass() {
         let rect = this.elementRef.nativeElement.getBoundingClientRect();
-        if (window.innerHeight - rect.bottom < 100) return 'slds-dropdown--bottom';
+        if (window.innerHeight - rect.bottom < 100) return 'slds-dropdown_bottom';
     }
 }

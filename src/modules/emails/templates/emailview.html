@@ -1,0 +1,39 @@
+<div system-to-bottom [marginBottom]="12" class="spice-email-view slds-grid">
+  <div class="slds-col slds-size_2-of-3 slds-height_full">
+    <div class="spice-email-view__message slds-box slds-p-around_none slds-grid slds-grid_vertical slds-height_full">
+      @if (isComposing()) {
+      <div class="spice-email-view__content">
+        <email-composer-panel [hasExternalFooter]="true" (action$)="handleComposerAction($event)"/>
+      </div>
+      } @else {
+      <email-view-header [canEdit]="isDraft()" (edit$)="editDraft()"/>
+      <system-dynamic-component component="SpiceAttachmentsPanel" [componentconfig]="attachmentsConfig"/>
+      <div class="spice-email-view__content">
+        <email-view-body/>
+      </div>
+      }
+    </div>
+  </div>
+  <div class="slds-col slds-size_1-of-3 slds-p-left_small slds-height_full">
+    <div class="slds-tabs_default slds-grid slds-grid_vertical slds-height_full">
+      <ul class="slds-tabs_default__nav" role="tablist">
+        <li class="slds-tabs_default__item slds-text-title_caps" role="presentation" [class.slds-is-active]="activeTab() == 'crm'" (click)="setActiveTab('crm')">
+          <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" [attr.aria-selected]="activeTab() == 'crm'"><system-label label="LBL_CRM"/></a>
+        </li>
+        <li class="slds-tabs_default__item slds-text-title_caps" role="presentation" [class.slds-is-active]="activeTab() == 'tracking'" (click)="setActiveTab('tracking')">
+          <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" [attr.aria-selected]="activeTab() == 'tracking'"><system-label label="LBL_EMAIL_TRACKING"/></a>
+        </li>
+      </ul>
+      <div class="slds-tabs_default__content slds-show slds-grow slds-scrollable_y slds-p-around_xx-small spice-email-view__panel-content" role="tabpanel">
+        @switch (activeTab()) {
+        @case ('crm') {
+        <email-assignment-list [componentconfig]="assignmentsConfig"/>
+        }
+        @case ('tracking') {
+        <email-tracking-timeline/>
+        }
+        }
+      </div>
+    </div>
+  </div>
+</div>

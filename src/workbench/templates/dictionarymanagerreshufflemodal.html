@@ -1,0 +1,54 @@
+<system-modal size="small">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_RESHUFFLE"/>
+  </system-modal-header>
+  <system-modal-content>
+    <div class="slds-p-around_small">
+
+      @if (supportsDirectReshuffle()) {
+        <div class="slds-box slds-theme_success slds-m-bottom_small">
+          <div class="slds-media slds-media_center">
+            <div class="slds-media__figure">
+              <system-icon icon="success" sprite="utility" size="x-small"/>
+            </div>
+            <div class="slds-media__body">
+              <system-label label="MSG_RESHUFFLE_DIRECT_SUPPORTED"/>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="slds-box slds-theme_warning slds-m-bottom_small">
+          <div class="slds-media slds-media_center">
+            <div class="slds-media__figure">
+              <system-icon icon="warning" sprite="utility" size="x-small"/>
+            </div>
+            <div class="slds-media__body">
+              <system-label label="MSG_RESHUFFLE_REBUILDS_TABLE"/>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="slds-box">
+        <div class="slds-grid slds-grid_vertical-align-center">
+          <div class="slds-col slds-text-title">
+            <system-label label="LBL_RECORDS"/>
+          </div>
+          <div class="slds-col slds-text-align_right slds-text-heading_medium">{{recordCount()}}</div>
+        </div>
+        <div class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">
+          <system-label label="MSG_RESHUFFLE_RECORD_COUNT_HINT"/>
+        </div>
+      </div>
+
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CANCEL"/>
+    </button>
+    <button class="slds-button slds-button_brand" (click)="confirm()">
+      <system-label label="LBL_RESHUFFLE"/>
+    </button>
+  </system-modal-footer>
+</system-modal>

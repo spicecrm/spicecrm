@@ -26,11 +26,11 @@ export class CalendarSheetThreeDays extends CalendarSheetWeek implements OnInit 
     /**
      * holds the day text class
      */
-    public dayTextClass: string = 'slds-text-body--regular';
+    public dayTextClass: string = 'slds-text-body_regular';
     /**
      * holds the date text class
      */
-    public dateTextClass: string = 'slds-text-heading--large';
+    public dateTextClass: string = 'slds-text-heading_large';
     /**
      * @return startDate: moment
      */
@@ -50,9 +50,9 @@ export class CalendarSheetThreeDays extends CalendarSheetWeek implements OnInit 
      */
     public ngOnInit() {
         if (this.calendar.isDashlet) {
-            this.dayTextContainerClass = 'slds-grid slds-grid--vertical-align-center';
-            this.dayTextClass = 'slds-text-heading--medium';
-            this.dateTextClass = 'slds-text-heading--medium';
+            this.dayTextContainerClass = 'slds-grid slds-grid_vertical-align-center';
+            this.dayTextClass = 'slds-text-heading_medium';
+            this.dateTextClass = 'slds-text-heading_medium';
         }
     }
 

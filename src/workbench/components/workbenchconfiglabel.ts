@@ -2,13 +2,15 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    Input
+  Component,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 @Component({
     templateUrl: '../templates/workbenchconfiglabel.html',
     selector: 'workbench-config-label',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

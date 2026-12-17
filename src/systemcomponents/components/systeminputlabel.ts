@@ -2,9 +2,12 @@
  * @module SystemComponents
  */
 import {
-    Component,
-    forwardRef, Input,
-    OnDestroy,
+  Component,
+  ElementRef,
+  forwardRef, Input,
+  OnDestroy,
+  viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 
@@ -22,6 +25,7 @@ import {modal} from "../../services/modal.service";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputLabel implements OnDestroy, ControlValueAccessor {
@@ -90,10 +94,22 @@ export class SystemInputLabel implements OnDestroy, ControlValueAccessor {
         this.activeLabel = -1;
     }
 
+    /**
+     * reference to the native search input element, used to move keyboard focus into it imperatively — only rendered while no label is selected yet
+     */
+    private searchInput = viewChild<ElementRef>('labelSearchInput');
+
     public ngOnDestroy() {
         if (this.clickListener) {
             this.clickListener();
         }
+    }
+
+    /**
+     * focuses the native search input element
+     */
+    public focus(): void {
+        this.searchInput()?.nativeElement.focus();
     }
 
     public onBlur() {
@@ -192,14 +208,11 @@ export class SystemInputLabel implements OnDestroy, ControlValueAccessor {
     }
 
     /**
-     * Write a new value to the element.
-     *
-     * @param value value to be executed when there is a change in contenteditable
+     * takes over the label key from the model, an empty value clears the label
+     * @param value
      */
-    public writeValue(value: any): void {
-        if(!value) return
-
-        this.label = value;
+    public writeValue(value: string): void {
+        this.label = value || '';
     }
 
     /**

@@ -1,48 +1,30 @@
 <?php
-/*********************************************************************************
-* This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
-* and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
-* You can contact us at info@spicecrm.io
-* 
-* SpiceCRM is free software: you can redistribute it and/or modify
-* it under the terms of the GNU General Public License as published by
-* the Free Software Foundation, either version 3 of the License, or
-* (at your option) any later version
-* 
-* The interactive user interfaces in modified source and object code versions
-* of this program must display Appropriate Legal Notices, as required under
-* Section 5 of the GNU Affero General Public License version 3.
-* 
-* In accordance with Section 7(b) of the GNU Affero General Public License version 3,
-* these Appropriate Legal Notices must retain the display of the "Powered by
-* SugarCRM" logo. If the display of the logo is not reasonably feasible for
-* technical reasons, the Appropriate Legal Notices must display the words
-* "Powered by SugarCRM".
-* 
-* SpiceCRM is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program.  If not, see <http://www.gnu.org/licenses/>.
-********************************************************************************/
-
+/***** SPICE-HEADER-SPACEHOLDER *****/
 namespace SpiceCRM\includes\SpiceFTSManager\api\controllers;
 
+use SpiceCRM\includes\ErrorHandlers\BadRequestException;
+use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
+use SpiceCRM\includes\SpiceBeans\BeanFactory;
+use SpiceCRM\includes\SpiceFTSManager\SpiceFTSAttachmentsHandler;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSRESTManager;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSHandler;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
 
 class FTSManagerController {
+
     /**
-     * SpiceFTSRESTController constructor.
-     * initialize ftsHandler
+     * the fts rest manager used by all endpoints of this controller
      */
-/*    public function __construct()
+    private SpiceFTSRESTManager $ftsManager;
+
+    /**
+     * initialize the fts rest manager
+     */
+    public function __construct()
     {
-        $this->ftsManager = new SpiceFTSRESTManager;
-    }*/
+        $this->ftsManager = new SpiceFTSRESTManager();
+    }
 
     /**
      * get modules list
@@ -53,48 +35,7 @@ class FTSManagerController {
      * @return Response
      */
     public function getModules(Request $req, Response $res, array $args): Response {
-        $spiceFtsRestManager = new SpiceFTSRESTManager();
-        return $res->withJson($spiceFtsRestManager->getModules());
-    }
-
-    /**
-     * get index
-     *
-     * @param Request $req
-     * @param Response $res
-     * @param array $args
-     * @return Response
-     */
-    public function getIndex(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
-        return $res->withJson($this->ftsManager->getIndex());
-    }
-
-    /**
-     * get nodes
-     *
-     * @param Request $req
-     * @param Response $res
-     * @param array $args
-     * @return Response
-     */
-    public function getNodes(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
-        return $res->withJson($this->ftsManager->getNodes());
-    }
-
-    /**
-     * get fields
-     *
-     * @param Request $req
-     * @param Response $res
-     * @param array $args
-     * @return Response
-     */
-    public function getFields(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
-        $getParams = $req->getQueryParams();
-        return $res->withJson($this->ftsManager->getFields($getParams['nodeid']));
+        return $res->withJson($this->ftsManager->getModules());
     }
 
     /**
@@ -106,7 +47,6 @@ class FTSManagerController {
      * @return Response
      */
     public function getAnalyzers(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
         return $res->withJson($this->ftsManager->getAnalyzers());
     }
 
@@ -117,11 +57,44 @@ class FTSManagerController {
      * @param Response $res
      * @param array $args
      * @return Response
-     * @throws \SpiceCRM\includes\ErrorHandlers\ForbiddenException
+     * @throws ForbiddenException
      */
     public function initialize(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
-        return $res->withJson($this->ftsManager->initialize());
+
+        $params = $req->getQueryParams();
+
+        $deleteModuleIndexes = !empty($params['deletemoduleindexes']);
+        $deleteAttachmentsIndex = !empty($params['deleteattachmentsindex']);
+
+        if (!$deleteModuleIndexes && !$deleteAttachmentsIndex) {
+            throw new BadRequestException('either deletemoduleindexes or deleteattachmentsindex has to be set');
+        }
+
+        # the attachments index is not tied to the module indexes, so each of them is dropped on its own
+        if ($deleteAttachmentsIndex) {
+            SpiceFTSAttachmentsHandler::getInstance()->deleteIndex();
+        }
+
+        if ($deleteModuleIndexes) {
+            $emptyOnly = !empty($params['emptyonly']);
+            $deletedModules = SpiceFTSHandler::getInstance()->elasticHandler->deleteAllIndexes($emptyOnly);
+
+            foreach(SpiceFTSHandler::getInstance()->modules as $module){
+                # a module whose index was kept still holds its documents, so its records stay indexed
+                if ($emptyOnly && !in_array(strtolower($module['module']), $deletedModules)) continue;
+
+                // check if we can create a bean for the module
+                $seed = BeanFactory::getBean($module['module']);
+                if(!$seed) continue;
+
+                // reset the index
+                SpiceFTSHandler::getInstance()->resetIndexModule($module['module']);
+            }
+
+            SpiceFTSHandler::getInstance()->loadModules(true);
+        }
+
+        return $res->withJson(['status' => 'success']);
     }
 
     /**
@@ -129,10 +102,9 @@ class FTSManagerController {
      * @param Response $res
      * @param array $args
      * @return Response
-     * @throws \SpiceCRM\includes\ErrorHandlers\ForbiddenException
+     * @throws ForbiddenException
      */
     public function getFTSFields(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
         return $res->withJson($this->ftsManager->getFTSFields($args['module']));
     }
 
@@ -147,7 +119,6 @@ class FTSManagerController {
      */
     public function getFTSSettings(Request $req, Response $res, array $args): Response
     {
-        $this->ftsManager = new SpiceFTSRESTManager();
         return $res->withJson($this->ftsManager->getFTSSettings($args['module']));
     }
 
@@ -160,7 +131,6 @@ class FTSManagerController {
      * @return Response
      */
     public function deleteIndexSettings(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
         return $res->withJson($this->ftsManager->deleteIndexSettings($args['module']));
     }
 
@@ -173,11 +143,7 @@ class FTSManagerController {
      * @return Response
      */
     public function setFTSFields(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
         $items = $req->getParsedBody();
-
-        // clear any session cached data for the module
-        unset($_SESSION['SpiceFTS']['indexes'][$args['module']]);
 
         return $res->withJson($this->ftsManager->setFTSFields($args['module'], $items));
     }
@@ -191,9 +157,9 @@ class FTSManagerController {
      * @return Response
      */
     public function index(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
         set_time_limit(300);
 
+        $message = '';
 
         $params = $req->getQueryParams();
         if (isset($params['resetIndexDates'])) {
@@ -216,7 +182,6 @@ class FTSManagerController {
      * @return Response
      */
     public function deleteIndex(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
         return $res->withJson($this->ftsManager->deleteIndex($args['module']));
     }
 
@@ -227,22 +192,29 @@ class FTSManagerController {
      * @return Response
      */
     public function resetIndex(Request $req, Response $res, array $args): Response {
-        $this->ftsManager = new SpiceFTSRESTManager();
 
         // delete and recreate the index
         $this->ftsManager->deleteIndex($args['module']);
-        $mapResults =  $this->ftsManager->mapModule($args['module']);
-
-        if(!$mapResults->acknowledged){
-            return $res->withJson([
-                'status' => 'error',
-                'type' => $mapResults->error->type,
-                'message' => $mapResults->error->reason,
-            ]);
-        }
 
         // index the beans
-        SpiceFTSHandler::getInstance()->resetIndexModule($args['module']);
+        SpiceFTSHandler::getInstance()->resetIndexModule($args['module'], true);
+
+        // get the query param and see if we also shoudl map the module
+        $queryParams = $req->getQueryParams();
+        if($queryParams['action'] == 'map') {
+            $mapResults = $this->ftsManager->mapModule($args['module']);
+
+            if (!$mapResults->acknowledged) {
+                return $res->withJson([
+                    'status' => 'error',
+                    'type' => $mapResults->error->type,
+                    'message' => $mapResults->error->reason,
+                ]);
+            }
+        }
+
+        // reset the cache and reload the module
+        SpiceFTSHandler::getInstance()->loadModules(true);
 
         return $res->withJson(['status' => 'success']);
     }

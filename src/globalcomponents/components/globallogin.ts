@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {ChangeDetectorRef, Component, Injector, OnDestroy, ViewChild, ViewContainerRef} from '@angular/core';
+import {ChangeDetectorRef, Component, Injector, OnDestroy, ChangeDetectionStrategy, viewChild} from '@angular/core';
 import {loginService} from '../../services/login.service';
 import {configurationService} from '../../services/configuration.service';
 import {session} from '../../services/session.service';
@@ -9,16 +9,17 @@ import {broadcast} from '../../services/broadcast.service';
 import {toast} from '../../services/toast.service';
 import {HttpClient} from "@angular/common/http";
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
-import {Config2FAI, TokenObjectI} from "../interfaces/globalcomponents.interfaces";
+import {LoginCredentialsI, LoginPasswordCredentialsI, Optional2FAMethodsI} from "../interfaces/globalcomponents.interfaces";
 import {modal} from "../../services/modal.service";
 import {language} from "../../services/language.service";
-import {firstValueFrom, Subscription} from "rxjs";
+import {Subscription} from "rxjs";
 import {GlobalLoginChangePassword} from "./globalloginchangepassword";
 import {GlobalLogin2FAMethodSelectModal} from "./globallogin2famethodselectmodal";
 import {
     TOTPAuthenticationGenerateModal
 } from "../../include/totpauthentication/components/totpauthenticationgeneratemodal";
 import {backend} from "../../services/backend.service";
+import {GlobalLoginForm} from "./globalloginform";
 
 
 /**
@@ -35,56 +36,30 @@ declare var _: any;
     host: {
         '(window:resize)': 'handleResize()'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalLogin implements OnDestroy {
 
     /**
-     * identifies the focus element. If the field is set to edit mode a specific field can be set to be focused
-     *
-     * in case there are e.g. multiple inut elements define the most important one in the template
+     * the login form component
      */
-    @ViewChild('twofactorinput', {read: ViewContainerRef, static: false}) public twofactorinput: ViewContainerRef;
+    private loginForm = viewChild(GlobalLoginForm);
 
-    /**
-     * two-factor authentication active boolean
-     */
-    public twoFactorAuthCodeRequired: boolean = false;
-    /**
-     * user active 2fa methods
-     */
-    public optional2FAMethods: {
-        sms?: {value: string, label: string, address: string},
-        email?: {value: string, label: string, address: string}
-    };
     /**
      * holds the prompt user boolean
      */
     protected _promptUser: boolean = false;
+
     /**
-     * the username
+     * the last password credentials emitted by the login form
      */
-    public username: string = '';
+    private lastCredentials: LoginPasswordCredentialsI;
+
     /**
-     * the password
+     * the username to prompt the passkey for on init if the last login was done by passkey
      */
-    public password: string = '';
-    /**
-     * the password
-     */
-    public keepMeLoggedIn: boolean = false;
-    /**
-     * remember device
-     */
-    public rememberDevice: boolean = false;
-    /**
-     * remember device visible
-     */
-    public rememberDeviceVisible: boolean = false;
-    /**
-     * input the two factory authentication token
-     */
-    public code2fa: string;
+    public passkeyAutoPromptUsername: string;
 
     /**
      * determine if the forgotten password is open or not
@@ -111,7 +86,6 @@ export class GlobalLogin implements OnDestroy {
      * @private
      */
     protected subscriptions = new Subscription();
-
     constructor(public loginService: loginService,
                 public http: HttpClient,
                 public configuration: configurationService,
@@ -131,37 +105,26 @@ export class GlobalLogin implements OnDestroy {
             })
         );
 
-        this.session.loadFromStorage();
-
-        if (!!this.session.authData.sessionId) {
-
-            // try to log in with the found token
-            this.loginService.tokenObject = {access_token: this.session.authData.sessionId};
-            this.loginService.oauthIssuer = 'SpiceCRM';
-            this.loginService.login(false).subscribe({
-                next: () => {
+        // try to log in with the stored token
+        this.loginService.restoreSession().subscribe({
+            next: isRestored => {
+                if (isRestored) {
                     this.broadcast.broadcastMessage('login');
-                },
-                error: (err) => {
-
-                    this.handleError(err);
-
-                    this.loginService.tokenObject = null;
-                    this.loginService.oauthIssuer = null;
-
+                } else {
                     this.promptUser = true;
                 }
-            });
-        } else {
-            this.promptUser = true;
-        }
+            },
+            error: (err) => {
+                this.handleError(err);
+                this.promptUser = true;
+            }
+        });
 
         this.initializeNecessaryLanguageData();
-        this.load2FAConfig();
 
         // auto prompt for passkey
         if (this.promptUser && !this.loginService.loggedOut && localStorage.getItem('OAuth-Issuer') == 'Passkey') {
-            this.checkPasskeyRegistration(null, localStorage.getItem('OAuth-Username'));
+            this.passkeyAutoPromptUsername = localStorage.getItem('OAuth-Username') ?? undefined;
         }
     }
 
@@ -171,10 +134,6 @@ export class GlobalLogin implements OnDestroy {
 
     set promptUser(value: boolean) {
         this._promptUser = value;
-    }
-
-    get passkeyEnabled() {
-        return window.PublicKeyCredential && PublicKeyCredential.isConditionalMediationAvailable;
     }
 
     /**
@@ -189,21 +148,6 @@ export class GlobalLogin implements OnDestroy {
      */
     public afterSysInfoLoad() {
         this.initializeNecessaryLanguageData();
-        this.load2FAConfig();
-    }
-
-    /**
-     * load 2FA Config
-     * @private
-     */
-    private load2FAConfig() {
-
-        const config: Config2FAI = this.configuration.getCapabilityConfig('login')?.twofactor;
-
-        if (window._.isEmpty(config)) return;
-
-        this.rememberDevice = config.onlogin.enforced == 'device_change';
-        this.rememberDeviceVisible = config.onlogin.trustenabled && config.onlogin.enforced != 'always';
     }
 
     /**
@@ -268,53 +212,45 @@ export class GlobalLogin implements OnDestroy {
     }
 
     /**
-     * triggers the actual login itself
+     * log in with the credentials emitted by the login form
+     * @param credentials
      */
-    public login(token?: { issuer: string, tokenObject: TokenObjectI, username?: string }) {
+    public login(credentials: LoginCredentialsI): void {
 
-        if (token || (this.username && this.password)) {
+        if (this.messageId) this.toast.clearToast(this.messageId);
 
-            if (this.messageId) this.toast.clearToast(this.messageId);
+        this.toast.clearAll();
 
-            this.toast.clearAll();
+        this.loggingIn = true;
 
-            this.loggingIn = true;
+        if (credentials.type != 'token') this.lastCredentials = credentials;
 
-            if (token) {
-                this.loginService.authData.userName = null;
-                this.loginService.authData.password = null;
-                this.loginService.tokenObject = token.tokenObject;
-                this.loginService.oauthIssuer = token.issuer;
-            } else {
-                this.loginService.authData.rememberDevice = this.rememberDevice;
-                this.loginService.authData.code2fa = this.code2fa;
-                this.loginService.authData.userName = this.username;
-                this.loginService.authData.password = this.password;
-                this.loginService.authData.keepMeLoggedIn = this.keepMeLoggedIn;
-                this.loginService.tokenObject = null;
-                this.loginService.oauthIssuer = null;
+        this.loginService.loginWithCredentials(credentials).subscribe({
+            next: () => {
+                this.toast.clearAll();
+                this.loggingIn = false;
+            },
+            error: (error) => {
+                this.handleError(error);
+                this.loggingIn = false;
             }
-            this.loginService.login().subscribe({
-                next: () => {
-                    this.toast.clearAll();
-                    this.loggingIn = false;
+        });
+    }
 
-                    // remember the login issuer for oauth2 and passkey
-                    if (token && token.issuer != 'SpiceCRM') {
-                        localStorage.setItem('OAuth-Issuer', token.issuer);
-                        localStorage.setItem('OAuth-Username', token.username ?? this.session.authData.userName);
-                    }
-                },
-                error: (error) => {
-                    this.handleError(error);
-                    this.loggingIn = false;
-                    if (token && token.issuer == localStorage.getItem('OAuth-Issuer')) {
-                        localStorage.removeItem('OAuth-Issuer');
-                        localStorage.removeItem('OAuth-Username');
-                    }
-                }
-            });
-        }
+    /**
+     * log in with the last entered credentials and the given new password
+     * @param password
+     */
+    public loginWithNewPassword(password: string): void {
+        this.login({...this.lastCredentials, password});
+    }
+
+    /**
+     * submit the last entered credentials again with the given 2FA code
+     * @param code
+     */
+    public submitTwoFactorCode(code: string): void {
+        this.loginForm()?.submitTwoFactorCode(code);
     }
 
     /**
@@ -329,7 +265,7 @@ export class GlobalLogin implements OnDestroy {
      * @param error
      * @private
      */
-    private handleError(error: { errorCode: number, details?: { userId: string, optional2FAMethods?: any, methods: { value: string, label: string, address: string }[] }, message: string }) {
+    private handleError(error: { errorCode: number, details?: { userId: string, optional2FAMethods?: Optional2FAMethodsI, methods: { value: string, label: string, address: string }[] }, message: string }) {
         switch (error.errorCode) {
             // invalid password/user
             case 1:
@@ -338,8 +274,8 @@ export class GlobalLogin implements OnDestroy {
             // password expired
             case 2:
                 this.modal.openStaticModal(GlobalLoginChangePassword, true, this.injector).subscribe(ref => {
-                    ref.instance.username = this.username;
-                    ref.instance.password = this.password;
+                    ref.instance.username = this.lastCredentials?.username;
+                    ref.instance.password = this.lastCredentials?.password;
                     ref.instance.oldPasswordUserInputEnabled = false;
                 });
                 break;
@@ -350,29 +286,20 @@ export class GlobalLogin implements OnDestroy {
                 // required 2FA code
             case 4:
                 this.messageId = this.toast.sendToast(error.message, "success");
-                this.twoFactorAuthCodeRequired = true;
-                this.optional2FAMethods = error.details?.optional2FAMethods ?? {};
-                setTimeout(() => {
-                    if (this.twofactorinput) {
-                        this.twofactorinput.element.nativeElement.focus();
-                    }
-                });
+                this.loginForm()?.requireTwoFactorCode(error.details?.optional2FAMethods);
                 break;
             // no 2fa method selected
             case 7:
                 this.modal.openStaticModal(GlobalLogin2FAMethodSelectModal, true, this.injector).subscribe(ref => {
                     ref.instance.methods = error.details?.methods;
-                    ref.instance.credentials = {username: this.username, password: this.password};
+                    ref.instance.credentials = {username: this.lastCredentials?.username, password: this.lastCredentials?.password};
                 });
                 break;
             // TOTP authentication required
             case 12:
                 this.modal.openStaticModal(TOTPAuthenticationGenerateModal, true, this.injector).subscribe(ref => {
-                    ref.instance.credentials = {username: this.username, password: this.password};
-                    ref.instance.onValidationSuccess.subscribe(() => {
-                        this.code2fa = ref.instance.code;
-                        this.login();
-                    });
+                    ref.instance.credentials = {username: this.lastCredentials?.username, password: this.lastCredentials?.password};
+                    ref.instance.onValidationSuccess.subscribe(() => this.submitTwoFactorCode(ref.instance.code));
                 });
                 break;
             default:
@@ -381,139 +308,5 @@ export class GlobalLogin implements OnDestroy {
         }
 
         this.session.endSession();
-    }
-
-    /**
-     * check passkey registration and login
-     */
-    public async checkPasskeyRegistration(event?: MouseEvent, username?: string) {
-
-        if (event) event.preventDefault();
-
-        if (!window.PublicKeyCredential || !PublicKeyCredential.isConditionalMediationAvailable || !(await PublicKeyCredential.isConditionalMediationAvailable())) {
-            return console.error('Passkey authentication Browser not supported.');
-        }
-
-        this.loginService.backend.postRequest('authentication/passkey/getArgs', null, {rpId: window.location.hostname, username: username}).subscribe({
-            next: async getArgs => {
-                if (getArgs.success === false) {
-                    return console.error(getArgs.msg);
-                }
-
-                const secret = getArgs.secret;
-                getArgs = window._.omit(getArgs, 'secret');
-
-                // replace binary base64 data with ArrayBuffer
-                this.recursiveBase64StrToArrayBuffer(getArgs);
-
-                // check credentials with hardware
-                const cred: any = await navigator.credentials.get(getArgs);
-
-                // create object for transmission to server
-                const authenticatorAttestationResponse = {
-                    id: cred.rawId ? this.arrayBufferToBase64(cred.rawId) : null,
-                    clientDataJSON: cred.response.clientDataJSON ? this.arrayBufferToBase64(cred.response.clientDataJSON) : null,
-                    authenticatorData: cred.response.authenticatorData ? this.arrayBufferToBase64(cred.response.authenticatorData) : null,
-                    signature: cred.response.signature ? this.arrayBufferToBase64(cred.response.signature) : null,
-                    userHandle: cred.response.userHandle ? this.arrayBufferToBase64(cred.response.userHandle) : null,
-                    secret,
-                    rpId: window.location.hostname
-                };
-                const token = {
-                    issuer: 'Passkey',
-                    tokenObject: {
-                        access_token: btoa(JSON.stringify(authenticatorAttestationResponse))
-                    },
-                };
-
-                this.login(token);
-            },
-            error: () => this.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error')
-        });
-    }
-
-    /**
-     * convert RFC 1342-like base64 strings to array buffer
-     * @param obj
-     */
-    private recursiveBase64StrToArrayBuffer(obj) {
-        let prefix = '=?BINARY?B?';
-        let suffix = '?=';
-        if (typeof obj === 'object') {
-            for (let key in obj) {
-                if (typeof obj[key] === 'string') {
-                    let str = obj[key];
-                    if (str.substring(0, prefix.length) === prefix && str.substring(str.length - suffix.length) === suffix) {
-                        str = str.substring(prefix.length, str.length - suffix.length);
-
-                        let binary_string = window.atob(str);
-                        let len = binary_string.length;
-                        let bytes = new Uint8Array(len);
-                        for (let i = 0; i < len; i++) {
-                            bytes[i] = binary_string.charCodeAt(i);
-                        }
-                        obj[key] = bytes.buffer;
-                    }
-                } else {
-                    this.recursiveBase64StrToArrayBuffer(obj[key]);
-                }
-            }
-        }
-    }
-    
-    /**
-     * Convert a ArrayBuffer to Base64
-     * @param buffer
-     * @returns string
-     */
-    private arrayBufferToBase64(buffer: ArrayBuffer) {
-        let binary = '';
-        let bytes = new Uint8Array(buffer);
-        let len = bytes.byteLength;
-        for (let i = 0; i < len; i++) {
-            binary += String.fromCharCode(bytes[i]);
-        }
-        return window.btoa(binary);
-    }
-
-    /**
-     * resend authentication code
-     * @param method
-     * @param event
-     */
-    public async resendAuthCode(method: 'sms' | 'email', event: MouseEvent) {
-
-        // prevent processing propagated click from the enter press on the code input element
-        if ((event as PointerEvent).pointerType != 'mouse') return;
-
-        event.preventDefault();
-
-        const confirmed = await firstValueFrom(this.modal.confirm(`${this.language.getLabel('LBL_TO')} ${this.optional2FAMethods[method].address}`, 'MSG_RESEND_CODE_VIA_' + method.toUpperCase()));
-
-        if (!confirmed) return;
-
-        const sending = this.modal.await('LBL_SENDING');
-        const body = {username: this.username, password: this.password};
-
-        this.backend.postRequest(`authentication/2fa/${method}/send`, null, body).subscribe({
-            next: () => {
-                sending.next(true); sending.complete();
-                this.toast.sendToast('LBL_SENT', 'success');
-            },
-            error: () => {
-                sending.next(true); sending.complete();
-                this.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error');
-            }
-        });
-    }
-
-    /**
-     * auto submit 2fa code
-     * @param code
-     */
-    public autoSubmit2FACode(code: string) {
-        if (code.length == 6) {
-            this.login();
-        }
     }
 }

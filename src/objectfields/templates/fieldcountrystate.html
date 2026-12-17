@@ -1,0 +1,23 @@
+@if (displayLabel) {
+    <field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig" ></field-label>
+} @if (!isEditMode()) {
+    <div>
+        <field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="isEditable()" [fieldid]="fieldid" [ngStyle]="isValueValid?null:{'font-style':'italic'}">
+            {{ value ? ( this.language.getLabel( this.language.getLabel('LBL_COUNTRY_'+value )) ? this.language.getLabel( this.language.getLabel('LBL_COUNTRY_'+value )) : value ) : '' }}
+        </field-generic-display>
+    </div>
+} @if ( isEditable() && isEditMode() ) {
+    <div class="slds-form-element">
+        <div class="slds-form-element__control" [ngClass]="getFieldClass()">
+            <system-select [(ngModel)]='value' system-select-id-only style="display:block">
+                @for ( option of states | keyvalue; track option ) {
+                    <system-select-option [value]="option.key" [display]="this.language.getLabel(option.value)"></system-select-option>
+                }
+                @if ( !isValueValid ) {
+                    <system-select-option [value]="value" [display]="this.language.getLabel('LBL_COUNTRY_'+value )" [inactive]="true"></system-select-option>
+                }
+            </system-select>
+            <field-messages [fieldname]="fieldname"></field-messages>
+        </div>
+    </div>
+}

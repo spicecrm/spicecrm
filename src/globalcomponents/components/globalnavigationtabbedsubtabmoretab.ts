@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, Component, QueryList, ViewChildren, Input, ElementRef
+  AfterViewInit, Component, QueryList, ViewChildren, Input, ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {navigation, objectTab} from '../../services/navigation.service';
 import {language} from '../../services/language.service';
@@ -14,6 +15,7 @@ import {GlobalNavigationTabbedMoreTab} from "./globalnavigationtabbedmoretab";
 @Component({
     selector: 'global-navigation-tabbed-sub-tab-more-tab',
     templateUrl: '../templates/globalnavigationtabbedsubtabmoretab.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationTabbedSubTabMoreTab extends GlobalNavigationTabbedMoreTab {

@@ -2,7 +2,7 @@
  * @module ObjectComponents
  */
 
-import { OnInit, ComponentFactoryResolver, Component, Input} from '@angular/core';
+import {OnInit, Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute}   from '@angular/router';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -10,6 +10,7 @@ import {model} from '../../services/model.service';
 @Component({
     selector: 'object-record-details-tab-row',
     templateUrl: '../templates/objectrecorddetailstabrow.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordDetailsTabRow implements OnInit {
@@ -22,7 +23,7 @@ export class ObjectRecordDetailsTabRow implements OnInit {
 
     @Input() fieldset: string = '';
 
-    constructor(public activatedRoute: ActivatedRoute, public metadata: metadata, public componentFactoryResolver: ComponentFactoryResolver, public model: model) {
+    constructor(public activatedRoute: ActivatedRoute, public metadata: metadata, public model: model) {
         //if (this.initialized)
         //    this.buildContainer();
     }
@@ -39,7 +40,7 @@ export class ObjectRecordDetailsTabRow implements OnInit {
     }
 
     getFieldSizeClass(){
-        return 'slds-size--1-of-'+this.rowFields.length;
+        return 'slds-size_1-of-'+this.rowFields.length;
     }
 
     getFieldWidth(){

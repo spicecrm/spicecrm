@@ -1,0 +1,4 @@
+Flask==3.0.3
+gunicorn==22.0.0
+lxml==5.3.0
+olefile==0.47

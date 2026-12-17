@@ -1,0 +1,20 @@
+<article class="slds-card slds-card_boundary slds-m-bottom_small">
+  <div class="slds-card__header slds-grid">
+    <h2 class="slds-card__header-title"><system-label label="LBL_LMS_ENROLLMENTS"/></h2>
+  </div>
+  <div class="slds-card__body slds-card__body_inner">
+    @if (figures().length == 0) {
+    <system-spinner/>
+    } @else {
+    <div class="slds-grid slds-wrap">
+      @for (figure of figures(); track figure.label) {
+      <div class="slds-size_1-of-2 slds-p-bottom_small">
+        <div class="slds-text-heading_large" [class.slds-text-color_error]="figure.isAlert">{{figure.count}}</div>
+        <div class="slds-text-body_small slds-text-color_weak">{{figure.label}}</div>
+      </div>
+      }
+    </div>
+    <a href="javascript:void(0);" (click)="showAll()"><system-label label="LBL_LMS_SHOW_ALL_ENROLLMENTS"/></a>
+    }
+  </div>
+</article>

@@ -2,8 +2,9 @@
  * @module ModuleACL
  */
 import {
-    Component,
-     Input
+  Component,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modal} from '../../../services/modal.service';
 import {backend} from '../../../services/backend.service';
@@ -14,6 +15,7 @@ import {toast} from "../../../services/toast.service";
 @Component({
     selector: 'acltypes-manager-types-actions',
     templateUrl: '../templates/acltypesmanagertypesactions.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLTypesManagerTypesActions {
@@ -37,13 +39,16 @@ export class ACLTypesManagerTypesActions {
     }
 
     /**
-     * check if we can delete
+     * true if the action may be deleted: it is not used in an acl object and lies within the change scope of the user
      * @param aclAction
      */
     public canDelete(aclAction: ACLAction){
         if(this.changescope == "none") return false;
 
         if(aclAction.scope == 'g' && this.changescope != 'all') return false;
+
+        // still used in an acl object
+        if(aclAction.usagecount > 0) return false;
 
         return true;
     }

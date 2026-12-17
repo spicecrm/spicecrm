@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { backend } from '../../services/backend.service';
 import { toast } from '../../services/toast.service';
 import { language } from '../../services/language.service';
@@ -9,6 +9,7 @@ import { language } from '../../services/language.service';
 @Component({
     selector: 'objectrepositoryexport',
     templateUrl: '../templates/objectrepositoryexport.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRepositoryExport {

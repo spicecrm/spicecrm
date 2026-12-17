@@ -16,6 +16,8 @@ import { AdministrationMain } from './components/administrationmain';
 import { AdministrationMenu } from './components/administrationmenu';
 import { AdministrationMenuRouteItem } from './components/administrationmenurouteitem';
 import { AdministrationConfigurator } from './components/administrationconfigurator';
+import { AdministrationJsonSchemaManager } from './components/administrationjsonschemamanager';
+import { AdministrationJsonSchemaCreateModal } from './components/administrationjsonschemacreatemodal';
 import { AdministrationConfiguratorItem } from './components/administrationconfiguratoritem';
 import { AdministrationConfiguratorItemModal } from './components/administrationconfiguratoritemmodal';
 import { AdministrationConfiguratorItemRole } from './components/administrationconfiguratoritemrole';
@@ -39,6 +41,8 @@ import {AdministrationHomeScreenCardItem} from "./components/administrationhomes
 import { AdministrationSystemStats } from './components/administrationsystemstats';
 import {AdministrationSystemCacheViewer} from "./components/administrationsystemcacheviewer";
 import {AdministrationSystemCacheViewerDetails} from "./components/administrationsystemcacheviewerdetails";
+import {AdministrationSystemSessionViewer} from "./components/administrationsystemsessionviewer";
+import {AdministrationSystemSessionViewerDetails} from "./components/administrationsystemsessionviewerdetails";
 import { AdministrationSystemVersions } from './components/administrationsystemversions';
 
 import { AdministrationAPIInspector } from './components/administrationapiinspector';
@@ -47,6 +51,7 @@ import { AdministrationApiInspectorMethodParameters } from "./components/adminis
 import { AdministrationApiInspectorMethods } from "./components/administrationapiinspectormethods";
 import { AdministrationapiinspectorMethodResponses } from "./components/administrationapiinspectormethodresponses";
 import { AdministrationApiInspectorMethodTest } from "./components/administrationapiinspectormethodtest";
+import { AdministrationAPIInspectorSwaggerModal } from "./components/administrationapiinspectorswaggermodal";
 
 
 import { AdministrationSysTrashcanManager } from './components/administrationsystrashcanmanager';
@@ -72,6 +77,7 @@ import {AdministrationGeneralSettings} from "./components/administrationgenerals
 import {AdministrationLanguages} from "./components/administrationlanguages";
 import {AdministrationDefaultPreferences} from './components/administrationdefaultpreferences';
 import {AdministrationUserAccessLogViewer} from './components/administrationuseraccesslogviewer';
+import {AdministrationRateLimiterBlocks} from './components/administrationratelimiterblocks';
 
 import {AdministrationLoginRestriction} from './components/administrationloginrestriction';
 import {AdministrationLoginRestrictionIpAddresses} from './components/administrationloginrestrictionipaddresses';
@@ -87,9 +93,12 @@ import {AdministrationMigrateLegacyDoms} from "./components/administrationmigrat
 import {WorkbenchModule} from "../workbench/workbench.module";
 import {AdministrationBackupManager} from "./components/administrationbackupmanager";
 import {AdministrationBackupManagerPreviewModal} from "./components/administrationbackupmanagerpreviewmodal";
+import {AdministrationFTSDeleteIndexesModal} from "./components/administrationftsdeleteindexesmodal";
+import {AdministrationHealthCircle} from "./components/administrationhealthcircle";
 
 import { AdministrationIpClients } from "./components/administrationipclients";
 import { AdministrationApiInspectorMethodIpClients } from './components/administrationapiinspectormethodipclients';
+import { AdministrationSpiceCRMLogViewer } from './components/administrationspicecrmlogviewer';
 
 @NgModule({
     imports: [
@@ -110,11 +119,14 @@ import { AdministrationApiInspectorMethodIpClients } from './components/administ
         AdministrationAPIInspectorDetails,
         AdministrationapiinspectorMethodResponses,
         AdministrationApiInspectorMethodTest,
+        AdministrationAPIInspectorSwaggerModal,
         AdministrationGDPRRetentionManager,
         AdministrationMain,
         AdministrationMenu,
         AdministrationMenuRouteItem,
         AdministrationConfigurator,
+        AdministrationJsonSchemaManager,
+        AdministrationJsonSchemaCreateModal,
         AdministrationConfiguratorItem,
         AdministrationConfiguratorItemModal,
         AdministrationConfiguratorItemRole,
@@ -146,6 +158,8 @@ import { AdministrationApiInspectorMethodIpClients } from './components/administ
         AdministrationSystemStats,
         AdministrationSystemCacheViewer,
         AdministrationSystemCacheViewerDetails,
+        AdministrationSystemSessionViewer,
+        AdministrationSystemSessionViewerDetails,
         AdministrationSystemVersions,
         AdministrationFtsManagerIndexModal,
         AdministrationHomeScreen,
@@ -156,6 +170,7 @@ import { AdministrationApiInspectorMethodIpClients } from './components/administ
         AdministrationMigrateLegacyDoms,
         AdministrationDefaultPreferences,
         AdministrationUserAccessLogViewer,
+        AdministrationRateLimiterBlocks,
         AdministrationDictRepairConvertDBCharsetModal,
         AdministrationLoginRestriction,
         AdministrationLoginRestrictionIpAddresses,
@@ -167,8 +182,11 @@ import { AdministrationApiInspectorMethodIpClients } from './components/administ
         AdministrationLoginMethods,
         AdministrationBackupManager,
         AdministrationBackupManagerPreviewModal,
+        AdministrationFTSDeleteIndexesModal,
+        AdministrationHealthCircle,
         AdministrationIpClients,
-        AdministrationApiInspectorMethodIpClients
+        AdministrationApiInspectorMethodIpClients,
+        AdministrationSpiceCRMLogViewer
     ]
 
 })

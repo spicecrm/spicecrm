@@ -1,0 +1,58 @@
+<system-modal size="small">
+  <system-modal-header (close)="close()"><system-label label="LBL_LMS_CREATE_SERIES"/></system-modal-header>
+  <system-modal-content>
+    <div class="slds-form" role="list">
+      <div class="slds-form-element slds-p-bottom_small">
+        <label class="slds-form-element__label"><system-label label="LBL_COURSE_UNIT"/></label>
+        <div class="slds-form-element__control">
+          <div class="slds-select_container">
+            <select class="slds-select" [ngModel]="series().unitId" (ngModelChange)="selectUnit($event)">
+              <option value=""><system-label label="LBL_MAKE_SELECTION"/></option>
+              @for (unit of units(); track unit.id) {
+              <option [value]="unit.id">{{unit.name}}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="slds-grid slds-wrap slds-gutters_x-small">
+        <div class="slds-col slds-size_1-of-1 slds-small-size_1-of-2 slds-form-element slds-p-bottom_small">
+          <label class="slds-form-element__label"><system-label label="LBL_START_DATE"/></label>
+          <system-input-date [ngModel]="series().firstDate" (ngModelChange)="setEntry('firstDate', $event)"/>
+        </div>
+        <div class="slds-col slds-size_1-of-1 slds-small-size_1-of-2 slds-form-element slds-p-bottom_small">
+          <label class="slds-form-element__label"><system-label label="LBL_TIME_START"/></label>
+          <system-input-time [ngModel]="series().startTime" (ngModelChange)="setEntry('startTime', $event)"/>
+        </div>
+        <div class="slds-col slds-size_1-of-2 slds-form-element slds-p-bottom_small">
+          <label class="slds-form-element__label"><system-label label="LBL_DURATION_MINUTES"/></label>
+          <system-input-number [asNumber]="true" [min]="1" [ngModel]="series().duration" (ngModelChange)="setEntry('duration', $event)"/>
+        </div>
+        <div class="slds-col slds-size_1-of-2 slds-form-element slds-p-bottom_small">
+          <label class="slds-form-element__label"><system-label label="LBL_CAPACITY"/></label>
+          <system-input-number [asNumber]="true" [min]="1" [ngModel]="series().capacity" (ngModelChange)="setEntry('capacity', $event)"/>
+        </div>
+        <div class="slds-col slds-size_1-of-2 slds-form-element slds-p-bottom_small">
+          <label class="slds-form-element__label"><system-label label="LBL_COUNT"/></label>
+          <system-input-number [asNumber]="true" [min]="1" [max]="52" [ngModel]="series().count" (ngModelChange)="setEntry('count', $event)"/>
+        </div>
+        <div class="slds-col slds-size_1-of-2 slds-form-element slds-p-bottom_small">
+          <label class="slds-form-element__label"><system-label label="LBL_LMS_INTERVAL_DAYS"/></label>
+          <system-input-number [asNumber]="true" [min]="0" [ngModel]="series().interval" (ngModelChange)="setEntry('interval', $event)"/>
+        </div>
+      </div>
+      <div class="slds-form-element">
+        <label class="slds-form-element__label"><system-label label="LBL_LOCATION"/></label>
+        <div class="slds-form-element__control">
+          <input class="slds-input" [ngModel]="series().location" (ngModelChange)="setEntry('location', $event)"/>
+        </div>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_align-end">
+      <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CANCEL"/></button>
+      <button class="slds-button slds-button_brand" [disabled]="!isComplete() || isSaving()" (click)="create()"><system-label label="LBL_CREATE"/></button>
+    </div>
+  </system-modal-footer>
+</system-modal>

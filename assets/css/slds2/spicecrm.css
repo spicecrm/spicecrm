@@ -1,0 +1,1441 @@
+/*
+ * SpiceCRM styles for SLDS 2.
+ *
+ * spicecrm.css carries years of SLDS 1 overrides that fight SLDS 2, so SLDS 2 gets its own
+ * sheet. It starts as spicecrm.css with every rule that restyles an SLDS class removed, and
+ * those overrides are added back here one at a time, only where SLDS 2 actually needs them.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web&display=swap');
+@import "../imports/spiceloader.css";
+/*
+ * Still borrowed from the SLDS 1 folder: each of these carries SLDS overrides of its own - 37 rules
+ * between them - that have not been reviewed against SLDS 2 yet. They move to a slds2 folder of
+ * their own as they are worked through.
+ */
+@import "../slds1/imports/spiceeditor.css";
+@import "../imports/spicecalendar.css";
+@import "../imports/spicemaps.css";
+@import "../imports/spicehtmltext.css";
+@import "../slds1/imports/spicecdk.css";
+@import "../slds1/imports/spicetables.css";
+@import "../slds1/imports/spicescrollbar.css";
+@import "../imports/spicetimeline.css";
+@import "../imports/spiceemailcomposer.css";
+@import "../imports/spicerichtexteditor.css";
+@import "../slds1/imports/spicepagebuilder.css";
+@import "../imports/bpmn.css";
+@import "../imports/spiceanimations.css";
+@import "imports/spicehcmpositions.css";
+:root {
+    --color-white: white;
+    /*
+     * the neutral ramp carries both modes: the light side is the value the app has always used, the
+     * dark side is the matching step of SLDS 2's own ramp, so our overrides follow the colour scheme
+     * the way the SLDS tokens beside them do. --color-white stays white, it almost always paints on
+     * the brand colour rather than on a surface.
+     */
+    --color-grey-1: light-dark(#fafafa, #181818);
+    --color-grey-3: light-dark(#f3f3f3, #2e2e2e);
+    --color-gray-4: light-dark(#ecebea, #2e2e2e);
+    --color-grey-5: light-dark(#dddbda, #444444);
+    --color-grey-7: light-dark(#aaaaaa, #5c5c5c);
+    --color-grey-9: light-dark(#706e6b, #aeaeae);
+    --color-grey-13: light-dark(#080707, #e5e5e5);
+    --brand-background-primary: #fafaf9;
+    --brand-primary: #f72121;
+    --brand-primary-active: #b3191e;
+    --brand-primary-transparent: rgba(155, 155, 155, .1);
+    --brand-accessible: #f72121;
+    --brand-accessible-active: #b3191e;
+    --brand-header-contrast-cool: #a61419;
+    --brand-text-link: light-dark(#1f1f1f, #e5e5e5);
+    --color-background-inverse: #751b1e;
+    --color-border-inverse: #751b1e;
+    --color-background-success: #4bca81;
+    --color-background-success-dark: #04844b;
+    --color-text-link-active: #222;
+    --color-progressbar_item-completed: #080707;
+    --color-background-alt-inverse: #002D31;
+    --color-border-brand: #f72121;
+    --slds-c-button-brand-color-background: #f72121;
+    /* SLDS 1 gave the brand button a light grey edge, which reads as no border at all next to
+       SLDS 2's much darker neutral border. Let it take the brand colour instead. */
+    --slds-c-button-brand-color-border: var(--brand-primary);
+    --slds-c-button-neutral-color-background-hover: #f72121;
+    --slds-c-button-color-background-hover: #f72121;
+    --slds-c-button-brand-color-border-hover: #ffffff;
+    --slds-c-button-brand-color-background-active: #f72121;
+    --slds-c-button-brand-color-border-active: #ffffff;
+    --slds-c-button-brand-color-background-hover: #f72121;
+    --sds-c-input-shadow-focus: 0 0 3px #f72121;
+    --sds-c-textarea-shadow-focus: 0 0 3px #f72121;
+    --slds-c-input-color-border: light-dark(#c9c9c9, #444444);
+    --slds-c-select-color-border: light-dark(#c9c9c9, #444444);
+    --slds-g-color-border-base-4: var(--slds-g-color-border-base-1);
+    --slds-c-select-shadow-focus: 0 0 3px #f72121;
+    --slds-c-button-text-color-hover: #ffffff;
+    --slds-c-toast-text-color: #ffffff;
+    --sds-c-icon-color-foreground: #ffffff;
+    --slds-c-slider-track-color-background: #f72121;
+    --spice-alert-color-error: #ea001e;
+    --spice-alert-color-info: #0176d3;
+    --spice-alert-color-warning: #fe9339;
+    --spice-alert-color-success: #2e844a;
+    --spice-alert-color-custom: #86367A;
+    --slds-c-textarea-color-border-focus: var(--color-border-brand);
+    --slds-g-color-brand-base-60: var(--color-border-brand);
+    --slds-c-checkbox-mark-color-foreground: var(--brand-primary);
+    --slds-c-checkbox-shadow: var(--brand-primary);
+    --slds-c-checkbox-shadow-focus: var(--brand-primary);
+    --slds-c-button-shadow-focus: var(--color-grey-9);
+    --slds-g-color-brand-base-50: var(--color-border-brand);
+    --slds-c-input-text-color: light-dark(#000000, #e5e5e5);
+    --slds-c-input-text-color-focus: light-dark(#000000, #e5e5e5);
+    --slds-g-shadow-outline-focus-1: 0 0 3px var(--brand-primary);
+    --slds-c-radio-mark-color-foreground: var(--brand-primary);
+    --slds-c-radio-shadow-focus: 0 0 3px var(--brand-primary);
+    --slds-c-slider-thumb-color-foreground: var(--brand-primary);
+    --slds-c-slider-thumb-color-foreground-active: var(--color-grey-9);
+    --slds-c-slider-thumb-color-foreground-focus: var(--color-grey-9);
+    --slds-c-slider-thumb-color-foreground-hover: var(--color-grey-7);
+    --slds-g-color-disabled-1: light-dark(#c9c9c9, #5c5c5c);
+}
+html {
+    font-family: 'Titillium Web', sans-serif;
+    background-color: var(--color-grey-1);
+}
+a {
+    color: var(--brand-text-link);
+}
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button {
+    display: none;
+}
+input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px white inset;
+}
+.spiceActivitiyTimelineHeader::before {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    left: 160px;
+    margin-top: -1px;
+    border-bottom: 1px solid rgb(216, 221, 230);
+    content: ' ';
+}
+.spice-fieldbody {
+    /*padding: 5px 0*/;
+    min-height: 29px;
+}
+.spice-fieldminheight {
+    /*padding: 5px 0*/;
+    min-height: 34px;
+}
+object-listview-filter-panel {
+    right: 0;
+    z-index: 90;
+}
+object-listview-aggregates-panel {
+    right: 0;
+    z-index: 90;
+}
+@media (min-width: 48em) {
+    .spice-medium-height-full {
+            height: 100%;
+        }
+}
+::placeholder {
+    font-style: italic;
+    opacity: 1; /* for firefox, because all placeholders in firefox have an opacity value applied to them */
+}
+.spice-taglist li {
+    display: inline;
+}
+.spice-taglist {
+    margin: 0 -0.5rem -0.5rem 0;
+}
+.spice-vertically-centered {
+    display: inline-block;
+    top: 50%;
+    transform: translateY(-50%);
+    position: relative;
+}
+.spice-collapsible-tab-grow {
+    display: block;
+    height: 100%;
+}
+.spice-box-is-selected {
+    background-color: #e6e5e5;
+    box-shadow: 0 0 1px #777;
+    border-radius: .2rem;
+}
+.spice-display-block {
+    display: block;
+}
+
+/* a pane that previews a document (e.g. a PDF) next to a form, tall enough to read a page */
+.spice-document-preview-pane {
+    height: 70vh;
+    min-height: 20rem;
+    overflow: hidden;
+}
+
+/* diagonal stripes over an area that cannot be used, the texture SLDS 2 no longer offers as slds-theme_alert-texture */
+.spice-texture-striped {
+    background-image: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.07) 0, rgba(0, 0, 0, 0.07) 6px, transparent 6px, transparent 12px);
+}
+.spice-drop-zone {
+    position:relative;
+    z-index:1;
+    width: 100%;
+}
+.spice-drop-zone article:focus {
+    outline: 0;
+}
+.spice-drop-zone-label {
+    opacity:0;
+    background:#0070d2;
+    top: -20px;
+    position: absolute;
+    width: 120px;
+    height: 20px;
+    left: calc(50% - 50px);
+    color: #fff;
+    border-top-right-radius: .25rem;
+    border-top-left-radius: .25rem;
+}
+.spice-drop-zone-actions {
+    opacity:0;
+    background:#0070d2;
+    position:absolute;
+    right:0;
+    top:0;
+}
+.spice-hover-display-children:hover .spice-hover-child {
+    visibility: visible !important;
+}
+.spice-hover-display-children .spice-hover-child {
+    visibility: hidden !important;
+}
+/* scoped tabs without the outer borders, for tabs that fill a panel: only the line under the tab bar stays */
+.spice-tabs_scoped-borderless > .slds-tabs_scoped__nav {
+    border-width: 0 0 1px 0;
+    border-radius: 0;
+}
+.spice-tabs_scoped-borderless > .slds-tabs_scoped__content {
+    border: 0;
+    border-radius: 0;
+}
+.spice-tabs_scoped-borderless > .slds-tabs_scoped__nav > .slds-tabs_scoped__item:first-child.slds-is-active .slds-tabs_scoped__link {
+    border-left: 0;
+    border-radius: 0;
+}
+.spice-counter{
+    height: 28px;
+    width: 28px;
+    border-radius: 14px;
+}
+textarea,
+input[type="text"],
+input[type="button"],
+input[type="search"],
+input[type="submit"] {
+    -webkit-appearance: none;
+}
+project-time-cockpit-calendar-activity {
+    display: block;
+    box-sizing: border-box;
+    border: 1px solid var(--color-white);
+}
+
+/*
+ * The global header has to stay above everything rendered in the page, the overlay spinner
+ * container (z-index 999) included, so its user panel and search dropdowns are never covered.
+ * Modals, toasts, popovers and the docked composers still sit above it.
+ */
+.slds-global-header_container {
+    z-index: 1000;
+}
+
+/*
+ * The SLDS 2 themes paint the global header a fixed #ffffff, so it stays white in the dark colour scheme.
+ * The surface token is white in light and follows the dark scheme.
+ */
+.slds-global-header {
+    --_slds-c-globalheader-color-background: var(--slds-g-color-surface-container-1);
+}
+
+.spice-overlay-spinner-container {
+    position: absolute;
+    height: 100%;
+    width: 100%;
+    z-index: 999;
+    top: 0;
+    left: 0;
+    background-color: rgba(0,0,0,0.25);
+    display: flex;
+    justify-content: center;
+    align-content: center;
+    align-items: center;
+    margin: auto;
+    overflow: hidden;
+    container-type: size;
+}
+.spice-overlay-spinner-puck {
+    width: 48px;
+    height: 48px;
+    border: none;
+    border-radius: 50%;
+    box-shadow: 0 0 5px 0 #555;
+    padding: 0.5rem;
+    background-color: #fff;
+    color: #080707;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.spice-overlay-spinner-puck .cssload-double-torus {
+    width: 32px;
+    height: 32px;
+}
+.spice-overlay-spinner-puck_cancel {
+    cursor: pointer;
+}
+.spice-overlay-spinner-puck__icon {
+    display: none;
+}
+.spice-overlay-spinner-puck_cancel:hover .cssload-container {
+    display: none;
+}
+.spice-overlay-spinner-puck_cancel:hover .spice-overlay-spinner-puck__icon {
+    display: block;
+}
+@container (max-height: 90px) {
+    .spice-overlay-spinner-puck {
+        width: 32px;
+        height: 32px;
+        padding: 0.25rem;
+    }
+
+    .spice-overlay-spinner-puck .cssload-double-torus {
+        width: 20px;
+        height: 20px;
+    }
+}
+.spice-fullscreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    width: 100%;
+    z-index: 9000;
+}
+.child-height-full > * {
+    height: 100%;
+}
+.spice-split-container-splitter {
+    left: -8px;
+    box-shadow: 0 0 2px;
+    padding: 0 2px 2px 2px;
+    border-radius: 0 0 2px 2px;
+}
+.spice-split-container-splitter button {
+    border: 0 !important;
+    width: 12px !important;
+    margin: 0 !important;
+}
+.spice-sticky-top, .spice-sticky-bottom , .spice-sticky-left , .spice-sticky-right {
+    position: sticky;
+    z-index: 1;
+}
+.spice-sticky-top {
+    top: 0;
+}
+.spice-sticky-bottom {
+    bottom: 0;
+}
+.spice-sticky-left {
+    left: 0;
+}
+.spice-sticky-right {
+    right: 0;
+}
+.spice-select-disabled {
+    -webkit-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+.system-responsive-sidebar-small {
+    position: absolute;
+    top: 0;
+    z-index: 10;
+    transform: translateX(-100%);
+}
+.system-native-resizable-handle {
+    user-select: none;
+    z-index: 9999;
+    position: absolute;
+    -webkit-user-drag: none;
+    touch-action: none;
+}
+.field-container-height-full field-container > div {
+    height: 100%;
+}
+.spice-flex-item-equal {
+    flex: 1 1 0;
+}
+.fieldset-manager-droplist-highlight {
+    background-color: var(--slds-g-color-neutral-base-50, #747474);
+}
+.fieldset-manager-table-cell-placeholder {
+    display: table-cell;
+}
+.fieldset-manager-table-stacked {
+    border: 0;
+}
+.fieldset-manager-table-stacked thead {
+    position: absolute;
+    margin: -1px;
+    border: 0;
+    padding: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+.fieldset-manager-table-stacked th {
+    border-top: 0;
+}
+.fieldset-manager-table-stacked tr {
+    display: block;
+    border-top: 2px solid var(--slds-g-color-border-base-1, #e5e5e5);
+}
+.fieldset-manager-table-stacked th,
+.fieldset-manager-table-stacked td {
+    display: block;
+    padding: 0.75rem;
+    max-width: 100%;
+    width: 100%;
+    clear: both;
+    white-space: normal;
+    overflow: hidden;
+    text-align: left;
+}
+.fieldset-manager-table-stacked th:before,
+.fieldset-manager-table-stacked td:before {
+    font-size: 0.75rem;
+    line-height: 1.25;
+    color: var(--slds-g-color-neutral-base-30, #444444);
+    text-transform: uppercase;
+    letter-spacing: 0.0625rem;
+    display: block;
+    padding-bottom: 0.25rem;
+    content: attr(data-label);
+}
+.fieldset-manager-table-stacked td {
+    text-align: right;
+}
+.fieldset-manager-table-stacked td:before {
+    float: left;
+    margin-top: 0.125rem;
+}
+.spice-input-password-masked {
+    -webkit-text-security: disc
+}
+
+/*
+ * SLDS 2 resolves the text colour of every button through a shared token that defaults to
+ * the accent blue, which leaves plain and neutral buttons blue instead of grey.
+ */
+:root {
+    --slds-s-button-color: var(--color-grey-9);
+}
+
+/*
+ * the Cosmos theme sizes the page header title with font scale 5 (1.75rem), too large next to the record details
+ */
+:root {
+    --slds-s-pageheader-title-font-size: var(--slds-g-font-scale-3);
+}
+
+/*
+ * SLDS 2 colours the whole active navigation item with its accent, label included. Only the
+ * 3px indicator SLDS 2 draws as ::after carries the brand colour here, the label stays black.
+ * These hook names are private to SLDS 2, so they may be renamed without notice.
+ */
+:root {
+    --_slds-c-globalnavigation-item-color-active: var(--color-grey-13);
+    --_slds-c-globalnavigation-item-color-border-active: var(--brand-primary);
+    --_slds-c-globalnavigation-item-color-border-hover: var(--color-grey-9);
+}
+
+/*
+ * SLDS 2 paints every icon in the context bar with the item text colour, ignoring the icon
+ * foreground hook. The module menu draws its icons as colour chips, so their glyph is forced
+ * back to white - only there, because the record tabs next to it render the same icons with a
+ * transparent chip, where white would be invisible. SLDS 2 marks the active item's icon
+ * colour !important, so this has to match it.
+ */
+global-navigation-tabbed-menu-modules .slds-icon[class*="slds-icon-standard-"],
+global-navigation-tabbed-menu-modules .slds-icon[class*="slds-icon-custom-"],
+global-navigation-tabbed-menu-modules .slds-icon[class*="slds-icon-action-"] {
+    fill: var(--color-white) !important;
+}
+
+
+/*
+ * SpiceCRM's own classes that merely wear an slds- prefix. SLDS defines none of these in
+ * either version, so they are not overrides and were dropped from this sheet by mistake -
+ * .slds-popover-container above all, whose absolute positioning is what keeps a hidden
+ * tooltip from taking up room in the layout.
+ */
+.slds-text-linethrough{
+    text-decoration: line-through;
+}
+/* warning text color, SLDS ships only the icon variant */
+.slds-text-color_warning {
+    color: var(--slds-g-color-warning-1, #844800);
+}
+.slds-text-align_justify, .slds-text-align--justify {
+    text-align: justify;
+}
+.slds-height_full {
+    height: 100%;
+}
+.slds-is-absolute__top {
+    position: absolute;
+    top: 0;
+}
+.slds-is-absolute__bottom {
+    position: absolute;
+    bottom: 0;
+}
+.slds-button-no-focus:focus,
+.slds-button-no-focus:hover{
+    background-color: inherit;
+}
+/*
+ * Where the request indicator runs depends on the theme, so both treatments live here rather than
+ * in a sheet of their own - the active theme is published by SldsService as data-slds-theme.
+ *
+ * Default (Cosmos, and whatever a theme does not override): the separator between the header and the tab row carries the request state. Idle it is a
+ * light grey rule; while requests are pending the bar covers it in dark grey and the brand colour
+ * fills across as they complete. The bar sits at top:-2px so it lands on the border itself rather
+ * than beside it, which means its height and that offset have to track the border width.
+ *
+ * Lightning Blue: keep what SLDS 1 did - a 3px brand line under the navigation that the bar runs
+ * inside, so the classic look carries over unchanged.
+ */
+.slds-context-bar {
+    border-block-start: 2px solid var(--color-grey-5);
+}
+
+.slds-context-bar-progress-bar {
+    height: 2px;
+    background: var(--color-grey-9);
+    position: absolute;
+    left: 0;
+    top: -2px;
+    bottom: auto;
+    width: 100vw;
+}
+
+[data-slds-theme='lightning-blue'] .slds-context-bar {
+    border-block-start: 0;
+    border-block-end: 3px solid var(--color-border-brand);
+}
+
+[data-slds-theme='lightning-blue'] .slds-context-bar-progress-bar {
+    height: 3px;
+    background: #aaa;
+    top: auto;
+    bottom: -3px;
+}
+.slds-context-bar-progress-bar div {
+    background: var(--brand-primary);
+    transition: width .5s linear;
+}
+.slds-alert_info {
+    /* default: #0176d3; */
+    --slds-c-alert-color-background:var(--spice-alert-color-info);
+}
+.slds-alert_success {
+/* default: #2e844a; */
+    --slds-c-alert-color-background:var(--spice-alert-color-success);
+}
+.slds-alert_custom {
+    /* default: #86367A; */
+    --slds-c-alert-color-background:var(--spice-alert-color-custom);
+}
+.slds-icon-text-superlight{
+    /*! @css-var-fallback fill */
+    --slds-c-icon-color-foreground:var(--color-gray-4, #ecebea);
+}
+.slds-popover-container {
+    position: absolute;
+    overflow: visible;
+    margin: 1px;
+}
+.slds-popover-container:has(.slds-nubbin_top), .slds-popover-container:has(.slds-nubbin_top-left), .slds-popover-container:has(.slds-nubbin_top-right) {
+    padding-top: 1rem;
+}
+.slds-popover-container:has(.slds-nubbin_top-right), .slds-popover-container:has(.slds-nubbin_bottom-right) {
+    margin-right: -1rem;
+}
+.slds-popover-container:has(.slds-nubbin_top-left), .slds-popover-container:has(.slds-nubbin_bottom-left) {
+    margin-left: -1rem;
+}
+.slds-popover-container:has(.slds-nubbin_bottom), .slds-popover-container:has(.slds-nubbin_bottom-left), .slds-popover-container:has(.slds-nubbin_bottom-right) {
+    padding-bottom: 1rem;
+}
+.slds-popover-container:has(.slds-nubbin_left), .slds-popover-container:has(.slds-nubbin_left-bottom), .slds-popover-container:has(.slds-nubbin_left-top) {
+    padding-left: 1rem;
+}
+.slds-popover-container:has(.slds-nubbin_right), .slds-popover-container:has(.slds-nubbin_right-bottom), .slds-popover-container:has(.slds-nubbin_right-top) {
+    padding-right: 1rem;
+}
+
+/*
+ * SLDS 2 sizes a shrink cell in a fixed-layout table with --slds-g-sizing-3, which is 0.5rem,
+ * where SLDS 1 used 3rem. That collapses the trailing action menu column to 8px and its button
+ * hangs out past the edge of the table, in list views and subpanels alike.
+ */
+.slds-table_fixed-layout .slds-cell-shrink,
+.slds-table--fixed-layout .slds-cell-shrink {
+    width: 3rem;
+}
+
+/*
+ * SLDS 2 tints the focused navigation tab and subtab with its blue accent. SpiceCRM highlights
+ * them with a neutral grey instead, the same rgba(155,155,155,.1) the SLDS 1 sheet used.
+ */
+:root {
+    --_slds-c-globalnavigation-item-color-background-active: var(--brand-primary-transparent);
+    --_slds-c-globalnavigation-item-color-background-hover: var(--brand-primary-transparent);
+    --_slds-c-globalnavigation-subtab-color-background-active: var(--brand-primary-transparent);
+    --_slds-c-globalnavigation-subtab-color-background-hover: var(--brand-primary-transparent);
+}
+
+/*
+ * Both SLDS versions pin a navigation tab to a fixed width (12rem in SLDS 1, 12.5rem in SLDS 2),
+ * which leaves short titles padded out and makes a full bar overflow rather than let the titles
+ * truncate. SpiceCRM sizes a tab to its content instead, capped by the truncation width.
+ */
+.slds-context-bar__item_tab {
+    width: initial;
+}
+
+
+/*
+ * Overrides that only ever apply inside a SpiceCRM component - they are scoped by one of our own
+ * elements or .spice- classes, so they style our layout rather than restyle SLDS, and they belong
+ * in both sheets. Plus two that are functional rather than cosmetic: the sticky list header, and
+ * min-width:0 on .slds-grow, without which a flex child refuses to shrink and overflows its row.
+ */
+object-listview-filter-panel .slds-panel {
+    height: 100%; /* strombo: height does nothing because overwritten by inline style */
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, .40)
+}
+object-listview-aggregates-panel .slds-panel {
+    height: 100%;
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, .40)
+}
+global-navigation-menu-item li.slds-dropdown-trigger, global-navigation-menu-more li.slds-dropdown-trigger {
+    display: flex;
+}
+@media (max-width: 48em) {
+    .slds-tabs_path__item, .spice-stage-items-container, .spice-stage-sum-container {
+            min-width: 17rem;
+        }
+}
+/* a badge shown as a field value: as high as a text value, so it does not break the alignment of a fieldset row */
+.spice-badge_inline {
+    padding: 0 0.375rem;
+    line-height: 1.125rem;
+}
+.spice-taglist span.slds-badge {
+    display: inline-block;
+    margin: 0 0.5rem 0.5rem 0;
+}
+.slds-table--header-fixed thead th, .slds-table--header-fixed tfoot th {
+    height: 2rem;
+}
+.slds-table--header-fixed thead th, .slds-table_header-fixed thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-bottom: 1px solid var(--color-grey-5);
+}
+.spice-collapsible-tab-grow > div.slds-section {
+    height: 100%;
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-orient: vertical;
+    -webkit-box-direction: normal;
+    -ms-flex-direction: column;
+    flex-direction: column;
+    margin: 0;
+}
+.spice-collapsible-tab-grow > div.slds-section > :nth-child(2) {
+    -webkit-box-flex: 1;
+    flex-grow: 1;
+    min-height: 0;
+}
+.spice-button-group-vertical .slds-button:first-child:not(:last-child) {
+    border-radius: 0.25rem 0.25rem 0 0;
+}
+.spice-button-group-vertical .slds-button:last-child:not(:first-child) {
+    border-radius: 0 0 0.25rem 0.25rem;
+}
+.spice-button-group-vertical .slds-button:not(:first-child):not(:last-child) {
+    border-radius: 0;
+}
+.spice-button-group-vertical .slds-button {
+    margin-bottom: -1px;
+    display: block;
+}
+.spice-button-group-vertical .slds-button:last-child {
+    margin-bottom: 0;
+}
+.spice-button-group-vertical .slds-button+.slds-button {
+    margin-left: 0;
+}
+/* radio button groups: center icons and labels vertically instead of placing them on the text baseline */
+.slds-radio_button-group .slds-radio_faux {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1.875rem;
+}
+.slds-radio_button-group .slds-radio_button [type=radio]:checked + label svg,
+.spice-button-icon-white.slds-button--icon svg,
+.spice-button-icon-white.slds-button_icon svg {
+    fill: var(--color-white);
+}
+.spice-button-icon-light.slds-button--icon,
+.spice-button-icon-light.slds-button_icon {
+    color: var(--color-grey-5);
+}
+.spice-button-icon-light.slds-button--icon:hover,
+.spice-button-icon-light.slds-button_icon:hover {
+    color: var(--color-grey-9);
+}
+.spice-dropdown-mobile .slds-dropdown {
+    transform: translate(0, 0) !important;
+    position: initial !important;
+    min-width: 300px !important;
+    max-width: calc(100vw - 2px) !important;
+    border: 0 !important;
+}
+.spice-drop-zone-label .slds-media__figure {
+    margin: 0 .5rem !important;
+}
+.spice-drop-zone.slds-is-hovered > .spice-drop-zone-label,
+.spice-drop-zone.slds-is-hovered > .spice-drop-zone-actions {
+    opacity:1;
+    z-index:8000;
+}
+.spice-drop-zone.slds-is-hovered > .spice-drop-zone-content {
+    border:1px solid #1589ee;
+}
+.slds-grow {
+    min-width: 0;
+    min-height: 0;
+}
+.spice-progress-bar-transparent .slds-progress-bar {
+    background-color: unset;
+}
+
+/*
+ * SLDS 2 draws its illustrations in cloud blue. SpiceCRM keeps them neutral grey so they do not
+ * read as a branded element, the same values the SLDS 1 sheet used.
+ */
+.slds-illustration .slds-illustration__stroke-primary {
+    stroke: #aaa;
+}
+
+.slds-illustration .slds-illustration__fill-primary {
+    fill: #bbb;
+}
+
+.slds-illustration .slds-illustration__stroke-secondary {
+    stroke: #ccc;
+}
+
+.slds-illustration .slds-illustration__fill-secondary {
+    fill: #eee;
+}
+
+/*
+ * SLDS 2 tints a selected table row with its blue accent. SpiceCRM marks a selection with a
+ * neutral grey, the same tone SLDS 1 used, through the shared tokens SLDS 2 provides for it.
+ */
+:root {
+    --slds-s-table-row-color-background-selected: var(--color-grey-3);
+    --slds-s-table-row-color-border-selected-hover: var(--color-grey-5);
+}
+
+/*
+ * The icon colour classes paint a background in SLDS 2 but no longer set the foreground colour
+ * the way SLDS 1 did, so initials rendered on a coloured tile come out dark on dark.
+ */
+.slds-app-launcher__tile-figure .slds-icon_container {
+    color: var(--color-white);
+}
+
+/*
+ * The modal close button carries an inline color:white from the days when it sat on the dark
+ * backdrop above the modal. SLDS 1 overrode that for the glyph; SLDS 2 does not, so the icon
+ * inherits white onto the white button. Colour the glyph directly - the inline style is on the
+ * button, so no !important is needed.
+ */
+.slds-modal__close .slds-button__icon {
+    fill: var(--color-grey-9);
+}
+
+/*
+ * SLDS 2 lowers the toast container from z-index 10000 to 1000, which puts it underneath the
+ * footer's modal container (z-index 10000), so toasts raised from a modal are hidden behind it.
+ * Restore the SLDS 1 value - the toast container follows the modal container in the footer, so
+ * the equal z-index keeps it on top.
+ */
+.slds-notify_container {
+    z-index: 10000;
+}
+
+/*
+ * SLDS 2 gives a navigation item a 12px radius and insets the bar by 4px, which turns the module
+ * menu into a rounded pill floating above the record tabs beside it - those carry border-radius:0
+ * of their own, so the two never matched. Square the items off and drop the inset so the whole bar
+ * reads as one row of tabs, the way it does under SLDS 1.
+ */
+:root {
+    --_slds-c-globalnavigation-item-radius-border: 0;
+    --_slds-c-globalnavigation-spacing-block: 0;
+}
+
+/*
+ * Collapsed, the header's top row is gone and the tab row takes over the search and user menu,
+ * so it sits at the very top of the screen and the component drops its top border. The indicator
+ * would then be drawn at -2px, above the viewport and invisible, so put it inside the row instead.
+ * The extra .slds-global-header__item child is what tells the two layouts apart.
+ */
+.slds-context-bar:has(> .slds-global-header__item) .slds-context-bar-progress-bar {
+    top: 0;
+}
+
+/*
+ * Lightning Blue anchors the bar to the bottom border, so the collapsed placement above must not
+ * pull it back to the top.
+ */
+[data-slds-theme='lightning-blue'] .slds-context-bar:has(> .slds-global-header__item) .slds-context-bar-progress-bar {
+    top: auto;
+}
+
+
+/*
+ * SLDS 2 dropped the responsive table blueprint entirely - no .slds-max-medium-table_stacked or
+ * _stacked-horizontal rules survive in it - so on a narrow screen tables that used to collapse
+ * into stacked rows render as plain wide tables instead. The blueprint is ported verbatim from
+ * SLDS 1 so the mobile table keeps the layout it has always had.
+ */
+@media (max-width: 48em) {
+    .slds-max-medium-table_stacked, .slds-max-medium-table--stacked { border:0;}
+    .slds-max-medium-table_stacked thead, .slds-max-medium-table--stacked thead { position:absolute !important; margin:-1px !important; border:0 !important; padding:0 !important; width:1px !important; height:1px !important; overflow:hidden !important; clip:rect(0 0 0 0) !important;}
+    .slds-max-medium-table_stacked th, .slds-max-medium-table--stacked th { border-top:0;}
+    .slds-max-medium-table_stacked tr, .slds-max-medium-table--stacked tr { display:block; border-top:2px solid var(--slds-g-color-border-base-1, #e5e5e5);}
+    .slds-max-medium-table_stacked th, .slds-max-medium-table_stacked td, .slds-max-medium-table--stacked th, .slds-max-medium-table--stacked td { display:block; padding:0.75rem; max-width:100%; width:100%; clear:both; white-space:normal; overflow:hidden; text-align:left;}
+    .slds-max-medium-table_stacked th.slds-truncate, .slds-max-medium-table_stacked td.slds-truncate, .slds-max-medium-table--stacked th.slds-truncate, .slds-max-medium-table--stacked td.slds-truncate { max-width:100%;}
+    .slds-max-medium-table_stacked th:before, .slds-max-medium-table_stacked td:before, .slds-max-medium-table--stacked th:before, .slds-max-medium-table--stacked td:before { font-size:0.75rem; line-height:1.25; color:var(--slds-g-color-neutral-base-30, #444444); text-transform:uppercase; letter-spacing:0.0625rem; display:block; padding-bottom:0.25rem; content:attr(data-label);}
+    .slds-max-medium-table_stacked tr > td:first-child, .slds-max-medium-table_stacked tr > td:last-child, .slds-max-medium-table--stacked tr > td:first-child, .slds-max-medium-table--stacked tr > td:last-child { padding:0.75rem;}
+    .slds-max-medium-table_stacked:not(.slds-no-row-hover) tbody tr:hover, .slds-max-medium-table--stacked:not(.slds-no-row-hover) tbody tr:hover {}
+    .slds-max-medium-table_stacked:not(.slds-no-row-hover) tbody tr:hover td, .slds-max-medium-table_stacked:not(.slds-no-row-hover) tbody tr:hover th, .slds-max-medium-table--stacked:not(.slds-no-row-hover) tbody tr:hover td, .slds-max-medium-table--stacked:not(.slds-no-row-hover) tbody tr:hover th { background-color:inherit !important; -webkit-box-shadow:none !important; box-shadow:none !important;}
+    .slds-max-medium-table_stacked .slds-is-interactive .slds-button, .slds-max-medium-table--stacked .slds-is-interactive .slds-button { visibility:visible;}
+    .slds-max-medium-table_stacked .slds-cell-shrink, .slds-max-medium-table--stacked .slds-cell-shrink { width:auto;}
+    .slds-max-medium-table_stacked td:before, .slds-max-medium-table_stacked th:before, .slds-max-medium-table--stacked td:before, .slds-max-medium-table--stacked th:before { padding-bottom:0.25rem;}
+    .slds-max-medium-table_stacked-horizontal, .slds-max-medium-table--stacked-horizontal { border:0;}
+    .slds-max-medium-table_stacked-horizontal thead, .slds-max-medium-table--stacked-horizontal thead { position:absolute !important; margin:-1px !important; border:0 !important; padding:0 !important; width:1px !important; height:1px !important; overflow:hidden !important; clip:rect(0 0 0 0) !important;}
+    .slds-max-medium-table_stacked-horizontal th, .slds-max-medium-table--stacked-horizontal th { border-top:0;}
+    .slds-max-medium-table_stacked-horizontal tr, .slds-max-medium-table--stacked-horizontal tr { display:block; border-top:2px solid var(--slds-g-color-border-base-1, #e5e5e5);}
+    .slds-max-medium-table_stacked-horizontal th, .slds-max-medium-table_stacked-horizontal td, .slds-max-medium-table--stacked-horizontal th, .slds-max-medium-table--stacked-horizontal td { display:block; padding:0.75rem; max-width:100%; width:100%; clear:both; white-space:normal; overflow:hidden; text-align:left;}
+    .slds-max-medium-table_stacked-horizontal th.slds-truncate, .slds-max-medium-table_stacked-horizontal td.slds-truncate, .slds-max-medium-table--stacked-horizontal th.slds-truncate, .slds-max-medium-table--stacked-horizontal td.slds-truncate { max-width:100%;}
+    .slds-max-medium-table_stacked-horizontal th:before, .slds-max-medium-table_stacked-horizontal td:before, .slds-max-medium-table--stacked-horizontal th:before, .slds-max-medium-table--stacked-horizontal td:before { font-size:0.75rem; line-height:1.25; color:var(--slds-g-color-neutral-base-30, #444444); text-transform:uppercase; letter-spacing:0.0625rem; display:block; padding-bottom:0.25rem; content:attr(data-label);}
+    .slds-max-medium-table_stacked-horizontal tr > td:first-child, .slds-max-medium-table_stacked-horizontal tr > td:last-child, .slds-max-medium-table--stacked-horizontal tr > td:first-child, .slds-max-medium-table--stacked-horizontal tr > td:last-child { padding:0.75rem;}
+    .slds-max-medium-table_stacked-horizontal:not(.slds-no-row-hover) tbody tr:hover, .slds-max-medium-table--stacked-horizontal:not(.slds-no-row-hover) tbody tr:hover {}
+    .slds-max-medium-table_stacked-horizontal:not(.slds-no-row-hover) tbody tr:hover td, .slds-max-medium-table_stacked-horizontal:not(.slds-no-row-hover) tbody tr:hover th, .slds-max-medium-table--stacked-horizontal:not(.slds-no-row-hover) tbody tr:hover td, .slds-max-medium-table--stacked-horizontal:not(.slds-no-row-hover) tbody tr:hover th { background-color:inherit !important; -webkit-box-shadow:none !important; box-shadow:none !important;}
+    .slds-max-medium-table_stacked-horizontal .slds-is-interactive .slds-button, .slds-max-medium-table--stacked-horizontal .slds-is-interactive .slds-button { visibility:visible;}
+    .slds-max-medium-table_stacked-horizontal .slds-cell-shrink, .slds-max-medium-table--stacked-horizontal .slds-cell-shrink { width:auto;}
+    .slds-max-medium-table_stacked-horizontal td, .slds-max-medium-table--stacked-horizontal td { text-align:right;}
+    .slds-max-medium-table_stacked-horizontal td:before, .slds-max-medium-table--stacked-horizontal td:before { float:left; margin-top:0.125rem;}
+    .slds-max-medium-table_stacked-horizontal .slds-truncate, .slds-max-medium-table--stacked-horizontal .slds-truncate { max-width:100%;}
+}
+
+/*
+ * SLDS 2 marks the active tab with its blue accent. SpiceCRM uses the brand colour for the active
+ * indicator and a neutral grey on hover, matching how the global navigation is treated. These are
+ * public hooks, unlike the navigation ones.
+ */
+:root {
+    --slds-c-tabs-item-color-border-active: var(--brand-primary);
+    --slds-c-tabs-item-color-border-hover: var(--color-grey-9);
+}
+
+/*
+ * SLDS 2 separates containers with a shadow instead of a border and sets the shared container
+ * border token to transparent, so cards, notifications, the docked composer, card tabs, the file
+ * selector and popover footers all lose their outline at once. SpiceCRM keeps them outlined, so
+ * point the shared token back at the global border colour - it stays light/dark aware that way.
+ */
+:root {
+    --slds-s-container-color-border: var(--slds-g-color-border-1);
+}
+
+
+/*
+ * SLDS 2 derives its whole accent system - accent, accent-container, border-accent and everything
+ * that reads them, 251 references in the base stylesheet - from one reference ramp of 17 brand
+ * steps. Cosmos ships that ramp in blue, which is why every selected, active and checked state
+ * comes out blue. Redefining the ramp from --brand-primary turns the accent system brand coloured
+ * everywhere at once, instead of patching each component as it is noticed. Step 50 is the brand
+ * colour itself; the steps below mix toward black and above toward white, so an installation that
+ * sets its own brand colour gets a matching ramp for free.
+ */
+:root {
+    --slds-r-color-brand-5: color-mix(in oklab, var(--brand-primary) 10%, black);
+    --slds-r-color-brand-10: color-mix(in oklab, var(--brand-primary) 20%, black);
+    --slds-r-color-brand-15: color-mix(in oklab, var(--brand-primary) 30%, black);
+    --slds-r-color-brand-20: color-mix(in oklab, var(--brand-primary) 40%, black);
+    --slds-r-color-brand-30: color-mix(in oklab, var(--brand-primary) 60%, black);
+    --slds-r-color-brand-35: color-mix(in oklab, var(--brand-primary) 70%, black);
+    --slds-r-color-brand-40: color-mix(in oklab, var(--brand-primary) 80%, black);
+    --slds-r-color-brand-45: color-mix(in oklab, var(--brand-primary) 90%, black);
+    --slds-r-color-brand-50: var(--brand-primary);
+    --slds-r-color-brand-55: color-mix(in oklab, var(--brand-primary) 90%, white);
+    --slds-r-color-brand-60: color-mix(in oklab, var(--brand-primary) 80%, white);
+    --slds-r-color-brand-65: color-mix(in oklab, var(--brand-primary) 70%, white);
+    --slds-r-color-brand-70: color-mix(in oklab, var(--brand-primary) 60%, white);
+    --slds-r-color-brand-80: color-mix(in oklab, var(--brand-primary) 40%, white);
+    --slds-r-color-brand-85: color-mix(in oklab, var(--brand-primary) 30%, white);
+    --slds-r-color-brand-90: color-mix(in oklab, var(--brand-primary) 20%, white);
+    --slds-r-color-brand-95: color-mix(in oklab, var(--brand-primary) 10%, white);
+}
+
+/*
+ * SLDS 2 centres the icon group with a fixed margin-top of -8px, which only lands right when the
+ * group really is 16px tall - a 24px clear button sits 8px low, and a group that keeps the margin
+ * while being pulled back by the transform (the Cc/Bcc links) rides 8px high. Drop the fixed margin
+ * and centre on the group's own height, so any content inside it lands on the centre line.
+ */
+.slds-input__icon-group {
+    top: 50%;
+    margin-top: 0;
+    transform: translateY(-50%);
+}
+
+/*
+ * A button group caps its first and last child with a rounded edge using :first-child and
+ * :last-child, but SpiceCRM hides buttons with .slds-hide rather than removing them, so the cap
+ * lands on a button nobody can see and the visible group starts square. SLDS 1 had the same flaw;
+ * its 4px cap just made it hard to notice, where SLDS 2 draws a full pill. Follow the first and
+ * last button that is actually shown instead.
+ */
+.slds-button-group > .slds-button:not(.slds-hide) {
+    border-start-start-radius: var(--slds-s-button-radius-border);
+    border-end-start-radius: var(--slds-s-button-radius-border);
+}
+
+.slds-button-group > :not(.slds-hide) ~ .slds-button:not(.slds-hide) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+}
+
+.slds-button-group > .slds-button:not(.slds-hide):not(:has(~ :not(.slds-hide))) {
+    border-start-end-radius: var(--slds-s-button-radius-border);
+    border-end-end-radius: var(--slds-s-button-radius-border);
+}
+
+/*
+ * SLDS 2 makes the card footer a centred flex row, where SLDS 1 left it a plain block. SpiceCRM's
+ * subpanel footers lay themselves out internally - slds-grow and slds-text-align_right - so being
+ * centred as one block leaves their buttons stranded in the middle instead of at the right edge.
+ * Let the content fill the footer and its own alignment takes over again, keeping SLDS 2's
+ * vertical centring for footers that rely on it.
+ */
+.slds-card__footer > * {
+    flex: 1 1 auto;
+}
+
+/*
+ * Resizable list view columns are SpiceCRM's own feature, built on the browser's native resize
+ * handle rather than anything SLDS provides. The rule reads as an SLDS override because of the
+ * .slds-table in its selector, which is why it went missing here.
+ */
+.slds-table th.slds-resizable {
+    overflow: hidden;
+    resize: horizontal;
+    min-width: 75px;
+}
+
+/*
+ * A popover body has to scroll when its content is taller than the popover; SLDS 2 leaves it
+ * visible, which clips the overflow and puts it out of reach. Used by 23 templates.
+ */
+.slds-popover__body {
+    overflow: auto;
+}
+
+/*
+ * SpiceCRM capitalises button labels. SLDS 2 already gives the label span a block display, so
+ * unlike the SLDS 1 sheet only the transform itself is needed here.
+ */
+.slds-button span::first-letter {
+    text-transform: capitalize;
+}
+
+/*
+ * SLDS 1 drew the info theme as a solid grey fill with white text; SLDS 2 turned it into a light
+ * blue container with blue text, which reads as a Salesforce accent rather than anything of ours -
+ * the lead status buckets in the utility bar are the most visible case. Tint it from the brand
+ * instead. The mix keeps the contrast SLDS 2 had (5.4 against its 5.32), so legibility is unchanged.
+ */
+:root {
+    --slds-g-color-info-container-1: color-mix(in oklab, var(--brand-primary) 15%, white);
+    --slds-g-color-on-info-1: color-mix(in oklab, var(--brand-primary) 75%, black);
+}
+
+/*
+ * A pressed toggle button is painted grey by spiceeditor.css (.slds-button[aria-pressed=true]),
+ * which on a brand coloured button leaves grey on red at a contrast of 1.26. SLDS 1 outranked that
+ * with this rule; it was dropped here because the selector is pure SLDS. Note SLDS 2's own token
+ * chain cannot win it - .slds-button is a single class, so the attribute selector beats it.
+ */
+.slds-button.slds-button_brand:not([disabled]),
+.slds-button.slds-button--brand:not([disabled]) {
+    color: var(--color-white);
+}
+
+/*
+ * SLDS 2 rounds a card to 20px but leaves its header and footer square, so a shaded header fills
+ * the corner and the card reads as a square box inside a rounded one - the dashboard KPI tiles show
+ * it clearly. Rounding is inherited rather than hardcoded so it tracks whatever radius the card has,
+ * and the corners are matched instead of clipping the card, which would cut off dropdowns inside it.
+ */
+.slds-card > .slds-card__header:first-child {
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+}
+
+.slds-card > .slds-card__footer:last-child {
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+}
+
+/*
+ * Both SLDS versions declare .slds-box_border { padding: 0 }, but SLDS 2 moved that rule *above*
+ * .slds-box instead of below it. Same specificity, so source order decides and the variant's zero
+ * padding is now dead - a bordered box gets 16px it is not meant to have, which doubles up with
+ * whatever padding the content already carries. The org chart's toolbar grew from 50px to 82px.
+ */
+.slds-box_border,
+.slds-box--border {
+    padding: 0;
+}
+
+/*
+ * SLDS 1 painted the same background on :focus as on :hover; SLDS 2 dropped the :focus half and
+ * only keeps the ring. The selected item carries .slds-theme_inverse, and .slds-text-link_reset:focus
+ * (0,2,0) still resets the colour over .slds-theme_inverse (0,1,0) - so a selected item that keeps
+ * focus lost its white text but kept the dark inverse background, rendering black on black.
+ */
+.slds-navigation-list-vertical__action:focus,
+.slds-navigation-list--vertical__action:focus,
+.slds-navigation-list_vertical__action:focus {
+    background-color: color-mix(in srgb, var(--slds-g-color-accent-1) 10%, transparent);
+}
+
+.slds-button-group .slds-button.slds-button_icon-border-filled,
+.slds-button-group-list .slds-button.slds-button_icon-border-filled {
+    border-right-width: var(--slds-g-sizing-border-1);
+}
+/*
+ * The cell backgrounds cover the rounded border corners of the table; rounding the corner cells
+ * avoids overflow: hidden, which would clip dropdowns. :has(> tr) matches the row groups with rows.
+ */
+:is(.slds-table_bordered, .slds-table--bordered) {
+    --spice-table-radius-cell: calc(var(--_slds-c-datatable-radius-border, 0px) - var(--slds-g-sizing-border-1));
+}
+
+:is(.slds-table_bordered, .slds-table--bordered) > :has(> tr):not(:has(> tr) ~ *) > tr:first-child > :first-child {
+    border-start-start-radius: var(--spice-table-radius-cell);
+}
+
+:is(.slds-table_bordered, .slds-table--bordered) > :has(> tr):not(:has(> tr) ~ *) > tr:first-child > :last-child {
+    border-start-end-radius: var(--spice-table-radius-cell);
+}
+
+:is(.slds-table_bordered, .slds-table--bordered) > :has(> tr):not(:has(~ * > tr)) > tr:last-child > :first-child {
+    border-end-start-radius: var(--spice-table-radius-cell);
+}
+
+:is(.slds-table_bordered, .slds-table--bordered) > :has(> tr):not(:has(~ * > tr)) > tr:last-child > :last-child {
+    border-end-end-radius: var(--spice-table-radius-cell);
+}
+
+/*
+ * SLDS 1 only positioned .slds-input__icon absolutely under .slds-input-has-icon; SLDS 2 does it on
+ * the class itself, so several text links in one icon group all pin to the same inset-inline-end and
+ * stack on top of each other - the Cc and Bcc links on the email recipients input became one blob.
+ * Put the text links back in flow; :has keeps the button-based groups (date, time, number) untouched.
+ */
+.slds-input__icon-group:has(> a.slds-input__icon) {
+    display: flex;
+    align-items: center;
+}
+
+.slds-input__icon-group > a.slds-input__icon {
+    position: static;
+    margin-block-start: 0;
+}
+
+/*
+ * A readonly combobox is the one input SLDS 2 borders with a hard-coded token instead of the
+ * --slds-c-input-color-border hook every other input reads, so the module picker came out darker
+ * than the search field it is joined to - and than every other input in the app. Let it read the
+ * hook too, keeping the SLDS token as the fallback.
+ */
+[role='combobox'] input[readonly] {
+    /* .slds-input[readonly] zeroes the hook so a readonly input has no border; inherit takes the app's input colour back */
+    --slds-c-input-color-border: inherit;
+    border-color: var(--slds-c-input-color-border, var(--slds-g-color-border-2));
+}
+
+/*
+ * SLDS 2 drops the border of a focused field and lets the focus ring stand in for it. The SpiceCRM
+ * palette replaces that ring with a soft 3px brand glow (--sds-c-input-shadow-focus), which has no
+ * spread, so the field read as borderless while it had focus. Keep the border - at this point the
+ * hook already carries SLDS 2's darker focus colour, so the field still marks itself as focused.
+ */
+.slds-input:focus-visible {
+    border-color: var(--slds-c-input-color-border);
+}
+
+.slds-textarea:focus-visible {
+    border-color: var(--slds-c-textarea-color-border);
+}
+
+/*
+ * SLDS 2 lifts a button on hover - translateY plus a hard 1.5px drop shadow - so every button in an
+ * actionset jumps out of its toolbar as the pointer crosses it. SLDS itself opts out of the lift in
+ * several places (full-width buttons, combobox buttons, the agentic subtheme) by zeroing these
+ * hooks, which is what we do globally - the shadow of every variant included, not only the lift.
+ */
+:root {
+    --slds-s-button-bordered-transform-hover: none;
+    --slds-s-button-brand-transform-hover: none;
+    --slds-s-button-bordered-shadow-hover: none;
+    --slds-s-button-brand-shadow-hover: none;
+    --slds-c-button-destructive-shadow-hover: none;
+    --slds-c-button-success-shadow-hover: none;
+    --slds-c-button-inverse-shadow-hover: none;
+}
+
+/*
+ * SLDS 2 hovers every button to --slds-c-button-text-color-hover and falls back to the brand accent
+ * when it is unset. The SpiceCRM palette pins that hook to white for the variants that fill on hover
+ * (neutral fills with the brand colour here), which also turned bordered and bare icon buttons white -
+ * and those keep their light background, so the icon vanished. Give them the brand accent back.
+ */
+.slds-button_icon:not(.slds-button_neutral):not(.slds-button_brand):not(.slds-button_icon-inverse),
+.slds-button_icon-border:not(.slds-button_neutral),
+.slds-button_icon-border-filled:not(.slds-button_neutral),
+.slds-button_icon-container:not(.slds-button_neutral) {
+    --slds-c-button-text-color-hover: var(--slds-g-color-accent-3);
+}
+
+/*
+ * SLDS 2 pads the end of a select in a select container with --slds-s-input-spacing before falling back to the
+ * room for the arrow, and that hook is set, so the end padding equals the start padding and the arrow covers the
+ * text of a select that is only as wide as its option. Keep the room for the arrow.
+ */
+.slds-select_container .slds-select {
+    padding-inline-end: var(--slds-g-spacing-6, 2rem);
+}
+
+/*
+ * The dashboard set tabs sit directly on the dashboard body, with no scoped-tab content box under
+ * them. SLDS borders the nav on all four sides, which without that box looks like a stray frame
+ * floating above the dashboard, so only the baseline under the tabs is kept. The active tab is
+ * tinted like the body below instead of the bar's white, which both marks it as the open one and
+ * breaks the baseline under it - the item already carries a -1px block-end margin, so its own
+ * background covers that line.
+ */
+home-dashboardset-container .slds-tabs_scoped__nav {
+    border-width: 0 0 var(--slds-g-sizing-border-1, 1px);
+}
+
+home-dashboardset-container .slds-tabs_scoped__item.slds-is-active .slds-tabs_scoped__link {
+    background-color: var(--color-grey-1);
+}
+
+/*
+ * SLDS 2 gives the docked composer header a heading size (--slds-s-container-heading-font-size,
+ * 1.25rem) where SLDS 1 let it inherit the app's text size, so the title of a docked call or mail
+ * came out at 20px against 13px everywhere else. Fall back to the base size the rule itself names.
+ */
+.slds-docked-composer__header {
+    font-size: var(--slds-g-font-size-base);
+}
+
+/*
+ * SLDS 2 colours the notification badge only through the private hook of the global header
+ * (--_slds-c-globalheader-notificationbadge-color-background, set on .slds-global-header_container),
+ * so a badge outside the header - the open workflow count on a record - has no background and its
+ * white number disappears. Give every badge the red the header uses.
+ */
+.slds-notification-badge {
+    --_slds-c-globalheader-notificationbadge-color-background: var(--slds-g-color-palette-red-50, #ea001e);
+}
+
+/*
+ * the swatch and the cropper of an image meant for a light resp. a dark background. The values are fixed
+ * rather than light-dark() tokens on purpose: each surface has to stay the colour the image will be shown
+ * on, whichever scheme the application itself renders in, or the logo is invisible exactly where it is
+ * being judged. They mirror SLDS 2's light and dark surfaces.
+ */
+.spice-image-on-light {
+    background-color: #ffffff;
+    color: #080707;
+    --slds-c-icon-color-foreground: #706e6b;
+}
+
+.spice-image-on-dark {
+    background-color: #242424;
+    color: #e5e5e5;
+    --slds-c-icon-color-foreground: #aeaeae;
+}
+
+/*
+ * CKEditor paints the rich text fields from a palette of its own, which has only light values, so an
+ * editor stays a white box while the application renders dark. Its variables are declared on :root by a
+ * style element the editor bundle injects into the head after our sheet, so the override needs the one
+ * extra specificity html adds to beat it. Almost every surface of the editor derives from the four base
+ * values; the rest below are the ones it writes out as fixed light greys.
+ */
+html:root {
+    --ck-color-base-background: light-dark(#fff, #242424);
+    --ck-color-base-foreground: light-dark(#fafafa, #2e2e2e);
+    --ck-color-base-border: light-dark(#ccced1, #444444);
+    --ck-color-base-text: light-dark(#333, #e5e5e5);
+
+    --ck-color-button-default-hover-background: light-dark(#f0f0f0, #3a3a3a);
+    --ck-color-button-default-active-background: light-dark(#f0f0f0, #3a3a3a);
+    --ck-color-button-on-background: light-dark(#f0f7ff, #3a3a3a);
+    --ck-color-button-on-hover-background: light-dark(#dbecff, #474747);
+    --ck-color-button-on-active-background: light-dark(#dbecff, #474747);
+    --ck-color-button-on-disabled-background: light-dark(#f0f2f4, #2e2e2e);
+    --ck-color-split-button-hover-background: light-dark(#ebebeb, #3a3a3a);
+
+    --ck-color-input-disabled-background: light-dark(#f2f2f2, #2e2e2e);
+    --ck-color-input-disabled-text: light-dark(#757575, #8c8c8c);
+    --ck-color-engine-placeholder-text: light-dark(#707070, #8c8c8c);
+
+    --ck-color-editable-blur-selection: light-dark(#d9d9d9, #3a3a3a);
+    --ck-color-widget-blurred-border: light-dark(#dedede, #444444);
+    --ck-color-image-caption-background: light-dark(#f7f7f7, #2e2e2e);
+    --ck-color-image-caption-text: light-dark(#333, #e5e5e5);
+    --ck-color-table-caption-background: light-dark(#f7f7f7, #2e2e2e);
+    --ck-color-table-caption-text: light-dark(#333, #e5e5e5);
+}
+
+/**
+ * a screenshot of a documentation page in an answer of the AI assistant: as wide as the chat message at most, opens the viewer on a click
+ */
+.spice-ai-assistant-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--slds-g-color-border-1);
+    border-radius: 0.25rem;
+    cursor: zoom-in;
+}
+
+/**
+ * a screenshot of a documentation page in the viewer of the AI assistant: fitted into the modal, at its actual size on a click
+ */
+.spice-ai-assistant-image-viewer {
+    max-width: 100%;
+    max-height: 75vh;
+    cursor: zoom-in;
+}
+
+.spice-ai-assistant-image-viewer.is-actual-size {
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
+}
+
+/**
+ * a code block in an answer of the AI assistant: scrolls sideways, the padding sits on the code so it stays at both ends of a long line, inverted to the page so it stands out: light code on dark in the light scheme, dark code on light in the dark scheme
+ */
+.spice-ai-assistant-code {
+    margin-inline: 0;
+    padding: 0;
+    overflow-x: auto;
+    border-radius: 0.25rem;
+    background-color: var(--color-grey-9);
+}
+
+.spice-ai-assistant-code code {
+    display: inline-block;
+    box-sizing: border-box;
+    min-width: 100%;
+    padding: 0.5rem 0.75rem;
+    white-space: pre;
+    color: var(--color-grey-1);
+}
+
+/**
+ * the chat area of the AI assistant, the width of its answers follows its own width, not the width of the screen
+ */
+.spice-ai-assistant-chat {
+    container-type: inline-size;
+}
+
+/**
+ * a chat message of the AI assistant never gets wider than its chat area, also with a long code line or word in it
+ */
+.spice-ai-assistant-chat .slds-chat-message {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/**
+ * an answer of the AI assistant grows with the chat area instead of the fixed bubble width of SLDS: its row takes nearly the full width of a narrow chat,
+ * a smaller share of a wider one, so the lines stay readable; the share sits on the row, which is measured against the chat area, so a short answer is not squeezed
+ */
+.spice-ai-assistant-chat .slds-chat-listitem_inbound > .slds-chat-message {
+    max-width: 95%;
+}
+
+@container (min-width: 40rem) {
+    .spice-ai-assistant-chat .slds-chat-listitem_inbound > .slds-chat-message {
+        max-width: 85%;
+    }
+}
+
+@container (min-width: 60rem) {
+    .spice-ai-assistant-chat .slds-chat-listitem_inbound > .slds-chat-message {
+        max-width: 70%;
+    }
+}
+
+@container (min-width: 80rem) {
+    .spice-ai-assistant-chat .slds-chat-listitem_inbound > .slds-chat-message {
+        max-width: 60%;
+    }
+}
+
+/**
+ * the answer bubble fills its row instead of the fixed bubble width of SLDS
+ */
+.slds-chat-message__text.spice-ai-assistant-answer-text {
+    max-width: 100%;
+}
+
+/**
+ * a diagram in an answer of the AI assistant: as wide as the answer at most, a wider diagram scrolls sideways
+ */
+.spice-ai-assistant-diagram {
+    overflow-x: auto;
+}
+
+.spice-ai-assistant-diagram svg {
+    max-width: 100%;
+    height: auto;
+}
+
+/**
+ * a chart in an answer of the AI assistant: as wide as the chat message, with a fixed height the chart fills
+ */
+.spice-ai-assistant-chart {
+    height: 16rem;
+}
+
+/**
+ * the RACI matrix of a process: a card filling the tab with a scroll area and a sticky header, the column widths and the role badges of the cells, outlined when not assigned and clickable in edit mode
+ */
+.spice-raci-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.spice-raci-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.spice-raci-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.spice-raci-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.spice-raci-step {
+    width: 12rem;
+}
+
+.spice-raci-position {
+    width: 8rem;
+}
+
+.spice-raci-role {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    vertical-align: middle;
+}
+
+.spice-raci-role_unassigned {
+    background-color: transparent;
+}
+
+.spice-raci-role_toggle {
+    cursor: pointer;
+}
+
+/**
+ * the RACI roles of a process step: the add and remove buttons are shown on hover or keyboard focus on devices with a pointer, always on touch screens
+ */
+@media (hover: hover) {
+    .spice-step-raci__add,
+    .spice-step-raci__remove {
+        visibility: hidden;
+    }
+
+    .spice-step-raci__row:hover .spice-step-raci__add,
+    .spice-step-raci__row:focus-within .spice-step-raci__add,
+    .slds-is-open > .spice-step-raci__add,
+    .slds-pill:hover .spice-step-raci__remove,
+    .slds-pill:focus-within .spice-step-raci__remove {
+        visibility: visible;
+    }
+}
+
+/*
+ * the connecting line of an expandable timeline item runs through the centre of its 1.5rem icon, which follows the 1.5rem expand chevron
+ */
+.slds-timeline__item_expandable::before {
+    inset-inline-start: calc(2.25rem - var(--slds-g-sizing-border-2) / 2);
+    margin-inline-start: 0;
+}

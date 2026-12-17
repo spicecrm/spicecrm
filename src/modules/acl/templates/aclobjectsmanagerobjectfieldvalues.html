@@ -1,81 +1,123 @@
-<div *ngIf="fields.length > 0">
-    <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-border--right slds-border--left">
-        <thead>
-        <tr class="slds-text-title_caps">
-            <th scope="col">
-                <div class="slds-truncate"><system-label label="LBL_NAME"></system-label></div>
-            </th>
-            <th scope="col">
-                <div class="slds-truncate"><system-label label="LBL_OPERATOR"></system-label></div>
-            </th>
-            <th scope="col">
-                <div class="slds-truncate"><system-label label="LBL_VALUE1"></system-label></div>
-            </th>
-            <th scope="col">
-                <div class="slds-truncate"><system-label label="LBL_VALUE2"></system-label></div>
-            </th>
-            <th scope="col">
-            </th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr *ngFor="let field of fields">
-            <td>
-                <div class="slds-truncate">{{field.name}}</div>
-            </td>
-            <td>
-                <div class="slds-form-element__control">
-                    <div class="slds-select_container">
-                        <select class="slds-select" [disabled]="!view.isEditMode()" [value]="getFieldValue('operator', field.id)" (change)="setFieldValue('operator', field.id, 'change', $event)">
-                            <option value="">ignore</option>
-                            <option value="EQ">=</option>
-                            <option value="NE">≠</option>
-                            <option value="GT">></option>
-                            <option value="GTE">≥</option>
-                            <option value="LT"><</option>
-                            <option value="LTE">≤</option>
-                            <option value="LK">Like</option>
-                            <option value="IN">in</option>
-                            <option value="NI">not in</option>
-                            <option value="ISEMPTY">is emtpy</option>
-                            <option value="ISNEMPTY">is not emtpy</option>
-                            <option value="SW">starts with</option>
-                            <option value="SN">does not start with</option>
-                            <option value="CU">Current User Field</option>
-                            <option value="SYSHANDLER">System Handler</option>
-                        </select>
-                    </div>
-                </div>
-            </td>
-            @if (getFieldValue('operator', field.id) == 'SYSHANDLER') {
-
-                <td colspan="2">
-                    <div class="slds-form-element__control">
-                        <input type="text" class="slds-input" system-placeholder="LBL_HANDLER_CLASS" [disabled]="!view.isEditMode()" [value]="getFieldValue('value1', field.id)" (blur)="setFieldValue('value1', field.id, 'blur', $event)"/>
-                    </div>
-                </td>
-            } @else {
-                <td>
-                    <div class="slds-form-element__control">
-                        <input type="text" class="slds-input" [disabled]="!view.isEditMode()" [value]="getFieldValue('value1', field.id)" (blur)="setFieldValue('value1', field.id, 'blur', $event)"/>
-                    </div>
-                </td>
-                <td>
-                    <div class="slds-form-element__control">
-                        <input type="text" class="slds-input" [disabled]="!view.isEditMode()" [value]="getFieldValue('value2', field.id)" (change)="setFieldValue('value2', field.id, 'change', $event)"/>
-                    </div>
-                </td>
-            }
-
-            <td>
-                <button class="slds-button slds-button--icon" [disabled]="!view.isEditMode()" (click)="resetid(field.id)">
-                    <system-button-icon icon="clear"/>
-                </button>
-            </td>
-        </tr>
-        </tbody>
-    </table>
+@if (rows().length > 0) {
+<div>
+  <table class="slds-table slds-table_bordered slds-table_cell-buffer slds-border_right slds-border_left">
+    <thead>
+      <tr class="slds-text-title_caps">
+        <th scope="col">
+          <div class="slds-truncate"><system-label label="LBL_NAME"/></div>
+        </th>
+        <th scope="col">
+          <div class="slds-truncate"><system-label label="LBL_OPERATOR"/></div>
+        </th>
+        <th scope="col">
+          <div class="slds-truncate"><system-label label="LBL_VALUE"/></div>
+        </th>
+        <th scope="col"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.key) {
+      @let valueInput = getValueInput(row);
+      <tr>
+        <td>
+          <div class="slds-truncate" [title]="row.name">{{row.displayName}}</div>
+          <div class="slds-truncate slds-text-color_weak slds-text-body_small">{{row.name}}</div>
+        </td>
+        <td>
+          @if (view.isEditMode()) {
+          <div class="slds-select_container">
+            <select class="slds-select" (change)="setOperator(row, $any($event.target).value)">
+              <option value="" [selected]="getOperator(row) == ''"><system-label label="LBL_IGNORE"/></option>
+              @for (operator of row.operators; track operator.value) {
+              <option [value]="operator.value" [selected]="operator.value == getOperator(row)">@if (operator.label) {<system-label [label]="operator.label"/>} @else {{{operator.symbol}}}</option>
+              }
+            </select>
+          </div>
+          } @else {
+          @for (operator of row.operators; track operator.value) {
+          @if (operator.value == getOperator(row)) {
+          <span>@if (operator.label) {<system-label [label]="operator.label"/>} @else {{{operator.symbol}}}</span>
+          }
+          }
+          }
+        </td>
+        <td>
+          @if (!view.isEditMode()) {
+          <div class="slds-truncate">{{getDisplayValue(row)}}</div>
+          } @else {
+          @switch (valueInput) {
+          @case ('text') {
+          <input type="text" class="slds-input" [value]="getValue(row)" (blur)="setValue(row, $any($event.target).value)"/>
+          }
+          @case ('enum') {
+          <div class="slds-select_container">
+            <select class="slds-select" (change)="setValue(row, $any($event.target).value)">
+              <option value=""></option>
+              @for (option of row.enumOptions; track option.value) {
+              <option [value]="option.value" [selected]="option.value == getValue(row)">{{option.display}}</option>
+              }
+            </select>
+          </div>
+          }
+          @case ('multienum') {
+          <system-input-multienum [module]="row.module" [field]="row.name" [ngModel]="getValueList(row)" (ngModelChange)="setValueList(row, $event)"/>
+          }
+          @case ('bool') {
+          <div class="slds-select_container">
+            <select class="slds-select" (change)="setValue(row, $any($event.target).value)">
+              <option value=""></option>
+              <option value="1" [selected]="getValue(row) == '1'"><system-label label="LBL_YES"/></option>
+              <option value="0" [selected]="getValue(row) == '0'"><system-label label="LBL_NO"/></option>
+            </select>
+          </div>
+          }
+          @case ('userfield') {
+          <div class="slds-grid">
+          <div class="slds-select_container slds-size_1-of-4 slds-p-right_xx-small">
+            <select class="slds-select" (change)="setUserFieldComparison(row, $any($event.target).value)">
+              @for (comparison of userFieldComparisons; track comparison.value) {
+              <option [value]="comparison.value" [selected]="comparison.value == getUserFieldComparison(row)">{{comparison.symbol}}</option>
+              }
+            </select>
+          </div>
+          <div class="slds-select_container slds-size_3-of-4">
+            <select class="slds-select" (change)="setValue(row, $any($event.target).value)">
+              <option value=""></option>
+              @for (userField of userFields; track userField.value) {
+              <option [value]="userField.value" [selected]="userField.value == getValue(row)">{{userField.display}}</option>
+              }
+            </select>
+          </div>
+          </div>
+          }
+          @case ('handler') {
+          <div class="slds-select_container">
+            <select class="slds-select" (change)="setValue(row, $any($event.target).value)">
+              <option value=""></option>
+              @for (handler of handlerClasses; track handler.value) {
+              <option [value]="handler.value" [title]="handler.value" [selected]="handler.value == getValue(row)">{{handler.display}}</option>
+              }
+            </select>
+          </div>
+          }
+          }
+          }
+        </td>
+        <td>
+          @if (view.isEditMode()) {
+          <button class="slds-button slds-button_icon" (click)="resetid(row)">
+            <system-button-icon icon="clear"/>
+          </button>
+          }
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
 </div>
-<div class="slds-p-top--small">
-    <object-record-fieldset direction="vertical" [fieldset]="fieldset"></object-record-fieldset>
+}
+@if (!reference()) {
+<div class="slds-p-top_small">
+  <object-record-fieldset direction="vertical" [fieldset]="fieldset"/>
 </div>
+}

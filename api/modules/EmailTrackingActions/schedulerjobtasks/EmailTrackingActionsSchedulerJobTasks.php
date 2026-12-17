@@ -6,6 +6,7 @@ use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\TimeDate;
+use SpiceCRM\modules\EmailTrackingActions\EmailTrackingUserAgent;
 
 class EmailTrackingActionsSchedulerJobTasks
 {
@@ -26,6 +27,13 @@ class EmailTrackingActionsSchedulerJobTasks
                 $records = array_merge($db->fetchAll("SELECT 'CampaignLog' module, id FROM campaign_log WHERE external_id = '<{$emailTrackingAction['message_id']}>' AND deleted = 0") ?: [],
                     $db->fetchAll("SELECT 'NewsletterLogs' module, id FROM newsletterlogs WHERE external_id = '<{$emailTrackingAction['message_id']}>' AND deleted = 0") ?: [],
                     $db->fetchAll("SELECT 'Emails' module, id FROM emails WHERE message_id='<{$emailTrackingAction['message_id']}>' AND deleted = 0") ?: []);
+
+                if(empty($records)){
+                    $emailTrackingActionBean = BeanFactory::getBean('EmailTrackingActions', $emailTrackingAction['id']);
+                    $emailTrackingActionBean->update_bean = 2;
+                    $emailTrackingActionBean->save();
+                    continue;
+                }
 
                 foreach ($records as $record) {
                     $items[$emailTrackingAction['id']] = [
@@ -53,12 +61,6 @@ class EmailTrackingActionsSchedulerJobTasks
             $emailTrackingActionBean = BeanFactory::getBean('EmailTrackingActions', $item['action_id']);
 
             $bean = BeanFactory::getBean($item['record_module'], $item['record_id']);
-
-            if(!$bean) {
-                $emailTrackingActionBean->update_bean = 2;
-                $emailTrackingActionBean->save();
-                continue;
-            }
 
             // update beans
             switch ($item['record_module']) {
@@ -104,6 +106,21 @@ class EmailTrackingActionsSchedulerJobTasks
             $emailTrackingActionBean->update_bean = 0;
             $emailTrackingActionBean->save();
         }
+
+        // read the browser, operating system and device of the actions that came in since
+        EmailTrackingUserAgent::completeTrackingActions(SpiceConfig::getInstance()->get('emailtracking.update_logs_limit') ?: 500);
+
+        return true;
+    }
+
+    /**
+     * writes the browser, operating system and device read from the user agent to the tracked actions that have none yet, the newest first, e.g. the ones recorded before these were read
+     * @return bool
+     */
+    public function completeUserAgentDetails(): bool
+    {
+        EmailTrackingUserAgent::completeTrackingActions(SpiceConfig::getInstance()->get('emailtracking.useragent_complete_limit') ?: 100000);
+
         return true;
     }
 }

@@ -1,13 +1,24 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
-    <span *ngIf="!displayCheckboxes">{{getValue()}}</span>
-    <div *ngIf="displayCheckboxes" class="slds-grid slds-wrap">
-        <field-multienum-checkbox [disabled]="true" class="slds-checkbox" [ngClass]="sizeClass" *ngFor="let option of options" [fieldname]="fieldname" [option]="option"></field-multienum-checkbox>
-    </div>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig">
+  @if (!displayCheckboxes) {
+  <span>{{getValue()}}</span>
+  } @if (displayCheckboxes) {
+  <div class="slds-grid slds-wrap">
+    @for (option of options; track option) {
+    <field-multienum-checkbox [disabled]="true" class="slds-checkbox" [ngClass]="sizeClass" [fieldname]="fieldname" [option]="option"></field-multienum-checkbox>
+    }
+  </div>
+  }
 </field-generic-display>
-<div *ngIf="isEditMode()" class="slds-form-element">
-    <div class="slds-grid slds-wrap" style="overflow: hidden">
-        <field-multienum-checkbox class="slds-checkbox" [ngClass]="sizeClass" *ngFor="let option of options" [fieldname]="fieldname" [option]="option"></field-multienum-checkbox>
-    </div>
-    <field-messages [fieldname]="fieldname"></field-messages>
+} @if (isEditMode()) {
+<div class="slds-form-element">
+  <div class="slds-grid slds-wrap" style="overflow: hidden">
+    @for (option of options; track option) {
+    <field-multienum-checkbox class="slds-checkbox" [ngClass]="sizeClass" [fieldname]="fieldname" [option]="option"></field-multienum-checkbox>
+    }
+  </div>
+  <field-messages [fieldname]="fieldname"></field-messages>
 </div>
+}

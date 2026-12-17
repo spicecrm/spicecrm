@@ -2,8 +2,18 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, Component, QueryList, ViewChildren, ElementRef, Renderer2, HostListener
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    DestroyRef,
+    ElementRef,
+    inject,
+    Signal,
+    Renderer2,
+    signal,
+    WritableSignal
 } from '@angular/core';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {Router} from "@angular/router";
 import {metadata} from '../../services/metadata.service';
 import {recent} from '../../services/recent.service';
@@ -13,100 +23,178 @@ import {broadcast} from '../../services/broadcast.service';
 import {navigation} from '../../services/navigation.service';
 
 /**
+ * one entry of the module list, with the flag whether it offers a submenu resolved once
+ */
+interface ModuleMenuRowI {
+    /**
+     * the module the row navigates to
+     */
+    module: string;
+    /**
+     * whether the row offers recent items, favorites or item actions
+     */
+    hasTrigger: boolean;
+}
+
+/**
  * the module dropdown list in the tabbed navigation
  */
 @Component({
     selector: 'global-navigation-tabbed-menu-modules',
     templateUrl: '../templates/globalnavigationtabbedmenumodules.html',
     host: {
-        '[class.slds-context-bar__item]': '1',
-        '[class.slds-is-active]': 'isActive',
-        '(mouseenter)': 'openMenu()',
-        '(mouseleave)': 'closeMenu()'
+        'class': 'slds-context-bar__item slds-context-bar__item_divider-right slds-context-bar__dropdown-trigger slds-dropdown-trigger',
+        '[class.slds-is-active]': 'isActive()',
+        '[class.slds-dropdown-trigger_hover]': '!isKeyboardOpen()',
+        '[class.slds-dropdown-trigger_click]': 'isKeyboardOpen()',
+        '[class.slds-is-open]': 'isKeyboardOpen()',
+        '(mouseenter)': 'prepareMenu()',
+        '(mouseleave)': 'endKeyboardOpen()',
+        '(document:keydown.control.m)': 'quickLaunch()'
     },
+    changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false
 })
 export class GlobalNavigationTabbedMenuModules {
 
     /**
-     * add a control-space listener to open the quick launcher
-     * @param event
+     * resolves the module list and the per module menu configuration
      */
-    @HostListener('document:keydown.control.m')quickLaunch(event: KeyboardEvent) {
-        this.toggleMenu();
-    }
+    public metadata = inject(metadata);
+
+    /**
+     * listens for the role change that rebuilds the module list
+     */
+    public broadcast = inject(broadcast);
+
+    /**
+     * holds the module the app currently shows
+     */
+    public navigation = inject(navigation);
+
+    /**
+     * routes to the module a user picks
+     */
+    public router = inject(Router);
+
+    /**
+     * translates the module names
+     */
+    public language = inject(language);
+
+    /**
+     * source of the recent items shown next to the module list
+     */
+    public recent = inject(recent);
+
+    /**
+     * source of the favorites shown next to the module list
+     */
+    public favorite = inject(favorite);
+
+    /**
+     * the host element and dropdown trigger, measured by the navigation
+     */
+    public elementRef = inject(ElementRef);
+
+    /**
+     * registers the keyboard listener while the menu is opened by keyboard
+     */
+    private renderer = inject(Renderer2);
+
+    /**
+     * ends the broadcast subscription with the component
+     */
+    private destroyRef = inject(DestroyRef);
 
     /**
      * the menu items derived from the role
      */
-   public menuItems: string[] = [];
+    public menuItems: WritableSignal<string[]> = signal([]);
 
     /**
-     * indicates that the menu is open
-     *
-     * @private
+     * hides the dropdown after a pick even though the cursor still hovers the trigger, until the mouse enters again
      */
-   public isopen: boolean = false;
+    public isSuppressed: WritableSignal<boolean> = signal<boolean>(false);
+
+    /**
+     * keeps the dropdown open without hover after it was opened with control-m
+     */
+    public isKeyboardOpen: WritableSignal<boolean> = signal<boolean>(false);
 
     /**
      * the current active module
-     *
-     * @private
      */
-   public activeModule: string = '';
+    public activeModule: WritableSignal<string> = signal('');
 
     /**
-     * is initialized indicates if we have built tjhe module lis or need to rebuild it
-     *
-     * @private
+     * the module list with the submenu flag resolved once per rebuild rather than on every check
      */
-   public initialized: boolean = false;
+    public menuRows: Signal<ModuleMenuRowI[]> = computed(() =>
+        this.menuItems().map(module => ({module, hasTrigger: this.showModuleTrigger(module)}))
+    );
 
     /**
-     * reference to the keyboard listener
-     *
-     * @private
+     * the id of the currently active tab
      */
-   private keyboardListener: any;
+    private activeTabId: Signal<string> = toSignal(this.navigation.activeTab$, {initialValue: this.navigation.activeTab});
 
-    constructor(
-        public metadata: metadata,
-        public broadcast: broadcast,
-        public navigation: navigation,
-        public router: Router,
-        public language: language,
-        public recent: recent,
-        public favorite: favorite,
-        public elementRef: ElementRef,
-        public renderer: Renderer2
-    ) {
-        this.broadcast.message$.subscribe(message => {
+    /**
+     * whether the main tab is the active tab
+     */
+    public isActive: Signal<boolean> = computed(() => this.activeTabId() == 'main');
+
+    /**
+     * is initialized indicates if we have built the module list or need to rebuild it
+     */
+    private initialized: boolean = false;
+
+    /**
+     * removes the keyboard listener
+     */
+    private keyboardListener: () => void;
+
+    constructor() {
+        this.broadcast.message$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(message => {
             this.handleMessage(message);
         });
+        this.destroyRef.onDestroy(() => this.endKeyboardOpen());
+    }
+
+    /**
+     * opens the quick launcher on control-space
+     */
+    public quickLaunch(): void {
+        this.toggleMenu();
     }
 
     /**
      * build the menu items based on the role
      */
-   public buildMenuItems() {
-        this.menuItems = [];
+    public buildMenuItems(): void {
+        const menuItems: string[] = [];
 
-        let modules = this.metadata.getRoleModules(true);
-        for (let module of modules) {
-            if (this.menuItems.some(i => i == module)) continue;
-            this.menuItems.push(module);
+        for (let module of this.metadata.getRoleModules(true)) {
+            if (menuItems.some(i => i == module)) continue;
+            menuItems.push(module);
         }
+
+        this.menuItems.set(menuItems);
     }
 
-
-    public showModuleTrigger(module){
+    /**
+     * whether the module offers anything behind its own submenu trigger
+     * @param module
+     */
+    public showModuleTrigger(module: string): boolean {
         return this.trackRecent(module) || this.hasFavorites(module) || this.hasItemActions(module);
     }
 
     /**
      * set to true when the model is tracking and thus has recent items
+     * @param module
      */
-    public trackRecent(module) {
+    public trackRecent(module: string): boolean {
         if (module) {
             return this.metadata.getModuleDefs(module)?.track == '1';
         }
@@ -114,7 +202,11 @@ export class GlobalNavigationTabbedMenuModules {
         return false;
     }
 
-    public hasFavorites(module){
+    /**
+     * whether the module keeps favorites
+     * @param module
+     */
+    public hasFavorites(module: string): boolean {
         if (module) {
             return this.metadata.getModuleDefs(module)?.favorites == '1';
         }
@@ -122,7 +214,11 @@ export class GlobalNavigationTabbedMenuModules {
         return false;
     }
 
-    public hasItemActions(module){
+    /**
+     * whether the module has any action items configured
+     * @param module
+     */
+    public hasItemActions(module: string): boolean {
         let itemMenu = [];
         // get the config and the menu for the module
         let componentconfig = this.metadata.getComponentConfig('GlobalNavigationMenuItem', module);
@@ -137,28 +233,24 @@ export class GlobalNavigationTabbedMenuModules {
 
 
     /**
-     * checks if the current tab is the active tab
-     */
-    get isActive() {
-        return this.navigation.activeTab == 'main';
-    }
-
-    /**
      * returns the tab with
      */
-    get tabWidth() {
+    get tabWidth(): number {
         return this.elementRef.nativeElement.getBoundingClientRect().width;
     }
 
     /**
      * sets the current tab as the active tab
      */
-   public setActive() {
+    public setActive(): void {
         this.navigation.setActiveTab('main');
     }
 
-    get activeModuleVisible() {
-        return this.menuItems.find(item => item == this.navModule);
+    /**
+     * whether the module the app currently shows is part of the module list itself
+     */
+    get activeModuleVisible(): boolean {
+        return this.menuItems().some(item => item == this.navModule);
     }
 
     /**
@@ -166,7 +258,7 @@ export class GlobalNavigationTabbedMenuModules {
      *
      * @param message
      */
-   public handleMessage(message) {
+    public handleMessage(message): void {
         switch (message.messagetype) {
             case 'applauncher.setrole':
                 this.buildMenuItems();
@@ -174,29 +266,40 @@ export class GlobalNavigationTabbedMenuModules {
         }
     }
 
-    get navModule() {
+    /**
+     * the module the app currently shows
+     */
+    get navModule(): string {
         return this.navigation.activeModule;
     }
 
     /**
-     * toggles the menu open and close
-     *
-     * @private
+     * opens the menu by keyboard, or closes it when it is already open by keyboard
      */
-    private toggleMenu(){
-       if(this.isopen){
-           this.closeMenu();
-       } else {
-           this.openMenu();
-           this.elementRef.nativeElement.focus();
-       }
+    private toggleMenu(): void {
+        if (this.isKeyboardOpen()) {
+            this.closeMenu();
+        } else {
+            this.prepareMenu();
+            this.isKeyboardOpen.set(true);
+            this.keyboardListener ??= this.renderer.listen('document', 'keyup', (event: KeyboardEvent) => this.handleKeyBoardEvent(event));
+        }
     }
 
     /**
-     * open the list when the mouse enters
+     * lets the dropdown follow the hover again and stops listening for the arrow and enter keys
      */
-   public openMenu() {
-        this.isopen = true;
+    public endKeyboardOpen(): void {
+        this.isKeyboardOpen.set(false);
+        this.keyboardListener?.();
+        this.keyboardListener = undefined;
+    }
+
+    /**
+     * builds the module list on first use and preselects the current module before the dropdown shows
+     */
+    public prepareMenu(): void {
+        this.isSuppressed.set(false);
 
         // if we are not initialized do this now
         if (!this.initialized) {
@@ -204,47 +307,52 @@ export class GlobalNavigationTabbedMenuModules {
             this.initialized = true;
         }
 
-        this.activeModule = this.navigation.activeModule;
-
-        if(!this.keyboardListener) {
-            this.keyboardListener = this.renderer.listen('document', 'keyup', (event) => this.handleKeyBoardEvent(event));
-        }
-    }
-
-   public setActiveModule(event: MouseEvent, module) {
-        event.stopPropagation();
-        this.activeModule = module;
+        this.activeModule.set(this.navigation.activeModule);
     }
 
     /**
-     * close when the mouse leaves
+     * shows the submenu of another module without closing the list
+     * @param event
+     * @param module
      */
-   public closeMenu() {
-        this.isopen = false;
-
-        // if the keyboard listener is there cancel the listener
-        if(this.keyboardListener) {
-            this.keyboardListener();
-            this.keyboardListener = null;
-        }
+    public setActiveModule(event: MouseEvent, module: string): void {
+        event.stopPropagation();
+        this.activeModule.set(module);
     }
 
-    private handleKeyBoardEvent(e: KeyboardEvent){
-        let i = this.menuItems.indexOf(this.activeModule);
-        switch(e.key){
+    /**
+     * hides the dropdown until the mouse enters again
+     */
+    public closeMenu(): void {
+        this.isSuppressed.set(true);
+        this.endKeyboardOpen();
+    }
+
+    /**
+     * moves through the module list and opens the selected one with the arrow and enter keys while the menu is opened by keyboard
+     * @param e
+     */
+    private handleKeyBoardEvent(e: KeyboardEvent): void {
+        const menuItems = this.menuItems();
+        let i = menuItems.indexOf(this.activeModule());
+        switch (e.key) {
             case 'ArrowDown':
-                this.activeModule = this.menuItems[i + 1 >= this.menuItems.length ? 0 : i +1 ];
+                this.activeModule.set(menuItems[i + 1 >= menuItems.length ? 0 : i + 1]);
                 break;
             case 'ArrowUp':
-                this.activeModule = this.menuItems[i - 1 < 0 ? this.menuItems.length - 1 : i -1];
+                this.activeModule.set(menuItems[i - 1 < 0 ? menuItems.length - 1 : i - 1]);
                 break;
             case 'Enter':
-                this.navigateTo(this.activeModule);
+                this.navigateTo(this.activeModule());
                 break;
         }
     }
 
-   public navigateTo(module) {
+    /**
+     * closes the menu and routes to the module
+     * @param module
+     */
+    public navigateTo(module: string): void {
         this.closeMenu();
         this.router.navigate(['/module/' + module]);
     }

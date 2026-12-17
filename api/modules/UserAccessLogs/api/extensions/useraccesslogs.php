@@ -13,7 +13,6 @@ $RESTManager = RESTManager::getInstance();
 $routes = [
     [
         'method' => 'get',
-        'oldroute' => '/login',
         'route' => '/admin/useraccesslog',
         'class' => UserAccessLogController::class,
         'function' => 'getUserAccessLog',

@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector
+  Component, Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
@@ -11,6 +12,7 @@ import {modal} from '../../services/modal.service';
 
 import {dictionarymanager} from '../services/dictionarymanager.service';
 import {configurationService} from "../../services/configuration.service";
+import {DictionaryManagerDatabaseAnalysis} from './dictionarymanagerdatabaseanalysis';
 
 /**
  * the central dictionary Manager
@@ -19,6 +21,7 @@ import {configurationService} from "../../services/configuration.service";
     selector: 'dictionary-manager',
     templateUrl: '../templates/dictionarymanager.html',
     providers: [dictionarymanager],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManager {
@@ -53,6 +56,13 @@ export class DictionaryManager {
 
     public repairDBColumns() {
         this.modal.openModal('AdministrationDictRepairDbColumnsModal', true, this.injector);
+    }
+
+    /**
+     * open the modal analyzing the database against the dictionary
+     */
+    public analyzeDatabase(): void {
+        this.modal.openStaticModal(DictionaryManagerDatabaseAnalysis, true, this.injector);
     }
 
 

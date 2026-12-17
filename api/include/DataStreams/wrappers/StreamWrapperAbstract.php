@@ -41,9 +41,11 @@ abstract class StreamWrapperAbstract
 
     /**
      * Read entry from directory handle
-     * @return string
+     * has to return false once no further entry is available, otherwise reading
+     * the directory does not terminate
+     * @return string|false
      */
-    abstract public function dir_readdir(): string;
+    abstract public function dir_readdir();
 
     /**
      * Rewind directory handle
@@ -115,7 +117,7 @@ abstract class StreamWrapperAbstract
      * @param mixed $value
      * @return bool
      */
-    public function stream_metadata(string $path, int $option, $value): bool
+    public function stream_metadata(string $path, int $option, mixed $value): bool
     {
         return false;
     }

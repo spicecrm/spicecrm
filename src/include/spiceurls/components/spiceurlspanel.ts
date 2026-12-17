@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceUrls
  */
-import {Component, Output, EventEmitter, ViewChild, ViewContainerRef, Renderer2, Injector, Optional, SkipSelf, AfterViewInit} from '@angular/core';
+import {Component, Output, EventEmitter, ViewChild, ViewContainerRef, Renderer2, Injector, Optional, SkipSelf, AfterViewInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
 import {view} from "../../../services/view.service";
@@ -18,6 +18,7 @@ import {modelurls} from "../../../services/modelurls.service";
     selector: 'spice-urls-panel',
     templateUrl: '../templates/spiceurlspanel.html',
     providers: [modelurls],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceUrlsPanel implements AfterViewInit {

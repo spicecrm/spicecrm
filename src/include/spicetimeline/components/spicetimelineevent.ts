@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceTimeline
  */
-import {Component, Input, OnChanges, OnInit} from '@angular/core';
+import {Component, Input, OnChanges, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
 
@@ -9,6 +9,7 @@ import {model} from "../../../services/model.service";
     selector: 'spice-timeline-event',
     templateUrl: '../templates/spicetimelineevent.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceTimelineEvent implements OnChanges, OnInit {

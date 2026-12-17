@@ -29,23 +29,29 @@ import {Subscription} from "rxjs";
     selector: "object-related-list-urls",
     templateUrl: "../templates/objectrelatedlisturls.html",
     providers: [modelurls],
-    changeDetection: ChangeDetectionStrategy.Default,
+    changeDetection: ChangeDetectionStrategy.Eager,
     animations: [
         trigger('animateicon', [
             state('open', style({ transform: 'scale(1, 1)' })),
             state('closed', style({ transform: 'scale(1, -1)' })),
-            transition('open => closed', [
-                animate('.5s'),
-            ]),
-            transition('closed => open', [
-                animate('.5s'),
+            transition('open <=> closed', [
+                animate('.5s')
             ])
         ]),
         trigger('displaycard', [
+            state('void', style({
+                height: '0px',
+                opacity: 0,
+                overflow: 'hidden'
+            })),
+            state('*', style({
+                height: '*',
+                opacity: 1,
+                overflow: 'visible'
+            })),
             transition(':enter', [
                 style({ opacity: 0, height: '0px', overflow: 'hidden' }),
-                animate('.5s', style({ height: '*', opacity: 1 })),
-                style({ overflow: 'unset' })
+                animate('.5s', style({ height: '*', opacity: 1 }))
             ]),
             transition(':leave', [
                 style({ overflow: 'hidden' }),

@@ -1,14 +1,15 @@
 import {
-    AfterContentChecked,
-    Component,
-    ContentChildren,
-    EventEmitter,
-    Input, OnChanges,
-    OnDestroy,
-    Output,
-    QueryList, SimpleChanges,
-    ViewChild,
-    ViewContainerRef
+  AfterContentChecked,
+  Component,
+  ContentChildren,
+  EventEmitter,
+  Input, OnChanges,
+  OnDestroy,
+  Output,
+  QueryList, SimpleChanges,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from "../../services/language.service";
 import {
@@ -26,6 +27,7 @@ import {SystemChartDataRow} from "./systemchartdatarow";
     selector: 'system-chart-one-dimensional',
     templateUrl: '../templates/systemchartonedimensional.html',
     providers: [SystemChartService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemChartOneDimensional implements OnChanges, OnDestroy, GoogleChartOptionsI {
@@ -159,7 +161,7 @@ export class SystemChartOneDimensional implements OnChanges, OnDestroy, GoogleCh
 
         this.rowChildren.forEach(i => {
             const entry = {
-                c: [{v: this.language.getLabel(i.label)}, {v: Number(i.value)},]
+                c: [{v: this.language.getLabel(i.label())}, {v: Number(i.value())},]
             };
 
             if (this.colors && this.chartType == 'Bar') {

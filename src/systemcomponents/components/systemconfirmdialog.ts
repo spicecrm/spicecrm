@@ -2,7 +2,8 @@
  * @module SystemComponents
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 
@@ -12,6 +13,7 @@ import {Subject, Observable} from 'rxjs';
     selector: 'system-confirm-dialog',
     templateUrl: '../templates/systemconfirmdialog.html',
     styles: [':host { position: relative; z-index: 9100; }'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemConfirmDialog  {

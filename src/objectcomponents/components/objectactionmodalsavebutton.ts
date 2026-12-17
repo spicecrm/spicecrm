@@ -1,13 +1,14 @@
 /**
  * @module ObjectComponents
  */
-import {Component, EventEmitter, OnInit, Optional, Output} from '@angular/core';
+import {Component, EventEmitter, OnInit, Optional, Output, ChangeDetectionStrategy, inject} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {modalwindow} from '../../services/modalwindow.service';
 import {helper} from '../../services/helper.service';
 import {language} from '../../services/language.service';
 import {modal} from "../../services/modal.service";
+import {ObjectEditModal} from './objecteditmodal';
 
 /**
  * a standard actionset item to open a model
@@ -16,6 +17,7 @@ import {modal} from "../../services/modal.service";
     selector: 'object-action-modal-save-button',
     templateUrl: '../templates/objectactionmodalsavebutton.html',
     providers: [helper],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionModalSaveButton {
@@ -26,6 +28,18 @@ export class ObjectActionModalSaveButton {
     @Output() public  actionemitter: EventEmitter<any> = new EventEmitter<any>();
 
     public actionconfig: any = {};
+
+    /**
+     * the edit modal the button is shown in, if any
+     */
+    private editModal = inject(ObjectEditModal, {optional: true});
+
+    /**
+     * hides the save and go to record button when the edit modal was opened not to go to the record, e.g. from a lookup that only selects it
+     */
+    public get hidden(): boolean {
+        return !!this.actionconfig.gorelated && !!this.editModal?.preventGoingToRecord;
+    }
 
     constructor(public language: language, public metadata: metadata, public model: model, public modal: modal,  @Optional()public modalwindow: modalwindow) {}
 

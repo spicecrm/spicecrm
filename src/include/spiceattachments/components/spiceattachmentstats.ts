@@ -2,7 +2,8 @@
  * @module ModuleSpiceAttachments
  */
 import {
-    Component, OnInit, Input, NgZone, Output, EventEmitter, ViewChild, ViewContainerRef, Renderer2, Injector
+  Component, OnInit, Input, NgZone, Output, EventEmitter, ViewChild, ViewContainerRef, Renderer2, Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from "../../../services/backend.service";
 import { modal } from '../../../services/modal.service';
@@ -14,6 +15,7 @@ import { take } from 'rxjs/operators';
 @Component({
     selector: 'spice-attachments-stats',
     templateUrl: '../templates/spiceattachmentstats.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceAttachmentStats {

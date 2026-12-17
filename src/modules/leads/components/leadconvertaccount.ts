@@ -2,8 +2,9 @@
  * @module ModuleLeads
  */
 import {
-    Component, Input, Output, EventEmitter, AfterViewInit, ViewChild, ViewContainerRef,
-    OnInit, SkipSelf
+  Component, Input, Output, EventEmitter, AfterViewInit, ViewChild, ViewContainerRef,
+  OnInit, SkipSelf,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
@@ -20,6 +21,7 @@ import {language} from '../../../services/language.service';
     selector: "lead-convert-account",
     templateUrl: "../templates/leadconvertaccount.html",
     providers: [view, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadConvertAccount implements AfterViewInit, OnInit {
@@ -69,7 +71,7 @@ export class LeadConvertAccount implements AfterViewInit, OnInit {
     }
 
     /**
-     * initializes the account from the lead using the copy rules
+     * initializes the account from the lead using th ecopy rules
      * Also subscribes to the model data$ and updates the leads account_id and anccunt_linked_name if the model data changes
      */
     public initializeFromLead() {

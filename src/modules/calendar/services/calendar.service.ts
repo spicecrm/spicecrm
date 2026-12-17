@@ -467,16 +467,35 @@ export class calendar implements OnDestroy {
     }
 
     /**
-     * check if the groupware event is synced to crm
+     * check if the groupware event is synced to crm by its id, by the id of its recurring series, or by its teams join url for a teams webinar whose crm record holds the webinar id
      * @param externalId
+     * @param joinUrl
+     * @param seriesMasterId
      * @private
      */
-    private isGroupwareEventSynced(externalId: string) {
+    private isGroupwareEventSynced(externalId: string, joinUrl?: string, seriesMasterId?: string): boolean {
         if (!this.calendarData.owner) return false;
         if (!this.availableCalendars.some(c => c.id == 'owner' && c.visible)){
             return false;
         }
-        return this.calendarData.owner.some(e => e.data.external_id == externalId);
+        const normalizedJoinUrl = this.normalizeJoinUrl(joinUrl);
+        return this.calendarData.owner.some(e =>
+            e.data.external_id == externalId || (!!seriesMasterId && e.data.external_id == seriesMasterId) || (!!normalizedJoinUrl && this.normalizeJoinUrl(e.data.online_meeting_joinurl) == normalizedJoinUrl)
+        );
+    }
+
+    /**
+     * decode a teams join url so differently encoded links of the same meeting compare equal
+     * @param joinUrl
+     * @private
+     */
+    private normalizeJoinUrl(joinUrl?: string): string {
+        if (!joinUrl) return '';
+        try {
+            return decodeURIComponent(joinUrl).trim();
+        } catch (e) {
+            return joinUrl.trim();
+        }
     }
 
     /**
@@ -588,7 +607,7 @@ export class calendar implements OnDestroy {
                         this.isLoading = false;
                         this.cdRef.detectChanges();
                         responseSubject.next(
-                            this.calendarData.microsoft.filter(e => !this.isGroupwareEventSynced(e.id))
+                            this.calendarData.microsoft.filter(e => !this.isGroupwareEventSynced(e.id, e.onlineMeeting?.joinUrl, e.seriesMasterId))
                         );
                         responseSubject.complete();
                     },
@@ -604,7 +623,7 @@ export class calendar implements OnDestroy {
         } else {
             let filteredEntries = [];
             for (let event of this.calendarData.microsoft) {
-                if (event.start < endDate && event.end > startDate && !this.isGroupwareEventSynced(event.id)) {
+                if (event.start < endDate && event.end > startDate && !this.isGroupwareEventSynced(event.id, event.onlineMeeting?.joinUrl, event.seriesMasterId)) {
                     filteredEntries.push(event);
                 }
             }

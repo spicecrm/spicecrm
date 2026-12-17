@@ -2,10 +2,11 @@
  * @module ModuleACL
  */
 import {
-    Component,
-    Output,
-    EventEmitter,
-    Input
+  Component,
+  Output,
+  EventEmitter,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {metadata} from '../../../services/metadata.service';
@@ -15,6 +16,7 @@ import {view} from "../../../services/view.service";
 @Component({
     templateUrl: '../templates/aclprofilesmanageraddprofilemodal.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLProfilesManagerAddProfileModal {

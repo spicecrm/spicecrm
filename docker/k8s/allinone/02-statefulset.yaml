@@ -1,0 +1,116 @@
+# StatefulSet, not Deployment, and replicas is 1 and must stay 1:
+# Dockerfile.allinone runs MariaDB, Elasticsearch, Apache/PHP and cron in ONE
+# container against ONE ReadWriteOnce disk. A second replica would be a second
+# MariaDB writing the same data directory. The StatefulSet update strategy also
+# guarantees the old pod is fully gone before the new one starts, which a
+# Deployment only does with strategy: Recreate.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: spicecrm-allinone
+  namespace: spicecrm
+spec:
+  serviceName: spicecrm-allinone
+  replicas: 1
+  selector:
+    matchLabels:
+      app: spicecrm-allinone
+  template:
+    metadata:
+      labels:
+        app: spicecrm-allinone
+    spec:
+      # ES needs time to flush and MariaDB to shut down cleanly (see preStop).
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: spicecrm
+          # REPLACE: LOCATION-docker.pkg.dev/PROJECT_ID/REPOSITORY/IMAGE:TAG
+          image: europe-west3-docker.pkg.dev/PROJECT_ID/spicecrm/spicecrm-allinone:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            # REPLACE both with the URL the browser actually reaches.
+            # SITE_URL must end in /api, FRONTEND_URL in /. Getting these wrong
+            # is the single most common cause of a "deployed but broken" app.
+            - name: SITE_URL
+              value: "https://crm.example.com/api"
+            - name: FRONTEND_URL
+              value: "https://crm.example.com/"
+            - name: DB_NAME
+              value: "spicecrm"
+            - name: DB_USER
+              value: "spicecrm"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: spicecrm-allinone, key: DB_PASSWORD}
+            - name: ES_USER
+              value: "elastic"
+            - name: ES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: spicecrm-allinone, key: ES_PASSWORD}
+            - name: ES_PREFIX
+              value: "spicecrm_"
+            - name: UNIQUE_KEY
+              valueFrom:
+                secretKeyRef: {name: spicecrm-allinone, key: UNIQUE_KEY}
+            # Overrides the 512m in /etc/elasticsearch/jvm.options.d/heap.options.
+            # Keep roughly 2x this much headroom in the memory limit below.
+            - name: ES_JAVA_OPTS
+              value: "-Xms1g -Xmx1g"
+          resources:
+            # requests == limits (Guaranteed QoS) on purpose: three servers share
+            # this cgroup, and an OOM kill takes all of them down at once.
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          # The entrypoint starts Apache LAST, after MariaDB and Elasticsearch are
+          # both confirmed up. So "Apache answers" is a valid readiness signal for
+          # the whole container - no separate DB/ES probe needed.
+          startupProbe:
+            httpGet: {path: /index.html, port: http}
+            periodSeconds: 5
+            failureThreshold: 72   # 6 minutes: first boot initialises MariaDB and ES
+          readinessProbe:
+            httpGet: {path: /index.html, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /index.html, port: http}
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - |
+                    if [ -f /run/elasticsearch/elasticsearch.pid ]; then
+                      kill "$(cat /run/elasticsearch/elasticsearch.pid)" || true
+                    fi
+                    mysqladmin -uroot shutdown || true
+          volumeMounts:
+            # The VOLUME lines in the Dockerfile do nothing on Kubernetes - without
+            # these mounts everything below lands in the pod's writable layer and
+            # is lost on every restart.
+            - {name: data, mountPath: /var/lib/mysql,                 subPath: mysql}
+            - {name: data, mountPath: /var/lib/elasticsearch,         subPath: elasticsearch}
+            - {name: data, mountPath: /var/www/html/api/upload,       subPath: upload}
+            - {name: data, mountPath: /var/www/html/api/media,        subPath: media}
+            # api/cache is deliberately NOT persisted - it is regenerable, and a
+            # cold cache on restart is the usual fix after a metadata change.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: premium-rwo   # SSD: MariaDB and ES are both IOPS-sensitive
+        resources:
+          requests:
+            storage: 50Gi

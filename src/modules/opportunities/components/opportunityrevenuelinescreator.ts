@@ -1,7 +1,7 @@
 /**
  * @module ModuleOpportunities
  */
-import {Component, EventEmitter} from "@angular/core";
+import {Component, EventEmitter, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
 import {language} from "../../../services/language.service";
@@ -13,6 +13,7 @@ declare var moment: any;
  */
 @Component({
     templateUrl: "../templates/opportunityrevenuelinescreator.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OpportunityRevenueLinesCreator {

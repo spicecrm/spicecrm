@@ -43,6 +43,7 @@ class AssignProcessor extends Processor
         }
         $found_addresses = array_unique($found_addresses);
 
+        $db->arrayQuote($found_addresses);
         $addressIn = "'" . implode("','", $found_addresses) . "'";
         $query = "SELECT * FROM email_addresses WHERE email_address_caps in ($addressIn) AND deleted = 0";
         $q = $db->query($query);
@@ -73,7 +74,7 @@ class AssignProcessor extends Processor
             $db = DBManagerFactory::getInstance();
 
             $capAddress = strtoupper($address['email_address']);
-            $query = "SELECT * FROM email_addresses WHERE email_address_caps='{$capAddress}' AND deleted = 0";
+            $query = "SELECT * FROM email_addresses WHERE email_address_caps = " . $db->quoted($capAddress) . " AND deleted = 0";
             $q = $db->query($query);
 
             while ($email_address = $db->fetchByAssoc($q)) {

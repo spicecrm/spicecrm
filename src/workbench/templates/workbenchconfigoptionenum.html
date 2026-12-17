@@ -1,0 +1,15 @@
+<div class="slds-form-element slds-m-vertical_xxx-small">
+  <workbench-config-label [option]="option.option" [description]="option.description" />
+  @if (enumValues) {
+      <!-- id-only, otherwise the model takes the {id, name} object of the select and the stored option is unusable -->
+      <system-select system-select-id-only [(ngModel)]="configValues[option.option]">
+        @for (value of enumValues; track value) {
+            <system-select-option [value]="value" [display]="value" />
+        }
+      </system-select>
+  } @else {
+      <div class="slds-form-element__control">
+        <input [disabled]="!view.isEditMode()" type="text" class="slds-input" [(ngModel)]="configValues[option.option]" />
+      </div>
+  }
+</div>

@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {toast} from "../../services/toast.service";
 import {language} from "../../services/language.service";
@@ -10,6 +10,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: 'administration-dict-repair-convert-db-charset-modal',
     templateUrl: '../templates/administrationdictrepairconvertdbcharsetmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationDictRepairConvertDBCharsetModal implements OnInit {

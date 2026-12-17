@@ -1,56 +1,82 @@
-<div *ngIf="!searchTerm && !searchFavorites" style="overflow: hidden">
-    <div class="slds-grid" [@treeanimation]="shifttree" [ngStyle]="boxStyle">
-        <div class="slds-col slds-size--1-of-3 slds-border--right slds-height_full slds-scrollable--y">
-            <div *ngFor="let cat of levelCategories(0); trackBy: trackByFn" [ngClass]="{'slds-theme--shade': isCategorySelected(0, cat)}">
-                <div class="slds-truncate slds-p-around--xx-small" [title]="cat.node_description ?? ''" (mouseenter)="select(0, cat)" (click)="choose(0, cat)">
-                    <span [ngStyle]="nodeStyle(cat)"><system-label [label]="cat.node_name"></system-label></span>
-                </div>
-            </div>
+@if (!searchTerm && !searchFavorites) {
+<div style="overflow: hidden">
+  <div class="slds-grid" [@treeanimation]="shifttree" [ngStyle]="boxStyle">
+    <div class="slds-col slds-size_1-of-3 slds-border_right slds-height_full slds-scrollable_y">
+      @for (cat of levelCategories(0); track trackByFn($index, cat)) {
+      <div [ngClass]="{'slds-theme_shade': isCategorySelected(0, cat)}">
+        <div class="slds-truncate slds-p-around_xx-small" [title]="cat.node_description ?? ''" (mouseenter)="select(0, cat)" (click)="choose(0, cat)">
+          <span [ngStyle]="nodeStyle(cat)"><system-label [label]="cat.node_name"></system-label></span>
         </div>
-        <div class="slds-col slds-size--1-of-3 slds-border--right slds-height_full slds-scrollable--y">
-            <div *ngFor="let cat of levelCategories(1); trackBy: trackByFn" [ngClass]="{'slds-theme--shade': isCategorySelected(1, cat)}">
-                <div class="slds-truncate slds-p-around--xx-small" [title]="cat.node_description ?? ''" (mouseenter)="select(1, cat)" (click)="choose(1, cat)">
-                    <span [ngStyle]="nodeStyle(cat)"><system-label [label]="cat.node_name"></system-label></span>
-                </div>
-            </div>
-        </div>
-        <div class="slds-col slds-size--1-of-3 slds-border--right slds-height_full slds-scrollable--y">
-            <div *ngFor="let cat of levelCategories(2); trackBy: trackByFn" [ngClass]="{'slds-theme--shade': isCategorySelected(2, cat)}">
-                <div class="slds-truncate slds-p-around--xx-small" [title]="cat.node_description ?? ''" (mouseenter)="select(2, cat)" (click)="choose(2, cat)">
-                    <span [ngStyle]="nodeStyle(cat)"><system-label [label]="cat.node_name"></system-label></span>
-                </div>
-            </div>
-        </div>
-        <div class="slds-col slds-size--1-of-3  slds-height_full slds-scrollable--y">
-            <div *ngFor="let cat of levelCategories(3); trackBy: trackByFn" [ngClass]="{'slds-theme--shade': isCategorySelected(3, cat)}">
-                <div class="slds-truncate slds-p-around--xx-small" [title]="cat.node_description ?? ''" (mouseenter)="select(3, cat)" (click)="choose(3, cat)">
-                    <span [ngStyle]="nodeStyle(cat)"><system-label [label]="cat.node_name"></system-label></span>
-                </div>
-            </div>
-        </div>
+      </div>
+      }
     </div>
+    <div class="slds-col slds-size_1-of-3 slds-border_right slds-height_full slds-scrollable_y">
+      @for (cat of levelCategories(1); track trackByFn($index, cat)) {
+      <div [ngClass]="{'slds-theme_shade': isCategorySelected(1, cat)}">
+        <div class="slds-truncate slds-p-around_xx-small" [title]="cat.node_description ?? ''" (mouseenter)="select(1, cat)" (click)="choose(1, cat)">
+          <span [ngStyle]="nodeStyle(cat)"><system-label [label]="cat.node_name"></system-label></span>
+        </div>
+      </div>
+      }
+    </div>
+    <div class="slds-col slds-size_1-of-3 slds-border_right slds-height_full slds-scrollable_y">
+      @for (cat of levelCategories(2); track trackByFn($index, cat)) {
+      <div [ngClass]="{'slds-theme_shade': isCategorySelected(2, cat)}">
+        <div class="slds-truncate slds-p-around_xx-small" [title]="cat.node_description ?? ''" (mouseenter)="select(2, cat)" (click)="choose(2, cat)">
+          <span [ngStyle]="nodeStyle(cat)"><system-label [label]="cat.node_name"></system-label></span>
+        </div>
+      </div>
+      }
+    </div>
+    <div class="slds-col slds-size_1-of-3 slds-height_full slds-scrollable_y">
+      @for (cat of levelCategories(3); track trackByFn($index, cat)) {
+      <div [ngClass]="{'slds-theme_shade': isCategorySelected(3, cat)}">
+        <div class="slds-truncate slds-p-around_xx-small" [title]="cat.node_description ?? ''" (mouseenter)="select(3, cat)" (click)="choose(3, cat)">
+          <span [ngStyle]="nodeStyle(cat)"><system-label [label]="cat.node_name"></system-label></span>
+        </div>
+      </div>
+      }
+    </div>
+  </div>
 </div>
-<div *ngIf="searchTerm && !searchFavorites" class="slds-dropdown_length-10">
-    <div *ngFor="let node of getMatchedNodes(); trackBy: trackByCatId" class="slds-truncate slds-p-around--xx-small" style="cursor: pointer">
-        <ul class="slds-list_horizontal slds-has-dividers_left slds-has-block-links" (click)="selectNode(node)">
-            <li *ngFor="let cat of node.levels" class="slds-item" [title]="cat.node_description ?? ''"><system-label [label]="cat.node_name"></system-label></li>
-        </ul>
-    </div>
-    <div *ngIf="getMatchedNodes().length == 0" class="slds-height_full slds-align--absolute-center slds-p-around--x-large">
-        <system-illustration-no-records>
-            <system-label label="LBL_NO_RECORDS_FOUND"></system-label>
-        </system-illustration-no-records>
-    </div>
+} @if (searchTerm && !searchFavorites) {
+<div class="slds-dropdown_length-10">
+  @for (node of getMatchedNodes(); track trackByCatId($index, node)) {
+  <div class="slds-truncate slds-p-around_xx-small" style="cursor: pointer">
+    <ul class="slds-list_horizontal slds-has-dividers_left slds-has-block-links" (click)="selectNode(node)">
+      @for (cat of node.levels; track cat) {
+      <li class="slds-item" [title]="cat.node_description ?? ''">
+        <system-label [label]="cat.node_name"></system-label>
+      </li>
+      }
+    </ul>
+  </div>
+  } @if (getMatchedNodes().length == 0) {
+  <div class="slds-height_full slds-align_absolute-center slds-p-around_x-large">
+    <system-illustration-no-records>
+      <system-label label="LBL_NO_RECORDS_FOUND"></system-label>
+    </system-illustration-no-records>
+  </div>
+  }
 </div>
-<div *ngIf="searchFavorites" class="slds-dropdown_length-10">
-    <div *ngFor="let node of getFavoriteNodes(); trackBy: trackByCatId" class="slds-truncate slds-p-around--xx-small" style="cursor: pointer">
-        <ul class="slds-list_horizontal slds-has-dividers_left slds-has-block-links"  (click)="selectNode(node)">
-            <li *ngFor="let cat of node.levels" class="slds-item" [title]="cat.node_description ?? ''"><system-label [label]="cat.node_name"></system-label></li>
-        </ul>
-    </div>
-    <div *ngIf="getFavoriteNodes().length == 0" class="slds-height_full slds-align--absolute-center slds-p-around--x-large">
-        <system-illustration-no-records>
-            <system-label label="LBL_NO_RECORDS_FOUND"></system-label>
-        </system-illustration-no-records>
-    </div>
+} @if (searchFavorites) {
+<div class="slds-dropdown_length-10">
+  @for (node of getFavoriteNodes(); track trackByCatId($index, node)) {
+  <div class="slds-truncate slds-p-around_xx-small" style="cursor: pointer">
+    <ul class="slds-list_horizontal slds-has-dividers_left slds-has-block-links" (click)="selectNode(node)">
+      @for (cat of node.levels; track cat) {
+      <li class="slds-item" [title]="cat.node_description ?? ''">
+        <system-label [label]="cat.node_name"></system-label>
+      </li>
+      }
+    </ul>
+  </div>
+  } @if (getFavoriteNodes().length == 0) {
+  <div class="slds-height_full slds-align_absolute-center slds-p-around_x-large">
+    <system-illustration-no-records>
+      <system-label label="LBL_NO_RECORDS_FOUND"></system-label>
+    </system-illustration-no-records>
+  </div>
+  }
 </div>
+}

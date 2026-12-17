@@ -1,7 +1,7 @@
 /**
  * @module ModuleGroupware
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {GroupwareService} from '../../../include/groupware/services/groupware.service';
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
@@ -22,6 +22,7 @@ declare var _: any;
     selector: 'groupware-detail-pane-header',
     templateUrl: '../templates/groupwaredetailpaneheader.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GroupwareDetailPaneHeader extends ObjectPageHeader {
@@ -35,6 +36,26 @@ export class GroupwareDetailPaneHeader extends ObjectPageHeader {
         // set the actionset & fiedset
         if(componentconfig.fieldset){
             this.fieldset = componentconfig.fieldset;
+        }
+    }
+
+    get moduleName() {
+        return this.model.module;
+    }
+
+    /**
+     * checks that the user can navigate to the module
+     */
+    get canGoToModule() {
+        return this.metadata.getModuleDefs(this.moduleName).visible && this.metadata.checkModuleAcl(this.moduleName, 'list');
+    }
+
+    /**
+     * opens the regular list view
+     */
+    public goToModule() {
+        if (this.canGoToModule) {
+            this.router.navigate(['/module/' + this.moduleName]);
         }
     }
 }

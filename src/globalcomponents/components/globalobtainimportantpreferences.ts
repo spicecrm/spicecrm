@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { language } from '../../services/language.service';
 import { backend } from '../../services/backend.service';
@@ -21,6 +21,7 @@ declare var moment: any;
 @Component({
     selector: 'global-obtain-important-preferences',
     templateUrl: '../templates/globalobtainimportantpreferences.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalObtainImportantPreferences implements OnInit {

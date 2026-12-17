@@ -1,7 +1,7 @@
 /**
  * @module ModuleDashboard
  */
-import {Component, Input, OnChanges, OnInit, SimpleChanges} from '@angular/core';
+import {Component, Input, OnChanges, OnInit, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
 import {dashboardlayout} from '../services/dashboardlayout.service';
@@ -12,6 +12,7 @@ import {view} from "../../../services/view.service";
     selector: 'dashboard-container',
     templateUrl: '../templates/dashboardcontainer.html',
     providers: [model, view, dashboardlayout],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardContainer implements OnChanges {

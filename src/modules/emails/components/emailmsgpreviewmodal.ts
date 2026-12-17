@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {DomSanitizer} from '@angular/platform-browser';
 import {language} from '../../../services/language.service';
 import {libloader} from '../../../services/libloader.service';
@@ -13,6 +13,7 @@ declare var MSGReader: any;
  */
 @Component({
     templateUrl: '../templates/emailmsgpreviewmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailMSGPreviewModal {

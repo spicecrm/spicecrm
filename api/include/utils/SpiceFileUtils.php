@@ -467,7 +467,14 @@ class SpiceFileUtils
             // open office
             'odt' => 'application/vnd.oasis.opendocument.text',
             'ods' => 'application/vnd.oasis.opendocument.spreadsheet',
+
+            // e-mails
+            'eml' => 'message/rfc822',
+            'msg' => 'application/vnd.ms-outlook',
         ];
+
+        // an msg attachment cleanup... remove null bytes from the filename else finfo_file will return a 500 error
+        $filename = str_replace("\0", '', $filename);
 
         $nameArray = explode('.', $filename);
         $ext = strtolower(array_pop($nameArray));
@@ -479,7 +486,7 @@ class SpiceFileUtils
         } else if (function_exists('mime_content_type')) {
             $mime = mime_content_type($filename);
         } else {
-            $mime = ' application/octet-stream';
+            $mime = 'application/octet-stream';
         }
         return $mime;
     }

@@ -1,0 +1,70 @@
+<div class="slds-p-around_xx-small slds-grid slds-grid_vertical-align-center slds-border_bottom">
+  <system-input-text placeholder="LBL_SEARCH" class="slds-grow" [(ngModel)]="searchterm" autocomplete="off" [showClear]="true" />
+  <system-select-icon class="slds-p-left_xx-small" [(ngModel)]="filterScope">
+    <system-select-icon-item />
+    <system-select-icon-item value="g" icon="world" />
+    <system-select-icon-item value="c" icon="people" />
+  </system-select-icon>
+  <system-select system-select-id-only [(ngModel)]="filterType" class="slds-p-left_xx-small" style="min-width: 8rem">
+    @for (validationType of validationTypes(); track validationType) {
+    <system-select-option [value]="validationType" [display]="validationType" />
+    }
+  </system-select>
+</div>
+<div system-to-bottom [marginBottom]="45">
+  <table class="slds-table slds-table_fixed-layout slds-table_bordered slds-table_header-fixed slds-max-medium-table_stacked-horizontal">
+    <thead>
+      <tr class="slds-line-height_reset">
+        <th style="width: 2rem" scope="col"></th>
+        <th class="" scope="col">
+          <div class="slds-truncate slds-p-around_xx-small"><system-label label="LBL_NAME" /></div>
+        </th>
+        <th class="" scope="col">
+          <div class="slds-truncate slds-p-around_xx-small"><system-label label="LBL_TYPE" /></div>
+        </th>
+        <th style="width: 4rem" scope="col">
+          <div class="slds-truncate slds-p-around_xx-small"><system-label label="LBL_USED_IN" /></div>
+        </th>
+        <th style="width: 6rem" scope="col"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (validation of filteredValidations(); track validation.id) {
+      <tr #row class="slds-hint-parent" [ngClass]="{'slds-is-selected': domainmanager.currentDomainValidation() == validation.id}" (click)="setCurrentValidation(validation.id)">
+        <td>
+          <system-utility-icon size="xx-small" [icon]="validation.scope == 'g' ? 'world' : 'people'" />
+        </td>
+        <td data-label="Name" title="{{validation.name}}">
+          <div class="slds-truncate">{{validation.name}}</div>
+        </td>
+        <td data-label="Type">
+          <div class="slds-truncate">{{validation.validation_type}}</div>
+        </td>
+        <td data-label="Used in">
+          <div class="slds-truncate">{{validationsInUse()[validation.id] ?? 0}}</div>
+        </td>
+        <td>
+          <button (click)="showUsedIn($event, validation.id)" [disabled]="!validationsInUse()[validation.id]" class="slds-button slds-button_icon">
+            <system-button-icon size="xx-small" icon="data_graph" />
+          </button>
+          <button (click)="openEditModal($event, validation)" class="slds-button slds-button_icon">
+            <system-button-icon size="xx-small" icon="edit" />
+          </button>
+          <button (click)="deleteValidation($event, validation.id)" [disabled]="validationsInUse()[validation.id]" class="slds-button slds-button_icon">
+            <system-button-icon size="xx-small" icon="delete" />
+          </button>
+        </td>
+      </tr>
+      } @empty {
+      <tr>
+        <td colspan="5">
+          <div class="slds-align_absolute-center slds-p-around_small slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND" /></div>
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<div class="slds-align_absolute-center slds-border_top slds-p-around_small slds-theme_shade" style="position: sticky; bottom: 0">
+  <system-utility-icon (click)="addValidation()" icon="new" size="x-small" style="cursor: pointer" />
+</div>

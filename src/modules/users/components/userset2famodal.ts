@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../../services/backend.service";
 import {configurationService} from "../../../services/configuration.service";
 import {session} from "../../../services/session.service";
@@ -10,6 +10,7 @@ import {modal} from "../../../services/modal.service";
 @Component({
     selector: 'user-set-2fa-modal',
     templateUrl: "../templates/userset2famodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserSet2FAModal  {

@@ -2,9 +2,10 @@
  * @module ModuleACL
  */
 import {
-    Component,
-    Input,
-    OnInit
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../../services/backend.service';
 import {modelutilities} from '../../../services/modelutilities.service';
@@ -15,6 +16,7 @@ import {toast} from "../../../services/toast.service";
 @Component({
     selector: 'acltypes-manager-types-add-action',
     templateUrl: '../templates/acltypesmanagertypesaddaction.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLTypesManagerTypesAddAction implements OnInit{

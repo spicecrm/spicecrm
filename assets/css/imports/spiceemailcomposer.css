@@ -1,0 +1,295 @@
+/*
+ * email composer: one line per field, separated by fine lines, the inputs without a box of their own
+ */
+.spice-email-composer__row {
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    border-bottom: 1px solid var(--color-grey-5);
+}
+
+.spice-email-composer__label {
+    flex: 0 0 6rem;
+    padding-right: 0.5rem;
+}
+
+.spice-email-composer_small .spice-email-composer__label {
+    flex-basis: 4rem;
+}
+
+.spice-email-composer__row .slds-input,
+.spice-email-composer__row .slds-input:focus {
+    border-color: transparent;
+    box-shadow: none;
+    outline: none;
+    background-color: transparent;
+}
+
+.spice-email-composer__input {
+    min-width: 10rem;
+}
+
+.spice-email-composer__body,
+.spice-email-composer__section {
+    border-bottom: 1px solid var(--color-grey-5);
+}
+
+.spice-email-composer__related {
+    width: 20rem;
+    max-width: 100%;
+}
+
+.spice-email-composer__section,
+.spice-email-composer__footer {
+    padding: 0.5rem 0.75rem;
+}
+
+/*
+ * the composer fills the height its container gives it, only the text editor grows or shrinks;
+ * in a container without a set height the editor keeps the height of its field config
+ */
+email-composer-panel,
+system-component-container:has(> email-composer-panel),
+system-dynamic-component:has(> email-composer-panel),
+outputrevisions-pdf-tab-container-email {
+    display: block;
+    height: 100%;
+}
+
+.spice-email-composer {
+    height: 100%;
+}
+
+.spice-email-composer > * {
+    flex: 0 0 auto;
+}
+
+.spice-email-composer > .spice-email-composer__body,
+.spice-email-composer__body :has(.slds-rich-text-editor) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.spice-email-composer__body .slds-rich-text-editor {
+    flex: 1 1 auto;
+    min-height: 0;
+    resize: none !important;
+}
+
+/*
+ * the text editor sits in the composer without a frame of its own
+ */
+.spice-email-composer__body .slds-rich-text-editor,
+.spice-email-composer__body .slds-rich-text-editor__toolbar {
+    border: none;
+    border-radius: 0;
+}
+
+/*
+ * all attachments shown: a very long list scrolls on its own and leaves the space to the text editor
+ */
+.spice-email-composer__files {
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+/*
+ * outside the composer, e.g. below the text editor of the activity timeline, the attachment bar has a frame like the editor
+ */
+.spice-email-attachments {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--slds-g-color-border-2, var(--color-grey-7));
+    border-radius: var(--slds-g-radius-border-2, 0.25rem);
+}
+
+.spice-email-composer__section .spice-email-attachments {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+}
+
+/*
+ * the line between the attached files and the toolbar runs across the whole frame or composer section, not only across its content
+ */
+.spice-email-attachments__toolbar.slds-border_top {
+    margin-left: -0.5rem;
+    margin-right: -0.5rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+}
+
+.spice-email-composer__section .spice-email-attachments__toolbar.slds-border_top {
+    margin-left: -0.75rem;
+    margin-right: -0.75rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+}
+
+/*
+ * the addresses and the text input of a recipient field wrap in the room the cc, bcc and reply to links leave
+ */
+.spice-email-recipients__list {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/*
+ * outside the composer, e.g. in the activity timeline, the email header has a frame like the editor
+ */
+.spice-email-composer-header {
+    border: 1px solid var(--slds-g-color-border-2, var(--color-grey-7));
+    border-radius: var(--slds-g-radius-border-2, 0.25rem);
+}
+
+.spice-email-composer-header > :last-child,
+.spice-email-composer-header > :last-child > .spice-email-composer__row {
+    border-bottom: none;
+}
+
+.spice-email-composer .spice-email-composer-header {
+    border: none;
+    border-radius: 0;
+}
+
+.spice-email-composer .spice-email-composer-header > :last-child.spice-email-composer__row,
+.spice-email-composer .spice-email-composer-header > :last-child > .spice-email-composer__row {
+    border-bottom: 1px solid var(--color-grey-5);
+}
+
+/*
+ * outside the composer the email header is condensed: short labels, lower lines
+ */
+.spice-email-composer-header .spice-email-composer__row {
+    min-height: 2rem;
+    padding: 0 0.5rem;
+}
+
+.spice-email-composer-header .spice-email-composer__label {
+    flex: 0 0 auto;
+    min-width: 1.5rem;
+    margin: 0;
+    padding: 0 0.25rem 0 0;
+}
+
+.spice-email-composer-header .spice-email-composer__row .spice-email-composer__input {
+    padding-left: 0.25rem;
+}
+
+.spice-email-composer .spice-email-composer-header .spice-email-composer__row {
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+}
+
+.spice-email-composer .spice-email-composer-header .spice-email-composer__label {
+    flex: 0 0 6rem;
+    padding-right: 0.5rem;
+}
+
+.spice-email-composer .spice-email-composer-header .spice-email-composer__row .spice-email-composer__input {
+    padding-left: 0.5rem;
+}
+
+.spice-email-composer_small .spice-email-composer-header .spice-email-composer__label {
+    flex-basis: 4rem;
+}
+
+/*
+ * an option button of the sender mailbox is filled while its option is on, its icon stays readable
+ */
+.spice-email-composer-options .slds-button.slds-is-selected,
+.spice-email-composer-options .slds-button.slds-is-selected:hover,
+.spice-email-composer-options .slds-button.slds-is-selected:focus {
+    color: var(--color-white);
+}
+
+/*
+ * the text of a sent or received email: no frame, fills the space down to the bottom of the view and scrolls in itself
+ */
+.spice-email-view__body {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 10rem;
+    border: none;
+}
+
+/*
+ * view of a sent or received email: the view takes the available height, the text fills what header and attachments leave and scrolls in itself
+ */
+.spice-email-view.slds-scrollable_y {
+    overflow: hidden;
+}
+
+.spice-email-view__message {
+    overflow: hidden;
+}
+
+.spice-email-view__content {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.spice-email-view__content > email-view-body,
+.spice-email-view__body-frame {
+    display: block;
+    height: 100%;
+}
+
+.spice-email-view__panel-content {
+    min-height: 0;
+}
+
+.spice-email-view__panel-content > email-tracking-timeline {
+    display: block;
+    height: 100%;
+}
+
+/*
+ * the composer and the preview of a scheduled email fill the height the schedule modal grows to
+ */
+.spice-email-schedule__content {
+    min-height: 0;
+}
+
+/*
+ * the scoped tabs of the schedule modal sit in the modal without a frame of their own
+ */
+.spice-email-schedule > .slds-tabs_scoped__nav,
+.spice-email-schedule > .slds-tabs_scoped__content {
+    border-left: none;
+    border-right: none;
+    border-radius: 0;
+}
+
+.spice-email-schedule > .slds-tabs_scoped__nav {
+    border-top: none;
+}
+
+.spice-email-schedule > .slds-tabs_scoped__content {
+    border-bottom: none;
+}
+
+.spice-email-schedule__preview {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/*
+ * the template picker has a fixed height, its list and its preview scroll on their own
+ */
+.spice-email-template-picker {
+    height: 70vh;
+}
+
+.spice-email-template-picker__body {
+    min-height: 0;
+}
+
+.spice-email-template-picker__preview {
+    width: 100%;
+    height: 100%;
+    border: none;
+}

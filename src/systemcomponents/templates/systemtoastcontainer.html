@@ -1,14 +1,22 @@
 <div class="slds-notify_container" [ngStyle]="toastContainerStyle">
-    <div *ngFor="let activeToast of toast.activeToasts" [ngStyle]="toastStyle" class="slds-notify" [ngClass]="getToastClass(activeToast.type, activeToast.theme)" role="alert">
-        <button class="slds-button slds-notify__close slds-button--icon-inverse" (click)="toast.clearToast(activeToast.id)">
-            <system-button-icon [icon]="'close'" [size]="'large'"></system-button-icon>
-        </button>
-        <div class="slds-notify__content slds-grid">
-            <system-utility-icon [icon]="getToastIcon(activeToast.type)" [size]="'small'" [addclasses]="'slds-m-right--small slds-col slds-no-flex'" [colorclass]="'slds-icon'"></system-utility-icon>
-            <div class="slds-col slds-align-middle">
-                <h2 class="slds-text-heading--small"><system-label [label]="activeToast.text"></system-label></h2>
-                <p *ngIf="activeToast.description" style="max-width: 400px;overflow-wrap: break-word; white-space: normal;"><system-label [label]="activeToast.description" length="long"></system-label></p>
-            </div>
-        </div>
+  @for (activeToast of toast.activeToasts(); track activeToast.id) {
+  <div [ngStyle]="toastStyle" class="slds-notify" [ngClass]="getToastClass(activeToast.type, activeToast.theme)" role="alert">
+    <button class="slds-button slds-notify__close slds-button_icon-inverse" (click)="toast.clearToast(activeToast.id)">
+      <system-button-icon [icon]="'close'" [size]="'large'"></system-button-icon>
+    </button>
+    <div class="slds-notify__content slds-grid">
+      <system-utility-icon [icon]="getToastIcon(activeToast.type)" [size]="'small'" [addclasses]="'slds-m-right_small slds-col slds-no-flex'" [colorclass]="'slds-icon'"></system-utility-icon>
+      <div class="slds-col slds-align-middle">
+        <h2 class="slds-text-heading_small">
+          <system-label [label]="activeToast.text"></system-label>
+        </h2>
+        @if (activeToast.description) {
+        <p style="max-width: 400px; overflow-wrap: break-word; white-space: normal">
+          <system-label [label]="activeToast.description" length="long"></system-label>
+        </p>
+        }
+      </div>
     </div>
+  </div>
+  }
 </div>

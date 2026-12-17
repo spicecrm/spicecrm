@@ -1,0 +1,50 @@
+<table [class.fieldset-manager-table-stacked]="fieldsetManager.viewSize() == '320px'" [class.slds-table_bordered]="fieldsetManager.viewSize() != '320px'" class="slds-table slds-table_fixed-layout slds-table_header-fixed">
+    <thead>
+        <tr system-inner-drop-list [id]="fieldsetManager.currentFieldSet.id" [cdkDropListData]="fieldsetManager.rootDisplayItem()" cdkDropListOrientation="horizontal" (cdkDragDropped)="handleDrop($event)" [class.fieldset-manager-droplist-highlight]="innerDropListsService.isListEntered(fieldsetManager.currentFieldSet.id)" class="slds-text-title_caps">
+            @for (item of fieldsetManager.currentDisplayItems(); track item.id) {
+                <th system-inner-drop-list-item [cdkDragData]="item" [style.width]="columnWidth(item)" cdkDragLockAxis="x" cdkDragBoundary=".fieldset-manager-drag-boundary" scope="col" (click)="toggleSelectItem(item)" [class.slds-theme_info]="item.id == fieldsetManager.selectedDisplayItem()?.id" class="slds-is-relative spice-hover-display-children">
+                    <div *cdkDragPlaceholder class="fieldset-manager-table-cell-placeholder">
+                        <div class="slds-truncate slds-p-vertical_xx-small slds-p-horizontal_x-small">
+                            <field-label [fieldname]="item.name" [fieldconfig]="item.data.fieldconfig"/>
+                        </div>
+                    </div>
+                    <div *cdkDragPreview class="slds-drag--preview fieldset-manager-table-cell-placeholder slds-theme_default">
+                        <div class="slds-truncate slds-p-vertical_xx-small slds-p-horizontal_x-small slds-text-title_caps">
+                            <field-label [fieldname]="item.name" [fieldconfig]="item.data.fieldconfig"/>
+                        </div>
+                    </div>
+                    <div [class.slds-theme_info]="fieldsetManager.selectedDisplayItem()?.id == item.id" class="slds-grid slds-grid_vertical-align-center">
+                        @if (fieldsetManager.showViewFieldsetNames()) {
+                            <button cdkDragHandle class="slds-button slds-button_icon slds-m-right_xx-small"><system-button-icon icon="rows"/></button>
+                        }
+                        <field-label class="slds-truncate slds-grow" addclasses="slds-truncate slds-p-vertical_xx-small slds-p-horizontal_x-small" [fieldname]="item.name" [fieldconfig]="item.data.fieldconfig"/>
+                        @if (item.data.fieldconfig.sortable) {
+                            <system-utility-icon icon="sort" size="xx-small" colorclass="slds-icon-text-light"/>
+                        }
+                        <button (click)="deleteItem(item); $event.stopPropagation()" system-title="LBL_DELETE" class="slds-button slds-button_icon spice-hover-child slds-m-right_xxx-small">
+                            <system-button-icon icon="delete" [colorclass]="fieldsetManager.selectedDisplayItem()?.id == item.id ? 'slds-icon-text-superlight' : undefined"/>
+                        </button>
+                    </div>
+                </th>
+            }
+        </tr>
+    </thead>
+    @if (modellist.isLoading) {
+        <tbody system-table-stencils [columns]="fieldsetManager.currentDisplayItems().length" [rows]="5"></tbody>
+    } @else {
+        <tbody>
+            @for (record of modellist.listData.list; track record.id) {
+                <tr fieldset-manager-view-list-item [record]="record"></tr>
+            } @empty {
+                @for (row of emptyRows; track row) {
+                    <tr>
+                        @for (item of fieldsetManager.currentDisplayItems(); track item.id) {
+                            <td [style.width]="columnWidth(item)" [attr.data-label]="language.getFieldDisplayName(fieldsetManager.currentModule(), item.data.field)" style="height: 32px">
+                            </td>
+                        }
+                    </tr>
+                }
+            }
+        </tbody>
+    }
+</table>

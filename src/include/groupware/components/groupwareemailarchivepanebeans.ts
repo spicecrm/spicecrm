@@ -1,7 +1,7 @@
 /**
  * @module ModuleGroupware
  */
-import {ChangeDetectorRef, Component, Injector, NgZone} from '@angular/core';
+import {ChangeDetectorRef, Component, Injector, NgZone, ChangeDetectionStrategy} from '@angular/core';
 import {GroupwareService} from '../../../include/groupware/services/groupware.service';
 import {language} from '../../../services/language.service';
 import {SystemSelectModuleModal} from "../../../systemcomponents/components/systemselectmodulemodal";
@@ -15,6 +15,7 @@ import {metadata} from "../../../services/metadata.service";
 @Component({
     selector: 'groupware-email-archive-pane-beans',
     templateUrl: '../templates/groupwareemailarchivepanebeans.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GroupwareEmailArchivePaneBeans {

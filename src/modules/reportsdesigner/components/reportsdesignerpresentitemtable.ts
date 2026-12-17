@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {language} from "../../../services/language.service";
 import {model} from "../../../services/model.service";
 import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
@@ -10,6 +10,7 @@ import {ReportsDesignerService} from "../services/reportsdesigner.service";
 @Component({
     selector: 'reports-designer-present-item-table',
     templateUrl: '../templates/reportsdesignerpresentitemtable.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerPresentItemTable {

@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnInit, Injector} from "@angular/core";
+import {Component, Input, OnInit, Injector, ChangeDetectionStrategy} from "@angular/core";
 import {toast} from "../../services/toast.service";
 import {modelattachments} from "../../services/modelattachments.service";
 import {modal} from "../../services/modal.service";
@@ -15,6 +15,7 @@ declare var moment;
 @Component({
     selector: "object-related-card-file",
     templateUrl: "../templates/objectrelatedcardfile.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedCardFile {
@@ -45,6 +46,7 @@ export class ObjectRelatedCardFile {
     get humanFileSize() {
         return this.modelattachments.humanFileSize(this.file.filesize);
     }
+
 
     get filedate() {
         if(typeof  this.file.date === 'string'){

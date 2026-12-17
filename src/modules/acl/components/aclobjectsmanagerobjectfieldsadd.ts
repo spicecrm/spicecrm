@@ -2,7 +2,8 @@
  * @module ModuleACL
  */
 import {
-    Component, EventEmitter, Output,
+  Component, EventEmitter, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -15,6 +16,7 @@ import {view} from "../../../services/view.service";
 @Component({
     selector: 'aclobjects-manager-object-fields-add',
     templateUrl: '../templates/aclobjectsmanagerobjectfieldsadd.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLObjectsManagerObjectFieldsAdd {

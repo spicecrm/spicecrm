@@ -262,7 +262,7 @@ export class modal {
      * @param theme
      */
     public confirmDeleteRecord(): Observable<any> {
-        return this.prompt('confirm', this.language.getLabel('LBL_DELETE_RECORD', '', 'long'), this.language.getLabel('LBL_DELETE_RECORD'));
+        return this.prompt('confirm', this.language.getLabel('MSG_DELETE_RECORD', '', 'long'), this.language.getLabel('LBL_DELETE_RECORD'));
     }
 
     /**

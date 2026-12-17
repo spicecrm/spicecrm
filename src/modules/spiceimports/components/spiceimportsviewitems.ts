@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, ViewChild, ViewContainerRef, Output, EventEmitter} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, Output, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {HttpClient, HttpHeaders, HttpResponse} from "@angular/common/http";
 import {model} from '../../../services/model.service';
 import {modellist} from '../../../services/modellist.service';
@@ -10,6 +10,7 @@ import {language} from '../../../services/language.service';
 @Component({
     selector: 'spice-imports-view-items',
     templateUrl: '../templates/spiceimportsviewitems.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceImportsViewItems {

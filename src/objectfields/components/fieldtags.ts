@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -12,9 +12,15 @@ import {Router}   from '@angular/router';
 @Component({
     selector: 'field-tags',
     templateUrl: '../templates/fieldtags.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldTags extends fieldGeneric {
+
+    /**
+     * true when the user may create tags no record holds yet, otherwise only existing tags can be added
+     */
+    public canCreateTags: boolean = !!this.metadata.checkModuleAcl('Application', 'createtags');
 
     constructor(public model: model, public view: view, public language: language, public metadata: metadata, public router: Router) {
         super(model, view, language, metadata, router);

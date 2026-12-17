@@ -1,0 +1,40 @@
+# Image Convert Service (Python + Flask + Pillow)
+#
+# Exposes a single REST endpoint (POST /convert) that accepts a base64-encoded
+# source image - any format Pillow/pillow-heif/pillow-avif-plugin can decode,
+# including HEIC/HEIF and AVIF - together with an array of desired outputs,
+# each specifying a target format and an optional width/height (resized to
+# fit while preserving aspect ratio) and quality. See docker/imageconvert/app.py
+# for the exact request/response shape.
+
+FROM python:3.12-slim
+
+# libjpeg/zlib runtime libs Pillow's wheel links against; pillow-heif and
+# pillow-avif-plugin ship their own bundled libheif/libavif in the wheel.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libjpeg62-turbo \
+        zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY docker/imageconvert/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY docker/imageconvert/app.py ./
+
+RUN useradd --no-create-home --shell /usr/sbin/nologin imageconvert \
+    && chown -R imageconvert:imageconvert /app
+
+USER imageconvert
+
+ENV PORT=8000 \
+    MAX_CONTENT_LENGTH_MB=25 \
+    WEB_CONCURRENCY=2
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8080')+'/health', timeout=2)"
+
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT} --workers ${WEB_CONCURRENCY} --timeout 60 app:app"]

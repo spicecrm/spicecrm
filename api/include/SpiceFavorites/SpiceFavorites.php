@@ -10,8 +10,9 @@ use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 class SpiceFavorites
 {
     /**
-     * @param $beanModule
-     * @param $beanId
+     * whether the current user has the given record marked as favorite
+     * @param string $beanModule
+     * @param string $beanId
      * @return bool
      * @throws \Exception
      */
@@ -20,15 +21,17 @@ class SpiceFavorites
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
 
-        if ($db->fetchByAssoc($db->query("SELECT beanid FROM spicefavorites WHERE bean='$beanModule' AND beanid='$beanId' AND user_id='$current_user->id'")))
+        if ($db->fetchByAssoc($db->query("SELECT beanid FROM spicefavorites WHERE bean={$db->quoted($beanModule)} AND beanid={$db->quoted($beanId)} AND user_id={$db->quoted($current_user->id)}")))
             return true;
         else
             return false;
     }
 
     /**
-     * @param $beanModule
-     * @param $beanId
+     * mark the given record as favorite of the current user
+     * @param string $beanModule
+     * @param string $beanId
+     * @return void
      * @throws \Exception
      */
     public static function setFavorite($beanModule, $beanId)
@@ -36,19 +39,21 @@ class SpiceFavorites
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
         if (!self::getFavorite($beanModule, $beanId))
-            $db->query("INSERT INTO spicefavorites (bean, beanid, user_id, date_entered) VALUES('$beanModule', '$beanId', '$current_user->id', NOW())");
+            $db->query("INSERT INTO spicefavorites (bean, beanid, user_id, date_entered) VALUES({$db->quoted($beanModule)}, {$db->quoted($beanId)}, {$db->quoted($current_user->id)}, {$db->now()})");
     }
 
     /**
-     * @param $beanModule
-     * @param $beanId
+     * remove the given record from the current user's favorites
+     * @param string $beanModule
+     * @param string $beanId
+     * @return void
      * @throws \Exception
      */
     public static function deleteFavorite($beanModule, $beanId)
     {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
-        $db->query("DELETE FROM spicefavorites WHERE bean='$beanModule' AND beanid='$beanId' AND user_id='$current_user->id'");
+        $db->query("DELETE FROM spicefavorites WHERE bean={$db->quoted($beanModule)} AND beanid={$db->quoted($beanId)} AND user_id={$db->quoted($current_user->id)}");
     }
 
     /**
@@ -81,7 +86,7 @@ class SpiceFavorites
 
         $moduleWhere = '';
         if ($beanModule != '')
-            $moduleWhere = " AND bean='$beanModule' ";
+            $moduleWhere = " AND bean={$db->quoted($beanModule)} ";
 
         if ($lastN !== 0) {
             $favoritesRes = $db->limitQuery("SELECT * FROM spicefavorites WHERE user_id='$current_user->id' $moduleWhere ORDER BY date_entered DESC", 0, $lastN);

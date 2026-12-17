@@ -1,18 +1,17 @@
 /**
  * @module ModuleCurrencies
  */
-import {Component, EventEmitter, Output} from '@angular/core';
+import {Component, EventEmitter, Output, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
 import {backend} from '../../../services/backend.service';
 import {toast} from '../../../services/toast.service';
-import internal from "stream";
-import {fieldFloat} from "../../../objectfields/components/fieldfloat";
 
 
 @Component({
     selector: 'add-currency-item',
     templateUrl: '../templates/addcurrencyitem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

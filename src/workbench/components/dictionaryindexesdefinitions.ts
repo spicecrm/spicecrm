@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, Injector, Output, ViewChild, ViewContainerRef
+  Component, EventEmitter, Injector, Output, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -20,6 +21,7 @@ import {DictionaryDefinition, DictionaryIndex} from "../interfaces/dictionaryman
 @Component({
     selector: 'dictionary-indexes-definitions',
     templateUrl: '../templates/dictionaryindexesdefinitions.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryIndexesDefinitions {
@@ -69,7 +71,7 @@ export class DictionaryIndexesDefinitions {
 
         return this.dictionarymanager.dictionaryindexes.filter(d => {
             // no indexes from templates
-            if(this.dictionarymanager.dictionarydefinitions.find(def => def.id == d.sysdictionarydefinition_id).sysdictionary_type == 'template') return false;
+            if(this.dictionarymanager.dictionarydefinitions.find(def => def.id == d.sysdictionarydefinition_id)?.sysdictionary_type == 'template') return false;
             // if we have a type filter apply it
             if(this.definitionfiltertype && d.indextype != this.definitionfiltertype) return false;
             // if we have a term filter apply it

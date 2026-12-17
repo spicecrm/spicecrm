@@ -1,7 +1,7 @@
 /**
  * @module services
  */
-import {catchError, from, Observable, of, Subject, switchMap, throwError} from "rxjs";
+import {from, Observable, of, Subject, throwError} from "rxjs";
 import {
     ComponentRef,
     EventEmitter,
@@ -22,6 +22,8 @@ import {SystemComponentMissing} from "../systemcomponents/components/systemcompo
 import {ComponentType} from "@angular/cdk/overlay";
 import {keys} from "underscore";
 import {DomainValidation, DomainValidationValue} from "../workbench/interfaces/domainmanager.interfaces";
+import {lazyModules} from "virtual:spice-lazy-modules";
+import {ComponentSetEntryI, LibraryScriptI} from "./interfaces.service";
 
 declare var _;
 
@@ -35,11 +37,16 @@ export class metadata {
      * stores the public route metadata
      * @private
      */
-    private publicRouteDefs: {componentDefs: any[], moduleDefs: any[], routes: any[]};
+    private publicRouteDefs: {componentDefs: any[], moduleDefs: any[], routes: any[], componentDefaultConfigs?: Record<string, Record<string, object>>, scripts?: Record<string, LibraryScriptI[]>};
     /**
      * holds the initial route url
      */
     public initialRouteUrl: string;
+    /**
+     * caches the in-flight/resolved component type promise per component name, so repeated dynamic renders of the same component (e.g. once per row in a list, including many rows requesting the same not-yet-resolved component in the same burst) share one module import instead of each starting its own
+     * @private
+     */
+    private componentTypePromiseCache: Map<string, Promise<ComponentType<any>>> = new Map();
 
     constructor(
         public http: HttpClient,
@@ -57,7 +64,7 @@ export class metadata {
     }
 
     get componentDefaultConfigs() {
-        return this.configuration.getData('componentdefaultconfigs');
+        return this.configuration.getData('componentdefaultconfigs') || this.publicRouteDefs?.componentDefaultConfigs || {};
     }
 
     get componentModuleConfigs() {
@@ -89,6 +96,13 @@ export class metadata {
 
     get scripts() {
         return this.configuration.getData('scripts');
+    }
+
+    /**
+     * the libraries anonymous visitors may load, by name, from the public routes; empty before they are loaded
+     */
+    get publicScripts(): Record<string, LibraryScriptI[]> {
+        return this.publicRouteDefs?.scripts ?? {};
     }
 
     get fieldSets() {
@@ -170,7 +184,8 @@ export class metadata {
             return a.path.split(':').length > b.path.split(':').length ? -1 : 1;
         }).forEach(route => {
 
-            if (this.router.config.some(r => r.path === route.path)) return;
+            let rIndex = this.router.config.findIndex(r => r.path === route.path);
+            if(rIndex >= 0) this.router.config.splice(rIndex, 1);
 
             this.router.config.unshift({
                 path: route.path,
@@ -184,6 +199,9 @@ export class metadata {
             }
 
             // add the same for the tabbed browser
+            let rtIndex = this.router.config.findIndex(r => r.path === 'tab/:tabid/' + route.path);
+            if(rtIndex >= 0) this.router.config.splice(rIndex, 1);
+
             this.router.config.unshift({
                 path: 'tab/:tabid/' + route.path,
                 component: SystemNavigationCollector,
@@ -244,34 +262,19 @@ export class metadata {
     }
 
     /**
-     * import the component file and return the factory
+     * import the ngModule file from the lazy modules registry and return the loaded es module namespace
      * @private
      * @param moduleMetadata
-     * @param inExtensions
      */
-    public async importModule(moduleMetadata: { name: string, path: string }, inExtensions?: boolean): Promise<any> {
+    public async importModule(moduleMetadata: { name: string, path: string }): Promise<any> {
 
-        const moduleInstance = await import(
-            /*
-               webpackInclude: /^\.(\\|\/)[^\\|\/]+(\\|\/)?(\\|\/)[^\\|\/]+?$|(\\|\/)(addcomponents|admincomponents|globalcomponents|objectcomponents|objectfields|portalcomponents|systemcomponents|workbench)(\\|\/)[^\\|\/]+?$|(\\|\/)(modules|include|custom)(\\|\/)[^\\|\/]+(\\|\/)?(\\|\/)[^\\|\/]+?$/
-             */
-            `src/${moduleMetadata.path}.ts`)
-            .then(m => m[moduleMetadata.name]).catch(e => {
-                if (inExtensions) {
-                    throw Error(e);
-                }
-            });
+        const loadModule = lazyModules[moduleMetadata.path] ?? lazyModules['extensions/' + moduleMetadata.path];
 
-        if (!moduleInstance && !inExtensions) {
-            const extensionModuleMetadata = {
-                name: moduleMetadata.name,
-                path: 'extensions/' + moduleMetadata.path
-            };
-
-            return this.importModule(extensionModuleMetadata, true);
+        if (!loadModule) {
+            throw new Error(`no lazy module file registered for path ${moduleMetadata.path}`);
         }
 
-        return Promise.resolve(moduleInstance);
+        return loadModule();
     }
 
     private renderMissingComponent(vcr: ViewContainerRef, ComponentName: string) {
@@ -287,43 +290,61 @@ export class metadata {
      */
     public loadComponentType(moduleMetadata: { name: string, path: string }, componentName: string): Observable<ComponentType<any>> {
 
-        const notDeclaredMsg = `Component ${componentName} in the config is not declared in the angular ngModule.`;
+        let componentTypePromise = this.componentTypePromiseCache.get(componentName);
 
-/*        if (this.moduleDeclarations[moduleMetadata.name]) {
+        if (!componentTypePromise) {
 
-            const componentType = this.moduleDeclarations[moduleMetadata.name].find(f => f.name == componentName);
+            componentTypePromise = this.resolveComponentType(moduleMetadata, componentName).catch(err => {
+                // evict a failed resolution so a later call retries from scratch instead of replaying the same rejection forever
+                this.componentTypePromiseCache.delete(componentName);
+                throw err;
+            });
 
-            if (!componentType) {
-                return throwError(() => notDeclaredMsg)
-            }
-            return from(
-                Promise.resolve(componentType)
-            );
-        }*/
+            this.componentTypePromiseCache.set(componentName, componentTypePromise);
+        }
 
-        return from(
-            this.importModule(moduleMetadata)
-        ).pipe(
-            catchError(() =>
-                throwError(() => `Could not find the module file for path ${moduleMetadata.path}. Check if the module file exists or use a correct module path.`)
-            ),
-            switchMap(module => {
+        // a Promise naturally de-duplicates concurrent callers (they all await the same instance instead of each starting their own import) and, per spec, always resolves via a microtask even when already settled - callers rely on at least one async tick between component creation and setting its inputs/reading its own dynamically created children
+        return from(componentTypePromise);
+    }
 
-                if (!module) {
-                    return throwError(() => `Module name ${moduleMetadata.name} in the config does not match the class name in the module file.`);
-                }
+    /**
+     * imports the module for a component and resolves the component's type from it
+     * @param moduleMetadata
+     * @param componentName
+     * @private
+     */
+    private async resolveComponentType(moduleMetadata: { name: string, path: string }, componentName: string): Promise<ComponentType<any>> {
 
-                let componentType;
+        let moduleNamespace;
 
-                Object.keys(module).some(k => {
-                    if (!module[k].hasOwnProperty('declarations')) return false;
-                    componentType = module[k].declarations.find(f => f.name == componentName);
-                    return true;
-                });
+        try {
+            moduleNamespace = await this.importModule(moduleMetadata);
+        } catch {
+            throw `Could not find the module file for path ${moduleMetadata.path}. Check if the module file exists or use a correct module path.`;
+        }
 
-                return of(componentType);
+        if (!moduleNamespace?.[moduleMetadata.name]) {
+            throw `Module name ${moduleMetadata.name} in the config does not match the class name in the module file.`;
+        }
 
-            }));
+        // component types map of the ngModule declarations generated at build time by the spice-builders module wrapper
+        let componentType = moduleNamespace.spiceComponents?.[componentName];
+
+        if (!componentType) {
+            // fallback: read the declarations from the ngModule scope metadata when present
+            const moduleClass = moduleNamespace[moduleMetadata.name];
+            Object.keys(moduleClass).some(k => {
+                if (!moduleClass[k].hasOwnProperty('declarations')) return false;
+                componentType = moduleClass[k].declarations.find(f => f.name == componentName);
+                return true;
+            });
+        }
+
+        if (!componentType) {
+            throw `Component ${componentName} in the config is not declared in the angular ngModule.`;
+        }
+
+        return componentType;
     }
 
     /**
@@ -407,10 +428,13 @@ export class metadata {
 
         componentContainer.instance.containerRef.subscribe(vcr => {
             componentContainer.changeDetectorRef.detectChanges();
-            this.addComponentDirect(componentName, vcr).subscribe(componentRef => {
-                resSubject.next(componentRef);
-                resSubject.complete();
-            })
+            // deferred to a microtask so a cached (synchronously resolving) component type still can't create the real component reentrantly while this container's own detectChanges() above is on the call stack
+            Promise.resolve().then(() => {
+                this.addComponentDirect(componentName, vcr).subscribe(componentRef => {
+                    resSubject.next(componentRef);
+                    resSubject.complete();
+                });
+            });
         });
 
         componentContainer.instance.loaded = true;
@@ -470,6 +494,18 @@ export class metadata {
         });
 
         return retComponentSets;
+    }
+
+    /**
+     * the componentset item with the given id, undefined when no componentset holds it
+     * @param itemId
+     */
+    public getComponentSetItem(itemId: string): ComponentSetEntryI {
+        for (const componentSet of Object.values(this.componentSets ?? {}) as {items?: ComponentSetEntryI[]}[]) {
+            const item = componentSet.items?.find(entry => entry.id == itemId);
+            if (item) return item;
+        }
+        return undefined;
     }
 
     public getComponentSetObjects(componentSetId) {
@@ -1039,6 +1075,14 @@ export class metadata {
     }
 
     /**
+     * true when the module has an initialized full text index, its records can be searched
+     * @param module
+     */
+    public isModuleFtsIndexed(module: string): boolean {
+        return !!this.moduleDefs[module]?.ftsindexed;
+    }
+
+    /**
      * returns the ggregate settings for a module
      *
      * @param module
@@ -1123,6 +1167,14 @@ export class metadata {
         }
     }
 
+    public getFieldValidationId(module: string, field: string) {
+        try {
+            return this.fieldDefs[module][field].sysdomainfieldvalidation_id;
+        } catch (e) {
+            return false;
+        }
+    }
+
     /**
      * get domain validation values for the passed validation
      * @param validationName
@@ -1130,6 +1182,22 @@ export class metadata {
     public getDomainValidationValues(validationName: string): {[key: string]: DomainValidationValue}
     {
         return this.configuration.getData('domainvalidations')[validationName]?.validationvalues;
+    }
+
+    /**
+     * the names of all domain validations, sorted
+     */
+    public getDomainValidationNames(): string[] {
+        return Object.keys(this.configuration.getData('domainvalidations') ?? {}).sort((a, b) => a.localeCompare(b));
+    }
+
+    /**
+     * get domain validation by name
+     * @param validationName
+     */
+    public getDomainValidationById(validationId: string): DomainValidation {
+        const domainValidations: {[key: string]: DomainValidation} = this.configuration.getData('domainvalidations');
+        return Object.values(domainValidations).find(validation => validation.id == validationId);
     }
 
     /**
@@ -1433,6 +1501,14 @@ export class metadata {
         delete this.moduleFilters[filterId];
 
         this.configuration.setData('modulefilters', this.moduleFilters);
+    }
+
+    /**
+     * true if records of the module may be displayed as related records, e.g. the name in a relate field: list, listrelated or view on the module
+     * @param module
+     */
+    public canDisplayRelatedRecords(module: string): boolean {
+        return !!(this.checkModuleAcl(module, 'list') || this.checkModuleAcl(module, 'listrelated') || this.checkModuleAcl(module, 'view'));
     }
 
     /**

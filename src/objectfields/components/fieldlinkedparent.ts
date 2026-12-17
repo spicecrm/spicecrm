@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, Renderer2, ViewChild, ViewContainerRef, OnInit} from '@angular/core';
+import {Component, ElementRef, Renderer2, ViewChild, ViewContainerRef, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
@@ -15,6 +15,7 @@ import {modal} from '../../services/modal.service';
 @Component({
     selector: 'field-linked-parent',
     templateUrl: '../templates/fieldlinkedparent.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldLinkedParent extends fieldGeneric implements OnInit {

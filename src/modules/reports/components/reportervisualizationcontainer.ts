@@ -2,7 +2,8 @@
  * @module ModuleReports
  */
 import {
-    Component, Input
+  Component, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 
@@ -12,6 +13,7 @@ import {model} from '../../../services/model.service';
     styles: [
         ':host {width:100%; height: 300px;}'
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterVisualizationContainer {

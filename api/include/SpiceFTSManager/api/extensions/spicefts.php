@@ -10,7 +10,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/admin/elastic/status',
-        'oldroute'    => '/fts/status',
         'class'       => SpiceFTSController::class,
         'function'    => 'getStatus',
         'description' => 'get some basic stats',
@@ -19,7 +18,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/admin/elastic/stats',
-        'oldroute'    => '/fts/stats',
         'class'       => SpiceFTSController::class,
         'function'    => 'getStats',
         'description' => 'get elasticsearch stats',
@@ -28,7 +26,6 @@ $routes = [
     [
         'method'      => 'put',
         'route'       => '/admin/elastic/unblock',
-        'oldroute'    => '/fts/unblock',
         'class'       => SpiceFTSController::class,
         'function'    => 'unblock',
         'description' => 'get indexes settings',

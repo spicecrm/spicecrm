@@ -1,16 +1,13 @@
-import {Component, ChangeDetectionStrategy, inject, signal, computed, model, Injector} from '@angular/core';
+/**
+ * @module WorkbenchModule
+ */
+import {ChangeDetectionStrategy, Component, computed, inject, Type} from '@angular/core';
 import {domainmanager} from "../services/domainmanager.service";
 import {DomainValidation} from "../interfaces/domainmanager.interfaces";
-import {modal} from "../../services/modal.service";
-import {DomainManagerEditValidation} from "./domainmanagereditvalidation";
-import {switchMap} from "rxjs";
-import {outputToObservable} from "@angular/core/rxjs-interop";
-import {filter, tap} from "rxjs/operators";
-import {backend} from "../../services/backend.service";
-import {toast} from "../../services/toast.service";
-import {DomainManagerFieldValidation} from "./domainmanagerfieldvalidation";
-import {DomainValidationUsageModal} from "./domainvalidationusagemodal";
 
+/**
+ * manages the domain validations maintained in the system, the list on the left and the details of the selected one on the right
+ */
 @Component({
     selector: 'domain-validations',
     templateUrl: '../templates/domainvalidations.html',
@@ -20,116 +17,19 @@ import {DomainValidationUsageModal} from "./domainvalidationusagemodal";
 })
 export class DomainValidations {
     /**
-     * stores the search term
+     * the validation the details panel renders
      */
-    public searchterm = model<string>();
+    public currentValidation = computed<DomainValidation>(() => this.domainmanager.getValidationById(this.domainmanager.currentDomainValidation()));
     /**
-     * stores the scope of the filter
+     * the component rendering the details of the current validation, resolved by its validation type
      */
-    public filterScope = model<'g'|'c'>(undefined);
+    public detailComponent = computed<Type<unknown>>(() => this.domainmanager.getValidationDetailComponent(this.domainmanager.currentDomainValidation()));
     /**
-     * stores the filtered validations
+     * the inputs handed over to the details component, a stable object as long as the same validation is selected
      */
-    public filteredValidations = computed<DomainValidation[]>(() =>
-        this.domainmanager.domainfieldvalidations().filter(v =>
-            (!this.filterScope() || this.filterScope() == v.scope) &&
-            (!this.searchterm() || v.name.toLowerCase().indexOf(this.searchterm().toLowerCase()) >= 0)
-        )
-    );
-    /**
-     * returns the validations in use object
-     */
-    public validationsInUse = computed<{[key: string]: true}>(() => {
-
-        const validationsInUse = {};
-
-        this.domainmanager.domainfields().forEach(field => {
-            if (!field.sysdomainfieldvalidation_id) return;
-            validationsInUse[field.sysdomainfieldvalidation_id] = true;
-        });
-
-        return validationsInUse;
-    });
+    public detailInputs = computed<{validationId: string}>(() => ({validationId: this.domainmanager.currentDomainValidation()}));
     /**
      * reference to the domain manager service
      */
     public domainmanager = inject(domainmanager);
-    /**
-     * reference to the modal service
-     */
-    private modal = inject(modal);
-    /**
-     * reference to the injector
-     */
-    private injector = inject(Injector);
-    /**
-     * reference to the backend service
-     */
-    private backend = inject(backend);
-    /**
-     * reference to the toast service
-     */
-    private toast = inject(toast);
-
-    /**
-     * open the edit modal
-     * @param validation
-     */
-    public openEditModal(validation?: DomainValidation) {
-        this.modal.openStaticModal(DomainManagerEditValidation, true, this.injector).pipe(
-            tap(modalRef => modalRef.instance.fieldValidation.set(validation)),
-            switchMap(modalRef => outputToObservable(modalRef.instance.validationId))
-        ).subscribe();
-    }
-
-    /**
-     * add a new validation
-     */
-    public addValidation() {
-        this.openEditModal();
-    }
-
-    /**
-     * delete the validation
-     * @param id
-     */
-    public deleteValidation(id: string) {
-
-        this.modal.confirmDeleteRecord().pipe(
-            filter(answer => !!answer),
-            switchMap(() => this.backend.deleteRequest(`dictionary/domainvalidation/${id}`, null))
-        ).subscribe({
-            next: () => {
-                this.domainmanager.domainfieldvalidations.update(arr => arr.filter(v => v.id != id))
-                this.toast.sendToast('MSG_SUCCESSFULLY_DELETED', 'success');
-            },
-            error: err => {
-                if (err.error.error.code) {
-                    this.toast.sendError('ERR_FAILED_TO_EXECUTE');
-                } else {
-                    this.toast.sendError('ERR_FAILED_TO_EXECUTE');
-                }
-            }
-        })
-    }
-
-    /**
-     * open the validation options modal
-     * @param id
-     */
-    public openValidationOptions(id: string) {
-        this.modal.openStaticModal(DomainManagerFieldValidation, true, this.injector).subscribe(modalRef => {
-            modalRef.instance.validationId = id;
-        });
-    }
-
-    /**
-     * show the validations in use modal
-     * @param id
-     */
-    public showUsedIn(id: string) {
-        this.modal.openStaticModal(DomainValidationUsageModal, true, this.injector).subscribe(modalRef => {
-            modalRef.instance.validationId.set(id);
-        })
-    }
 }

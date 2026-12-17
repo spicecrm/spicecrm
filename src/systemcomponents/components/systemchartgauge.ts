@@ -1,11 +1,12 @@
 import {
-    AfterContentInit, AfterViewInit,
-    Component,
-    ContentChildren,
-    Input,
-    QueryList,
-    ViewChild,
-    ViewContainerRef
+  AfterContentInit, AfterViewInit,
+  Component,
+  ContentChildren,
+  Input,
+  QueryList,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from "../../services/language.service";
 import {
@@ -19,6 +20,7 @@ import {SystemChartDataRow} from "./systemchartdatarow";
     selector: 'system-chart-gauge',
     templateUrl: '../templates/systemchartgauge.html',
     providers: [SystemChartService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemChartGauge implements AfterViewInit, AfterContentInit {
@@ -106,7 +108,7 @@ export class SystemChartGauge implements AfterViewInit, AfterContentInit {
 
         this.rowChildren.forEach(i => {
             const entry = {
-                c: [{v: this.language.getLabel(i.label)}, {v: Number(i.value)},]
+                c: [{v: this.language.getLabel(i.label())}, {v: Number(i.value())},]
             };
 
             this.data.rows.push(entry);

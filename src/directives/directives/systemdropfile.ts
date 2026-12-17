@@ -68,6 +68,15 @@ export class SystemDropFile {
         this.dragEndListener();
         this.dragDropListener();
         this.dragGlobalDropListener();
+
+        // drop the handles so a later listen call knows there is nothing left to unbind
+        this.dragStartListener = undefined;
+        this.dragEnterListener = undefined;
+        this.dragOverListener = undefined;
+        this.dragLeaveListener = undefined;
+        this.dragEndListener = undefined;
+        this.dragDropListener = undefined;
+        this.dragGlobalDropListener = undefined;
     }
 
     /**
@@ -84,13 +93,21 @@ export class SystemDropFile {
         this.renderer.setStyle(this.overlayElement, 'color', '#fff');
         this.renderer.setStyle(this.overlayElement, 'border', 'dashed 2px #fff');
         this.renderer.setProperty(this.overlayElement, 'textContent', this.language.getLabel('LBL_DROP_FILES'));
-        this.renderer.addClass(this.overlayElement, 'slds-align--absolute-center');
+        this.renderer.addClass(this.overlayElement, 'slds-align_absolute-center');
 
         // set relative position to the reference
         this.renderer.addClass(this.elementRef.nativeElement, 'slds-is-relative');
     }
 
     public listenWindowEvents() {
+
+        /**
+         * the constructor already binds one set of listeners, so a component binding the disabled
+         * input would otherwise stack a second set on the same element - the handles of the first
+         * set would be overwritten here, leaving them bound for good and making every drop emit
+         * once per set
+         */
+        this.removeWindowEventsListeners();
 
         /**
          * catch drag start as this is heppening when the drag is initiated within the application

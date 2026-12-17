@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, Input, OnChanges, SimpleChanges
+  Component, Injector, Input, OnChanges, SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -19,6 +20,7 @@ import {DictionaryDefinition, DictionaryIndex, DictionaryItem} from "../interfac
 @Component({
     selector: 'dictionary-manager-index-details',
     templateUrl: '../templates/dictionarymanagerindexdetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerIndexDetails implements OnChanges {

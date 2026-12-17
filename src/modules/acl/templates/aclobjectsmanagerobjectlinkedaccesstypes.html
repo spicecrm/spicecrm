@@ -1,0 +1,12 @@
+<div class="slds-box_border slds-m-top_x-small">
+  <h2 class="slds-text-heading_small slds-p-around_x-small">
+    <system-label label="LBL_LINKEDACCESSTYPES"/>
+  </h2>
+  <div class="slds-grid slds-wrap slds-p-horizontal_small slds-p-bottom_x-small">
+    @for (linkedAccessType of linkedAccessTypes(); track linkedAccessType.id) {
+    <div class="slds-size_1-of-1 slds-medium-size_1-of-2">
+      <system-checkbox [disabled]="!isEditMode()" [title]="linkedAccessType.linkname" [ngModel]="selectedIds().includes(linkedAccessType.id)" (ngModelChange)="setSelected(linkedAccessType.id, $event)">{{linkedAccessType.linkedaccesstype}}</system-checkbox>
+    </div>
+    }
+  </div>
+</div>

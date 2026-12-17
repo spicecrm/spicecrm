@@ -4,6 +4,7 @@
 namespace SpiceCRM\modules\SystemDeploymentCRs;
 
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use SpiceCRM\includes\SpiceDictionary\SpiceDictionary;
 
 class SystemDeploymentCR
 {
@@ -44,6 +45,8 @@ class SystemDeploymentCR
     public static function writeDBEntry(string $tableName, string $id, array $data, string $name, ?string $forceAction = null)
     {
         $db = DBManagerFactory::getInstance();
+
+        $data = SpiceDictionary::getInstance()->encryptSensitiveFields($tableName, $data);
 
         if (!$forceAction) {
             $tableRecordExists = (bool)$db->getOne("SELECT id FROM $tableName WHERE id = '$id'");

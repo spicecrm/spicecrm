@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, Output, EventEmitter, Injector} from '@angular/core';
+import {Component, Input, Output, EventEmitter, Injector, ChangeDetectionStrategy} from '@angular/core';
 
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -11,6 +11,7 @@ import {modal} from '../../services/modal.service';
 @Component({
     selector: 'object-merge-button',
     templateUrl: '../templates/objectmergebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectMergeButton {

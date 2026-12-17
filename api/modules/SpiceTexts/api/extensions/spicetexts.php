@@ -16,7 +16,7 @@ $routes = [
         'parameters'  => [
             'parentType'        => [
                 'in'          => 'path',
-                'type'        => ValidationMiddleware::TYPE_STRING,
+                'type'        => ValidationMiddleware::TYPE_MODULE,
                 'required'    => true,
                 'description' => 'The name of the module',
             ]

@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {view} from '../../../services/view.service';
 import {backend} from '../../../services/backend.service';
@@ -15,6 +15,7 @@ declare var _: any;
 @Component({
     selector: 'account-territory-details',
     templateUrl: '../templates/accountterritorydetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AccountTerritoryDetails implements OnInit {

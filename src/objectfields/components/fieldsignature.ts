@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {AfterViewInit, Component, ElementRef, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -19,6 +19,7 @@ declare var SignaturePad: any;
 @Component({
     selector: 'field-signature',
     templateUrl: '../templates/fieldsignature.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FieldSignatureComponent extends fieldGeneric implements AfterViewInit {

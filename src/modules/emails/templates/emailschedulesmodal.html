@@ -1,11 +1,27 @@
-<system-modal  title="LBL_EMAIL_SCHEDULES">
-    <system-modal-header (close)="close()"><system-label label="LBL_EMAIL_SCHEDULE"></system-label></system-modal-header>
-    <system-modal-content margin="none" [grow]="true">
-        <system-dynamic-component component="CampaignTaskEmailPanel"></system-dynamic-component>
-        <system-dynamic-component component="SpiceAttachmentsPanel"></system-dynamic-component>
-    </system-modal-content>
-    <system-modal-footer>
-        <button class="slds-button slds-button--neutral" [disabled]="!canSave" (click)="sendTestEmail()"><system-label label="LBL_SEND_TEST_EMAIL"></system-label></button>
-        <button class="slds-button slds-button--brand" [disabled]="!canSave" (click)="saveSchedule()"><system-label label="LBL_EMAIL_SCHEDULE"></system-label></button>
-    </system-modal-footer>
+<system-modal size="large">
+  <system-modal-header (close)="close()"><system-label label="LBL_EMAIL_SCHEDULE"/></system-modal-header>
+  <system-modal-content margin="none" [grow]="true" [scrollable]="false">
+    <div class="spice-email-schedule slds-tabs_scoped slds-grid slds-grid_vertical slds-height_full">
+      <ul class="slds-tabs_scoped__nav" role="tablist">
+        <li class="slds-tabs_scoped__item slds-text-title_caps" role="presentation" [class.slds-is-active]="activeTab() == 'details'" (click)="setActiveTab('details')">
+          <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" [attr.aria-selected]="activeTab() == 'details'"><system-label label="LBL_DETAILS"/></a>
+        </li>
+        <li class="slds-tabs_scoped__item slds-text-title_caps" role="presentation" [class.slds-is-active]="activeTab() == 'preview'" (click)="setActiveTab('preview')">
+          <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" [attr.aria-selected]="activeTab() == 'preview'"><system-label label="LBL_PREVIEW"/></a>
+        </li>
+      </ul>
+      <div class="slds-tabs_scoped__content slds-p-around_none slds-grow spice-email-schedule__content" [class.slds-hide]="activeTab() != 'details'" role="tabpanel">
+        <email-composer-panel mode="schedule" [hasExternalFooter]="true"/>
+      </div>
+      @if (activeTab() == 'preview') {
+      <div class="slds-tabs_scoped__content slds-p-around_none slds-grow spice-email-schedule__content" role="tabpanel">
+        <iframe class="spice-email-schedule__preview" [srcdoc]="previewHtml()" sandbox></iframe>
+      </div>
+      }
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" [disabled]="!canSave()" (click)="sendTestEmail()"><system-label label="LBL_SEND_TEST_EMAIL"/></button>
+    <button class="slds-button slds-button_brand" [disabled]="!canSave()" (click)="saveSchedule()"><system-label label="LBL_EMAIL_SCHEDULE"/></button>
+  </system-modal-footer>
 </system-modal>

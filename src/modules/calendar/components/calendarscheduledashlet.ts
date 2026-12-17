@@ -1,7 +1,7 @@
 /**
  * @module ModuleCalendar
  */
-import {Component, ElementRef, OnInit, Renderer2, ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, ElementRef, OnInit, Renderer2, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {navigation} from '../../../services/navigation.service';
 import {calendar} from '../services/calendar.service';
@@ -21,6 +21,7 @@ declare var moment: any;
                 isDashlet: true,
                 sheetType: 'Schedule'
             }) }],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

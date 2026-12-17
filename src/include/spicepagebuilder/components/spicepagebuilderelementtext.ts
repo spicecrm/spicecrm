@@ -31,9 +31,9 @@ export class SpicePageBuilderElementText extends SpicePageBuilderElement impleme
             {name: 'color', type: 'color'},
             {name: 'container-background-color', type: 'color'}
         ], [
-            {name: 'font-size', type: 'textSuffix', class: 'slds-size--1-of-3'},
-            {name: 'font-style', type: 'text', class: 'slds-size--1-of-3'},
-            {name: 'font-weight', type: 'text', class: 'slds-size--1-of-3'}
+            {name: 'font-size', type: 'textSuffix', class: 'slds-size_1-of-3'},
+            {name: 'font-style', type: 'text', class: 'slds-size_1-of-3'},
+            {name: 'font-weight', type: 'text', class: 'slds-size_1-of-3'}
         ], [
             {name: 'line-height', type: 'textSuffix'},
             {name: 'letter-spacing', type: 'textSuffix'},
@@ -42,9 +42,9 @@ export class SpicePageBuilderElementText extends SpicePageBuilderElement impleme
             {name: 'text-transform', type: 'texttransform'},
             {name: 'align', type: 'halign'}
         ], [
-            {name: 'padding', type: 'padding', class: 'slds-size--1-of-1'}
+            {name: 'padding', type: 'padding', class: 'slds-size_1-of-1'}
         ], [
-            {name: 'css-class', type: 'text', class: 'slds-size--1-of-1'}
+            {name: 'css-class', type: 'text', class: 'slds-size_1-of-1'}
         ]
     ];
     /**

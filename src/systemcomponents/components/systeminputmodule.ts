@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {AfterViewInit, Component, forwardRef, Input, OnDestroy, OnInit} from '@angular/core';
+import {AfterViewInit, Component, forwardRef, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 import {language} from "../../services/language.service";
 import {metadata} from "../../services/metadata.service";
@@ -21,6 +21,7 @@ import {Subscription} from "rxjs";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputModule implements ControlValueAccessor, OnDestroy, OnInit {
@@ -164,15 +165,11 @@ export class SystemInputModule implements ControlValueAccessor, OnDestroy, OnIni
     }
 
     /**
-     * Write a new value to the element.
-     *
-     * @param value value to be executed when there is a change in contenteditable
+     * takes over the module name from the model, an empty value clears the selection
+     * @param value
      */
-    public writeValue(value: any): void {
-
-        if (!value) return;
-
-        this._module = {id: value, name: this.technicalNameOnly ? value : `${this.language.getModuleName(value)} (${value})`};
+    public writeValue(value: string): void {
+        this._module = value ? {id: value, name: this.technicalNameOnly ? value : `${this.language.getModuleName(value)} (${value})`} : undefined;
     }
 
 }

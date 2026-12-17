@@ -1,0 +1,5 @@
+Flask==3.0.3
+gunicorn==22.0.0
+pdfplumber==0.11.10
+pypdf==7.0.0
+reportlab==5.1.0

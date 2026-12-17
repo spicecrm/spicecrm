@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Renderer2, ElementRef, OnInit, ViewChildren, QueryList, Input} from '@angular/core';
+import {Component, Renderer2, ElementRef, OnInit, ViewChildren, QueryList, Input, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -15,6 +15,7 @@ import {ObjectStatusNetworkButtonItem} from "./objectstatusnetworkbuttonitem";
 @Component({
     selector: 'object-status-network-button',
     templateUrl: '../templates/objectstatusnetworkbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectStatusNetworkButton implements OnInit {
@@ -38,6 +39,11 @@ export class ObjectStatusNetworkButton implements OnInit {
      */
     @Input() public onlyDropdown: boolean = false;
 
+    /**
+     * if true render every allowed transition as its own button instead of one button with the others in a dropdown
+     */
+    @Input() public individualbuttons: boolean = false;
+
     constructor(public language: language, public metadata: metadata, public model: model, public modal: modal, public router: Router, public renderer: Renderer2, public elementRef: ElementRef) {
 
     }
@@ -57,41 +63,29 @@ export class ObjectStatusNetworkButton implements OnInit {
     }
 
     /**
+     * every transition allowed from the current status, in the order the status network defines, which the backend
+     * already returns sorted by the configured priority
+     */
+    get allItems() {
+        return this.statusNetwork.filter(statusnetworkitem =>
+            statusnetworkitem.status_from == this.model.getField(this.statusField)
+            && (!statusnetworkitem.required_model_acl_action || this.model.checkAccess(statusnetworkitem.required_model_acl_action))
+            && (!statusnetworkitem.required_model_state || this.model.checkModelState(statusnetworkitem.required_model_state))
+        );
+    }
+
+    /**
      * returns the primary status item
      */
     get primaryItem() {
-        for (let statusnetworkitem of this.statusNetwork) {
-
-            const aclCheck = (!statusnetworkitem.required_model_acl_action || this.model.checkAccess(statusnetworkitem.required_model_acl_action));
-
-            if (aclCheck && statusnetworkitem.status_from == this.model.getField(this.statusField) && (!statusnetworkitem.required_model_state || this.model.checkModelState(statusnetworkitem.required_model_state))) {
-                return statusnetworkitem;
-            }
-        }
-
-        return false;
+        return this.allItems[0] ?? false;
     }
 
     /**
      * a getter for all secoindray status items
      */
     get secondaryItems() {
-        let retArray = [];
-        let firstHit = false;
-        for (let statusnetworkitem of this.statusNetwork) {
-
-            const aclCheck = (!statusnetworkitem.required_model_acl_action || this.model.checkAccess(statusnetworkitem.required_model_acl_action));
-
-            if (aclCheck && statusnetworkitem.status_from == this.model.getField(this.statusField) && (!statusnetworkitem.required_model_state || this.model.checkModelState(statusnetworkitem.required_model_state))) {
-
-                if (this.onlyDropdown || firstHit) {
-                    retArray.push(statusnetworkitem);
-                }
-
-                if (!firstHit) firstHit = true;
-            }
-        }
-        return retArray;
+        return this.onlyDropdown ? this.allItems : this.allItems.slice(1);
     }
 
     /**

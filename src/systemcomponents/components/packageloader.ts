@@ -1,196 +1,178 @@
 /**
  * @module SystemComponents
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, computed, ElementRef, inject, OnInit, Signal, signal, viewChild, WritableSignal} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {language} from '../../services/language.service';
 import {toast} from '../../services/toast.service';
 import {metadata} from '../../services/metadata.service';
 import {modal} from "../../services/modal.service";
+import {configurationService} from "../../services/configuration.service";
 import {PackageLoaderReloadLoadedModal} from "./packageloaderreloadloadedmodal";
 import {PackageValidationResultModal} from "./packagevalidationresultmodal";
+import {PackageLoaderService} from "../services/packageloader.service";
+import {PackageLoaderRepositoryI} from "../interfaces/systemcomponents.interfaces";
 
 /**
- * @ignore
+ * admin page that lists the packages and languages of a repository grouped by status and loads, reloads or removes them
  */
-declare var _;
-
 @Component({
     selector: 'package-loader',
     templateUrl: '../templates/packageloader.html',
+    providers: [PackageLoaderService],
     standalone: false
 })
 export class PackageLoader implements OnInit {
 
-    public scope: string = 'essentials';
-    public loading: boolean = true;
-    public packagefilterterm: string = '';
+    /**
+     * the id of the admin component
+     */
+    public admincomponentid: string = null;
 
-    public repositories = [];
-    public repository: any;
-    public packages = [];
-    public versions = [];
-    public languages = [];
-    public opencrs: boolean = false;
-    public errorpackages: string[] = [];
-    public loadedPackages: string[] = [];
+    /**
+     * the packages and languages shown, shared with the child components
+     */
+    public packageLoader = inject(PackageLoaderService);
 
-    public validatePackagesVisible: boolean = false;
+    /**
+     * the language service
+     */
+    public language = inject(language);
 
-    constructor(
-        public language: language,
-        public backend: backend,
-        public toast: toast,
-        public metadata: metadata,
-        private modal: modal
-    ) {
+    /**
+     * the backend service
+     */
+    private backend = inject(backend);
 
-        this.backend.getRequest('configuration/packages/repositories').subscribe(
-            (res) => {
-                this.loading = false;
-                this.repositories = res;
+    /**
+     * the toast service
+     */
+    private toast = inject(toast);
 
-                if (this.repositories.length == 0) {
-                    this.repository = 'default';
-                    this.loadpackages();
-                } else if (this.repositories.length == 1) {
-                    this.repository = this.repositories[0];
-                    this.loadpackages();
-                }
-            },
-            (err) => {
-                this.loading = false;
-            },
-        );
-    }
+    /**
+     * the metadata service, for the capability configuration
+     */
+    private metadata = inject(metadata);
 
-    public ngOnInit() {
-        this.backend.getRequest('configuration/configurator/editor/configrepository').subscribe({
-            next: (res) => {
-                if (Object.keys(res).length != 0) this.validatePackagesVisible = true
-            }
-        })
+    /**
+     * the configuration service, for the capability configuration
+     */
+    private configurationService = inject(configurationService);
+
+    /**
+     * the modal service
+     */
+    private modal = inject(modal);
+
+    /**
+     * true when the validate packages action is available for this admin component
+     */
+    public validatePackagesVisible: WritableSignal<boolean> = signal<boolean>(false);
+
+    /**
+     * the subtitle with the number of loaded packages and languages
+     */
+    public summary: Signal<string> = computed(() => this.language.getLabelFormatted('LBL_PACKAGE_LOADER_SUMMARY', [this.packageLoader.loadedPackageCount(), this.packageLoader.loadedLanguageCount()]));
+
+    /**
+     * filename used for the exported system package download
+     */
+    public fileName: string = 'system-package.gz';
+
+    /**
+     * native anchor used to trigger the system package download
+     */
+    private downloadLink = viewChild<ElementRef<HTMLAnchorElement>>('downloadlink');
+
+    /**
+     * retrieves the repositories, which retrieves the packages when there is at most one
+     */
+    constructor() {
+        this.packageLoader.loadRepositories();
     }
 
     /**
-     * system package visible flag
+     * shows or hides the notice of the packages missing in the repository
      */
-    get systemPackageVisible() {
-        return this.metadata.configuration.getCapabilityConfig('adminpackages')?.system_package_visible;
+    public toggleErrorNotice(): void {
+        this.packageLoader.isErrorNoticeOpen.update(isOpen => !isOpen);
     }
 
-    get errorpackagesdisplay() {
-        return this.errorpackages.join(', ');
-    }
-
-    set repositoryname(value) {
-        this.repository.name = value;
-    }
-
-    get repositoryname() {
-        return this.repository && this.repository.name ? this.repository.name : '';
-    }
-    get repositoryaddurl() {
-        return this.repository && this.repository.id ? '/' + this.repository.id : '';
-    }
-
-    public loadpackages() {
-        this.loading = true;
-
-        this.packages = [];
-        this.languages = [];
-        this.opencrs = false;
-        this.errorpackages = [];
-
-        this.backend.getRequest('configuration/packages' + this.repositoryaddurl).subscribe({
-            next: (res) => {
-                this.loading = false;
-                try {
-                    let availableLanguages = this.language.getAvialableLanguages(true);
-                    for (let langpack of res.languages) {
-                        availableLanguages.some(thislanguage => {
-                            if (thislanguage.language == langpack.language_code) {
-                                langpack.installed = true;
-                                return true;
-                            }
-                        })
-                        this.languages.push(langpack);
-                    }
-
-                    this.loadedPackages = [...res.loaded.packages];
-
-                    // this results in all packages that are loaded locally but not existing remotely
-                    this.errorpackages = res.loaded.packages;
-
-                    for (let confpackage of res.packages) {
-                        let instIndex = res.loaded.packages.indexOf(confpackage.package);
-                        if (instIndex >= 0) {
-                            confpackage.installed = true;
-                            this.errorpackages.splice(instIndex, 1);
-                        } else {
-                            confpackage.installed = false;
-                        }
-                        this.packages.push(confpackage);
-                    }
-                    this.versions = res.versions;
-                    this.opencrs = res.opencrs;
-
-                } catch (e) {
-                    console.error(e);
-                }
-            },
-            error: (err) => {
-                this.loading = false;
-            }
+    /**
+     * checks whether the validate packages action is available for this admin component
+     */
+    public ngOnInit(): void {
+        this.backend.getRequest(`configuration/configurator/editor/${this.admincomponentid}`).subscribe({
+            next: (res) => this.validatePackagesVisible.set(Object.keys(res).length != 0)
         });
     }
 
-    public validatePackages() {
+    /**
+     * true when the reload of the system package is offered
+     */
+    get systemPackageVisible(): boolean {
+        return !!this.metadata.configuration.getCapabilityConfig('adminpackages')?.system_package_visible;
+    }
+
+    /**
+     * true when the export of the system package is offered
+     */
+    get exportSystemPackageVisible(): boolean {
+        return !!this.configurationService.getCapabilityConfig('adminpackages')?.export_system_package_enabled;
+    }
+
+    /**
+     * switches to the repository with the given id
+     * @param repositoryId
+     */
+    public selectRepository(repositoryId: string): void {
+        const repository: PackageLoaderRepositoryI = this.packageLoader.repositories().find(repo => repo.id == repositoryId);
+        if (repository) this.packageLoader.selectRepository(repository);
+    }
+
+    /**
+     * validates the loaded packages and shows the result
+     */
+    public validatePackages(): void {
         const awaitModal = this.modal.await('LBL_VALIDATING_PACKAGES');
         this.backend.getRequest('config/packages/validate').subscribe({
             next: (res) => {
+                awaitModal.next(true);
                 if (res.length == 0) {
                     this.toast.sendToast('LBL_NO_ERRORS_FOUND', 'success');
-                    awaitModal.next(true);
-                } else {
-                    this.modal.openStaticModal(PackageValidationResultModal).subscribe(ref => {
-                        ref.instance.erroneousPackages = res;
-                    })
-                    awaitModal.next(true);
+                    return;
                 }
-            }, error: () => {
-                awaitModal.next(true);
-            }
-        })
-    }
-
-    public selectRepository(repository) {
-        this.repository = repository;
-        this.loadpackages();
-    }
-
-    /**
-     * reload loaded packages
-     */
-    public reloadLoadedPackages() {
-
-        this.modal.openStaticModal(PackageLoaderReloadLoadedModal).subscribe(ref => {
-            const availableLanguages = this.language.getAvialableLanguages(true);
-            ref.instance.packages = this.packages.filter(p => p.installed && p.type != 'content').map(p => ({...p})).sort((a, b) => a.package != 'core' ? 1 : a.package.localeCompare(b.package));
-            ref.instance.languages = this.languages.filter(lang => availableLanguages.some(availableLang => availableLang.language == lang.language_code)).map(p => ({...p}));
-            ref.instance.repositoryAddUrl = this.repositoryaddurl;
+                this.modal.openStaticModal(PackageValidationResultModal).subscribe(ref => {
+                    ref.instance.erroneousPackages = res;
+                });
+            },
+            error: () => awaitModal.next(true)
         });
     }
 
     /**
-     * reload system package
+     * opens the dialog that reloads all loaded packages and languages; does nothing while a package or language is loaded or removed
      */
-    public reloadSystemPackage() {
+    public reloadLoadedPackages(): void {
+        if (this.packageLoader.isBusy()) return;
+
+        this.modal.openStaticModal(PackageLoaderReloadLoadedModal).subscribe(ref => {
+            ref.instance.packages = this.packageLoader.packages().filter(p => p.installed && p.type != 'content').map(p => ({...p})).sort((a, b) => a.package != 'core' ? 1 : a.package.localeCompare(b.package));
+            ref.instance.languages = this.packageLoader.languages().filter(lang => lang.installed).map(lang => ({...lang}));
+            ref.instance.repositoryAddUrl = this.packageLoader.repositoryAddUrl();
+        });
+    }
+
+    /**
+     * reloads the system package after a confirmation; does nothing while a package or language is loaded or removed
+     */
+    public reloadSystemPackage(): void {
+        if (this.packageLoader.isBusy()) return;
+
         this.modal.confirm('MSG_RELOAD_SYSTEM_PACKAGE', 'MSG_RELOAD_SYSTEM_PACKAGE').subscribe(answer => {
+            if (!answer || this.packageLoader.isBusy()) return;
 
-            if (!answer) return;
-
-            const loading = this.modal.await('LBL_LOADING')
+            const loading = this.modal.await('LBL_LOADING');
             this.backend.getRequest('configuration/package/system').subscribe({
                 next: () => {
                     loading.next(true);
@@ -203,6 +185,29 @@ export class PackageLoader implements OnInit {
                     this.toast.sendToast('ERR_FAILED_TO_EXECUTE', 'error');
                 }
             });
+        });
+    }
+
+    /**
+     * export the system package as a downloadable gz file
+     */
+    public exportSystemPackage(): void {
+        this.fileName = 'system-package.gz';
+
+        const loading = this.modal.await('LBL_DOWNLOADING');
+
+        this.backend.getDownloadPostRequestFile('configuration/package/system/generate').subscribe({
+            next: (res): void => {
+                this.downloadLink().nativeElement.href = res;
+                this.downloadLink().nativeElement.click();
+                loading.next(true);
+                loading.complete();
+            },
+            error: (err): void => {
+                loading.next(false);
+                loading.complete();
+                this.toast.sendToast(this.language.getLabel('ERR_EXPORT_FAILED'), 'error', err.error.message);
+            }
         });
     }
 }

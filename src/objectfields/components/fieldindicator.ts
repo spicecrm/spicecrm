@@ -2,7 +2,8 @@
  * @module ObjectFields
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { model } from '../../services/model.service';
 import { view } from '../../services/view.service';
@@ -17,6 +18,7 @@ import { fieldGeneric } from './fieldgeneric';
 @Component({
     selector: 'field-indicator',
     templateUrl: '../templates/fieldindicator.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldIndicator extends fieldGeneric {

@@ -95,7 +95,7 @@ class Configurator {
 	}
 
 	function handleOverrideFromArray($diffArray) {
-		$overrideArray = $this->readOverride();
+		$overrideArray = $this->readOverrideFile();
 		$this->previous_sugar_override_config_array = $overrideArray;
 		$overrideArray = SpiceUtils::spiceArrayMergeRecursive($overrideArray, $diffArray);
 
@@ -140,6 +140,18 @@ class Configurator {
 	function saveConfig() {
 		$this->handleOverride();
 		$this->clearCache();
+	}
+
+	/**
+	 * returns the settings currently stored in config_override.php
+	 * @return array
+	 */
+	function readOverrideFile(): array {
+		$spice_config = [];
+		if (is_readable('config_override.php')) {
+			include('config_override.php');
+		}
+		return $spice_config;
 	}
 
 	function readOverride() {

@@ -1,0 +1,62 @@
+# PDF-lib service (Node.js + Express + the SpiceCRM repo's own pdf-lib based PDF
+# processor scripts)
+#
+# Exposes each of the repo's pdf-lib consumer scripts as its own POST endpoint:
+#   POST /embed-xml-to-pdf     -> SalesDocs/TemplatePostProcessors/embedXmlToPdf.js
+#   POST /add-watermark-to-pdf -> OutputTemplates/TemplatePostProcessors/addWatermarkToPdf.js
+#   POST /extract-embedded-xml -> IncomingInvoices/PDFProcessors/extractEmbeddedXml.js
+#   POST /pdf-to-images        -> no script of the repo: one image per page of a PDF, rendered with
+#                                 poppler (pdftoppm/pdfinfo) plus substitute fonts, installed below
+#
+# The scripts (and the pdf-lib bundle/assets they need) are copied in unmodified, at
+# their exact original repo-relative paths under repo/, so each script's own
+# require()-relative paths to pdf-lib.min.js/pdf-lib.js/sRGB.icc keep resolving
+# without any changes. See docker/pdflib/server.js and docker/readme.md for details.
+
+FROM node:20-alpine
+
+# pdf-lib manipulates a PDF but cannot rasterize one, so /pdf-to-images renders the pages
+# with poppler: pdftoppm draws them, pdfinfo reports the page sizes the scaling is computed from.
+#
+# The fonts are not optional. A PDF may name a font without embedding it - the 14 standard PDF fonts
+# (Helvetica, Times, Courier, Symbol, ZapfDingbats) are expected to be present on the renderer, and
+# airline tickets and hotel invoices routinely rely on that. With no font installed poppler cannot
+# substitute, reports "Couldn't find a font for 'Helvetica'" and draws the page with every glyph
+# missing: the logos, rules and table fills come out, the text silently does not.
+#   font-urw-base35  the URW substitutes for exactly those 14 standard fonts
+#   font-liberation  metric compatible stand-ins for Arial / Times New Roman / Courier New
+#   font-noto        a broad Unicode fallback for anything else a document names
+RUN apk add --no-cache poppler-utils font-urw-base35 font-liberation font-noto
+
+ENV NODE_ENV=production \
+    PORT=3600
+
+WORKDIR /app
+
+COPY docker/pdflib/package.json ./
+RUN npm install --omit=dev
+
+COPY docker/pdflib/server.js ./
+
+# pdf-lib bundle + addWatermarkToPdf.js (OutputTemplates/TemplatePostProcessors)
+COPY api/extensions/modules/OutputTemplates/TemplatePostProcessors/pdf-lib.min.js repo/api/extensions/modules/OutputTemplates/TemplatePostProcessors/pdf-lib.min.js
+COPY api/extensions/modules/OutputTemplates/TemplatePostProcessors/pdf-lib.js repo/api/extensions/modules/OutputTemplates/TemplatePostProcessors/pdf-lib.js
+COPY api/extensions/modules/OutputTemplates/TemplatePostProcessors/addWatermarkToPdf.js repo/api/extensions/modules/OutputTemplates/TemplatePostProcessors/addWatermarkToPdf.js
+
+# embedXmlToPdf.js + the sRGB ICC profile it embeds for the PDF/A-3 OutputIntent (SalesDocs/TemplatePostProcessors)
+COPY api/extensions/modules/SalesDocs/TemplatePostProcessors/embedXmlToPdf.js repo/api/extensions/modules/SalesDocs/TemplatePostProcessors/embedXmlToPdf.js
+COPY api/extensions/modules/SalesDocs/TemplatePostProcessors/sRGB.icc repo/api/extensions/modules/SalesDocs/TemplatePostProcessors/sRGB.icc
+
+# extractEmbeddedXml.js (IncomingInvoices/PDFProcessors)
+COPY api/extensions/modules/IncomingInvoices/PDFProcessors/extractEmbeddedXml.js repo/api/extensions/modules/IncomingInvoices/PDFProcessors/extractEmbeddedXml.js
+
+RUN chown -R node:node /app
+
+USER node
+
+EXPOSE 3600
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+    CMD node -e "require('http').get('http://127.0.0.1:'+(process.env.PORT||3600)+'/health', r => process.exit(r.statusCode===200?0:1)).on('error', () => process.exit(1))"
+
+CMD ["node", "server.js"]

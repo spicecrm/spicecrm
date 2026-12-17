@@ -4,6 +4,7 @@
 import {CommonModule} from '@angular/common';
 import {NgModule} from '@angular/core';
 import {FormsModule} from '@angular/forms';
+import {DragDropModule} from '@angular/cdk/drag-drop';
 
 import {ObjectFields} from '../../objectfields/objectfields';
 import {GlobalComponents} from '../../globalcomponents/globalcomponents';
@@ -18,6 +19,10 @@ import {OrgunitsChartOrgViewOrgunit} from "./components/orgunitschartvieworgunit
 import {OrgunitsChartViewBoxAdd} from "./components/orgunitschartviewboxadd";
 import {OrgunitsChartViewBoxAddOptions} from "./components/orgunitschartviewboxaddoptions";
 import {OrgunitsChartContainer} from "./components/orgunitschartcontainer";
+import {OrgunitsChartViewHead} from "./components/orgunitschartviewhead";
+import {OrgunitsChartList} from "./components/orgunitschartlist";
+import {OrgunitsChartListRow} from "./components/orgunitschartlistrow";
+import {OrgunitsPopoverMembers} from "./components/orgunitspopovermembers";
 
 /**
  * a module to render org units and allow the chart view on an org structure
@@ -30,7 +35,8 @@ import {OrgunitsChartContainer} from "./components/orgunitschartcontainer";
         GlobalComponents,
         ObjectComponents,
         SystemComponents,
-        DirectivesModule
+        DirectivesModule,
+        DragDropModule
     ],
     declarations: [
         OrgunitsChartView,
@@ -39,7 +45,11 @@ import {OrgunitsChartContainer} from "./components/orgunitschartcontainer";
         OrgunitsChartViewBoxAdd,
         OrgunitsChartViewBoxAddOptions,
         OrgunitsChartConnector,
-        OrgunitsChartContainer
+        OrgunitsChartContainer,
+        OrgunitsChartViewHead,
+        OrgunitsChartList,
+        OrgunitsChartListRow,
+        OrgunitsPopoverMembers
     ]
 })
 export class ModuleOrgunits {

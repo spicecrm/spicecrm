@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, ElementRef, OnInit, Renderer2, OnDestroy, SkipSelf} from '@angular/core';
+import {Component, ElementRef, OnInit, Renderer2, OnDestroy, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
@@ -15,6 +15,7 @@ import {navigation} from "../../../services/navigation.service";
 
 @Component({
     templateUrl: '../templates/fieldactivityparticipationpanel.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldActivityParticipationPanel extends fieldGeneric implements OnInit, OnDestroy  {

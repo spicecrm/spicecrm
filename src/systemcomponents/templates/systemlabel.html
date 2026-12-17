@@ -1,10 +1,9 @@
-<ng-container *ngIf="!language.inlineEditEnabled; else labelListenerContainer">
-    <span *ngIf="length === 'long'; else notLong" [innerHTML]="sanitizer.bypassSecurityTrustHtml( getLabel() )"></span>
-    <ng-template #notLong>{{getLabel()}}</ng-template>
-</ng-container>
-<ng-template #labelListenerContainer>
-    <span (dblclick)="onDblClick($event)" (contextmenu)="onRightClick($event)">
-        <span *ngIf="length === 'long'; else notLong2" [innerHTML]="sanitizer.bypassSecurityTrustHtml( getLabel() )"></span>
-        <ng-template #notLong2>{{getLabel()}}</ng-template>
-    </span>
-</ng-template>
+@if (!language.inlineEditEnabled) { @if (length === 'long') {
+<span [innerHTML]="sanitizer.bypassSecurityTrustHtml( getLabel() )"></span>
+} @else { {{getLabel()}} } } @else {
+<span (dblclick)="onDblClick($event)" (contextmenu)="onRightClick($event)">
+  @if (length === 'long') {
+  <span [innerHTML]="sanitizer.bypassSecurityTrustHtml( getLabel() )"></span>
+  } @else { {{getLabel()}} }
+</span>
+}

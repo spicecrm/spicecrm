@@ -13,17 +13,23 @@
                 <input type="text" class="slds-input" [(ngModel)]="inputData.url_name">
             </div>
         </div>
-        <div class="slds-form-element slds-p-horizontal--xx-small">
+        <div class="slds-form-element">
+            <label class="slds-form-element__label"><system-label label="LBL_ICON"/></label>
+            <div class="slds-form-element__control">
+                <system-input-icon [(ngModel)]="inputData.icon"/>
+            </div>
+        </div>
+        <div class="slds-form-element slds-p-horizontal_xx-small">
             <label class="slds-form-element__label"><system-label label="LBL_DESCRIPTION"></system-label></label>
             <div class="slds-form-element__control">
-                <textarea style="height:250px" class="slds-textarea slds-scrollable--y slds-m-vertical--xx-small" [(ngModel)]="inputData.description"></textarea>
+                <textarea style="height:250px" class="slds-textarea slds-scrollable_y slds-m-vertical_xx-small" [(ngModel)]="inputData.description"></textarea>
             </div>
         </div>
     </system-modal-content>
     <system-modal-footer>
         <div class="slds-grid">
-            <button class="slds-button slds-button--neutral" (click)="close()"><system-label label="LBL_CANCEL"></system-label></button>
-            <button class="slds-button slds-button--brand" (click)="save()"><system-label label="LBL_SAVE"></system-label></button>
+            <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CANCEL"></system-label></button>
+            <button class="slds-button slds-button_brand" (click)="save()"><system-label label="LBL_SAVE"></system-label></button>
         </div>
     </system-modal-footer>
 </system-modal>

@@ -1,33 +1,51 @@
 <system-modal>
-    <system-modal-header (close)="close()"></system-modal-header>
-    <system-modal-content>
-        <div *ngIf="isOutbound" class="slds-form-element slds-size--1-of-1">
-            <label class="slds-truncate slds-form-element__label"><system-label label="LBL_TEST_EMAIL"></system-label></label>
-            <input type="text" [(ngModel)]="testemailaddress" class="slds-input"/>
-        </div>
-        <div class="slds-p-vertical--x-small">
-            <div *ngIf="isInbound" class="slds-grid slds-grid_vertical-align-center slds-p-vertical--xxx-small">
-                <div><system-label label="LBL_IMAP"></system-label></div>
-                <system-utility-icon *ngIf="imapStatus !== undefined" size="xx-small" [icon]="imapIcon" [colorclass]="imapStatus ? 'slds-icon-text-success' : 'slds-icon-text-error'" class="slds-m-left--xx-small"></system-utility-icon>
-            </div>
-            <div *ngIf="isOutbound" class="slds-grid slds-grid_vertical-align-center slds-p-vertical--xxx-small">
-                <div><system-label label="LBL_SMTP"></system-label></div>
-                <system-utility-icon *ngIf="smtpStatus !== undefined" size="xx-small" [icon]="smtpIcon" [colorclass]="smtpStatus ? 'slds-icon-text-success' : 'slds-icon-text-error'" class="slds-m-left--xx-small"></system-utility-icon>
-            </div>
-        </div>
-    </system-modal-content>
-    <system-modal-footer>
-        <div class="slds-grid slds-grid--vertical-align-center">
-            <div *ngIf="testing" class="slds-grid slds-grid--vertical-align-center">
-                <system-spinner size="10"></system-spinner>
-                <span class="slds-p-horizontal--xx-small"><system-label label="LBL_TESTING"></system-label></span>
-            </div>
-            <div *ngIf="!testing && (validConnection !== undefined || !!errorMessage)" class="slds-grid slds-grid--vertical-align-center">
-                <system-utility-icon [icon]="validConnection ? 'check' : 'error'" size="x-small" [colorclass]="validConnection ? 'slds-icon-text-success' : 'slds-icon-text-error'"></system-utility-icon>
-                <span *ngIf="!!errorMessage" class="slds-p-horizontal--xx-small slds-text-color--error">{{errorMessage}}</span>
-            </div>
-            <button class="slds-col--bump-left slds-button slds-button--neutral" (click)="close()"><system-label label="LBL_CLOSE"></system-label></button>
-            <button class="slds-button slds-button--brand" (click)="testConnection()"><system-label label="LBL_TEST"></system-label></button>
-        </div>
-    </system-modal-footer>
+  <system-modal-header (close)="close()"></system-modal-header>
+  <system-modal-content>
+    @if (isOutbound) {
+    <div class="slds-form-element slds-size_1-of-1">
+      <label class="slds-truncate slds-form-element__label"><system-label label="LBL_TEST_EMAIL"></system-label></label>
+      <input type="text" [(ngModel)]="testemailaddress" class="slds-input" />
+    </div>
+    }
+    <div class="slds-p-vertical_x-small">
+      @if (isInbound) {
+      <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xxx-small">
+        <div><system-label label="LBL_IMAP"></system-label></div>
+        @if (imapStatus !== undefined) {
+        <system-utility-icon size="xx-small" [icon]="imapIcon" [colorclass]="imapStatus ? 'slds-icon-text-success' : 'slds-icon-text-error'" class="slds-m-left_xx-small"></system-utility-icon>
+        }
+      </div>
+      } @if (isOutbound) {
+      <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xxx-small">
+        <div><system-label label="LBL_SMTP"></system-label></div>
+        @if (smtpStatus !== undefined) {
+        <system-utility-icon size="xx-small" [icon]="smtpIcon" [colorclass]="smtpStatus ? 'slds-icon-text-success' : 'slds-icon-text-error'" class="slds-m-left_xx-small"></system-utility-icon>
+        }
+      </div>
+      }
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_vertical-align-center">
+      @if (testing) {
+      <div class="slds-grid slds-grid_vertical-align-center">
+        <system-spinner size="10"></system-spinner>
+        <span class="slds-p-horizontal_xx-small"><system-label label="LBL_TESTING"></system-label></span>
+      </div>
+      } @if (!testing && (validConnection !== undefined || !!errorMessage)) {
+      <div class="slds-grid slds-grid_vertical-align-center">
+        <system-utility-icon [icon]="validConnection ? 'check' : 'error'" size="x-small" [colorclass]="validConnection ? 'slds-icon-text-success' : 'slds-icon-text-error'"></system-utility-icon>
+        @if (!!errorMessage) {
+        <span class="slds-p-horizontal_xx-small slds-text-color_error">{{errorMessage}}</span>
+        }
+      </div>
+      }
+      <button class="slds-col_bump-left slds-button slds-button_neutral" (click)="close()">
+        <system-label label="LBL_CLOSE"></system-label>
+      </button>
+      <button class="slds-button slds-button_brand" (click)="testConnection()">
+        <system-label label="LBL_TEST"></system-label>
+      </button>
+    </div>
+  </system-modal-footer>
 </system-modal>

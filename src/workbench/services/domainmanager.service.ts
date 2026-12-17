@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {EventEmitter, Injectable, signal} from "@angular/core";
+import {EventEmitter, Injectable, signal, Type} from "@angular/core";
 import {backend} from '../../services/backend.service';
 import {language} from '../../services/language.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -14,6 +14,10 @@ import {
     DomainValidation,
     DomainValidationValue
 } from "../interfaces/domainmanager.interfaces";
+import {DomainManagerFieldValidationOptions} from "../components/domainmanagerfieldvalidationoptions";
+import {DomainManagerFieldValidationForeign} from "../components/domainmanagerfieldvalidationforeign";
+import {DomainValidationValues} from "../components/domainvalidationvalues";
+import {DomainValidationForeign} from "../components/domainvalidationforeign";
 
 @Injectable()
 export class domainmanager {
@@ -52,6 +56,11 @@ export class domainmanager {
      * the currently selected scope field
      */
     public currentDomainScope: string;
+
+    /**
+     * the id of the currently selected domain field validation
+     */
+    public currentDomainValidation = signal<string>(undefined);
 
     public languagelabels: any[] = [];
     public languagetranslations: any[] = [];
@@ -123,6 +132,38 @@ export class domainmanager {
         return this.domainfieldvalidations().find(v => v.id == validationid);
     }
 
+    /**
+     * components used to manage the values of a domain field validation, keyed by validation_type
+     */
+    public validationComponents: {[validationType: string]: Type<any>} = {
+        foreign: DomainManagerFieldValidationForeign
+    };
+
+    /**
+     * resolves the component used to manage the values of the validation with the given ID based on its validation_type, falling back to the options component for any type without a dedicated one
+     * @param validationid
+     */
+    public getValidationComponent(validationid): Type<any> {
+        const validationType = this.getValidationById(validationid)?.validation_type ?? '';
+        return this.validationComponents[validationType] ?? DomainManagerFieldValidationOptions;
+    }
+
+
+    /**
+     * components used to render the details of a domain field validation in a panel, keyed by validation_type
+     */
+    public validationDetailComponents: {[validationType: string]: Type<unknown>} = {
+        foreign: DomainValidationForeign
+    };
+
+    /**
+     * resolves the component used to render the details of the validation with the given ID based on its validation_type, falling back to the values component for any type without a dedicated one
+     * @param validationid
+     */
+    public getValidationDetailComponent(validationid: string): Type<unknown> {
+        const validationType = this.getValidationById(validationid)?.validation_type ?? '';
+        return this.validationDetailComponents[validationType] ?? DomainValidationValues;
+    }
 
     /**
      * returns validation values filtered by validationid

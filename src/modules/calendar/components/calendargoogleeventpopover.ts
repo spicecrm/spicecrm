@@ -118,7 +118,7 @@ export class CalendarGoogleEventPopover implements AfterViewInit {
             };
         }
 
-        this.nubbinClass = (popoverSide == 'left' ? 'slds-nubbin--right-' : 'slds-nubbin--left-') + popoverPosition;
+        this.nubbinClass = (popoverSide == 'left' ? 'slds-nubbin_right-' : 'slds-nubbin_left-') + popoverPosition;
     }
 
     /**

@@ -10,7 +10,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/admin/systrashcan',
-        'oldroute'    => '/systrashcan',
         'class'       => SysTrashCanRecoveryController::class,
         'function'    => 'getTrashedRecords',
         'description' => 'get all records contained in trash can',
@@ -56,7 +55,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/admin/systrashcan/related/{transactionid}/{recordid}',
-        'oldroute'    => '/systrashcan/related/{transactionid}/{recordid}',
         'class'       => SysTrashCanRecoveryController::class,
         'function'    => 'getRelatedTrashRecords',
         'description' => 'get all related records corresponding to specified transaction id and record id',
@@ -81,7 +79,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/admin/systrashcan/recover/{recordid}',
-        'oldroute'    => '/systrashcan/recover/{id}',
         'class'       => SysTrashCanRecoveryController::class,
         'function'    => 'recoverTrashedRecords',
         'description' => 'recover specified trashed record and optionally its related records',

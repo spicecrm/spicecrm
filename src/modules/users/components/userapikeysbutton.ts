@@ -4,6 +4,7 @@ import {modal} from "../../../services/modal.service";
 import {UserAPIKeysModal} from "./userapikeysmodal";
 import {apiKeyI} from "../interfaces/users.interfaces";
 import {backend} from "../../../services/backend.service";
+import {session} from "../../../services/session.service";
 
 @Component({
     selector: 'user-api-keys-button',
@@ -27,6 +28,18 @@ export class UserAPIKeysButton extends ObjectActionSetItemBase {
      * @private
      */
     private injector = inject(Injector);
+
+    /**
+     * session service
+     */
+    private session = inject(session);
+    /**
+     * disabled while impersonated
+     */
+    get disabled(): boolean {
+        return super.disabled || this.session.isImpersonated;
+    }
+
     /**
      * api keys array
      */

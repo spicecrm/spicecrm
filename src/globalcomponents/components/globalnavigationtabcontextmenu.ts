@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component, Input, ElementRef, HostListener
+  Component, Input, ElementRef, HostListener,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {navigation, objectTab} from "../../services/navigation.service";
 import {fromEvent} from "rxjs";
@@ -11,6 +12,7 @@ import {take} from "rxjs/operators";
 @Component({
     selector: 'global-navigation-tab-context-menu',
     templateUrl: '../templates/globalnavigationtabcontextmenu.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

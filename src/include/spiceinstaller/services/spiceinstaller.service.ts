@@ -1,9 +1,11 @@
 /**
  * @module SpiceInstaller
  */
-import { Component, EventEmitter, Injectable, ViewChild } from '@angular/core';
+import {Component, EventEmitter, inject, Injectable, signal, ViewChild} from '@angular/core';
 import { SpiceInstallerSetBackEnd } from '../components/spiceinstallersetbackend';
 import { BehaviorSubject, Subject } from 'rxjs';
+import {backend} from "../../../services/backend.service";
+import {toast} from "../../../services/toast.service";
 
 /**
  * the object to pass when a step is selected
@@ -49,6 +51,11 @@ export class spiceinstaller
     public dbdrivers: any = [];
 
     /**
+     * per optional db type, whether its php extension is loaded and whether its driver is deployed
+     */
+    public dbdriveravailability: {[type: string]: {extension: boolean, driver: boolean}} = {};
+
+    /**
      * database defaults
      */
     public db_host_name: string = '';
@@ -67,8 +74,8 @@ export class spiceinstaller
     /**
      * postgresql additional parameters
      */
-    public lc_collate: string = 'en_US.UTF-8';
-    public lc_ctype: string = 'en_US.UTF-8';
+    public lc_collate: string = 'en_US.utf8';
+    public lc_ctype: string = 'en_US.utf8';
 
     /**
      * oracle additional parameters
@@ -111,6 +118,11 @@ export class spiceinstaller
 
     public jumpSubject = new Subject<any>();
 
+    /**
+     * the step the wizard was on before the currently selected one, tells whether the last jump moved forward or backward
+     */
+    public previousStep: stepObject;
+
     public nameFormats = {
         's f l': 'Mr. David Livingstone',
         'f l': 'David Livingstone',
@@ -121,6 +133,20 @@ export class spiceinstaller
         'l s f': 'Livingstone Mr. David',
         'l f s': 'Livingstone David Mr.'
     };
+    /**
+     * stores installing flag
+     */
+    public installing = signal<boolean>(false)
+    /**
+     * reference to the backend service
+     * @private
+     */
+    private backend = inject(backend);
+    /**
+     * reference to the toast service
+     * @private
+     */
+    private toast = inject(toast);
 
     constructor() {
         this.configObject = {
@@ -130,8 +156,10 @@ export class spiceinstaller
             fts: {},
             credentials: {},
             preferences: {},
-            language: ''
+            language: 'en_us'
         };
+        // the installer wizard currently only runs these 3 steps; licence, fts, credentials, preferences and
+        // review remain as components (used elsewhere, e.g. the first-startup modal) but are not part of this wizard
         this.steps = [
             {
                 id: 'setbackend',
@@ -144,34 +172,9 @@ export class spiceinstaller
                 completed: false,
             },
             {
-                id: 'licence',
-                name: 'Licence',
-                completed: false,
-            },
-            {
                 id: 'database',
                 name: 'Database',
                 completed: false,
-            },
-            {
-                id: 'fts',
-                name: 'FTS',
-                completed: false
-            },
-            {
-                id: 'credentials',
-                name: 'Credentials',
-                completed: false
-            },
-            {
-                id: 'preferences',
-                name: 'Output & Export',
-                completed: false
-            },
-            {
-                id: 'review',
-                name: 'Review & Install',
-                completed: false
             }
         ];
         this.selectedStep = this.steps[0];
@@ -208,7 +211,37 @@ export class spiceinstaller
 
     public jump( destination: stepObject ) {
         if ( !destination ) return;
+        this.previousStep = this.selectedStep;
         this.selectedStep = destination;
     }
 
+    /**
+     * runs the actual installation; on success the app is reloaded so it picks up the freshly written config.php and the install-mode first-startup flow
+     */
+    public install() {
+
+        this.installing.set(true);
+
+        this.backend.postRequest('install/process', {}, this.configObject).subscribe({
+            next: (response: any) => {
+
+                this.installing.set(false);
+
+                let res = response;
+                if (!res.success) {
+                    for (let e in res.errors) {
+                        this.toast.sendToast('Error with: ' + e, 'error');
+                    }
+                } else {
+                    window.location.href = window.location.href.replace("#/install", "");
+                }
+            },
+            error: (error: any) => {
+
+                this.installing.set(false);
+
+                this.toast.sendAlert(error.error || error.message || 'installation failed', 'error');
+            }
+        });
+    }
 }

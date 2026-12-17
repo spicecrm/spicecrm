@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    AfterViewInit, Component, ElementRef, ViewChild, ViewContainerRef,
-    OnDestroy
+  AfterViewInit, Component, ElementRef, ViewChild, ViewContainerRef,
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {metadata} from '../../services/metadata.service';
@@ -17,6 +18,7 @@ import {Subscription} from "rxjs";
     selector: 'object-recordview-container',
     templateUrl: '../templates/objectrecordviewcontainer.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordViewContainer implements OnDestroy, AfterViewInit {
@@ -39,8 +41,10 @@ export class ObjectRecordViewContainer implements OnDestroy, AfterViewInit {
 
         this.componentSubscriptions.add(
             this.navigationtab.activeRoute$.subscribe(route => {
-                if (this.module != route.params.module || this.id != route.params.id) {
-                    this.module = route.params.module;
+                const module = this.resolveModule(route);
+
+                if (this.module != module || this.id != route.params.id) {
+                    this.module = module;
                     this.id = route.params.id;
 
                     if (this.initialized) {
@@ -54,6 +58,27 @@ export class ObjectRecordViewContainer implements OnDestroy, AfterViewInit {
                 this.handleMessage(message);
             })
         );
+    }
+
+    /**
+     * the module of the route, falling back to the module named in the path when the route has no module parameter, and writing it back so the views rendered inside can read it
+     * @param route
+     */
+    private resolveModule(route: {params: any, path?: string}): string {
+        if (route.params?.module) return route.params.module;
+
+        // a module specific route like module/Travels/:id names the module in the path rather than passing it as a parameter
+        const segments = route.path ? route.path.split('/') : [];
+        const moduleIndex = segments.indexOf('module');
+
+        if (moduleIndex == -1) return route.params?.module;
+
+        const module = segments[moduleIndex + 1];
+        if (!module || module.substring(0, 1) == ':') return route.params?.module;
+
+        this.navigationtab.activeRoute.params.module = module;
+
+        return module;
     }
 
     public handleMessage(message) {

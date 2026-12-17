@@ -120,23 +120,32 @@ class SpiceSwaggerPath
             ];
         }
 
+        # a route that authenticates nobody overrides the global security requirement with an empty one
+        if (!empty($this->route['options']['noAuth'])) {
+            $this->pathArray['security'] = [];
+        }
+
         if (!empty($this->route['responses'])) {
             foreach ($this->route['responses'] as $httpCode => $response) {
 
                # parse the response properties
-                if ($response['content']) {
+                if (!empty($response['content'])) {
 
-                    foreach ($response['content'] as $content) {
+                    foreach ($response['content'] as $contentType => $content) {
 
                         # if the schema has a type, parse the referenced schema and add it to the response, otherwise parse a statically defined schema with properties
                         switch ($content['schema']['type']) {
                             case ValidationMiddleware::TYPE_BOOL:
                                 $currentParameter = new SpiceSwaggerParameter('bool', ['type' => ValidationMiddleware::TYPE_BOOL], $this->beanSchemas);
-                                $response['content']['application/json']['schema'] = $currentParameter->generateSwaggerSchemaParameter()['properties']['bool'];
+                                $response['content'][$contentType]['schema'] = $currentParameter->generateSwaggerSchemaParameter()['properties']['bool'];
                                 break;
                             case ValidationMiddleware::TYPE_BEAN_SCHEMA:
                                 $currentParameter = new SpiceSwaggerParameter('bean', ['type' => ValidationMiddleware::TYPE_BEAN_SCHEMA], $this->beanSchemas);
-                                $response['content']['application/json']['schema'] = $currentParameter->generateSwaggerSchemaParameter()['properties']['bean'];
+                                $response['content'][$contentType]['schema'] = $currentParameter->generateSwaggerSchemaParameter()['properties']['bean'];
+                                break;
+                            case SpiceSwaggerParameter::TYPE_ARRAY:
+                                $currentParameter = new SpiceSwaggerParameter('array', $content['schema'], $this->beanSchemas);
+                                $response['content'][$contentType]['schema'] = $currentParameter->generateSwaggerSchemaParameter()['properties']['array'];
                                 break;
                             case ValidationMiddleware::TYPE_ONE_OF:
                                 $oneOf = [];
@@ -145,15 +154,28 @@ class SpiceSwaggerPath
                                     $oneOf[] = $currentParameter->generateSwaggerSchemaParameter()['properties']['schema'];
                                 }
 
-                                $response['content']['application/json']['schema'] = ['oneOf' => $oneOf];
+                                $response['content'][$contentType]['schema'] = ['oneOf' => $oneOf];
                                 break;
                             default:
                                 $properties = [];
-                                foreach ($content['schema']['properties'] as $name => $property) {
+                                foreach ($content['schema']['properties'] ?? [] as $name => $property) {
                                     $currentParameter = new SpiceSwaggerParameter($name, $property, $this->beanSchemas);
                                     $properties[$name] = $currentParameter->generateSwaggerSchemaParameter()['properties'][$name];
                                 }
-                                $response['content']['application/json']['schema']['properties'] = $properties;
+
+                                if (!empty($properties)) {
+                                    $response['content'][$contentType]['schema']['properties'] = $properties;
+                                }
+
+                                if (isset($content['schema']['additionalProperties'])) {
+                                    $response['content'][$contentType]['schema']['additionalProperties'] = SpiceSwaggerParameter::resolveAdditionalProperties($content['schema']['additionalProperties'], $this->beanSchemas);
+                                }
+
+                                # the keys of a map, e.g. module names, are converted like a parameter so a Spice type becomes an OpenAPI type
+                                if (isset($content['schema']['propertyNames'])) {
+                                    $currentParameter = new SpiceSwaggerParameter('propertyNames', $content['schema']['propertyNames'], $this->beanSchemas);
+                                    $response['content'][$contentType]['schema']['propertyNames'] = $currentParameter->generateSwaggerSchemaParameter()['properties']['propertyNames'];
+                                }
                         }
                     }
                 }

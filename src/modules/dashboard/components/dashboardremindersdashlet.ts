@@ -1,7 +1,7 @@
 /**
  * @module ModuleDashboard
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
@@ -15,6 +15,7 @@ declare var moment: any;
 @Component({
     selector: 'dashboard-reminders-dashlet',
     templateUrl: '../templates/dashboardremindersdashlet.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardRemindersDashlet {

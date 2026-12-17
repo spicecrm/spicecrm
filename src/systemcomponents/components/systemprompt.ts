@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import { Component, Input, OnInit, AfterViewInit, ViewChild } from '@angular/core';
+import { Component, Input, OnInit, AfterViewInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { language } from '../../services/language.service';
 import { Observable ,  Subject } from 'rxjs';
 
@@ -14,6 +14,7 @@ declare var _;
 @Component({
     selector: 'system-prompt',
     templateUrl: '../templates/systemprompt.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemPrompt implements OnInit, AfterViewInit {

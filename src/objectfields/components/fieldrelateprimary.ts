@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {popup} from '../../services/popup.service';
 import {fieldRelate} from "./fieldrelate";
 
@@ -9,6 +9,7 @@ import {fieldRelate} from "./fieldrelate";
     selector: 'field-relate-primary',
     templateUrl: '../templates/fieldrelate.html',
     providers: [popup],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldRelatePrimary extends fieldRelate implements OnInit, OnDestroy {
@@ -18,7 +19,7 @@ export class fieldRelatePrimary extends fieldRelate implements OnInit, OnDestroy
         this.relateIdField = this.fieldname + '_id';
         this.relateNameField = this.fieldname + '_name';
         this.relateType = fieldDefs.module;
-        this.isAuthorized = this.metadata.checkModuleAcl(this.relateType, 'list') || this.metadata.checkModuleAcl(this.relateType, 'listrelated');
+        this.isAuthorized = this.metadata.canDisplayRelatedRecords(this.relateType);
         this.handleRelateFIlterField();
     }
 

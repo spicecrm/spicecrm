@@ -1,7 +1,7 @@
 /*
 SpiceUI 2021.01.001
 
-Copyright (c) 2016-present, aac services.k.s - All rights reserved.
+Copyright (c) 2016-present, SpiceCRM Flexco - All rights reserved.
 Redistribution and use in source and binary forms, without modification, are permitted provided that the following conditions are met:
 - Redistributions of source code must retain this copyright and license notice, this list of conditions and the following disclaimer.
 - Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
@@ -13,7 +13,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 /**
  * @module ObjectComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -33,6 +33,7 @@ declare var moment;
         '.objecttimeline-item-nubbin-right { height:  20px;width: 20px; margin-right: -10px; background-color: var(--color-white); transform: rotate(45deg); border-bottom: 1px solid var(--color-grey-5); border-left: 1px solid var(--color-grey-5)}',
         '.objecttimeline-item-nubbin-left { height:  20px;width: 20px; margin-left: -10px; background-color: var(--color-white); transform: rotate(-135deg); border-bottom: 1px solid var(--color-grey-5); border-left: 1px solid var(--color-grey-5)}'],
     providers: [model, modelattachments, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTimelineItemModule {
@@ -128,9 +129,9 @@ export class ObjectTimelineItemModule {
 
         // classes depending on side
         if (!this.side) {
-            this.itemside = {'slds-m-left--xx-small': true,};
+            this.itemside = {'slds-m-left_xx-small': true,};
         } else {
-            this.itemside = {'slds-m-right--xx-small': true, 'slds-grid--align-end': true};
+            this.itemside = {'slds-m-right_xx-small': true, 'slds-grid_align-end': true};
         }
         this.componentconfig = this.metadata.getComponentConfig('ObjectTimelineItemModule', 'Accounts');
 

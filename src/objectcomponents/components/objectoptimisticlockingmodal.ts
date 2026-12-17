@@ -2,7 +2,8 @@
  * @module ObjectComponents
  */
 import {
-    Component, OnInit
+  Component, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 
@@ -25,6 +26,7 @@ declare var moment: any;
         'table { border-bottom: none; }',
         'table tr:last-child td { border-bottom: none; }'
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectOptimisticLockingModal implements OnInit {

@@ -1,0 +1,23 @@
+<system-modal>
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_VALUE" />
+  </system-modal-header>
+  <system-modal-content margin="x-small">
+    @for (prop of properties; track prop) {
+    <div class="slds-form-element slds-m-bottom_x-small">
+      <label class="slds-form-element__label">{{prop}}</label>
+      <div class="slds-form-element__control">
+        <system-input-text [ngModel]="object()[prop]" (ngModelChange)="setValue(prop, $event)" />
+      </div>
+    </div>
+    }
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CLOSE" />
+    </button>
+    <button class="slds-button slds-button_brand" (click)="save()">
+      <system-label label="LBL_SAVE" />
+    </button>
+  </system-modal-footer>
+</system-modal>

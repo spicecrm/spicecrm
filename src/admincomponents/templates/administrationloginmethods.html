@@ -1,109 +1,117 @@
-<div class="slds-p-around--medium" [system-overlay-loading-spinner]="isLoading">
-    <div class="slds-grid slds-grid--align-spread">
-        <div class="slds-text-heading_small"><system-label label="LBL_2FA_CONFIGURATION"></system-label></div>
-        <div class="slds-p-bottom--x-small" style="white-space:nowrap">
-            <button class="slds-button slds-button--icon slds-button_neutral slds-button--icon-border" [disabled]="isLoading" (click)="cancel()">
-                <system-button-icon icon="close"></system-button-icon>
-            </button><button class="slds-button slds-button--icon slds-button_brand slds-button--icon-border slds-m-left--small" [disabled]="isLoading" (click)="save()">
-                <system-button-icon icon="check"></system-button-icon>
-            </button>
-        </div>
+<div class="slds-p-around_medium" [system-overlay-loading-spinner]="isLoading">
+  <div class="slds-grid slds-grid_align-spread">
+    <div class="slds-text-heading_small">
+      <system-label label="LBL_2FA_CONFIGURATION"></system-label>
     </div>
-    <div class="slds-grid slds-m-bottom--small">
-        <div class="slds-form-element slds-size--1-of-3 slds-p-right--xx-small">
-            <label class="slds-form-element__label">
-                <system-label label="LBL_REQUIRE_ON"></system-label>
-            </label>
-            <div class="slds-form-element__control">
-                <div class="slds-select_container">
-                    <select [(ngModel)]="config.requireOn" (ngModelChange)="handleRequireOnChange()" class="slds-select">
-                        <option value="">
-                            <system-label label="LBL_NEVER"></system-label>
-                        </option>
-                        <option value="always">
-                            <system-label label="LBL_ALWAYS"></system-label>
-                        </option>
-                        <option value="device_change">
-                            <system-label label="LBL_DEVICE_CHANGE"></system-label>
-                        </option>
-                    </select>
-                </div>
-            </div>
-        </div>
-        <div *ngIf="!!config.requireOn" class="slds-form-element slds-size--1-of-3 slds-p-left--xx-small slds-p-right--xx-small">
-            <label class="slds-form-element__label">
-                <system-label label="LBL_METHOD"></system-label>
-            </label>
-            <div class="slds-form-element__control">
-                <div class="slds-select_container">
-                    <select [(ngModel)]="config.twoFactorAuthMethod" class="slds-select">
-                        <option value="one_time_password">
-                            <system-label label="LBL_TOTP_AUTHENTICATION"></system-label>
-                        </option>
-                        <option value="sms">
-                            <system-label label="LBL_SMS"></system-label>
-                        </option>
-                        <option value="email">
-                            <system-label label="LBL_EMAIL"></system-label>
-                        </option>
-                        <option value="user_defined">
-                            <system-label label="LBL_USER_DEFINED"></system-label>
-                        </option>
-                    </select>
-                </div>
-            </div>
-        </div>
-        <div *ngIf="config.requireOn == 'device_change'" class="slds-form-element slds-size--1-of-3 slds-p-left--xx-small slds-p-right--xx-small">
-            <label class="slds-form-element__label">
-                <system-label label="LBL_TRUST_DEVICE_DURATION_DAYS"></system-label>
-            </label>
-            <div class="slds-form-element__control">
-                <input type="text" [(ngModel)]="config.trustDeviceDays" class="slds-input slds-text-align--right" size="3" style="width: auto;">
-            </div>
-        </div>
+    <div class="slds-p-bottom_x-small" style="white-space: nowrap">
+      <button class="slds-button slds-button_icon slds-button_neutral slds-button_icon-border" [disabled]="isLoading" (click)="cancel()">
+        <system-button-icon icon="close"></system-button-icon>
+      </button>
+      <button class="slds-button slds-button_icon slds-button_brand slds-button_icon-border slds-m-left_small" [disabled]="isLoading" (click)="save()">
+        <system-button-icon icon="check"></system-button-icon>
+      </button>
     </div>
-    <div class="slds-grid">
-        <div class="slds-form-element slds-size--1-of-3 slds-p-right--xx-small">
-            <label class="slds-form-element__label">
-                <system-label label="LBL_MAILBOX"></system-label>
-                ( <system-label label="LBL_SMS"></system-label> )
-            </label>
-            <div class="slds-form-element__control">
-                <div class="slds-select_container">
-                    <select [(ngModel)]="config.smsMailboxId" [disabled]="isLoading || smsmailboxes.length == 0" class="slds-select">
-                        <option value=""></option>
-                        @if (configurationService.getCapabilityConfig('gateway').enabled) {
-                            <option value="gateway">
-                                <system-label label="LBL_SYSTEM_GATEWAY"></system-label>
-                            </option>
-                        }
-                        <option *ngFor="let item of smsmailboxes" [value]="item.id">
-                            {{item.name}}
-                        </option>
-                    </select>
-                </div>
-            </div>
+  </div>
+  <div class="slds-grid slds-m-bottom_small">
+    <div class="slds-form-element slds-size_1-of-3 slds-p-right_xx-small">
+      <label class="slds-form-element__label">
+        <system-label label="LBL_REQUIRE_ON"></system-label>
+      </label>
+      <div class="slds-form-element__control">
+        <div class="slds-select_container">
+          <select [(ngModel)]="config.requireOn" (ngModelChange)="handleRequireOnChange()" class="slds-select">
+            <option value="">
+              <system-label label="LBL_NEVER"></system-label>
+            </option>
+            <option value="always">
+              <system-label label="LBL_ALWAYS"></system-label>
+            </option>
+            <option value="device_change">
+              <system-label label="LBL_DEVICE_CHANGE"></system-label>
+            </option>
+          </select>
         </div>
-        <div class="slds-form-element slds-size--1-of-3 slds-p-left--xx-small slds-p-right--xx-small">
-            <label class="slds-form-element__label">
-                <system-label label="LBL_MAILBOX"></system-label>
-                ( <system-label label="LBL_EMAIL"></system-label> )
-            </label>
-            <div class="slds-form-element__control">
-                <div class="slds-select_container">
-                    <select [(ngModel)]="config.emailMailboxId" [disabled]="isLoading || emailmailboxes.length == 0" class="slds-select">
-                        <option value=""></option>
-                        @if (configurationService.getCapabilityConfig('gateway').enabled) {
-                            <option value="gateway">
-                                <system-label label="LBL_SYSTEM_GATEWAY"></system-label>
-                            </option>
-                        }
-                        <option *ngFor="let item of emailmailboxes" [value]="item.id">
-                            {{item.name}}
-                        </option>
-                    </select>
-                </div>
-            </div>
-        </div>
+      </div>
     </div>
+    @if (!!config.requireOn) {
+    <div class="slds-form-element slds-size_1-of-3 slds-p-left_xx-small slds-p-right_xx-small">
+      <label class="slds-form-element__label">
+        <system-label label="LBL_METHOD"></system-label>
+      </label>
+      <div class="slds-form-element__control">
+        <div class="slds-select_container">
+          <select [(ngModel)]="config.twoFactorAuthMethod" class="slds-select">
+            <option value="one_time_password">
+              <system-label label="LBL_TOTP_AUTHENTICATION"></system-label>
+            </option>
+            <option value="sms">
+              <system-label label="LBL_SMS"></system-label>
+            </option>
+            <option value="email">
+              <system-label label="LBL_EMAIL"></system-label>
+            </option>
+            <option value="user_defined">
+              <system-label label="LBL_USER_DEFINED"></system-label>
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+    } @if (config.requireOn == 'device_change') {
+    <div class="slds-form-element slds-size_1-of-3 slds-p-left_xx-small slds-p-right_xx-small">
+      <label class="slds-form-element__label">
+        <system-label label="LBL_TRUST_DEVICE_DURATION_DAYS"></system-label>
+      </label>
+      <div class="slds-form-element__control">
+        <input type="text" [(ngModel)]="config.trustDeviceDays" class="slds-input slds-text-align_right" size="3" style="width: auto" />
+      </div>
+    </div>
+    }
+  </div>
+  <div class="slds-grid">
+    <div class="slds-form-element slds-size_1-of-3 slds-p-right_xx-small">
+      <label class="slds-form-element__label">
+        <system-label label="LBL_MAILBOX"></system-label>
+        (
+        <system-label label="LBL_SMS"></system-label>
+        )
+      </label>
+      <div class="slds-form-element__control">
+        <div class="slds-select_container">
+          <select [(ngModel)]="config.smsMailboxId" [disabled]="isLoading || smsmailboxes.length == 0" class="slds-select">
+            <option value=""></option>
+            @if (configurationService.getCapabilityConfig('gateway').enabled) {
+            <option value="gateway">
+              <system-label label="LBL_SYSTEM_GATEWAY"></system-label>
+            </option>
+            } @for (item of smsmailboxes; track item) {
+            <option [value]="item.id">{{item.name}}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="slds-form-element slds-size_1-of-3 slds-p-left_xx-small slds-p-right_xx-small">
+      <label class="slds-form-element__label">
+        <system-label label="LBL_MAILBOX"></system-label>
+        (
+        <system-label label="LBL_EMAIL"></system-label>
+        )
+      </label>
+      <div class="slds-form-element__control">
+        <div class="slds-select_container">
+          <select [(ngModel)]="config.emailMailboxId" [disabled]="isLoading || emailmailboxes.length == 0" class="slds-select">
+            <option value=""></option>
+            @if (configurationService.getCapabilityConfig('gateway').enabled) {
+            <option value="gateway">
+              <system-label label="LBL_SYSTEM_GATEWAY"></system-label>
+            </option>
+            } @for (item of emailmailboxes; track item) {
+            <option [value]="item.id">{{item.name}}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

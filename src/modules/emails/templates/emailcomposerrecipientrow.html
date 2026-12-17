@@ -1,0 +1,82 @@
+<div class="spice-email-composer__row slds-grid slds-grid_vertical-align-center">
+  <span class="spice-email-composer__label slds-form-element__label"><system-label [label]="label()"/></span>
+  <div class="slds-combobox_container slds-grow">
+    <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" [class.slds-is-open]="isOpen()" role="combobox">
+      <div class="slds-combobox__form-element" role="none">
+        <ul class="slds-listbox slds-listbox_horizontal slds-listbox_inline" role="listbox">
+          @for (recipient of recipients(); track recipient.id) {
+          <li class="slds-listbox-item" role="presentation">
+            <span class="slds-pill" role="option" [title]="recipient.email_address">
+              @if (recipient.parent_type) {
+              <span class="slds-pill__icon_container">
+                <system-icon [module]="recipient.parent_type" size="x-small"/>
+              </span>
+              }
+              <span class="slds-pill__label">{{recipient.email_address}}</span>
+              <button class="slds-button slds-button_icon slds-pill__remove" system-title="LBL_REMOVE" (click)="remove(recipient.id)">
+                <system-button-icon icon="close"/>
+              </button>
+            </span>
+          </li>
+          }
+          <li class="slds-listbox-item slds-grow" role="presentation">
+            <input #textInput type="text" class="slds-input spice-email-composer__input" autocomplete="off"
+                   [ngModel]="inputText()" (ngModelChange)="onInput($event)" (keydown)="onKeyDown($event)" (paste)="onPaste($event)"
+                   system-placeholder="LBL_ADD_EMAILADDRESS"/>
+          </li>
+        </ul>
+      </div>
+      @if (isOpen()) {
+      <div class="slds-dropdown slds-dropdown_fluid slds-dropdown_left" role="listbox">
+        @if (isSearchText()) {
+        @if (isSearching()) {
+        <system-spinner size="12" class="slds-grid slds-p-around_small"/>
+        } @else {
+        <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+          @for (result of searchResults(); track result.email_address_id + result.id) {
+          <li class="slds-listbox__item" role="presentation" (click)="selectSearchResult(result)">
+            <div class="slds-listbox__option slds-listbox__option_entity slds-media slds-media_center" role="option">
+              <span class="slds-media__figure"><system-icon [module]="result.module" size="x-small"/></span>
+              <span class="slds-media__body slds-truncate">{{result.summary_text}} · {{result.email_address}}</span>
+            </div>
+          </li>
+          } @empty {
+          <li class="slds-listbox__item slds-p-around_x-small" role="presentation"><system-label label="MSG_NO_RECORDS_FOUND"/></li>
+          }
+        </ul>
+        }
+        } @else if (isValidAddress()) {
+        <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+          <li class="slds-listbox__item" role="presentation" (click)="addTypedAddress()">
+            <div class="slds-listbox__option slds-listbox__option_plain slds-media slds-media_center" role="option">
+              <span class="slds-media__body slds-truncate"><system-label label="LBL_USE"/> <strong>{{inputText()}}</strong></span>
+            </div>
+          </li>
+        </ul>
+        } @else {
+        <div class="slds-p-around_x-small slds-grid slds-grid_vertical-align-center">
+          <system-utility-icon icon="warning" size="x-small" [colorclass]="'slds-icon-text-warning'" addclasses="slds-m-right_xx-small"/>
+          <span class="slds-truncate"><system-label label="LBL_INPUT_INVALID"/> "{{inputText()}}"</span>
+        </div>
+        }
+      </div>
+      }
+    </div>
+  </div>
+  <div class="slds-grid slds-grid_vertical-align-center slds-shrink-none">
+    @if (showCcLink()) {
+    <a href="javascript:void(0);" class="slds-m-right_x-small" (click)="showRow$.emit('cc')"><system-label label="LBL_CC"/></a>
+    }
+    @if (showBccLink()) {
+    <a href="javascript:void(0);" class="slds-m-right_x-small" (click)="showRow$.emit('bcc')"><system-label label="LBL_BCC"/></a>
+    }
+    @if (showReplyToLink()) {
+    <a href="javascript:void(0);" class="slds-m-right_x-small slds-truncate" (click)="showRow$.emit('replyto')"><system-label label="LBL_REPLY_TO"/></a>
+    }
+    @if (canCopyFromParent()) {
+    <button class="slds-button slds-button_icon" system-title="LBL_EMAIL_ADDRESSES_FROM_PARENT" (click)="openParentAddressesModal()">
+      <system-button-icon icon="copy"/>
+    </button>
+    }
+  </div>
+</div>

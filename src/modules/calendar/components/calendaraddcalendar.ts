@@ -1,12 +1,13 @@
 /**
  * @module ModuleCalendar
  */
-import {Component, EventEmitter} from '@angular/core';
+import {Component, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {backend} from '../../../services/backend.service';
 
 @Component({
     templateUrl: '../templates/calendaraddcalendar.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CalendarAddCalendar {

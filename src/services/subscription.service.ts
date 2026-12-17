@@ -71,6 +71,7 @@ export class subscription {
                         user_id: this.session.authData.userId,
                         data: model.backendData
                     };
+                    this.storeSubscriptions();
                     retSubject.next(true);
                     retSubject.complete();
                 },
@@ -93,6 +94,7 @@ export class subscription {
         this.backend.deleteRequest(`common/SpiceSubscriptions/${beanModule}/${beanId}`).subscribe(
             () => {
                 delete this._subscriptions[beanId];
+                this.storeSubscriptions();
                 retSubject.next(true);
                 retSubject.complete();
             },
@@ -109,10 +111,25 @@ export class subscription {
      * load the notifications from the configuration service
      */
     public loadSubscriptions() {
-        this._subscriptions = this.configuration.getData('spicesubscriptions');
+        this._subscriptions = this.toSubscriptionMap(this.configuration.getData('spicesubscriptions'));
         this.broadcast.message$.subscribe(msg => {
             if (msg.messagetype !== 'loader.completed' || msg.messagedata !== 'loadUserData') return;
-            this._subscriptions = this.configuration.getData('spicesubscriptions');
+            this._subscriptions = this.toSubscriptionMap(this.configuration.getData('spicesubscriptions'));
         });
+    }
+
+    /**
+     * returns the loaded subscriptions as an object keyed by bean id, the backend sends an empty array when there are none
+     * @param data
+     */
+    private toSubscriptionMap(data: unknown): {[key: string]: SubscriptionI} {
+        return data && typeof data === 'object' && !Array.isArray(data) ? {...data as {[key: string]: SubscriptionI}} : {};
+    }
+
+    /**
+     * writes the subscriptions back to the cached loader data, so they survive a reload of the page
+     */
+    private storeSubscriptions(): void {
+        this.configuration.setData('spicesubscriptions', {...this._subscriptions});
     }
 }

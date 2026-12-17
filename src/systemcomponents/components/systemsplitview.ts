@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from "@angular/core";
+import {Component, Input, ChangeDetectionStrategy} from "@angular/core";
 
 /**
  * a simple container that renders a split view with two componentsets rendered
@@ -9,6 +9,7 @@ import {Component, Input} from "@angular/core";
 @Component({
     selector: "system-split-view",
     templateUrl: "../templates/systemsplitview.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemSplitView {

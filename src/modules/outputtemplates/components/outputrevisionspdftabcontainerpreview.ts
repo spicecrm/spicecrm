@@ -2,7 +2,8 @@
  * @module ModuleSalesDocs
  */
 import {
-    Component, EventEmitter, Input,  Output
+  Component, EventEmitter, Input, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 
@@ -13,6 +14,7 @@ import {
 @Component({
     selector: 'outputrevisions-pdf-tab-container-preview',
     templateUrl: '../templates/outputrevisionspdftabcontainerpreview.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OutputRevisionsPDFTabContainerPreview {

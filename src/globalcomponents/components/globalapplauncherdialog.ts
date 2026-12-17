@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {broadcast} from '../../services/broadcast.service';
 import {metadata} from '../../services/metadata.service';
@@ -14,6 +14,7 @@ import {userpreferences} from "../../services/userpreferences.service";
 @Component({
     selector: 'global-app-launcher-dialog',
     templateUrl: '../templates/globalapplauncherdialog.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalAppLauncherDialog {

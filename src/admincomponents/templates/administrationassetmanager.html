@@ -1,46 +1,144 @@
-<div class="slds-grid slds-grid_vertical-align-center slds-p-around--small slds-border--bottom">
-    <system-icon icon="apex_plugin"></system-icon>
-    <h2 class="slds-text-heading_medium"><system-label label="LBL_CI_MANAGEMENT"></system-label></h2>
-    <button class="slds-button slds-button--neutral slds-col--bump-left" (click)="reset()"><system-label label="LBL_RESET"></system-label></button>
-    <button class="slds-button slds-button--neutral slds-col--bump-left" (click)="save()"><system-label label="LBL_SAVE"></system-label></button>
+<div class="slds-grid slds-grid_vertical-align-center slds-p-around_small slds-border_bottom">
+  <system-icon icon="apex_plugin"></system-icon>
+  <h2 class="slds-text-heading_medium">
+    <system-label label="LBL_CI_MANAGEMENT"></system-label>
+  </h2>
+  <button class="slds-button slds-button_neutral slds-col_bump-left" (click)="reset()">
+    <system-label label="LBL_RESET"></system-label>
+  </button>
+  <button class="slds-button slds-button_neutral slds-col_bump-left" (click)="save()">
+    <system-label label="LBL_SAVE"></system-label>
+  </button>
 </div>
-<div class="slds-theme--default slds-p-around--small" system-to-bottom>
-    <h2 class="slds-text-heading--medium slds-p-vertical--x-small slds-border--bottom"><system-label label="LBL_IMAGES"></system-label></h2>
-    <div class="slds-grid slds-grid--vertical">
-        @for (assetKey of assetKeys; track assetKey){
-            <div class="slds-grid slds-p-vertical--small slds-grid--vertical-align-center">
-                <div class="slds-size--1-of-3">
-                    <system-label [label]="'LBL_' + assetKey.toUpperCase()"></system-label>
-                </div>
-                <div class="slds-grow slds-align--absolute-center">
-                    <div class="slds-box--border" [ngStyle]="assetBoxStyle(assetKey)">
-                        @if(assets[assetKey]) {
-                            <div class="slds-is-relative">
-                                <img  [src]="assets[assetKey]"/>
-                            </div>
-                        } @else {
-                            <div class="slds-size--1-of-1 slds-height_full slds-align--absolute-center">
-                                <button class="slds-button slds-button--icon"  (click)="addAsset(assetKey)"><system-button-icon icon="new"></system-button-icon></button>
-                            </div>
-                        }
-                    </div>
-                </div>
-                <button [disabled]="!assets[assetKey]" class="slds-button slds-button--icon-border slds-m-right--x-small" (click)="deleteAsset(assetKey)">
-                    <system-button-icon icon="delete"></system-button-icon>
-                </button>
-            </div>
-        }
+<div class="slds-theme_default slds-p-around_small" system-to-bottom>
+  <h2 class="slds-text-heading_medium slds-p-vertical_x-small slds-border_bottom">
+    <system-label label="LBL_APPEARANCE"/>
+  </h2>
+  <div class="slds-grid slds-p-vertical_small slds-grid_vertical-align-center">
+    <div class="slds-size_1-of-3">
+      <system-label label="LBL_STYLESHEET"/>
     </div>
-    <h2 class="slds-text-heading--medium slds-p-vertical--x-small slds-border--top slds-border--bottom"><system-label label="LBL_COLORS"></system-label></h2>
-    <div class="slds-grid slds-grid--vertical">
-        <div *ngFor="let cssvar of cssvars" class="slds-grid slds-p-vertical--small slds-grid--vertical-align-center">
-            <div class="slds-size--1-of-3">
-                {{cssvar.name}}
+    <div class="slds-grow slds-m-right_x-small">
+      <div class="slds-select_container">
+        <select class="slds-select" [(ngModel)]="sldsstylesheet">
+          @for (stylesheet of sldsstylesheets; track stylesheet) {
+          <option [value]="stylesheet">{{stylesheet}}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+  <h2 class="slds-text-heading_medium slds-p-vertical_x-small slds-border_top slds-border_bottom">
+    <system-label label="LBL_IMAGES"></system-label>
+  </h2>
+  <div class="slds-grid slds-grid_vertical">
+    @for (row of imageRows; track row.label) {
+    <div class="slds-grid slds-p-vertical_small slds-grid_vertical-align-center">
+      <div class="slds-size_1-of-3">
+        <system-label [label]="row.label" />
+      </div>
+      <div class="slds-grow slds-grid slds-grid_align-center slds-wrap">
+        @for (variant of row.variants; track variant.assetKey) {
+        <div class="slds-grid slds-grid_vertical slds-grid_vertical-align-center slds-p-horizontal_x-small">
+          @if (variant.label) {
+          <div class="slds-text-body_small slds-p-bottom_xx-small">
+            <system-label [label]="variant.label" />
+          </div>
+          }
+          <div class="slds-box_border" [class.spice-image-on-light]="variant.surface == surfaces.light" [class.spice-image-on-dark]="variant.surface == surfaces.dark" [ngStyle]="assetBoxStyles[variant.assetKey]">
+            @if (assets[variant.assetKey]) {
+            <div class="slds-is-relative">
+              <img [src]="assets[variant.assetKey]" />
             </div>
-            <div class="slds-grow slds-m-right--x-small">
-                <system-input-color *ngIf="cssvar.csstype == 'color'" [isedited]="cssvar.value != cssvar.originalvalue" [(ngModel)]="cssvar.value"></system-input-color>
-                <input class="slds-input" [ngClass]="{'slds-is-edited': cssvar.value != cssvar.originalvalue}" *ngIf="cssvar.csstype == 'string'" [(ngModel)]="cssvar.value"/>
+            } @else {
+            <div class="slds-size_1-of-1 slds-height_full slds-align_absolute-center">
+              <button class="slds-button slds-button_icon" (click)="addAsset(variant.assetKey, variant.surface)">
+                <system-button-icon icon="new" />
+              </button>
             </div>
+            }
+          </div>
         </div>
+        }
+      </div>
+      <button [disabled]="!hasImage(row)" class="slds-button slds-button_icon-border slds-m-right_x-small" (click)="deleteImage(row)">
+        <system-button-icon icon="delete" />
+      </button>
     </div>
+    }
+  </div>
+  <h2 class="slds-text-heading_medium slds-p-vertical_x-small slds-border_top slds-border_bottom">
+    <system-label label="LBL_COLORS"></system-label>
+  </h2>
+  <div class="slds-grid slds-grid_vertical">
+    @for (cssvar of cssvars; track cssvar) {
+    <div class="slds-grid slds-p-vertical_small slds-grid_vertical-align-center">
+      <div class="slds-size_1-of-3">{{cssvar.name}}</div>
+      <div class="slds-grow slds-m-right_x-small">
+        @if (cssvar.csstype == 'color') {
+        <system-input-color [isedited]="cssvar.value != cssvar.originalvalue" [(ngModel)]="cssvar.value"></system-input-color>
+        } @if (cssvar.csstype == 'string') {
+        <input class="slds-input" [ngClass]="{'slds-is-edited': cssvar.value != cssvar.originalvalue}" [(ngModel)]="cssvar.value" />
+        }
+      </div>
+    </div>
+    }
+  </div>
+  <h2 class="slds-grid slds-grid_vertical-align-center slds-text-heading_medium slds-p-vertical_x-small slds-border_top slds-border_bottom">
+    <system-label label="LBL_CHART_COLORS"></system-label>
+    <button [disabled]="chartcolors.length == 0" class="slds-button slds-button_icon-border slds-col_bump-left slds-m-right_xx-small" (click)="removeChartColor()">
+      <system-button-icon icon="dash"></system-button-icon>
+    </button>
+    <button class="slds-button slds-button_icon-border" (click)="addChartColor()">
+      <system-button-icon icon="add"></system-button-icon>
+    </button>
+  </h2>
+  <div class="slds-grid slds-grid_vertical">
+    @for (chartcolor of chartcolors; track chartcolor.name) {
+    <div class="slds-grid slds-p-vertical_small slds-grid_vertical-align-center">
+      <div class="slds-size_1-of-3">{{chartcolor.name}}</div>
+      <div class="slds-grow slds-m-right_x-small">
+        <system-input-color [(ngModel)]="chartcolor.value" />
+      </div>
+    </div>
+    }
+  </div>
+  <h2 class="slds-text-heading_medium slds-p-vertical_x-small slds-border_top slds-border_bottom">
+    <system-label label="LBL_QRCODE"></system-label>
+  </h2>
+  <div class="slds-grid slds-grid_vertical">
+    @for (qrcodevar of qrcodevars; track qrcodevar.name) {
+    <div class="slds-grid slds-p-vertical_small slds-grid_vertical-align-center">
+      <div class="slds-size_1-of-3">{{qrcodevar.name}} {{qrcodevar.value}}</div>
+      <div class="slds-grow slds-m-right_x-small">
+        @if (qrcodevar.type == 'color') {
+        <system-input-color [(ngModel)]="qrcodevar.value" />
+        } @else if (qrcodevar.type == 'string') {
+        <input class="slds-input" [(ngModel)]="qrcodevar.value" />
+        } @else if (qrcodevar.type == 'dotstyle') {
+        <div class="slds-select_container">
+          <select class="slds-select" [(ngModel)]="qrcodevar.value">
+            <option value=""></option>
+            <option>square</option>
+            <option>dot</option>
+            <option>classy</option>
+            <option>dots</option>
+            <option>rounded</option>
+            <option>classy-rounded</option>
+            <option>extra-rounded</option>
+          </select>
+        </div>
+        } @else if (qrcodevar.type == 'downloadtype') {
+        <div class="slds-select_container">
+          <select class="slds-select" [(ngModel)]="qrcodevar.value">
+            <option value=""></option>
+            <option>png</option>
+            <option>svg</option>
+          </select>
+        </div>
+        }
+      </div>
+    </div>
+    }
+  </div>
 </div>

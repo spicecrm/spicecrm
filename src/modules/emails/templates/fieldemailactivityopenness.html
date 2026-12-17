@@ -1,9 +1,14 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+}
 <div [ngClass]="getFieldClass()">
-    <button class="slds-button slds-button--icon" [disabled]="!model.checkAccess('edit')" *ngIf="model.data.openness == 'open'" (click)="setOpenness('user_closed')" [title]="language.getLabel('LBL_MARK_USER_CLOSED')">
-        <system-button-icon icon="unlock"></system-button-icon>
-    </button>
-    <button class="slds-button slds-button--icon" [disabled]="!model.checkAccess('edit')" *ngIf="model.data.openness == 'user_closed' || model.data.openness == 'system_closed'" (click)="setOpenness('open')" [title]="language.getLabel('LBL_REOPEN')">
-        <system-button-icon icon="lock"></system-button-icon>
-    </button>
+  @if (model.data.openness == 'open') {
+  <button class="slds-button slds-button_icon" [disabled]="!model.checkAccess('edit')" (click)="setOpenness('user_closed')" [title]="language.getLabel('LBL_MARK_USER_CLOSED')">
+    <system-button-icon icon="unlock"></system-button-icon>
+  </button>
+  } @if (model.data.openness == 'user_closed' || model.data.openness == 'system_closed') {
+  <button class="slds-button slds-button_icon" [disabled]="!model.checkAccess('edit')" (click)="setOpenness('open')" [title]="language.getLabel('LBL_REOPEN')">
+    <system-button-icon icon="lock"></system-button-icon>
+  </button>
+  }
 </div>

@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
@@ -11,6 +12,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'style-cache-cleaner',
     templateUrl: '../templates/stylecachecleaner.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class StyleCacheCleaner {

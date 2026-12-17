@@ -75,4 +75,13 @@ class SystemStartupMode extends SpiceSingleton
     {
         SpiceConfig::getInstance()->set('system', 'startup_mode', $value ? 'maintenance' : 'normal');
     }
+
+    /**
+     * set the install mode flag, entered right after installation and left once the first-startup administrator user is created
+     * @throws Exception
+     */
+    public static function setInstallMode(bool $value): void
+    {
+        SpiceConfig::getInstance()->set('system', 'startup_mode', $value ? 'install' : 'normal');
+    }
 }

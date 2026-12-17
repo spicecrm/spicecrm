@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component, OnInit} from "@angular/core";
+import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {language} from "../../../services/language.service";
 import {backend} from "../../../services/backend.service";
@@ -16,6 +16,7 @@ import {helper} from '../../../services/helper.service';
 @Component({
     selector: "user-reset-password-modal",
     templateUrl: "../templates/userresetpasswordmodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserResetPasswordModal implements OnInit {
@@ -206,7 +207,8 @@ export class UserResetPasswordModal implements OnInit {
             this.backend.postRequest(`module/Users/${this.model.id}/password/reset`, {}, {
                 newPassword: this.password,
                 forceReset: this.forceReset,
-                sendBySystem: this.sendBySystem
+                sendBySystem: this.sendBySystem,
+                externalAuthOnly: this.externalAuthOnly
             }).subscribe({
                 next: (res) => {
                     // set external auth on the model
@@ -232,7 +234,7 @@ export class UserResetPasswordModal implements OnInit {
      * checks if we can save the external auth as this has been changed
      */
     get canSave() {
-        return this.externalAuthOnly != this.model.getField('external_authg_only');
+        return this.externalAuthOnly != this.model.getField('external_auth_only');
     }
 
     /**
@@ -241,18 +243,32 @@ export class UserResetPasswordModal implements OnInit {
     public save() {
         if (this.canSave) {
             this.updating = true;
-            this.backend.putRequest(`module/Users/${this.model.id}/externalauthonly`).subscribe({
-                next: (res) => {
-                    this.model.setField('external_auth_only', this.externalAuthOnly);
-                    this.model.setField('system_generated_password', false);
-                    this.close();
-                    this.toast.sendToast('LBL_RECORD_UPDATED', 'info');
-                },
-                error: (error) => {
-                    this.updating = false;
-                    this.toast.sendToast(this.language.getLabel("LBL_ERROR") + " " + error.status, "error", error.error.error.lbl ? this.language.getLabel( error.error.error.lbl ) : error.error.error.message );
-                }
-            });
+            if(this.externalAuthOnly) {
+                this.backend.putRequest(`module/Users/${this.model.id}/externalauthonly`).subscribe({
+                    next: (res) => {
+                        this.model.setField('external_auth_only', this.externalAuthOnly);
+                        this.model.setField('system_generated_password', false);
+                        this.close();
+                        this.toast.sendToast('LBL_RECORD_UPDATED', 'info');
+                    },
+                    error: (error) => {
+                        this.updating = false;
+                        this.toast.sendToast(this.language.getLabel("LBL_ERROR") + " " + error.status, "error", error.error.error.lbl ? this.language.getLabel(error.error.error.lbl) : error.error.error.message);
+                    }
+                });
+            } else {
+                this.backend.deleteRequest(`module/Users/${this.model.id}/externalauthonly`).subscribe({
+                    next: (res) => {
+                        this.model.setField('external_auth_only', this.externalAuthOnly);
+                        this.close();
+                        this.toast.sendToast('LBL_RECORD_UPDATED', 'info');
+                    },
+                    error: (error) => {
+                        this.updating = false;
+                        this.toast.sendToast(this.language.getLabel("LBL_ERROR") + " " + error.status, "error", error.error.error.lbl ? this.language.getLabel(error.error.error.lbl) : error.error.error.message);
+                    }
+                });
+            }
         }
     }
 

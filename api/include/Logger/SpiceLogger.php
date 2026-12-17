@@ -287,7 +287,8 @@ class SpiceLogger implements LoggerTemplate
             'microtime' =>$this->getTimestamp(),
             "date_entered" => TimeDate::getInstance()->nowDb(),
             "description" => $instance->quote($message),
-            "transaction_id" => LoggerManager::getLogger()->getTransactionId()
+            "transaction_id" => LoggerManager::getLogger()->getTransactionId(),
+            'hash_of_description' => LogViewer::getHashValue( $message )
         ];
 
         try {

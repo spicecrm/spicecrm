@@ -1,9 +1,15 @@
-<div class="slds-scrollable slds-height_full slds-is-relative slds-p-around--large" style="background-color: #ca1b21ea">
-    <div [style.width]="bodyComponent.style?.width" class="spice-sticky-left slds-p-bottom--xx-small" style="margin: -20px auto 0 auto; padding-left: 0">
-        <button (click)="bodyComponent.edit()" class="slds-button slds-button--icon spice-button-icon-white">
-            <system-button-icon icon="edit"/>
-        </button>
-    </div>
-    <spice-page-builder-element-body #bodyComponent [body]="body" class="slds-height_full spice-display-block" style="box-shadow: 0 0 8px #666; margin: 0 auto"></spice-page-builder-element-body>
-</div>
+<div cdkScrollable class="slds-scrollable slds-height_full slds-is-relative slds-p-around_medium spice-page-builder-canvas" (click)="spicePageBuilderService.clearSelection()">
+  @if (body) {
+  <div class="spice-page-builder-stage" [style.width]="bodyComponent.style?.width" style="margin: 0 auto">
 
+    <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-p-bottom_xx-small">
+      <span class="spice-page-builder-width-chip">{{bodyComponent.style?.width}}</span>
+      <button (click)="selectBody($event)" class="slds-button slds-button_icon" system-title="LBL_EDIT">
+        <system-button-icon icon="edit"/>
+      </button>
+    </div>
+
+    <spice-page-builder-element-body #bodyComponent [body]="body" class="spice-display-block spice-page-builder-body-frame"></spice-page-builder-element-body>
+  </div>
+  }
+</div>

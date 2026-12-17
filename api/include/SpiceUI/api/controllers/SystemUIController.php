@@ -1,11 +1,13 @@
 <?php
 namespace SpiceCRM\includes\SpiceUI\api\controllers;
 
+use Exception;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
+use SpiceCRM\includes\SpiceUI\Loaders\SpiceUIMetadataLoader;
 use SpiceCRM\includes\SpiceUI\SpiceUIRESTHandler;
 
 
@@ -131,7 +133,7 @@ class SystemUIController{
     public function getSystemRoles(Request $req, Response $res, $args): Response
     {
         $db = DBManagerFactory::getInstance();
-        $roles = array_merge($db->fetchAll("SELECT *, 'global' scope FROM sysuiroles") ?: [], $db->fetchAll("SELECT *, 'custom' scope FROM sysuicustomroles order by name") ?: []);
+        $roles = array_merge($db->fetchAll("SELECT sysuiroles.*, 'global' scope FROM sysuiroles") ?: [], $db->fetchAll("SELECT sysuicustomroles.*, 'custom' scope FROM sysuicustomroles order by name") ?: []);
         return $res->withJson($roles);
     }
 
@@ -141,12 +143,12 @@ class SystemUIController{
      * @param Response $res
      * @param $args
      * @return Response
-     * @throws \Exception
+     * @throws Exception
      */
     public function getRoleModules(Request $req, Response $res, $args): Response
     {
         $db = DBManagerFactory::getInstance();
-        $roleModules = array_merge($db->fetchAll("SELECT *, 'global' scope FROM sysuirolemodules WHERE sysuirole_id = '{$args['role_id']}' order by module") ?: [], $db->fetchAll("SELECT *, 'custom' scope FROM sysuicustomrolemodules WHERE sysuirole_id = '{$args['role_id']}' order by module") ?: []);
+        $roleModules = array_merge($db->fetchAll("SELECT sysuirolemodules.*, 'global' scope FROM sysuirolemodules WHERE sysuirole_id = '{$args['role_id']}' order by module") ?: [], $db->fetchAll("SELECT sysuicustomrolemodules.*, 'custom' scope FROM sysuicustomrolemodules WHERE sysuirole_id = '{$args['role_id']}' order by module") ?: []);
         return $res->withJson($roleModules);
     }
 
@@ -155,7 +157,7 @@ class SystemUIController{
      * @param Response $res
      * @param $args
      * @return Response
-     * @throws \Exception
+     * @throws Exception
      */
     public function getDashboardSets(Request $req, Response $res, $args): Response
     {
@@ -166,7 +168,7 @@ class SystemUIController{
      * @param Response $res
      * @param $args
      * @return Response
-     * @throws \Exception
+     * @throws Exception
      */
     public function getDashboards(Request $req, Response $res, $args): Response
     {
@@ -178,13 +180,13 @@ class SystemUIController{
      * @param Response $res
      * @param $args
      * @return Response
-     * @throws \Exception
+     * @throws Exception
      */
     public function getAllHooks(Request $req, Response $res, $args): Response
     {
         $db = DBManagerFactory::getInstance();
         $hooks = [];
-        $query = $db->query("SELECT *, 'global' scope FROM syshooks UNION SELECT *, 'custom' scope FROM syscustomhooks");
+        $query = $db->query("SELECT syshooks.*, 'global' scope FROM syshooks UNION SELECT syscustomhooks.*, 'custom' scope FROM syscustomhooks");
         while( $row = $db->fetchByAssoc($query) ){
             $row['type'] = $row ['scope'];
             unset($row['scope']);
@@ -198,7 +200,7 @@ class SystemUIController{
      * @param Response $res
      * @param $args
      * @return Response
-     * @throws \Exception
+     * @throws Exception
      */
     public function getAllWebHooks(Request $req, Response $res, $args): Response
     {
@@ -259,6 +261,7 @@ class SystemUIController{
      * @param $res
      * @param $args
      * @return mixed
+     * @throws Exception
      */
 
     public function SystemCheckForDefault(Request $req, Response $res, $args): Response
@@ -281,7 +284,7 @@ class SystemUIController{
     {
         $uiRestHandler = new SpiceUIRESTHandler();
         $postbody = $req->getParsedBody();
-        return $res->withJson($uiRestHandler->setComponentSets($postbody));
+        return $res->withJson($uiRestHandler->setComponentSets($postbody, $req));
 
     }
 
@@ -290,13 +293,13 @@ class SystemUIController{
      * @param Response $res
      * @param $args
      * @return Response
-     * @throws \Exception
+     * @throws Exception
      */
     public function SystemDeleteComponentSet(Request $req, Response $res, $args): Response
     {
         $uiRestHandler = new SpiceUIRESTHandler();
         $getParams = $req->getQueryParams();
-        return $res->withJson($uiRestHandler->deleteComponentset($getParams));
+        return $res->withJson($uiRestHandler->deleteComponentset($getParams, $req));
     }
 
     /**
@@ -309,7 +312,7 @@ class SystemUIController{
 
     public function SystemGetFieldSet(Request $req, Response $res, $args): Response
     {
-        return $res->withJson(['fieldsets' => SpiceUIFieldsetsController::getFieldSets()]);
+        return $res->withJson(['fieldsets' => SpiceUIMetadataLoader::getFieldSets(false)]);
     }
 
     /**

@@ -1,28 +1,34 @@
-<div *ngIf="displayaggregates && hasAggregates" class="slds-p-vertical--x-small slds-m-top--x-small">
-    <activity-timeline-aggregates [module]="module" labellength="short"></activity-timeline-aggregates>
+@if (displayaggregates && hasAggregates) {
+<div class="slds-p-vertical_x-small slds-m-top_x-small">
+  <activity-timeline-aggregates [module]="module" labellength="short"></activity-timeline-aggregates>
 </div>
-<ul *ngIf="hasActivities; else nocontent" [ngClass]="{'slds-hide': loading}" class="slds-timeline slds-p-vertical--small">
-    <li *ngFor="let activity of activities">
-        <activitytimeline-item-container [activity]="activity" [module]="module"></activitytimeline-item-container>
-    </li>
+} @if (hasActivities) {
+<ul [ngClass]="{'slds-hide': loading}" class="slds-timeline slds-p-vertical_small">
+  @for (activity of activities; track activity) {
+  <li>
+    <activitytimeline-item-container [activity]="activity" [module]="module"></activitytimeline-item-container>
+  </li>
+  }
 </ul>
-<ul class="slds-timeline" *ngIf="loading || loadingmore">
-    <li>
-        <activitytimeline-stencil></activitytimeline-stencil>
-    </li>
-    <li style="opacity: 0.6">
-        <activitytimeline-stencil></activitytimeline-stencil>
-    </li>
-    <li style="opacity: 0.3">
-        <activitytimeline-stencil></activitytimeline-stencil>
-    </li>
+} @else {
+<!--div class="slds-p-vertical_medium">
+  <system-illustration-no-records *ngIf="!loading"><system-label label="LBL_NO_ENTRIES"></system-label></system-illustration-no-records>
+</div-->
+@if (!loading) {
+<div class="slds-p-vertical_small slds-text-color_inverse-weak slds-align_absolute-center">
+  <system-label label="LBL_NO_ENTRIES" />
+</div>
+} } @if (loading || loadingmore) {
+<ul class="slds-timeline">
+  <li>
+    <activitytimeline-stencil></activitytimeline-stencil>
+  </li>
+  <li style="opacity: 0.6">
+    <activitytimeline-stencil></activitytimeline-stencil>
+  </li>
+  <li style="opacity: 0.3">
+    <activitytimeline-stencil></activitytimeline-stencil>
+  </li>
 </ul>
+}
 <!-- displays if no records are found-->
-<ng-template #nocontent>
-    <!--div class="slds-p-vertical--medium">
-        <system-illustration-no-records *ngIf="!loading"><system-label label="LBL_NO_ENTRIES"></system-label></system-illustration-no-records>
-    </div-->
-    <div *ngIf="!loading" class="slds-p-vertical--small slds-text-color--inverse-weak slds-align_absolute-center">
-        <system-label label="LBL_NO_ENTRIES"/>
-    </div>
-</ng-template>

@@ -1,82 +1,98 @@
 <system-modal size="small">
-    <system-modal-header (close)="cancel()">
-        @if (alterMode){
-            <system-label label="LBL_EDIT_LINK"/>
-        } @else {
-            <system-label label="LBL_ADD_LINK"/>
-        }
-    </system-modal-header>
-    <system-modal-content>
-        <fieldset class="slds-form-element slds-m-bottom--x-small">
-            <div class="slds-form-element__control slds-grid">
-                <system-input-radio value="conv" name="linkType" [(ngModel)]="linkType"><system-label label="LBL_CONVENTIONAL_LINK"/></system-input-radio>
-                <system-input-radio value="mark" name="linkType" [(ngModel)]="linkType"><system-label label="LBL_MARKETING_ACTION_LINK"/></system-input-radio>
-                <system-input-radio value="email" name="linkType" [(ngModel)]="linkType"><system-label label="LBL_EMAIL_ACTION_LINK"/></system-input-radio>
-            </div>
-        </fieldset>
-        @if (linkType==='conv'){
-            <div  class="slds-form-element__control" [ngClass]="{'slds-has-error':!!urlErrorLabel}">
-                <label class="slds-form-element__label">
-                    <abbr class="slds-required">*</abbr>
-                    <system-label label="LBL_URL"/></label>
-                <system-input-text [(ngModel)]="url" (ngModelChange)="checkUrl()"></system-input-text>
-                <div *ngIf="urlErrorLabel" class="slds-form-element__help"><system-label [label]="urlErrorLabel"/></div>
-            </div>
-        }
-        <div class="slds-grid slds-m-top--small slds-gutters_x-small">
-            @if (!alterMode){
-                <div class="slds-form-element__control slds-col">
-                    <label class="slds-form-element__label"><system-label label="LBL_TEXT"/></label>
-                    <system-input-text [(ngModel)]="text" (blur)="changeTextIsUrl()"/>
-                </div>
-            }
-            @switch (linkType){
-                @case('mark'){
-                    <div class="slds-form-element slds-col" [ngClass]="{'slds-has-error':!!marketingActionErrorLabel}">
-                        <label class="slds-form-element__label"><system-label label="LBL_MARKETING_ACTION"/></label>
-                        <div class="slds-form-element__control">
-                            <div class="slds-select_container">
-                                <select class="slds-select" [(ngModel)]="marketingAction" [disabled]="editorService.marketingActions == null">
-                                    <!--option value=""></option-->
-                                    <option *ngFor="let action of editorService.marketingActions" [ngValue]="action.id">{{action.name}}</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div *ngIf="marketingActionErrorLabel" class="slds-form-element__help"><system-label [label]="marketingActionErrorLabel"></system-label></div>
-                    </div>
-                }
-                @case('email'){
-                    <div  class="slds-form-element slds-col">
-                        <label class="slds-form-element__label"><system-label label="LBL_EMAIL_ACTION"/></label>
-                        <div class="slds-form-element__control">
-                            <div class="slds-select_container">
-                                <select class="slds-select" [(ngModel)]="emailAction" >
-                                    <option value="doi"><system-label label="LBL_DOI"/></option>
-                                    <option value="unsubscribe"><system-label label="LBL_UNSUBSCRIBE"/></option>
-                                    <option value="manage"><system-label label="LBL_MANAGE_PREFERENCES"/></option>
-                                    <option value="preview"><system-label label="LBL_PREVIEW"/></option>
-                                    <option value="newsletterunsubscribe"><system-label label="LBL_NEWSLETTER_UNSUBSCRIBE"/></option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                }
-                @case('conv'){
-                    <div class="slds-form-element slds-col slds-grow-none">
-                        <label class="slds-form-element__label"><system-label label="LBL_CLICKS_TRACKABLE"/></label>
-                        <system-input-radio-button-group [ngModel]="trackByMethod" (ngModelChange)="setTrackByMethod($event)" [inputOptions]="[{value: 'id', label: 'LBL_BY_ID'}, {value: undefined, icon: 'topic2', label: 'LBL_NONE'}, {value: 'url', icon: 'link', label: 'LBL_BY_URL'}]" class="spice-display-block"/>
-                    </div>
-                }
-            }
+  <system-modal-header (close)="cancel()">
+    @if (alterMode){
+    <system-label label="LBL_EDIT_LINK" />
+    } @else {
+    <system-label label="LBL_ADD_LINK" />
+    }
+  </system-modal-header>
+  <system-modal-content>
+    <fieldset class="slds-form-element slds-m-bottom_x-small">
+      <div class="slds-form-element__control slds-grid">
+        <system-input-radio value="conv" name="linkType" [(ngModel)]="linkType"><system-label label="LBL_CONVENTIONAL_LINK" /></system-input-radio>
+        <system-input-radio value="mark" name="linkType" [(ngModel)]="linkType"><system-label label="LBL_MARKETING_ACTION_LINK" /></system-input-radio>
+        <system-input-radio value="email" name="linkType" [(ngModel)]="linkType"><system-label label="LBL_EMAIL_ACTION_LINK" /></system-input-radio>
+      </div>
+    </fieldset>
+    @if (linkType==='conv'){
+    <div class="slds-form-element__control" [ngClass]="{'slds-has-error':!!urlErrorLabel}">
+      <label class="slds-form-element__label">
+        <abbr class="slds-required">*</abbr>
+        <system-label label="LBL_URL" />
+      </label>
+      <system-input-text [(ngModel)]="url" (ngModelChange)="checkUrl()"></system-input-text>
+      @if (urlErrorLabel) {
+      <div class="slds-form-element__help">
+        <system-label [label]="urlErrorLabel" />
+      </div>
+      }
+    </div>
+    }
+    <div class="slds-grid slds-m-top_small slds-gutters_x-small">
+      @if (!alterMode){
+      <div class="slds-form-element__control slds-col">
+        <label class="slds-form-element__label"><system-label label="LBL_TEXT" /></label>
+        <system-input-text [(ngModel)]="text" (blur)="changeTextIsUrl()" />
+      </div>
+      } @switch (linkType){ @case('mark'){
+      <div class="slds-form-element slds-col" [ngClass]="{'slds-has-error':!!marketingActionErrorLabel}">
+        <label class="slds-form-element__label"><system-label label="LBL_MARKETING_ACTION" /></label>
+        <div class="slds-form-element__control">
+          <div class="slds-select_container">
+            <select class="slds-select" [(ngModel)]="marketingAction" [disabled]="editorService.marketingActions == null">
+              <!--option value=""></option-->
+              @for (action of editorService.marketingActions; track action) {
+              <option [ngValue]="action.id">{{action.name}}</option>
+              }
+            </select>
+          </div>
         </div>
-    </system-modal-content>
-    <system-modal-footer>
-        <button class="slds-button slds-button--neutral" (click)="cancel()">
-            <system-label label="LBL_CANCEL"/>
-        </button>
-        <button class="slds-button slds-button--brand" (click)="submit()">
-            <system-label label="LBL_OK"/>
-        </button>
-    </system-modal-footer>
+        @if (marketingActionErrorLabel) {
+        <div class="slds-form-element__help">
+          <system-label [label]="marketingActionErrorLabel"></system-label>
+        </div>
+        }
+      </div>
+      } @case('email'){
+      <div class="slds-form-element slds-col">
+        <label class="slds-form-element__label"><system-label label="LBL_EMAIL_ACTION" /></label>
+        <div class="slds-form-element__control">
+          <div class="slds-select_container">
+            <select class="slds-select" [(ngModel)]="emailAction">
+              <option value="doi"><system-label label="LBL_DOI" /></option>
+              <option value="unsubscribe">
+                <system-label label="LBL_UNSUBSCRIBE" />
+              </option>
+              <option value="manage">
+                <system-label label="LBL_MANAGE_PREFERENCES" />
+              </option>
+              <option value="preview">
+                <system-label label="LBL_PREVIEW" />
+              </option>
+              <option value="newsletterunsubscribe">
+                <system-label label="LBL_NEWSLETTER_UNSUBSCRIBE" />
+              </option>
+              <option value="suppression">
+                <system-label label="LBL_SUPPRESSION" />
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+      } @case('conv'){
+      <div class="slds-form-element slds-col slds-grow-none">
+        <label class="slds-form-element__label"><system-label label="LBL_CLICKS_TRACKABLE" /></label>
+        <system-input-radio-button-group [ngModel]="trackByMethod" (ngModelChange)="setTrackByMethod($event)" [inputOptions]="[{value: 'id', label: 'LBL_BY_ID'}, {value: undefined, icon: 'topic2', label: 'LBL_NONE'}, {value: 'url', icon: 'link', label: 'LBL_BY_URL'}]" class="spice-display-block" />
+      </div>
+      } }
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="cancel()">
+      <system-label label="LBL_CANCEL" />
+    </button>
+    <button class="slds-button slds-button_brand" (click)="submit()">
+      <system-label label="LBL_OK" />
+    </button>
+  </system-modal-footer>
 </system-modal>
-

@@ -2,7 +2,8 @@
  * @module ModuleWorkflow
  */
 import {
-    Component, OnDestroy, OnInit
+  Component, OnDestroy, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../../services/model.service';
 import {broadcast} from '../../../services/broadcast.service';
@@ -13,6 +14,7 @@ import {modelattachments} from '../../../services/modelattachments.service';
     selector: 'spice-attachments-panel-header',
     templateUrl: '../templates/spiceattachmentspanelheader.html',
     providers: [modelattachments],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceAttachmentsPanelHeader implements OnInit, OnDestroy {

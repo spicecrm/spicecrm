@@ -1,93 +1,114 @@
 <system-modal>
-    <system-modal-header (close)="close()"><system-label label="LBL_EMAIL_SCHEDULE"></system-label></system-modal-header>
-    <system-modal-content margin="x-small">
-        <div class="slds-tabs_scoped">
-            <ul class="slds-tabs_scoped__nav" role="tablist">
-                <li class="slds-tabs_scoped__item" title="Emails" role="presentation" [ngClass]="{'slds-is-active': activetab=='emails'}">
-                    <a class="slds-tabs_scoped__link" href="javascript:void(0);"  role="tab" (click)="activetab='emails'">{{language.getLabel('LBL_EMAILS')}}</a>
-                </li>
-                <li class="slds-tabs_scoped__item" title="Recipients" role="presentation" [ngClass]="{'slds-is-active': activetab=='recipients'}">
-                    <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='recipients'">{{language.getLabel('LBL_RECIPIENTS')}}</a>
-                </li>
-            </ul>
-            <div class="slds-tabs_scoped__content slds-p-around--xx-small" [ngClass]="{'slds-hide': activetab!='emails'}" role="tabpanel">
-                <system-dynamic-component [componentattributes]="{preserveEmailContent: !!referencedEmail}" component="CampaignTaskEmailPanel"></system-dynamic-component>
-                <system-dynamic-component component="SpiceAttachmentsPanel"></system-dynamic-component>
-            </div>
-            <div class="slds-tabs_scoped__content slds-p-around--xx-small slds-scrollable--y" style="height: 70vh" [ngClass]="{'slds-hide': activetab!='recipients'}"  role="tabpanel">
-                <table class="slds-table slds-box--border">
-                    <thead>
-                        <tr class="slds-text-title_caps">
-                            <th scope="col" style="width: 2rem">
-                            </th>
-                            <th scope="col" class="slds-resizable">
-                                <div class="slds-truncate"><system-label label="LBL_LINK"></system-label></div>
-                            </th>
-                            <th scope="col" style="width: 5rem" class="slds-text-align--center">
-                                <div class="slds-truncate"><system-label label="LBL_COUNT"></system-label></div>
-                            </th>
-                            <th scope="col" style="width: 4rem">
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    <ng-container *ngFor="let link of linkedBeans">
-                        <tr [ngClass]="{'slds-disabled-text': link.disabled && (!link.linkedbeans || link.linkedbeans.length == 0)}">
-                            <td>
-                                <system-checkbox [disabled]="link.disabled || link.expanded"  [(ngModel)]="link.selected"></system-checkbox>
-                            </td>
-                            <td>
-                                <div class="slds-grid slds-grid--vertical-align-center slds-p-around--xx-small ">
-                                    <div class="slds-truncate"> <system-icon [addclasses]="link.disabled && (!link.linkedbeans || link.linkedbeans.length == 0) ? 'slds-icon_disabled' : null" [size]="'small'" [module]="link.module"></system-icon></div>
-                                    <div class="slds-truncate"><system-label-modulename [module]="link.module"></system-label-modulename></div>
-                                    <div *ngIf="link.count > maxCount" class="slds-truncate slds-p-horizontal--x-small">(<system-label label="LBL_MAX50RECORDS"></system-label>)</div>
-                                </div>
-                            </td>
-                            <td class="slds-text-align--center">
-                                <div class="slds-grid slds-grid--vertical-align-center slds-p-around--xx-small">
-                                    <div class="slds-truncate">{{getLinkCount(link)}}&nbsp;/&nbsp;{{link.count}}</div>
-                                </div>
-                            </td>
-                            <td class="slds-text-align--right">
-                                <button class="slds-button slds-button--icon" [disabled]="link.expanded || link.count == 0 || link.count > maxCount" system-title="LBL_EXPAND" (click)="expandRelated(link)">
-                                    <system-button-icon icon="expand_all"></system-button-icon>
-                                </button>
-                                <button class="slds-button slds-button--icon" [disabled]="!link.linkedbeans " system-title="LBL_TOGGLE" (click)="link.open = !link.open">
-                                    <system-button-icon [icon]="link.open === true ? 'up' : 'down'"></system-button-icon>
-                                </button>
-                                <button class="slds-button slds-button--icon" [disabled]="link.count > maxCount" system-title="LBL_ADD">
-                                    <system-button-icon icon="new" (click)="addBean(link)"></system-button-icon>
-                                </button>
-                            </td>
-                        </tr>
-                        <ng-container *ngIf="link.open === true">
-                            <tr *ngFor="let bean of link.linkedbeans; let i = index">
-                                <td></td>
-                                <td [ngClass]="{'slds-text-color--inverse-weak': bean.deleted}" [ngStyle]="{'text-decoration': bean.deleted ? 'line-through' : 'inherit'}">
-                                    <div class="slds-grid slds-grid--align-spread">
-                                        <div>{{bean.summary_text}}</div>
-                                        <div *ngIf="bean.email1">({{bean.email1}})</div>
-                                    </div>
-                                </td>
-                                <td class="slds-text-align--center"><system-utility-icon [icon]="bean.source == 'link' ? 'linked': 'user'" size="xx-small"></system-utility-icon></td>
-                                <td class="slds-text-align--right">
-                                    <button class="slds-button slds-button--icon" system-title="LBL_DELETE">
-                                        <system-button-icon [icon]="bean.deleted === true ? 'undo' : 'delete'" (click)="removeBean(link, i)"></system-button-icon>
-                                    </button>
-                                </td>
-                            </tr>
-                        </ng-container>
-                    </ng-container>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </system-modal-content>
-    <system-modal-footer>
-        <div class="slds-grid slds-grid--vertical-align-center">
-            <div *ngIf="selectedCount > maxCount"><system-label label="LBL_MAX50RECORDS"></system-label></div>
-            <button class="slds-button slds-col--bump-left slds-button--neutral" [disabled]="!canSendTest" (click)="sendTestEmail()"><system-label label="LBL_SEND_TEST_EMAIL"></system-label></button>
-            <button [disabled]="!canSchedule" (click)="saveSchedule()" class="slds-col--bump-left slds-button slds-button--brand"><system-label label="LBL_EMAIL_SCHEDULE"></system-label></button>
-        </div>
-    </system-modal-footer>
+  <system-modal-header (close)="close()"><system-label label="LBL_EMAIL_SCHEDULE"></system-label></system-modal-header>
+  <system-modal-content margin="x-small">
+    <div class="slds-tabs_scoped">
+      <ul class="slds-tabs_scoped__nav" role="tablist">
+        <li class="slds-tabs_scoped__item" title="Emails" role="presentation" [ngClass]="{'slds-is-active': activetab=='emails'}">
+          <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='emails'">{{language.getLabel('LBL_EMAILS')}}</a>
+        </li>
+        <li class="slds-tabs_scoped__item" title="Recipients" role="presentation" [ngClass]="{'slds-is-active': activetab=='recipients'}">
+          <a class="slds-tabs_scoped__link" href="javascript:void(0);" role="tab" (click)="activetab='recipients'">{{language.getLabel('LBL_RECIPIENTS')}}</a>
+        </li>
+      </ul>
+      <div class="slds-tabs_scoped__content slds-p-around_xx-small" [ngClass]="{'slds-hide': activetab!='emails'}" role="tabpanel">
+        <system-dynamic-component [componentattributes]="{preserveEmailContent: !!referencedEmail}" component="CampaignTaskEmailPanel"></system-dynamic-component>
+        <system-dynamic-component component="SpiceAttachmentsPanel"></system-dynamic-component>
+      </div>
+      <div class="slds-tabs_scoped__content slds-p-around_xx-small slds-scrollable_y" style="height: 70vh" [ngClass]="{'slds-hide': activetab!='recipients'}" role="tabpanel">
+        <table class="slds-table slds-box_border">
+          <thead>
+            <tr class="slds-text-title_caps">
+              <th scope="col" style="width: 2rem"></th>
+              <th scope="col" class="slds-resizable">
+                <div class="slds-truncate">
+                  <system-label label="LBL_LINK"></system-label>
+                </div>
+              </th>
+              <th scope="col" style="width: 5rem" class="slds-text-align_center">
+                <div class="slds-truncate">
+                  <system-label label="LBL_COUNT"></system-label>
+                </div>
+              </th>
+              <th scope="col" style="width: 4rem"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (link of linkedBeans; track link) {
+            <tr [ngClass]="{'slds-disabled-text': link.disabled && (!link.linkedbeans || link.linkedbeans.length == 0)}">
+              <td>
+                <system-checkbox [disabled]="link.disabled || link.expanded" [(ngModel)]="link.selected"></system-checkbox>
+              </td>
+              <td>
+                <div class="slds-grid slds-grid_vertical-align-center slds-p-around_xx-small">
+                  <div class="slds-truncate">
+                    <system-icon [addclasses]="link.disabled && (!link.linkedbeans || link.linkedbeans.length == 0) ? 'slds-icon_disabled' : null" [size]="'small'" [module]="link.module"></system-icon>
+                  </div>
+                  <div class="slds-truncate">
+                    <system-label-modulename [module]="link.module"></system-label-modulename>
+                  </div>
+                  @if (link.count > maxCount) {
+                  <div class="slds-truncate slds-p-horizontal_x-small">
+                    (
+                    <system-label label="LBL_MAX50RECORDS"></system-label>
+                    )
+                  </div>
+                  }
+                </div>
+              </td>
+              <td class="slds-text-align_center">
+                <div class="slds-grid slds-grid_vertical-align-center slds-p-around_xx-small">
+                  <div class="slds-truncate">{{getLinkCount(link)}}&nbsp;/&nbsp;{{link.count}}</div>
+                </div>
+              </td>
+              <td class="slds-text-align_right">
+                <button class="slds-button slds-button_icon" [disabled]="link.expanded || link.count == 0 || link.count > maxCount" system-title="LBL_EXPAND" (click)="expandRelated(link)">
+                  <system-button-icon icon="expand_all"></system-button-icon>
+                </button>
+                <button class="slds-button slds-button_icon" [disabled]="!link.linkedbeans " system-title="LBL_TOGGLE" (click)="link.open = !link.open">
+                  <system-button-icon [icon]="link.open === true ? 'up' : 'down'"></system-button-icon>
+                </button>
+                <button class="slds-button slds-button_icon" [disabled]="link.count > maxCount" system-title="LBL_ADD">
+                  <system-button-icon icon="new" (click)="addBean(link)"></system-button-icon>
+                </button>
+              </td>
+            </tr>
+            @if (link.open === true) { @for (bean of link.linkedbeans; track bean; let i = $index) {
+            <tr>
+              <td></td>
+              <td [ngClass]="{'slds-text-color_inverse-weak': bean.deleted}" [ngStyle]="{'text-decoration': bean.deleted ? 'line-through' : 'inherit'}">
+                <div class="slds-grid slds-grid_align-spread">
+                  <div>{{bean.summary_text}}</div>
+                  @if (bean.email1) {
+                  <div>({{bean.email1}})</div>
+                  }
+                </div>
+              </td>
+              <td class="slds-text-align_center">
+                <system-utility-icon [icon]="bean.source == 'link' ? 'linked': 'user'" size="xx-small"></system-utility-icon>
+              </td>
+              <td class="slds-text-align_right">
+                <button class="slds-button slds-button_icon" system-title="LBL_DELETE">
+                  <system-button-icon [icon]="bean.deleted === true ? 'undo' : 'delete'" (click)="removeBean(link, i)"></system-button-icon>
+                </button>
+              </td>
+            </tr>
+            } } }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_vertical-align-center">
+      @if (selectedCount > maxCount) {
+      <div><system-label label="LBL_MAX50RECORDS"></system-label></div>
+      }
+      <button class="slds-button slds-col_bump-left slds-button_neutral" [disabled]="!canSendTest" (click)="sendTestEmail()">
+        <system-label label="LBL_SEND_TEST_EMAIL"></system-label>
+      </button>
+      <button [disabled]="!canSchedule" (click)="saveSchedule()" class="slds-col_bump-left slds-button slds-button_brand">
+        <system-label label="LBL_EMAIL_SCHEDULE"></system-label>
+      </button>
+    </div>
+  </system-modal-footer>
 </system-modal>

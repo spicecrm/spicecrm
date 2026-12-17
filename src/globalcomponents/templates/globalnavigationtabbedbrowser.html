@@ -1,1 +1,3 @@
-<system-utility-icon @browsertabbutton *ngIf="hasTabs" icon="tabset" size="x-small" class="slds-p-around--x-small slds-border--left" (click)="openModal()"></system-utility-icon>
+@if (hasTabs) {
+<system-utility-icon @browsertabbutton icon="tabset" size="x-small" class="slds-p-around_x-small slds-border_left" (click)="openModal()"></system-utility-icon>
+}

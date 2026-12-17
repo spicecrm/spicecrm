@@ -1,102 +1,159 @@
 <system-modal size="large">
-    <system-modal-header (close)="close()"><system-label label="LBL_LINK_TREE_CATEGORIES"></system-label></system-modal-header>
-    <system-modal-content margin="none">
-        <div class="slds-table_edit_container slds-is-relative">
-            <table class="slds-table slds-table_bordered" role="grid" style="width: 100%;" *ngIf="categoriesInputArray.length; else notLinkTree">
+  <system-modal-header (close)="close()"><system-label label="LBL_LINK_TREE_CATEGORIES"></system-label></system-modal-header>
+  <system-modal-content margin="none">
+    <div class="slds-table_edit_container slds-is-relative">
+      @if (categoriesInputArray.length) {
+      <table class="slds-table slds-table_bordered slds-table_fixed-layout" role="grid" style="width: 100%">
+        <thead>
+          <tr class="slds-line-height_reset">
+            <th scope="col">
+              <span class="slds-truncate" title="Model"><system-label label="LBL_MODEL"></system-label></span>
+            </th>
+            <th scope="col">
+              <span class="slds-truncate" title="module field"><system-label label="LBL_MODULE_FIELD"></system-label></span>
+            </th>
+            <th scope="col">
+              <span class="slds-truncate" title="syscategory 1"><system-label label="LBL_SYS_CAT_1"></system-label></span>
+            </th>
+            <th scope="col">
+              <span class="slds-truncate" title="syscategory 2"><system-label label="LBL_SYS_CAT_2"></system-label></span>
+            </th>
+            <th scope="col">
+              <span class="slds-truncate" title="syscategory 3"><system-label label="LBL_SYS_CAT_3"></system-label></span>
+            </th>
+            <th scope="col">
+              <span class="slds-truncate" title="syscategory 4"><system-label label="LBL_SYS_CAT_4"></system-label></span>
+            </th>
+            <th scope="col" [style.width]="addParamsSchema ? '7rem' : '3.5rem'"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (categoryInput of categoriesInputArray; track categoryInput; let i = $index) {
+          <tr class="slds-hint-parent">
+            <td class="slds-cell-edit" role="gridcell">
+              <system-select system-select-id-only="true" [disabled]="loading" [(ngModel)]="categoryInput.module_id" (ngModelChange)="canSaveOnInit = true">
+                @for (sysModule of sysModules; track sysModule) {
+                <system-select-option [value]="sysModule.id" [display]="sysModule.module" />
+                }
+              </system-select>
+            </td>
+            <td class="slds-cell-edit" role="gridcell">
+              <system-select system-select-id-only="true" [disabled]="loading || !categoryInput.module_id" [(ngModel)]="categoryInput.module_field">
+                @for (field of getModuleFields(categoryInput.module_id); track field) {
+                <system-select-option [value]="field" [display]="field" />
+                }
+              </system-select>
+            </td>
+            <td class="slds-cell-edit" role="gridcell">
+              <system-select system-select-id-only="true" [disabled]="loading || !categoryInput.module_id" [(ngModel)]="categoryInput.module_field_c1">
+                @for (field of getModuleFields(categoryInput.module_id); track field) {
+                <system-select-option [value]="field" [display]="field" />
+                }
+              </system-select>
+            </td>
+            <td class="slds-cell-edit" role="gridcell">
+              <system-select system-select-id-only="true" [disabled]="loading || !categoryInput.module_id" [(ngModel)]="categoryInput.module_field_c2">
+                @for (field of getModuleFields(categoryInput.module_id); track field) {
+                <system-select-option [value]="field" [display]="field" />
+                }
+              </system-select>
+            </td>
+            <td class="slds-cell-edit" role="gridcell">
+              <system-select system-select-id-only="true" [disabled]="loading || !categoryInput.module_id" [(ngModel)]="categoryInput.module_field_c3">
+                @for (field of getModuleFields(categoryInput.module_id); track field) {
+                <system-select-option [value]="field" [display]="field" />
+                }
+              </system-select>
+            </td>
+            <td class="slds-cell-edit" role="gridcell">
+              <system-select system-select-id-only="true" [disabled]="loading || !categoryInput.module_id" [(ngModel)]="categoryInput.module_field_c4">
+                @for (field of getModuleFields(categoryInput.module_id); track field) {
+                <system-select-option [value]="field" [display]="field" />
+                }
+              </system-select>
+            </td>
+            <td class="slds-cell-edit" role="gridcell">
+              <div class="slds-p-around_small slds-align_absolute-center slds-float_right">
+                @if (addParamsSchema) {
+                <button class="slds-button slds-button_neutral slds-p-horizontal_x-small" system-title="LBL_MAPPING" [disabled]="loading || !categoryInput.module_id" (click)="toggleMapping(i)">
+                  {{categoryInput.add_params_mapping?.length ?? 0}}
+                  <system-button-icon class="slds-m-left_xx-small" [icon]="expandedLink == i ? 'chevronup' : 'chevrondown'"/>
+                </button>
+                }
+                <button [disabled]="loading" class="slds-button slds-button_icon" title="delete item" (click)="deleteConfig(i)">
+                  <system-button-icon [icon]="'delete'"></system-button-icon>
+                </button>
+              </div>
+            </td>
+          </tr>
+          @if (addParamsSchema && expandedLink == i) {
+          <tr>
+            <td colspan="7" class="slds-theme_shade">
+              <table class="slds-table slds-table_bordered slds-table_fixed-layout">
                 <thead>
-                    <tr class="slds-line-height_reset">
-                        <th scope="col">
-                            <span class="slds-truncate" title="Model"><system-label label="LBL_MODEL"></system-label></span>
-                        </th>
-                        <th scope="col">
-                            <span class="slds-truncate" title="module field"><system-label label="LBL_MODULE_FIELD"></system-label></span>
-                        </th>
-                        <th scope="col">
-                            <span class="slds-truncate" title="syscategory 1"><system-label label="LBL_SYS_CAT_1"></system-label></span>
-                        </th>
-                        <th scope="col">
-                            <span class="slds-truncate" title="syscategory 2"><system-label label="LBL_SYS_CAT_2"></system-label></span>
-                        </th>
-                        <th scope="col">
-                            <span class="slds-truncate" title="syscategory 3"><system-label label="LBL_SYS_CAT_3"></system-label></span>
-                        </th>
-                        <th scope="col">
-                            <span class="slds-truncate" title="syscategory 4"><system-label label="LBL_SYS_CAT_4"></system-label></span>
-                        </th>
-                        <th scope="col"></th>
-                    </tr>
+                  <tr class="slds-line-height_reset">
+                    <th scope="col"><system-label label="LBL_JSON_SCHEMA"/></th>
+                    <th scope="col"><system-label label="LBL_FIELD"/></th>
+                    <th scope="col" style="width: 3rem">
+                      <button class="slds-button slds-button_icon" system-title="LBL_ADD" [disabled]="loading" (click)="addMapping(categoryInput)">
+                        <system-button-icon icon="add"/>
+                      </button>
+                    </th>
+                  </tr>
                 </thead>
                 <tbody>
-                    <tr *ngFor="let categoryInput of categoriesInputArray; index as i" class="slds-hint-parent">
-                        <td class="slds-cell-edit" role="gridcell">
-                            <div class="slds-select_container">
-                                <select [disabled]="loading" class="slds-select" [(ngModel)]="categoryInput.module_id" (change)="canSaveOnInit = true">
-                                    <option *ngFor="let sysModule of sysModules" [value]="sysModule.id">{{sysModule.module}}</option>
-                                </select>
-                            </div>
-                        </td>
-                        <td class="slds-cell-edit" role="gridcell">
-                            <div class="slds-select_container">
-                                <select [disabled]="loading || !categoryInput.module_id" class="slds-select" [(ngModel)]="categoryInput.module_field">
-                                    <option *ngFor="let field of getModuleFields(categoryInput.module_id)" [value]="field">{{field}}</option>
-                                </select>
-                            </div>
-                        </td>
-                        <td class="slds-cell-edit" role="gridcell">
-                            <div class="slds-select_container">
-                                <select [disabled]="loading || !categoryInput.module_id" class="slds-select" [(ngModel)]="categoryInput.module_field_c1">
-                                    <option *ngFor="let field of getModuleFields(categoryInput.module_id)" [value]="field">{{field}}</option>
-                                </select>
-                            </div>
-                        </td>
-                        <td class="slds-cell-edit" role="gridcell">
-                            <div class="slds-select_container">
-                                <select [disabled]="loading || !categoryInput.module_id" class="slds-select" [(ngModel)]="categoryInput.module_field_c2">
-                                    <option *ngFor="let field of getModuleFields(categoryInput.module_id)" [value]="field">{{field}}</option>
-                                </select>
-                            </div>
-                        </td>
-                        <td class="slds-cell-edit" role="gridcell">
-                            <div class="slds-select_container">
-                                <select [disabled]="loading || !categoryInput.module_id" class="slds-select" [(ngModel)]="categoryInput.module_field_c3">
-                                    <option *ngFor="let field of getModuleFields(categoryInput.module_id)" [value]="field">{{field}}</option>
-                                </select>
-                            </div>
-                        </td>
-                        <td class="slds-cell-edit" role="gridcell">
-                            <div class="slds-select_container">
-                                <select [disabled]="loading || !categoryInput.module_id" class="slds-select" [(ngModel)]="categoryInput.module_field_c4">
-                                    <option *ngFor="let field of getModuleFields(categoryInput.module_id)" [value]="field">{{field}}</option>
-                                </select>
-                            </div>
-                        </td>
-                        <td class="slds-cell-edit" role="gridcell">
-                            <div class="slds-p-around--small slds-align--absolute-center slds-float_right">
-                                <button [disabled]="loading" class="slds-button slds-button--icon" title="delete item" (click)="deleteConfig(i)">
-                                    <system-button-icon [icon]="'delete'"></system-button-icon>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
+                  @for (entry of categoryInput.add_params_mapping; track $index; let entryIndex = $index) {
+                  <tr>
+                    <td>
+                      <system-select system-select-id-only="true" [disabled]="loading" [(ngModel)]="entry.addparam" (ngModelChange)="canSaveOnInit = true">
+                        @for (property of schemaProperties; track property) {
+                        <system-select-option [value]="property" [display]="property" />
+                        }
+                      </system-select>
+                    </td>
+                    <td>
+                      <system-select system-select-id-only="true" [disabled]="loading" [(ngModel)]="entry.field" (ngModelChange)="canSaveOnInit = true">
+                        @for (field of getModuleFields(categoryInput.module_id); track field) {
+                        <system-select-option [value]="field" [display]="field" />
+                        }
+                      </system-select>
+                    </td>
+                    <td>
+                      <button class="slds-button slds-button_icon" system-title="LBL_DELETE" [disabled]="loading" (click)="removeMapping(categoryInput, entryIndex)">
+                        <system-button-icon icon="delete"/>
+                      </button>
+                    </td>
+                  </tr>
+                  } @empty {
+                  <tr>
+                    <td colspan="3"><system-label label="MSG_NO_RECORDS_FOUND"/></td>
+                  </tr>
+                  }
                 </tbody>
-            </table>
-            <ng-template #notLinkTree>
-                <system-label class="slds-align--absolute-center slds-is-relative slds-p-around--xx-large" label="LBL_PLEASE_ADD_LINK_TREE_CATEGORIES"></system-label>
-            </ng-template>
-        </div>
-    </system-modal-content>
+              </table>
+            </td>
+          </tr>
+          }
+          }
+        </tbody>
+      </table>
+      } @else {
+      <system-label class="slds-align_absolute-center slds-is-relative slds-p-around_xx-large" label="LBL_PLEASE_ADD_LINK_TREE_CATEGORIES"></system-label>
+      }
+    </div>
+  </system-modal-content>
 
-    <system-modal-footer>
-        <div class="slds-text-align--right slds-p-vertical--x-small">
-            <button type="button" [disabled]="loading" class="slds-button slds-button--brand slds-float--left" (click)="addConfig()">
-                <system-label label="LBL_ADD"></system-label>
-            </button>
-            <button type="button" class="slds-button slds-button--neutral" (click)="close()">
-                <system-label label="LBL_CANCEL"></system-label>
-            </button>
-            <button [disabled]="canSave || !canSaveOnInit"  type="button" class="slds-button slds-button--brand" (click)="saveChanges()">
-                <system-label label="LBL_SAVE"></system-label>
-            </button>
-        </div>
-    </system-modal-footer>
+  <system-modal-footer>
+    <div class="slds-text-align_right slds-p-vertical_x-small">
+      <button type="button" [disabled]="loading" class="slds-button slds-button_brand slds-float_left" (click)="addConfig()">
+        <system-label label="LBL_ADD"></system-label>
+      </button>
+      <button type="button" class="slds-button slds-button_neutral" (click)="close()">
+        <system-label label="LBL_CANCEL"></system-label>
+      </button>
+      <button [disabled]="canSave || !canSaveOnInit" type="button" class="slds-button slds-button_brand" (click)="saveChanges()">
+        <system-label label="LBL_SAVE"></system-label>
+      </button>
+    </div>
+  </system-modal-footer>
 </system-modal>

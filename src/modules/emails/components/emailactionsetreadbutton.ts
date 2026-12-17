@@ -1,7 +1,7 @@
 /**
  * @module ModuleEmails
  */
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -13,6 +13,7 @@ import {Subscription} from "rxjs";
 @Component({
     selector: 'email-action-set-read-button',
     templateUrl: '../templates/emailactionsetreadbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailActionSetReadButton {

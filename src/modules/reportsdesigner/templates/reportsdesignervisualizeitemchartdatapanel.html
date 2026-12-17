@@ -1,6 +1,7 @@
 <system-collapsable-tab title="LBL_CHART_DATA" [collapsable]="false" class="spice-collapsible-tab-grow">
-    <reports-designer-visualize-item-chart-data-panel-single-series *ngIf="properties.dims.indexOf('N') == -1; else seriesValuesContainer" [properties]="properties"></reports-designer-visualize-item-chart-data-panel-single-series>
-    <ng-template #seriesValuesContainer>
-        <reports-designer-visualize-item-chart-data-panel-multiple-series [properties]="properties"></reports-designer-visualize-item-chart-data-panel-multiple-series>
-    </ng-template>
+  @if (properties.dims.indexOf('N') == -1) {
+  <reports-designer-visualize-item-chart-data-panel-single-series [properties]="properties"></reports-designer-visualize-item-chart-data-panel-single-series>
+  } @else {
+  <reports-designer-visualize-item-chart-data-panel-multiple-series [properties]="properties" [rendererOptions]="rendererOptions()"/>
+  }
 </system-collapsable-tab>

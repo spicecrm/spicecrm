@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, SkipSelf,} from '@angular/core';
+import {Component, ElementRef, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -17,6 +17,7 @@ import {fieldLinked} from "./fieldlinked";
 @Component({
     selector: 'field-generic',
     templateUrl: '../templates/fieldmodifiedby.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldModifiedBy extends fieldLinked {

@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, OnInit, Output, EventEmitter} from '@angular/core';
+import {Component, OnInit, Output, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {ftsconfiguration} from '../services/ftsconfiguration.service';
@@ -11,6 +11,7 @@ import {helper} from '../../services/helper.service';
 @Component({
     selector: 'administration-system-cacheviewer-details',
     templateUrl: '../templates/administrationsystemcacheviewerdetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationSystemCacheViewerDetails {

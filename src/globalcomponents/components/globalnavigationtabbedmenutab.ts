@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component, Input, ElementRef
+  Component, Input, ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {navigation, objectTab} from '../../services/navigation.service';
 import {language} from '../../services/language.service';
@@ -17,6 +18,7 @@ import {GlobalNavigationTabContextMenu} from "./globalnavigationtabcontextmenu";
         '[class.slds-context-bar__item_tab]': '1',
         '[class.slds-is-active]': 'isActive'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationTabbedMenuTab {
@@ -74,8 +76,7 @@ export class GlobalNavigationTabbedMenuTab {
      * close the tab
      */
    public pintab() {
-        this.object.pinned = !this.object.pinned;
-        this.navigation.objectTabs.sort((a, b) => !a.pinned ? 1 : -1);
+        this.navigation.togglePinnedTab(this.object);
     }
 
     /**

@@ -1,4 +1,4 @@
-import {Component, ComponentRef, computed, model, ModelSignal, Sanitizer, signal, WritableSignal} from '@angular/core';
+import {Component, ComponentRef, computed, model, ModelSignal, Sanitizer, signal, WritableSignal, ChangeDetectionStrategy} from '@angular/core';
 import {
     ModalComponentI, ModuleFieldTranslationI,
     ModuleFieldTranslationsObjectI
@@ -10,6 +10,7 @@ import {DomSanitizer, SafeHtml} from "@angular/platform-browser";
 @Component({
     selector: 'object-field-translations-modal',
     templateUrl: '../templates/objectfieldtranslationsmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectFieldTranslationsModal implements ModalComponentI {

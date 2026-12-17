@@ -2,9 +2,10 @@
  * @module ModuleSpiceTimeStream
  */
 import {
-    Component, Input, OnDestroy,
-    ViewChild,
-    ViewContainerRef
+  Component, Input, OnDestroy,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -23,6 +24,7 @@ declare var moment: any;
 @Component({
     selector: 'spice-timestream-embedded',
     templateUrl: '../templates/spicetimestreamembedded.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceTimestreamEmbedded implements OnDestroy {

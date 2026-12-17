@@ -1,12 +1,11 @@
 <object-related-card [componentconfig]="componentconfig">
-    <div #mainContainer  class="slds-card__body slds-card__body_inner slds-grid slds-wrap slds-grid--pull-padded">
-        <ng-container *ngIf="aclAccess; else noaccess">
-            <div *ngFor="let relateditem of relatedmodels.items" [ngClass]="getTileWidthClass" class="slds-p-around--xx-small">
-                <div class="slds-box slds-box--x-small slds-media slds-card__tile slds-grid" object-related-card-tile [fieldset]="componentconfig.fieldset" [data]="relateditem"></div>
-            </div>
-        </ng-container>
-    </div>
-    <ng-template #noaccess>
-        <system-illustration-no-access></system-illustration-no-access>
-    </ng-template>
+     <div #mainContainer class="slds-card__body slds-card__body_inner slds-grid slds-wrap slds-grid_pull-padded">
+          @if (aclAccess) { @for (relateditem of relatedmodels.items; track relateditem) {
+          <div [ngClass]="getTileWidthClass" class="slds-p-around_xx-small">
+               <div class="slds-box slds-box_x-small slds-media slds-card__tile slds-grid" object-related-card-tile [fieldset]="componentconfig.fieldset" [data]="relateditem"></div>
+          </div>
+          } } @else {
+          <system-illustration-no-access></system-illustration-no-access>
+          }
+     </div>
 </object-related-card>

@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {broadcast} from '../../services/broadcast.service';
 import {userpreferences} from "../../services/userpreferences.service";
@@ -13,6 +13,7 @@ import {userpreferences} from "../../services/userpreferences.service";
 @Component({
     selector: 'global-header-tools',
     templateUrl: '../templates/globalheadertools.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderTools implements OnInit {

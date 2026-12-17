@@ -1,13 +1,14 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, Pipe, PipeTransform, OnInit, Input} from '@angular/core';
+import {Component, Pipe, PipeTransform, OnInit, Input, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {Observable, Subject} from "rxjs";
 
 @Component({
     selector: 'administration-quotamanager-field',
     templateUrl: '../templates/administrationquotamanagerfield.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationQuotaManagerField {

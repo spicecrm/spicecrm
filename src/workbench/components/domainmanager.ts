@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector
+  Component, Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -20,6 +21,7 @@ import {domainmanager} from '../services/domainmanager.service';
     selector: 'domain-manager',
     templateUrl: '../templates/domainmanager.html',
     providers: [metadata, domainmanager],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManager {

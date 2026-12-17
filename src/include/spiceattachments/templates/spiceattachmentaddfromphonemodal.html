@@ -1,0 +1,39 @@
+<system-modal size="small">
+    <system-modal-header (close)="close()"><system-label label="LBL_ADD_FROM_PHONE"/></system-modal-header>
+    <system-modal-content>
+        <div class="slds-grid slds-grid_vertical slds-grid_vertical-align-center slds-p-around_small">
+            <div class="slds-text-align_center slds-m-bottom_medium"><system-label label="MSG_ADD_FROM_PHONE_SCAN" length="long"/></div>
+            @if (url()) {
+                <div #qrContainer></div>
+                <a class="slds-m-top_x-small slds-text-body_small slds-text-align_center" style="word-break: break-all" [href]="url()" target="_blank" rel="noopener">{{url()}}</a>
+            } @else {
+                <div class="slds-grid slds-grid_align-center slds-grid_vertical-align-center" style="height: 240px">
+                    <system-spinner [size]="24"/>
+                </div>
+            }
+            @if (receivedFiles().length > 0) {
+                <ul class="slds-size_1-of-1 slds-m-top_small">
+                    @for (filename of receivedFiles(); track $index) {
+                        <li class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+                            <system-utility-icon icon="success" size="x-small" class="slds-m-right_x-small"/>
+                            <span class="slds-truncate">{{filename}}</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </system-modal-content>
+    <system-modal-footer>
+        <div class="slds-grid slds-grid_vertical-align-center">
+            @if (url()) {
+                <div class="slds-grid slds-grid_vertical-align-center slds-text-color_weak">
+                    <system-spinner [size]="14"/>
+                    <system-label class="slds-p-left_x-small" [label]="pendingCount() > 0 ? 'MSG_ADD_FROM_PHONE_RECEIVING' : 'MSG_ADD_FROM_PHONE_WAITING'"/>
+                </div>
+            }
+            <button class="slds-button slds-button_neutral slds-col_bump-left" (click)="close()">
+                <system-label [label]="receivedFiles().length > 0 ? 'LBL_CLOSE' : 'LBL_CANCEL'"/>
+            </button>
+        </div>
+    </system-modal-footer>
+</system-modal>

@@ -1,7 +1,7 @@
 /**
  * @module ModuleProspectLists
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {model} from "../../../services/model.service";
 import {language} from "../../../services/language.service";
 import {backend} from "../../../services/backend.service";
@@ -17,6 +17,7 @@ import {Router} from "@angular/router";
     selector: 'object-create-targetlist-from-module-modal',
     templateUrl: '../templates/prospectlistscreatetargetlistfrommodulemodal.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ProspectListsCreateTargetListFromModuleModal {

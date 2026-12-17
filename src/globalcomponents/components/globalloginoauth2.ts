@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, EventEmitter, Input, OnDestroy, Output} from "@angular/core";
+import {Component, EventEmitter, Input, OnDestroy, Output, ChangeDetectionStrategy} from "@angular/core";
 import {configurationService} from "../../services/configuration.service";
 import {AuthServiceI, TokenObjectI} from "../interfaces/globalcomponents.interfaces";
 import {loginService} from "../../services/login.service";
@@ -14,6 +14,7 @@ import {Subscription} from "rxjs";
 @Component({
     selector: "global-login-oauth2",
     templateUrl: "../templates/globalloginoauth2.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalLoginOAuth2 implements OnDestroy {
@@ -72,11 +73,7 @@ export class GlobalLoginOAuth2 implements OnDestroy {
 
         if (!Array.isArray(services)) return;
 
-        this.services = services.map(service => {
-            const clone = {...service};
-            clone.config = JSON.parse(clone.config as any);
-            return clone;
-        });
+        this.services = services;
 
         this.servicesLoaded.emit(this.services);
     }

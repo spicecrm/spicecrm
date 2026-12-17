@@ -2,9 +2,10 @@
  * @module GlobalComponents
  */
 import {
-    Component,
-    ElementRef, HostListener,
-    Renderer2, ViewChild, ViewContainerRef,
+  Component,
+  ChangeDetectorRef, ElementRef, HostListener,
+  Renderer2, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {fts} from '../../services/fts.service';
@@ -17,6 +18,7 @@ import {userpreferences} from "../../services/userpreferences.service";
     selector: 'global-header-search',
     templateUrl: '../templates/globalheadersearch.html',
     providers: [fts],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderSearch {
@@ -43,7 +45,7 @@ export class GlobalHeaderSearch {
      * add a control-space listener to open the quick launcher
      * @param event
      */
-    @HostListener('document:keydown.control.s')quickLaunch(event: KeyboardEvent) {
+    @HostListener('document:keydown.control.s')quickLaunch() {
         this.searchfield.element.nativeElement.focus();
     }
 
@@ -69,7 +71,8 @@ export class GlobalHeaderSearch {
         public elementRef: ElementRef,
         public renderer: Renderer2,
         public userPreferences: userpreferences,
-        public language: language
+        public language: language,
+        public cdRef: ChangeDetectorRef
     ) {
     }
 
@@ -81,17 +84,41 @@ export class GlobalHeaderSearch {
         return window.innerWidth >= 768 && !this.userPreferences.toUse.globalHeaderCollapsed;
     }
 
-    public onFocus() {
+    /**
+     * shows the recently viewed records under the field
+     *
+     * Bound to the click as well as to the focus: closing the popup leaves the field focused, so a
+     * focus event is not raised again and the field could not be reopened without leaving it first.
+     */
+    public openRecent() {
+        if (this.showRecent) return;
+
         this.showRecent = true;
         this.isFocused = true;
-        this.clickListener = this.renderer.listen('document', 'click', (event) => this.onClick(event));
+
+        // one at a time - the field can be focused again without the popup ever having been closed,
+        // and a second listener would outlive the handle kept to remove it
+        if (!this.clickListener) {
+            this.clickListener = this.renderer.listen('document', 'click', (event) => this.onClick(event));
+        }
+
+        // rendered here rather than left to the next change detection cycle: a click or a focus on
+        // the field does not bring one about, though a keystroke in the same field does - so the
+        // popup would otherwise appear only once something else happened to refresh the view
+        this.cdRef.detectChanges();
     }
 
     public closePopup() {
-        this.clickListener();
+        if (this.clickListener) {
+            this.clickListener();
+            this.clickListener = undefined;
+        }
+
         this.showRecent = false;
         this.searchTerm = '';
         this.searchTermUntrimmed = '';
+
+        this.cdRef.detectChanges();
     }
 
     public doSearch() {

@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 import {loginService} from '../../services/login.service';
 import {configurationService} from '../../services/configuration.service';
 import {session} from '../../services/session.service';
@@ -19,6 +19,7 @@ import {language} from '../../services/language.service';
     host: {
         '(window:keyup)': 'this.keypressed($event)'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalLoginResetPassword {

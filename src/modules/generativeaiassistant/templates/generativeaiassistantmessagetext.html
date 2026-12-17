@@ -1,0 +1,22 @@
+@if (message().steps?.length) {
+<generative-ai-assistant-steps [steps]="message().steps" [running]="!!message().pending"/>
+}
+@if (!message().pending || !message().steps?.length) {
+<div class="slds-chat-message__text slds-chat-message__text_inbound spice-ai-assistant-answer-text">
+  @if (message().pending) {
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <system-spinner size="14"/>
+    <span class="slds-p-left_x-small"><system-label [label]="pendingLabel()"/></span>
+  </div>
+  } @else if (message().labelKey) {
+  <system-label [label]="message().labelKey"/>
+  } @else if (message().questions?.length) {
+  <system-label label="LBL_QUESTIONS"/>
+  } @else {
+  <generative-ai-assistant-answer [text]="message().text" [linkHosts]="message().linkHosts ?? []" [charts]="message().charts"/>
+  }
+</div>
+}
+@if (!message().pending) {
+<div class="slds-chat-message__meta">{{message().time | date:'shortTime'}}</div>
+}

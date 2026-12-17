@@ -1,26 +1,32 @@
-<div class="slds-page-header slds-page-header--object-home" role="banner">
-    <div class="slds-grid slds-grid--align-spread slds-p-bottom--xx-small slds-wrap">
-        <div class="slds-grid slds-grid--vertical-align-center slds-grow">
-            <div class="slds-grid slds-grid--vertical-align-center slds-no-space">
-                <system-icon [module]="model.module"></system-icon>
-                <object-list-types/>
-            </div>
-            <system-input-search-term [(ngModel)]="searchTerm" (onSearchTermClear)="clearSearchTerm()" (onEnterPress)="reloadList()" [placeholder]="language.getModuleCombinedLabel('LBL_SEARCH', model.module)" class="slds-grow"/>
-        </div>
-        <div [class.slds-m-top--x-small]="layout.screenwidth == 'small'" class="slds-grid slds-grid--vertical-align-center slds-grow slds-grid--align-end slds-p-left--small">
-            <object-listview-header-details/>
-            <div class="slds-col slds-no-flex slds-grid slds-align-bottom slds-p-left--small">
-                <object-listview-settings *ngIf="noSettings !== true" class="slds-show--medium"/>
-                <object-listview-header-list-selector *ngIf="noSelector !== true"/>
-                <button class="slds-button slds-button--neutral slds-button--icon-border slds-m-horizontal--xxx-small" system-title="LBL_RELOAD" (click)="modellist.reLoadList()">
-                    <system-button-icon [icon]="modellist.isLoading ? 'close' : 'refresh'"/>
-                </button>
-                <object-listview-aggregates-button class="slds-show--medium"/>
-                <object-listview-filter-button class="slds-show--medium"/>
-            </div>
-            <object-action-container *ngIf="noActionSet !== true" [actionset]="actionSet" class="slds-m-left--xx-small"/>
-        </div>
-    </div>
+<div class="slds-page-header slds-page-header_object-home" role="banner">
+     <div class="slds-grid slds-grid_align-spread slds-p-bottom_xx-small slds-wrap">
+          <div class="slds-grid slds-grid_vertical-align-center slds-grow">
+               <div class="slds-grid slds-grid_vertical-align-center slds-no-space">
+                    <system-icon [module]="model.module"></system-icon>
+                    <object-list-types />
+               </div>
+               <system-input-search-term [(ngModel)]="searchTerm" [(searchTermAttachments)]="searchTermAttachments" [module]="model.module" (onSearchTermClear)="clearSearchTerm()" (onEnterPress)="reloadList()" [placeholder]="language.getModuleCombinedLabel('LBL_SEARCH', model.module)" class="slds-grow" />
+          </div>
+          <div [class.slds-m-top_x-small]="layout.screenwidth == 'small'" class="slds-grid slds-grid_vertical-align-center slds-grow slds-grid_align-end slds-p-left_small">
+               <object-listview-header-details />
+               <div class="slds-col slds-no-flex slds-grid slds-align-bottom slds-p-left_small">
+                    @if (noSettings !== true) {
+                    <object-listview-settings class="slds-show_medium" />
+                    } @if (noSelector !== true) {
+                    <object-listview-header-list-selector />
+                    }
+                    <button class="slds-button slds-button_neutral slds-button_icon-border slds-m-horizontal_xxx-small" system-title="LBL_RELOAD" (click)="modellist.reLoadList()">
+                         <system-button-icon [icon]="modellist.isLoading ? 'close' : 'refresh'" />
+                    </button>
+                    <object-listview-aggregates-button class="slds-show_medium" />
+                    <object-listview-filter-button class="slds-show_medium" />
+               </div>
+               @if (noActionSet !== true) {
+               <object-action-container [actionset]="actionSet" class="slds-m-left_xx-small" />
+               }
+          </div>
+     </div>
 </div>
-<object-listview-filter-panel @animatepanel *ngIf="modellist.displayFilters"/>
-<object-listview-aggregates-panel @animatepanel *ngIf="modellist.displayAggregates"/>
+@if (modellist.displayFilters) {
+<object-listview-filter-panel @animatepanel />
+}

@@ -19,7 +19,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/CampaignTasks/{id}/items',
-        'oldroute'    => '/module/CampaignTasks/{campaignid}/items',
         'class'       => CampaignTasksController::class,
         'function'    => 'getCampaignTaskItems',
         'description' => 'get campaign tasks defined for a specific campaign',
@@ -64,7 +63,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/CampaignTasks/{id}/activate',
-        'oldroute'    => '/module/CampaignTasks/{campaigntaskid}/activate',
         'class'       => CampaignTasksController::class,
         'function'    => 'activateCampaignTask',
         'description' => 'delete old campaign logs and activate campaign task by inserting new ones (prospect lists of type test will be ignored)',
@@ -134,7 +132,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/CampaignTasks/{id}/sendtestmail',
-        'oldroute'    => '/module/CampaignTasks/{campaigntaskid}/sendtestmail',
         'class'       => CampaignTasksController::class,
         'function'    => 'sendCampaignTaskTestEmail',
         'description' => 'send a test mail for campaign task',
@@ -150,7 +147,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/CampaignTasks/{id}/queuemail',
-        'oldroute'    => '/module/CampaignTasks/{campaigntaskid}/queuemail',
         'class'       => CampaignTasksController::class,
         'function'    => 'queueCampaignTaskEmail',
         'description' => '',
@@ -238,6 +234,7 @@ $routes = [
                 'in'          => 'body',
                 'description' => 'targets to set status',
                 'type'        => ValidationMiddleware::TYPE_ARRAY,
+                'subtype'     => ValidationMiddleware::TYPE_GUID,
             ],
             'status'    => [
                 'in'          => 'path',

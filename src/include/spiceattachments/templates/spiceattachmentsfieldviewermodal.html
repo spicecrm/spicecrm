@@ -1,0 +1,10 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_PREVIEW"/>
+  </system-modal-header>
+  <system-modal-content>
+    @if (fieldname) {
+    <spice-attachments-field-stage [fieldname]="fieldname" [startMd5]="startMd5"/>
+    }
+  </system-modal-content>
+</system-modal>

@@ -1,0 +1,37 @@
+<div system-inner-drop-list cdkDropListElementContainer=".spice-sub-drop-list" [id]="item().data.fieldset" [cdkDropListData]="item()" cdkDropListOrientation="horizontal" (cdkDragDropped)="handleDrop($event)" (click)="selectItem($event)" [class.slds-theme_info]="innerDropListsService.isListEntered(item().data.fieldset)" [class.slds-theme_shade]="item().id == fieldsetManager.selectedDisplayItem()?.id" [class.slds-grid]="!fieldsetManager.showViewFieldsetNames()" [ngStyle]="item().isMissingFieldset ? {'border': '1px solid var(--color-border-brand)', 'border-radius': '3px'} : (fieldsetManager.showViewFieldsetNames() ? {'border': '1px dashed var(--color-grey-7)', 'border-radius':  '3px'} : null)" class="slds-height_full slds-drag--preview slds-p-around_xx-small slds-is-relative">
+    <div *cdkDragPreview class="fieldset-manager-drag-preview slds-drag--preview">
+        @if(item().isMissingFieldset){undefined} @else {{{item().name}}}
+    </div>
+    <div *cdkDragPlaceholder class="fieldset-manager-drag-placeholder">
+        @if(item().isMissingFieldset){undefined} @else {{{item().name}}}
+    </div>
+    @if(fieldsetManager.showViewFieldsetNames()){
+        <div class="slds-grid slds-theme_shade slds-p-around_xx-small spice-hover-display-children">
+            <button cdkDragHandle class="slds-button slds-button_icon slds-m-right_xxx-small"><system-button-icon icon="rows"/></button>
+            @if(!item().isMissingFieldset){
+                <system-utility-icon (dblclick)="duplicateSubfieldset()" [icon]="item().fieldsetData.scope == 'global' ? 'world' : 'user'" addclasses="slds-icon slds-icon-text-default" size="xx-small" style="user-select: none"/>
+            }
+            <button (click)="addItem()" [disabled]="item().customModeGlobalField || item().isMissingFieldset" class="slds-button slds-button_icon slds-m-right_small" title="add item">
+                <system-button-icon icon="new"/>
+            </button>
+            @if(item().isMissingFieldset){
+                <h2 class="slds-grow slds-text-color_error" style="font-weight: bolder;">undefined</h2>
+            } @else {
+                <h2 class="slds-grow" style="font-weight: bolder;">{{item().name}}</h2>
+            }
+            <button (click)="deleteItem($event)" system-title="LBL_DELETE" class="slds-button slds-button_icon spice-hover-child">
+                <system-button-icon icon="delete"/>
+            </button>
+        </div>
+    }
+    <div class="spice-sub-drop-list slds-grow slds-grid slds-wrap slds-grid_vertical-stretch slds-theme_default" style="min-height: 30px">
+        @for(childItem of item().items; track childItem.id) {
+            @if(childItem.type == 'fieldset') {
+                <fieldset-manager-view-fieldset system-inner-drop-list-item [item]="childItem" [cdkDragData]="childItem" cdkDragBoundary=".fieldset-manager-drag-boundary" [itemDisplayClass]="itemDisplayClass()" [ngClass]="fieldsetManager.sizeClass(childItem, item().items)"/>
+            }
+            @else {
+                <fieldset-manager-view-field system-inner-drop-list-item [item]="childItem" [cdkDragData]="childItem" cdkDragBoundary=".fieldset-manager-drag-boundary" [module]="model.module" [padding]="padding()" [displayClass]="itemDisplayClass()" [ngClass]="fieldsetManager.sizeClass(childItem, item().items)"/>
+            }
+        }
+    </div>
+</div>

@@ -1,0 +1,30 @@
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"/>
+}
+@if (!isEditing()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [fieldid]="fieldid" [fieldname]="fieldname">
+    @if (materials().length > 0) {
+    <div class="slds-pill_container slds-pill_container_bare">
+        @for (material of materials(); track material.document_id) {
+        <span class="slds-pill slds-m-right_xx-small"><span class="slds-pill__label">{{material.document_name}}</span></span>
+        }
+    </div>
+    }
+</field-generic-display>
+} @else {
+<div class="slds-form-element">
+    <div class="slds-form-element__control slds-m-vertical_xx-small" [ngClass]="getFieldClass()">
+        <div class="slds-grid slds-grid_vertical-align-center slds-wrap">
+            @for (material of materials(); track material.document_id) {
+            <span class="slds-pill slds-m-right_xx-small slds-m-bottom_xx-small">
+                <span class="slds-icon_container slds-pill__icon_container"><system-icon module="Documents" size="x-small"/></span>
+                <span class="slds-pill__label" [title]="material.document_name">{{material.document_name}}</span>
+                <button class="slds-button slds-button_icon slds-pill__remove" (click)="removeMaterial(material.document_id)"><system-button-icon icon="close"/></button>
+            </span>
+            }
+            <button class="slds-button slds-button_neutral slds-m-bottom_xx-small" (click)="addMaterials()"><system-label label="LBL_LMS_ADD_MATERIALS"/></button>
+        </div>
+        <field-messages [fieldname]="fieldname"/>
+    </div>
+</div>
+}

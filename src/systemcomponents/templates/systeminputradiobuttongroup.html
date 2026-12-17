@@ -1,13 +1,16 @@
 <div class="slds-radio_button-group" [ngClass]="containerClass">
-    <span *ngFor="let inputOption of inputOptions; trackBy: trackByFn" class="slds-button slds-radio_button">
-        <input type="radio" [(ngModel)]="modelValue" [value]="inputOption.value" [disabled]="disabled || inputOption.disabled" [name]="groupName" [id]="inputOption.id">
-        <label class="slds-radio_button__label slds-height_full" [for]="inputOption.id">
-            <span class="slds-radio_faux slds-align--absolute-center" style="padding: 0 .5rem; display: initial">
-                <system-label *ngIf="!!inputOption.label; else iconContainer" [label]="inputOption.label" class="slds-truncate"></system-label>
-                <ng-template #iconContainer>
-                    <system-utility-icon [icon]="inputOption.icon || 'choice'" size="x-small"></system-utility-icon>
-                </ng-template>
-            </span>
-        </label>
-    </span>
+  @for (inputOption of inputOptions; track trackByFn($index, inputOption)) {
+  <span class="slds-button slds-radio_button">
+    <input type="radio" [(ngModel)]="modelValue" [value]="inputOption.value" [disabled]="disabled || inputOption.disabled" [name]="groupName" [id]="inputOption.id" />
+    <label class="slds-radio_button__label slds-height_full" [for]="inputOption.id" [system-title]="inputOption.title">
+      <span class="slds-radio_faux slds-align_absolute-center" style="padding: 0 0.5rem">
+        @if (!!inputOption.label) {
+        <system-label [label]="inputOption.label" class="slds-truncate"></system-label>
+        } @else {
+        <system-utility-icon [icon]="inputOption.icon || 'choice'" size="x-small"></system-utility-icon>
+        }
+      </span>
+    </label>
+  </span>
+  }
 </div>

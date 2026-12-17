@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, Input, OnInit, Output, EventEmitter} from '@angular/core';
+import {Component, Input, OnInit, Output, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {backend} from '../../services/backend.service';
@@ -14,6 +14,7 @@ import {toast} from '../../services/toast.service';
 @Component({
     selector: 'administration-configeditor-enum',
     templateUrl: '../templates/administrationconfigeditorenum.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationConfigEditorEnum {

@@ -1,117 +1,67 @@
-<global-login-loading class="slds-size--1-of-1" *ngIf="!configuration.initialized"></global-login-loading>
-@if(configuration.initialized && !configuration.loadingError){
-<div [ngClass]="{'slds-theme--error': configuration.data.startupMode == 'recovery', 'slds-theme--warning': configuration.data.startupMode == 'maintenance', 'slds-theme--default': configuration.data.startupMode != 'maintenance' && configuration.data.startupMode != 'recovery'}" class="slds-grid slds-wrap slds-is-absolute slds-size--1-of-1" style="height:100vh; top: 0px;">
-    <div class="slds-align--absolute-center slds-size--1-of-1 slds-large-size--1-of-2">
-        <div class="slds-size--1-of-1 slds-medium-size--2-of-3 slds-p-around--medium" style="max-width: 500px">
-            <!--div class="spiceLoginLogo"-->
-            <div class="slds-align--absolute-center slds-p-vertical--medium">
-                <global-login-image></global-login-image>
-            </div>
-            <div class="slds-box--border slds-theme--shade" *ngIf="!loginService.session.authData.sessionId && promptUser" [system-overlay-loading-spinner]="loggingIn">
-                <div class="slds-p-around--medium" [system-overlay-loading-spinner]="configuration.reloading">
-                    <form *ngIf="!showForgotPass" (submit)="login()">
-                        <div *ngIf="configuration.data.startupMode == 'recovery'" class="slds-notify slds-notify_alert slds-alert_error" role="alert">
-                            <system-icon icon="error" sprite="utility" addclasses="slds-m-right_x-small slds-icon-text-warning" divClass="slds-icon-utility-error"/>
-                            <h2><system-label label="ERR_RECOVERY_MODE_ENABLED"/> </h2>
-                        </div>
-                        <div *ngIf="configuration.data.startupMode == 'maintenance'" class="slds-notify slds-notify_alert slds-alert_warning" role="alert">
-                            <system-icon icon="error" sprite="utility" addclasses="slds-m-right_x-small slds-icon-text-warning" divClass="slds-icon-utility-error"/>
-                            <h2><system-label label="ERR_MAINTENANCE_MODE_ENABLED"/> </h2>
-                        </div>
-                        <div class="slds-form-element slds-m-vertical--small">
-                            <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
-                                <system-utility-icon icon="user" addclasses="slds-input__icon slds-icon-text-default"></system-utility-icon>
-                                <input [disabled]="loggingIn" type="text" name="username" autocomplete="username webauthn"  [(ngModel)]="username" class="slds-input slds-p-vertical--xx-small" tabindex="1" system-placeholder="LBL_USER_NAME"/>
-                            </div>
-                        </div>
-                        <div class="slds-form-element slds-m-vertical--small">
-                            <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
-                                <system-utility-icon icon="lock" addclasses="slds-icon slds-input__icon slds-input__icon_left slds-icon-text-default"></system-utility-icon>
-                                <input [disabled]="loggingIn" type="password" name="password" autocomplete  [(ngModel)]="password" class="slds-input slds-p-vertical--xx-small  slds-theme--default" tabindex="2" system-placeholder="LBL_PASSWORD" />
-                            </div>
-                        </div>
-                        <div *ngIf="twoFactorAuthCodeRequired" class="slds-form-element slds-m-vertical--small slds-grid slds-grid--vertical-align-center">
-                            <div [ngClass]="{'slds-input-has-icon--left-right': optional2FAMethods?.sms || optional2FAMethods?.email, 'slds-input-has-icon_group-right': optional2FAMethods?.sms || optional2FAMethods?.email}" class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left slds-grow">
-                                <system-utility-icon icon="scan" addclasses="slds-icon slds-input__icon slds-input__icon_left slds-icon-text-default"></system-utility-icon>
-                                <input #twofactorinput [disabled]="loggingIn" type="text" name="code2fa" autocomplete="off" [(ngModel)]="code2fa" (ngModelChange)="autoSubmit2FACode($event)" class="slds-input slds-p-vertical--xx-small" tabindex="2" system-placeholder="LBL_ENTER_CODE" />
-                                @if (optional2FAMethods.sms || optional2FAMethods.email) {
-                                    <div class="slds-input__icon-group slds-input__icon-group_right" style="margin-top: 0">
-                                        @if (optional2FAMethods.sms) {
-                                            <button (click)="resendAuthCode('sms', $event)" tabindex="-1" class="slds-button slds-button_icon slds-input__icon_right" system-title="MSG_RESEND_CODE_VIA_SMS">
-                                                <system-button-icon icon="sms"/>
-                                            </button>
-                                        }
-                                        @if (optional2FAMethods.email) {
-                                            <button (click)="resendAuthCode('email', $event)" tabindex="-1" class="slds-button slds-button_icon slds-input__icon_right" system-title="MSG_RESEND_CODE_VIA_EMAIL">
-                                                <system-button-icon icon="email"/>
-                                            </button>
-                                        }
-                                    </div>
-                                }
-                            </div>
-                            <system-checkbox *ngIf="rememberDeviceVisible" [(ngModel)]="rememberDevice" name="remember-device" class="slds-m-left--xx-small">
-                                <system-label label="LBL_REMEMBER_DEVICE"/>
-                            </system-checkbox>
-                        </div>
-                        <div class="slds-m-bottom--small">
-                            <system-checkbox [(ngModel)]="keepMeLoggedIn" name="keep-me-logged-in" label="LBL_KEEP_ME_LOGGED_IN">
-                                <system-label label="LBL_KEEP_ME_LOGGED_IN"/>
-                            </system-checkbox>
-                        </div>
-                        <button [disabled]="loggingIn" type="submit" value="Submit" class="slds-button slds-button--brand slds-button_stretch" tabindex="0">
-                            <system-label label="LBL_LOGIN"/>
-                        </button>
-                        <button *ngIf="passkeyEnabled" (click)="checkPasskeyRegistration($event, username)" [disabled]="loggingIn" class="slds-m-left--none slds-m-top--x-small slds-button slds-button--neutral slds-button_stretch" tabindex="0">
-                            <system-button-icon icon="key" addclasses="slds-button__icon_left"/>
-                            <system-label label="LBL_LOGIN_WITH_PASSKEY"/>
-                        </button>
-                        <div class="slds-p-top--small">
-                            <global-login-oauth2 class="slds-size--1-of-1" (token)="login($event)"></global-login-oauth2>
-                        </div>
-                    </form>
-                    <div class="slds-p-vertical--x-small slds-grid slds-grid--align-spread slds-grid_vertical-align-center"
-                         *ngIf="configuration.data.allowForgotPass">
-                        <div class="slds-truncate slds-text-body_small" title="Forgot password">Forgot password</div>
-                        <button [disabled]="loggingIn" class="slds-button" (click)="showForgotPassword()">
-                            <system-button-icon *ngIf="!showForgotPass" [icon]="'chevrondown'" [size]="'xx-small'"></system-button-icon>
-                            <system-button-icon *ngIf="showForgotPass" [icon]="'chevronup'" [size]="'xx-small'"></system-button-icon>
-                        </button>
-                    </div>
-                    <global-login-forgot-password class="slds-col" *ngIf="showForgotPass" (close)="showForgotPass = !$event"></global-login-forgot-password>
-                </div>
-            </div>
-            <ng-container *ngIf="loginService.session.authData.sessionId">
-                <system-loader-progress></system-loader-progress>
-            </ng-container>
+@if (!configuration.initialized) {
+<global-login-loading class="slds-size_1-of-1"></global-login-loading>
+} @if(configuration.initialized && !configuration.loadingError){
+<div
+  [ngClass]="{'slds-theme_error': configuration.data.startupMode == 'recovery', 'slds-theme_warning': configuration.data.startupMode == 'maintenance', 'slds-theme_default': configuration.data.startupMode != 'maintenance' && configuration.data.startupMode != 'recovery'}"
+  class="slds-grid slds-wrap slds-is-absolute slds-size_1-of-1"
+  style="height: 100vh; top: 0px"
+>
+  <div class="slds-align_absolute-center slds-size_1-of-1 slds-large-size_1-of-2">
+    <div class="slds-size_1-of-1 slds-medium-size_2-of-3 slds-p-around_medium" style="max-width: 500px">
+      <!--div class="spiceLoginLogo"-->
+      <div class="slds-align_absolute-center slds-p-vertical_medium">
+        <global-login-image></global-login-image>
+      </div>
+      @if (!loginService.session.authData.sessionId && promptUser) {
+      <div class="slds-box_border slds-theme_shade" [system-overlay-loading-spinner]="loggingIn">
+        <div class="slds-p-around_medium" [system-overlay-loading-spinner]="configuration.reloading">
+          @if (!showForgotPass) {
+          <global-login-form [disabled]="loggingIn" [showKeepMeLoggedIn]="true" [passkeyAutoPromptUsername]="passkeyAutoPromptUsername" (credentials$)="login($event)"/>
+          } @if (configuration.data.allowForgotPass) {
+          <div class="slds-p-vertical_x-small slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+            <div class="slds-truncate slds-text-body_small" title="Forgot password">Forgot password</div>
+            <button [disabled]="loggingIn" class="slds-button" (click)="showForgotPassword()">
+              @if (!showForgotPass) {
+              <system-button-icon [icon]="'chevrondown'" [size]="'xx-small'"></system-button-icon>
+              } @if (showForgotPass) {
+              <system-button-icon [icon]="'chevronup'" [size]="'xx-small'"></system-button-icon>
+              }
+            </button>
+          </div>
+          } @if (showForgotPass) {
+          <global-login-forgot-password class="slds-col" (close)="showForgotPass = !$event"></global-login-forgot-password>
+          }
         </div>
-        <div class="slds-is-absolute" style="bottom: 10px;">
-            <global-copyright></global-copyright>
-        </div>
+      </div>
+      } @if (loginService.session.authData.sessionId) {
+      <system-loader-progress></system-loader-progress>
+      }
     </div>
-    <div *ngIf="promptUser && showSidebar" class="slds-size--1-of-1 slds-large-size--1-of-2 slds-height_full" [class.slds-scrollable--y]="!showExternalSidebar">
-        <iframe *ngIf="showExternalSidebar" [src]="externalSidebarUrl" style="border:none;width:100%;height:100%"></iframe>
-        <ng-container *ngIf="showNewsfeed">
-            <global-newsfeed></global-newsfeed>
-        </ng-container>
+    <div class="slds-is-absolute" style="bottom: 10px">
+      <global-copyright></global-copyright>
     </div>
+  </div>
+  @if (promptUser && showSidebar) {
+  <div class="slds-size_1-of-1 slds-large-size_1-of-2 slds-height_full" [class.slds-scrollable_y]="!showExternalSidebar">
+    @if (showExternalSidebar) {
+    <iframe [src]="externalSidebarUrl" style="border: none; width: 100%; height: 100%"></iframe>
+    } @if (showNewsfeed) {
+    <global-newsfeed></global-newsfeed>
+    }
+  </div>
+  }
 </div>
 } @else if(configuration.initialized && configuration.loadingError){
-    <div class="slds-size--1-of-1 slds-height_full slds-theme--offline slds-theme--alert-texture slds-align--absolute-center">
-        <div class="slds-box--border slds-theme--default">
-            <div class="slds-p-around--medium">
-                <div class="slds-p-around--small slds-align--absolute-center" style="max-width: 200px; max-height: 200px;">
-                    <img width="100%" height="auto" src="./config/loginimage"/>
-                </div>
-                <div class="slds-p-around--small slds-align--absolute-center">
-                    There was an error initializing the System. The following Error occured:
-                </div>
-                <div class="slds-p-around--small slds-align--absolute-center">
-                    {{configuration.loadingError}}
-                </div>
-                <div class="slds-p-around--small slds-align--absolute-center">
-                    Please contact your system administrators and try again later.
-                </div>
-            </div>
-        </div>
+<div class="slds-size_1-of-1 slds-height_full slds-theme_offline slds-align_absolute-center">
+  <div class="slds-box_border slds-theme_default">
+    <div class="slds-p-around_medium">
+      <div class="slds-p-around_small slds-align_absolute-center" style="max-width: 200px; max-height: 200px">
+        <img width="100%" height="auto" src="./config/loginimage" />
+      </div>
+      <div class="slds-p-around_small slds-align_absolute-center">There was an error initializing the System. The following Error occured:</div>
+      <div class="slds-p-around_small slds-align_absolute-center">{{configuration.loadingError}}</div>
+      <div class="slds-p-around_small slds-align_absolute-center">Please contact your system administrators and try again later.</div>
     </div>
+  </div>
+</div>
 }

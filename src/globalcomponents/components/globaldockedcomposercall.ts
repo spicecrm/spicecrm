@@ -2,11 +2,12 @@
  * @module GlobalComponents
  */
 import {
-    Component,
-    Input,
-    ViewChild,
-    ViewContainerRef,
-    OnInit
+  Component,
+  Input,
+  ViewChild,
+  ViewContainerRef,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {dockedComposer} from '../../services/dockedcomposer.service';
 import {language} from '../../services/language.service';
@@ -17,6 +18,7 @@ import {telephonyCallI} from "../../services/interfaces.service";
 @Component({
     selector: 'global-docked-composer-call',
     templateUrl: '../templates/globaldockedcomposercall.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalDockedComposerCall {

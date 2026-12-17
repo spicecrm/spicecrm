@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 
 import {model} from '../../../services/model.service';
@@ -17,6 +17,7 @@ import {fieldGeneric} from "../../../objectfields/components/fieldgeneric";
 @Component({
     selector: 'field-output-templates',
     templateUrl: '../templates/fieldoutputtemplates.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldOutputTemplates extends fieldGeneric implements OnInit {

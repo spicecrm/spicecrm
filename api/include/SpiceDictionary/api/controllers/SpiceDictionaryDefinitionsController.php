@@ -1,7 +1,7 @@
 <?php
 /*********************************************************************************
 * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
-* and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+* and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
 * You can contact us at info@spicecrm.io
 * 
 * SpiceCRM is free software: you can redistribute it and/or modify
@@ -31,6 +31,7 @@ namespace SpiceCRM\includes\SpiceDictionary\api\controllers;
 
 use Exception;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionary;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDefinition;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDefinitions;
@@ -43,6 +44,11 @@ use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
  */
 class SpiceDictionaryDefinitionsController
 {
+    /**
+     * seconds granted to a reshuffle, a rebuild copies every record of the table and needs more than the default
+     */
+    const RESHUFFLE_TIME_LIMIT = 900;
+
 
     /**
      * posts a Dictionary Definition
@@ -144,9 +150,32 @@ class SpiceDictionaryDefinitionsController
      * @param $args
      * @return mixed
      */
+    /**
+     * returns what the reshuffle confirmation dialog needs: the table name, whether the table exists,
+     * the number of records it holds and whether the driver can reorder the columns in place
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     */
+    public function getDictionaryDefinitionReshuffleInfo(Request $req, Response $res, array $args): Response
+    {
+        return $res->withJson((new SpiceDictionaryDefinition($args['id']))->getReshuffleInfo());
+    }
+
     public function reshuffleDictionaryDefinition(Request $req, Response $res, array $args): Response
     {
-        return $res->withJson(['success' => (new SpiceDictionaryDefinition($args['id']))->reshuffle($req->getParsedBody())]);
+        set_time_limit(self::RESHUFFLE_TIME_LIMIT);
+
+        $definition = new SpiceDictionaryDefinition($args['id']);
+
+        # a driver that can reposition a column in place implements reshuffleFields(), so use it directly.
+        # a failure there is reported as such rather than falling through to the destructive rebuild
+        if (method_exists(DBManagerFactory::getInstance(), 'reshuffleFields')) {
+            return $res->withJson(['success' => $definition->reshuffle($req->getParsedBody()), 'rebuilt' => false]);
+        }
+
+        # postgres and oracle cannot reorder columns, so the table is rebuilt from the dictionary
+        return $res->withJson(['success' => $definition->rebuildInDictionaryOrder(), 'rebuilt' => true]);
     }
 
     /**

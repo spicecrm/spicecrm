@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, Output, EventEmitter} from '@angular/core';
+import {Component, Output, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {recent} from '../../services/recent.service';
 import {language} from '../../services/language.service';
@@ -9,6 +9,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'global-header-search-recent-items',
     templateUrl: '../templates/globalheadersearchrecentitems.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderSearchRecentItems {

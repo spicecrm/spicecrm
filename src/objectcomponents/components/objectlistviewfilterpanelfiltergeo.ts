@@ -3,7 +3,15 @@
  */
 
 import {
-    ComponentFactoryResolver, Component, ViewChild, ViewContainerRef, Input, Output, ElementRef, forwardRef, EventEmitter
+  Component,
+  ViewChild,
+  ViewContainerRef,
+  Input,
+  Output,
+  ElementRef,
+  forwardRef,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {modal} from '../../services/modal.service';
@@ -15,6 +23,7 @@ declare var _: any;
 @Component({
     selector: 'object-listview-filter-panel-filter-geo',
     templateUrl: '../templates/objectlistviewfilterpanelfiltergeo.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewFilterPanelFilterGeo {

@@ -1,0 +1,56 @@
+@if (!isEditMode) {
+<spice-page-builder-block-chrome [element]="element" icon="form" label="LBL_DYNAMIC_FORM"
+  (edit$)="edit()" (duplicate$)="duplicate()" (save$)="spicePageBuilderService.saveCustomElement(element, 'item')" (delete$)="delete$.emit()">
+  <article (dblclick)="edit()" class="spice-drop-zone-content slds-p-around_x-small">
+    @if (element.fieldsets.length == 0) {
+    <div class="slds-text-align_center slds-text-color_weak slds-p-around_medium">
+      <system-label label="LBL_MAKE_SELECTION"/>
+    </div>
+    } @else {
+    <div inert>
+      @for (fieldsetId of element.fieldsets; track fieldsetId) {
+      <object-record-fieldset [fieldset]="fieldsetId"/>
+      }
+    </div>
+    }
+  </article>
+</spice-page-builder-block-chrome>
+} @else {
+<div class="slds-p-around_small">
+  <div class="slds-form-element slds-m-bottom_small">
+    <label class="slds-form-element__label"><system-label label="LBL_MODULE"/></label>
+    <div class="slds-form-element__control">
+      <system-input-module [ngModel]="element.module" (ngModelChange)="setModule($event)"/>
+    </div>
+  </div>
+  <div class="slds-form-element slds-m-bottom_small">
+    <label class="slds-form-element__label"><system-label label="LBL_FIELDSET"/></label>
+    <ul class="slds-has-dividers_bottom-space slds-m-bottom_x-small" cdkDropList cdkDropListLockAxis="y" (cdkDropListDropped)="moveFieldset($event)">
+      @for (fieldsetId of element.fieldsets; track fieldsetId; let i = $index) {
+      <li class="slds-item slds-grid slds-grid_vertical-align-center slds-theme_default" cdkDrag>
+        <button type="button" cdkDragHandle class="slds-button slds-button_icon slds-m-right_x-small" system-title="LBL_MOVE">
+          <system-utility-icon icon="move" size="xx-small"/>
+        </button>
+        <span class="slds-truncate slds-grow">{{fieldsetNames()[fieldsetId] ?? fieldsetId}}</span>
+        <button type="button" class="slds-button slds-button_icon" (click)="removeFieldset(i)" system-title="LBL_REMOVE">
+          <system-button-icon icon="delete"/>
+        </button>
+      </li>
+      }
+    </ul>
+    <div class="slds-form-element__control">
+      <system-select ngModel (ngModelChange)="addFieldset($event)" [disabled]="!element.module" system-select-id-only>
+        @for (fieldset of availableFieldsets(); track fieldset.id) {
+        <system-select-option [value]="fieldset.id" [display]="fieldset.name"/>
+        }
+      </system-select>
+    </div>
+    @if (hiddenFieldsetCount() > 0) {
+    <div class="slds-grid slds-grid_vertical-align-center slds-text-body_small slds-m-top_xx-small">
+      <span class="slds-text-color_warning">({{hiddenFieldsetCount()}}) <system-label label="MSG_DYNAMIC_FORM_FIELDSETS_HIDDEN"/></span>
+      <system-tooltip class="slds-m-left_xx-small" [tooltiptext]="hiddenFieldsetFields()"/>
+    </div>
+    }
+  </div>
+</div>
+}

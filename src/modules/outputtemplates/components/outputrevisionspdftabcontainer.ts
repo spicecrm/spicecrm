@@ -2,17 +2,25 @@
  * @module ModuleOutputTemplates
  */
 import {
-    Component, OnDestroy, OnInit, ViewChild, ViewContainerRef
+  Component, OnDestroy, OnInit, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy, ComponentRef, inject, Injector, signal
 } from '@angular/core';
+import {HttpErrorResponse} from "@angular/common/http";
 import {model} from "../../../services/model.service";
 import {backend} from "../../../services/backend.service";
-import {Subscription} from "rxjs";
+import {Observable, of, Subscription} from "rxjs";
+import {filter, map, switchMap} from "rxjs/operators";
 import {helper} from "../../../services/helper.service";
 import {modal} from "../../../services/modal.service";
 import {language} from "../../../services/language.service";
 import {toast} from "../../../services/toast.service";
 import {animate, state, style, transition, trigger} from "@angular/animations";
 import {OutputRevisionsPDFTabContainerEmail} from "./outputrevisionspdftabcontaineremail";
+import {configurationService} from "../../../services/configuration.service";
+import {metadata} from "../../../services/metadata.service";
+import {OutputRevisionListItemI, OutputRevisionSignatureDocumentI, OutputRevisionsSignatureFormI, OutputRevisionsSignatureStatusI} from "../interfaces/outputtemplates.interfaces";
+import {userpreferences} from "../../../services/userpreferences.service";
+import {ObjectPdfCompareModal} from "../../../objectcomponents/components/objectpdfcomparemodal";
 
 
 declare var moment: any
@@ -39,6 +47,7 @@ declare var moment: any
             ])
         ]),
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OutputRevisionsPDFTabContainer implements OnInit, OnDestroy {
@@ -78,6 +87,61 @@ export class OutputRevisionsPDFTabContainer implements OnInit, OnDestroy {
 
     public showEmail: boolean = false;
 
+    /**
+     * true while the panel to send the PDF for signature is open
+     */
+    public showSignature = signal<boolean>(false);
+
+    /**
+     * the signature form of the e-signature extension, once it is rendered in the panel
+     */
+    public signatureForm = signal<OutputRevisionsSignatureFormI | undefined>(undefined);
+
+    /**
+     * true if a signature service is configured and the user may send the record for signature
+     */
+    public isSignatureAvailable: boolean = false;
+
+    /**
+     * true while the record has a signature request out for signature, no new one can be sent then
+     */
+    public hasPendingSignature = signal<boolean>(false);
+
+    /**
+     * true if the user may create emails and at least one mailbox is available to send from
+     */
+    public isEmailAvailable = signal<boolean>(false);
+
+    /**
+     * true if a print spooler is configured that processes the outputs sent to print
+     */
+    public isPrintAvailable: boolean = false;
+
+    /**
+     * true if the pdf diff service is configured, so two pdfs of the same template can be compared
+     */
+    public isPdfDiffAvailable: boolean = false;
+
+    /**
+     * formats the date of an output revision in the caption of the comparison
+     */
+    private userpreferences = inject(userpreferences);
+
+    /**
+     * hands the record context to the comparison dialog
+     */
+    private injector = inject(Injector);
+
+    /**
+     * tells whether a signature service is configured
+     */
+    private configurationService = inject(configurationService);
+
+    /**
+     * checks the access to the signature requests
+     */
+    private metadata = inject(metadata);
+
     constructor(
         public model: model,
         public backend: backend,
@@ -90,6 +154,11 @@ export class OutputRevisionsPDFTabContainer implements OnInit, OnDestroy {
     }
 
     public ngOnInit() {
+        this.isSignatureAvailable = this.checkSignatureAvailable();
+        this.isPrintAvailable = !!this.configurationService.getCapabilityConfig('printspooler')?.isActive;
+        this.isPdfDiffAvailable = !!this.configurationService.getCapabilityConfig('spicepdfdiff')?.isActive;
+        this.loadEmailAvailable();
+        this.loadPendingSignature();
         this.getOutputs();
 
         this.subscriptions.add(
@@ -290,8 +359,9 @@ export class OutputRevisionsPDFTabContainer implements OnInit, OnDestroy {
                     }
                 })
             },
-            error: () => {
+            error: (error: HttpErrorResponse) => {
                 generatorModal.emit(true);
+                this.showError(error);
             }
         })
     }
@@ -311,10 +381,20 @@ export class OutputRevisionsPDFTabContainer implements OnInit, OnDestroy {
                 this.loading = false;
                 this.getOutputs(true, res.id);
             },
-            error: () => {
+            error: (error: HttpErrorResponse) => {
                 this.loading = false;
+                this.showError(error);
             }
         })
+    }
+
+    /**
+     * shows the label the backend sent with the error, or a generic error
+     * @param error
+     */
+    private showError(error: HttpErrorResponse): void {
+        const errorLabel: string = error?.error?.error?.lbl;
+        this.toast.sendToast(this.language.getLabel('LBL_ERROR'), 'error', errorLabel ? this.language.getLabel(errorLabel) : '');
     }
 
     /**
@@ -375,5 +455,127 @@ export class OutputRevisionsPDFTabContainer implements OnInit, OnDestroy {
                 this.showEmail = false;
             }
         });
+    }
+
+    /**
+     * true while a side panel (email or signature) is open next to the PDF
+     */
+    get isSidePanelOpen(): boolean {
+        return this.showEmail || this.showSignature();
+    }
+
+    /**
+     * true if a signature service is configured, the user may create signature requests and view the record
+     */
+    private checkSignatureAvailable(): boolean {
+        const capability: {isActive?: boolean, providers?: string[]} = this.configurationService.getCapabilityConfig('esign') ?? {};
+        const hasProviders = !!capability.isActive && (capability.providers ?? []).length > 0;
+        return hasProviders && this.metadata.checkModuleAcl('ESignDocuments', 'create') && this.model.checkAccess('view');
+    }
+
+    /**
+     * hands the rendered signature form the PDF of the selected output revision and closes the panel once the request was sent
+     * @param formRef
+     */
+    public onSignatureFormCreated(formRef: ComponentRef<OutputRevisionsSignatureFormI>): void {
+        const document: OutputRevisionSignatureDocumentI = {id: this.outputRevision, filename: this.file.filename, file_mime_type: this.file.file_mime_type};
+        formRef.setInput('attachment', document);
+        formRef.instance.sent$.subscribe(() => {
+            this.closeSignature();
+            this.loadPendingSignature();
+        });
+        this.signatureForm.set(formRef.instance);
+    }
+
+    /**
+     * closes the panel once the pending signature request is no longer out for signature and reloads the revisions, which then hold the signed one
+     * @param statusRef
+     */
+    public onSignatureStatusCreated(statusRef: ComponentRef<OutputRevisionsSignatureStatusI>): void {
+        statusRef.instance.statusChange$.subscribe(() => {
+            this.closeSignature();
+            this.hasPendingSignature.set(false);
+            this.getOutputs(true);
+        });
+    }
+
+    /**
+     * compares the shown pdf with another pdf of the same template, asking which one when there are more than two
+     */
+    public compareOutputs(): void {
+        const shown: OutputRevisionListItemI = this.outputRevisions.find(revision => revision.id == this.outputRevision);
+
+        this.selectComparedOutput().pipe(
+            filter(other => !!other),
+            switchMap(other => this.modal.openStaticModal(ObjectPdfCompareModal, true, this.injector).pipe(map(modalRef => ({modalRef, other}))))
+        ).subscribe(({modalRef, other}) => {
+            // the list is sorted newest first, so the older pdf is the one further down
+            const [older, newer] = this.outputRevisions.indexOf(other) > this.outputRevisions.indexOf(shown) ? [other, shown] : [shown, other];
+            modalRef.setInput('module', 'OutputRevisions');
+            modalRef.setInput('recordId', newer.id);
+            modalRef.setInput('compareRecordId', older.id);
+            modalRef.setInput('fieldPrefix', 'file');
+            modalRef.setInput('originalLabel', this.getOutputCaption(older));
+            modalRef.setInput('changedLabel', this.getOutputCaption(newer));
+        });
+    }
+
+    /**
+     * the pdf of the same template to compare the shown one with, picked by the user when there is more than one other
+     */
+    private selectComparedOutput(): Observable<OutputRevisionListItemI | undefined> {
+        const others: OutputRevisionListItemI[] = this.outputrevisions.filter(revision => revision.id != this.outputRevision);
+        if (others.length == 1) return of(others[0]);
+
+        const options = others.map(revision => ({value: revision.id, display: this.getOutputCaption(revision)}));
+        return this.modal.prompt('input', null, 'LBL_COMPARE_REVISIONS', 'shade', others[0]?.id, options, 'radio').pipe(
+            map((id: string) => others.find(revision => revision.id == id))
+        );
+    }
+
+    /**
+     * the caption of an output revision: when and by whom it was generated
+     * @param revision
+     */
+    private getOutputCaption(revision: OutputRevisionListItemI): string {
+        return `${this.userpreferences.formatDateTime(revision.date_entered)} (${revision.created_by})`;
+    }
+
+    /**
+     * loads whether at least one mailbox is available to send from, only when the user may create emails
+     */
+    private loadEmailAvailable(): void {
+        if (!this.metadata.checkModuleAcl('Emails', 'create')) return;
+
+        const cachedMailboxes: unknown = this.configurationService.getData('mailboxesoutboundsingle');
+        if (Array.isArray(cachedMailboxes) && cachedMailboxes.length > 0) {
+            this.isEmailAvailable.set(true);
+            return;
+        }
+
+        this.backend.getRequest('module/Mailboxes/scope', {scope: 'outboundsingle'}).subscribe({
+            next: (mailboxes: unknown) => this.isEmailAvailable.set(Array.isArray(mailboxes) && mailboxes.length > 0),
+            error: () => this.isEmailAvailable.set(false)
+        });
+    }
+
+    /**
+     * loads whether the record has a signature request out for signature, only when signatures are available
+     */
+    private loadPendingSignature(): void {
+        if (!this.isSignatureAvailable) return;
+
+        this.backend.getRequest(`module/ESignDocuments/pending/${this.model.module}/${this.model.id}`).subscribe({
+            next: (pending: {id?: string} | null) => this.hasPendingSignature.set(!!pending?.id),
+            error: () => this.hasPendingSignature.set(false)
+        });
+    }
+
+    /**
+     * closes the panel to send the PDF for signature
+     */
+    public closeSignature(): void {
+        this.signatureForm.set(undefined);
+        this.showSignature.set(false);
     }
 }

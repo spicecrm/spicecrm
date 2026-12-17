@@ -1,0 +1,6 @@
+Flask==3.0.3
+gunicorn==22.0.0
+Pillow==10.4.0
+pillow-heif==0.18.0
+pillow-avif-plugin==1.4.6
+pypdfium2==4.30.0

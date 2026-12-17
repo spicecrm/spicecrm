@@ -1,30 +1,59 @@
-<article class="slds-grid slds-grid--vertical-align-center slds-p-vertical--xx-small">
-    <system-checkbox (ngModelChange)="onClick($event)" [ngModel]="groupware.checkBeanArchive(bean)" [hidelabel]="true" class="slds-m-right--x-small">
-        {{bean.name}}
-    </system-checkbox>
-    <div class="slds-p-vertical--xx-small">
-        <system-icon [module]="model.module" size="small"></system-icon>
+<article
+  class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small"
+>
+  <system-checkbox
+    (ngModelChange)="onClick($event)"
+    [ngModel]="groupware.checkBeanArchive(bean)"
+    [hidelabel]="true"
+    class="slds-m-right_x-small"
+  >
+    {{bean.name}}
+  </system-checkbox>
+  <div class="slds-p-vertical_xx-small">
+    <system-icon [module]="model.module" size="small"></system-icon>
+  </div>
+  <div class="slds-media__body">
+    <div
+      (click)="goDetails()"
+      [style.cursor]="goDetailsEnabled ? 'pointer' : 'initial'"
+      class="slds-grid slds-has-flexi-truncate"
+    >
+      @if (!mainfieldsetfields) {
+      <span>{{model.data.summary_text}}</span>
+      } @if (mainfieldsetfields) {
+      <ul class="slds-list_horizontal slds-has-dividers_right slds-truncate">
+        @for (fieldsetitem of mainfieldsetfields; track fieldsetitem) { @if
+        (model.getField(fieldsetitem.field)) {
+        <li class="slds-item">
+          <field-container
+            [field]="fieldsetitem.field"
+            [fieldconfig]="fieldsetitem.fieldconfig"
+            fielddisplayclass="slds-truncate"
+          ></field-container>
+        </li>
+        } }
+      </ul>
+      }
     </div>
-    <div class="slds-media__body">
-        <div (click)="goDetails()" [style.cursor]="goDetailsEnabled ? 'pointer' : 'initial'" class="slds-grid slds-has-flexi-truncate">
-            <span *ngIf="!mainfieldsetfields">{{model.data.summary_text}}</span>
-            <ul *ngIf="mainfieldsetfields" class="slds-list_horizontal slds-has-dividers_right slds-truncate">
-                <ng-container *ngFor="let fieldsetitem of mainfieldsetfields">
-                    <li *ngIf="model.getField(fieldsetitem.field)" class="slds-item">
-                        <field-container [field]="fieldsetitem.field" [fieldconfig]="fieldsetitem.fieldconfig" fielddisplayclass="slds-truncate"></field-container>
-                    </li>
-                </ng-container>
-            </ul>
-        </div>
-        <div class="slds-truncate slds-text-body_small" title="Bean Module">
-            <ul class="slds-list_horizontal slds-has-dividers_right slds-truncate">
-                <li class="slds-item"><system-label-modulename [module]="model.module" [singular]="true"></system-label-modulename></li>
-                <ng-container *ngFor="let fieldsetitem of subfieldsetfields">
-                    <li *ngIf="model.getField(fieldsetitem.field)" class="slds-item">
-                        <field-container [field]="fieldsetitem.field" [fieldconfig]="fieldsetitem.fieldconfig" fielddisplayclass="slds-truncate"></field-container>
-                    </li>
-                </ng-container>
-            </ul>
-        </div>
+    <div class="slds-truncate slds-text-body_small" title="Bean Module">
+      <ul class="slds-list_horizontal slds-has-dividers_right slds-truncate">
+        <li class="slds-item">
+          <system-label-modulename
+            [module]="model.module"
+            [singular]="true"
+          ></system-label-modulename>
+        </li>
+        @for (fieldsetitem of subfieldsetfields; track fieldsetitem) { @if
+        (model.getField(fieldsetitem.field)) {
+        <li class="slds-item">
+          <field-container
+            [field]="fieldsetitem.field"
+            [fieldconfig]="fieldsetitem.fieldconfig"
+            fielddisplayclass="slds-truncate"
+          ></field-container>
+        </li>
+        } }
+      </ul>
     </div>
+  </div>
 </article>

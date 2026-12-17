@@ -2,6 +2,7 @@
 
 namespace SpiceCRM\modules\Users\api\controllers;
 
+use Exception;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\UnauthorizedException;
@@ -11,11 +12,19 @@ use SpiceCRM\includes\utils\SpiceUtils;
 
 class UserSignatureController{
 
+    /**
+     * the stored signature of the given user
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws Exception
+     */
     public function getUserSignature(Request $req, Response $res, array $args): Response {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
 
-        $signature = $db->fetchByAssoc($db->query("SELECT * FROM users_signatures WHERE user_id='{$args['id']}'"));
+        $signature = $db->fetchByAssoc($db->query("SELECT * FROM users_signatures WHERE user_id={$db->quoted($args['id'])}"));
 
         return $res->withJson([
             'signature'      => $signature['signature'],
@@ -23,17 +32,25 @@ class UserSignatureController{
         ]);
     }
 
+    /**
+     * legacy signature save from the raw request body, not registered as a route
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws Exception
+     */
     public function setUserSignatureOld(Request $req, Response $res, array $args): Response {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
         $db = DBManagerFactory::getInstance();
 
         $signatures = json_decode(file_get_contents('php://input'), true);
 
-        $signature = $db->fetchByAssoc($db->query("SELECT id FROM users_signatures WHERE user_id='{$args['id']}'"));
+        $signature = $db->fetchByAssoc($db->query("SELECT id FROM users_signatures WHERE user_id={$db->quoted($args['id'])}"));
         if ($signature)
-            $db->query("UPDATE users_signatures SET signature = '{$signatures['signature']}', signature_html = '{$signatures['signature_html']}' WHERE user_id='{$signature['id']}'");
+            $db->query("UPDATE users_signatures SET signature = {$db->quoted($signatures['signature'])}, signature_html = {$db->quoted($signatures['signature_html'])} WHERE user_id={$db->quoted($signature['id'])}");
         else
-            $db->query("INSERT INTO users_signatures (id, deleted, user_id, signature, signatire_html) VALUES('" . SpiceUtils::createGuid() . "', 0, '{$args['id']}', '{$signatures['signature']}', '{$signatures['signature_html']}')");
+            $db->query("INSERT INTO users_signatures (id, deleted, user_id, signature, signatire_html) VALUES('" . SpiceUtils::createGuid() . "', 0, {$db->quoted($args['id'])}, {$db->quoted($signatures['signature'])}, {$db->quoted($signatures['signature_html'])})");
 
         return $res->withJson(['status' => 'success']);
     }
@@ -45,7 +62,7 @@ class UserSignatureController{
      * @param Response $res
      * @param array $args
      * @return Response
-     * @throws \Exception
+     * @throws Exception
      */
     public function setUserSignature(Request $req, Response $res, array $args): Response {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
@@ -64,15 +81,12 @@ class UserSignatureController{
 
     /**
      * return the signature content for the current user
-     * @return mixed
-     * @throws \Exception
+     * @return string
+     * @throws Exception
      */
-    public function getCurrentUserSignature() {
+    public function getCurrentUserSignature(): string {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
-        $db = DBManagerFactory::getInstance();
 
-        $userData = $db->fetchByAssoc($db->query("SELECT email_signature FROM users WHERE id='{$current_user->id}'"));
-
-        return $userData['email_signature'];
+        return $current_user->email_signature ?? '';
     }
 }

@@ -13,7 +13,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Calendar/modules',
-        'oldroute'    => '/calendar/modules',
         'class'       => CalendarController::class,
         'function'    => 'getCalendarModules',
         'description' => 'gets the modules setup for calendar',
@@ -30,7 +29,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Calendar/{calendarId}/user/{userId}',
-        'oldroute'    => '/calendar/{user}',
         'class'       => CalendarController::class,
         'function'    => 'getUserCalendarEvents',
         'description' => 'gets a calender dependent on the user ',

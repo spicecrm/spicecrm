@@ -1,7 +1,7 @@
 /**
  * @module ModuleEmails
  */
-import {Component, Injector} from '@angular/core';
+import {Component, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -14,6 +14,7 @@ import {Observable, Subject} from "rxjs";
 @Component({
     selector: "email-schedules-related-button",
     templateUrl: "../templates/emailschedulesrelatedbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailSchedulesRelatedButton {

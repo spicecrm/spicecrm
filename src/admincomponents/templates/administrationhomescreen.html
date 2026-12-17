@@ -1,1 +1,3 @@
-<administration-card *ngFor="let adminNavigationBlock of administration.navigationGroups; trackBy: trackbyfn" [adminNavigationBlock]="adminNavigationBlock"></administration-card>
+@for (adminNavigationBlock of administration.navigationGroups; track trackbyfn($index, adminNavigationBlock)) {
+<administration-card [adminNavigationBlock]="adminNavigationBlock"></administration-card>
+}

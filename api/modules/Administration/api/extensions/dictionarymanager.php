@@ -5,7 +5,6 @@ use SpiceCRM\includes\Middleware\ValidationMiddleware;
 use SpiceCRM\includes\RESTManager;
 use SpiceCRM\modules\Administration\api\controllers\AdminController;
 use SpiceCRM\modules\Administration\api\controllers\DictionaryController;
-use SpiceCRM\modules\Administration\api\controllers\DictionaryManagerController;
 
 
 $routes = [
@@ -97,7 +96,6 @@ $routes = [
     [
         'method' => 'post',
         'route' => '/admin/repair/dbcolumns',
-        'oldroute' => '/repair/dbcolumns',
         'class' => AdminController::class,
         'function' => 'repairDBColumns',
         'description' => 'delete all the given columns in the database ',

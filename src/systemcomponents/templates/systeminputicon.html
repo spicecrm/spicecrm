@@ -1,0 +1,60 @@
+<div class="slds-grid slds-grid_vertical-align-center">
+
+  @if (!hideSprite()) {
+  <div class="slds-col slds-m-right_x-small slds-no-flex slds-select_container">
+    <select class="slds-select" [disabled]="disabled()" [value]="selectedCategory()" (change)="setCategory($any($event.target).value)">
+      @for (category of categories; track category) {
+      <option [value]="category">{{category}}</option>
+      }
+    </select>
+  </div>
+  }
+
+  <div class="slds-grow slds-combobox_container">
+    <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" [ngClass]="{'slds-is-open': isOpen()}" role="combobox">
+      <div class="slds-combobox__form-element slds-input-has-icon" [ngClass]="value() ? 'slds-input-has-icon_left-right' : 'slds-input-has-icon_right'" role="none">
+        @if (value()) {
+        <system-icon [icon]="selectedIcon()" [sprite]="selectedCategory()" size="x-small" divClass="slds-input__icon slds-input__icon_left" />
+        }
+        <input #input type="search" autocomplete="off" role="textbox" class="slds-input slds-combobox__input" [value]="displayValue()" [disabled]="disabled()" (input)="searchTerm.set($any($event.target).value)" (focus)="open()" (blur)="close()" system-placeholder="LBL_SELECT" />
+        @if (value() && !disabled()) {
+        <button type="button" class="slds-button slds-button_icon slds-input__icon slds-input__icon_right" [system-title]="'LBL_DELETE'" (mousedown)="clear()">
+          <system-button-icon icon="close" />
+        </button>
+        }
+      </div>
+
+      <div class="slds-dropdown slds-dropdown_fluid slds-dropdown_length-7" role="listbox">
+        <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+          @for (icon of foundIcons(); track icon) {
+          <li role="presentation" class="slds-listbox__item" [ngClass]="{'slds-theme_shade': icon == selectedIcon()}" (mousedown)="selectIcon(icon)">
+            <div class="slds-media slds-media_center slds-listbox__option slds-listbox__option_plain" role="option">
+              <system-icon class="slds-media__figure slds-listbox__option-icon" [icon]="icon" [sprite]="selectedCategory()" size="x-small" divClass="" />
+              <span class="slds-media__body slds-truncate">{{icon}}</span>
+            </div>
+          </li>
+          } @empty {
+          <li role="presentation" class="slds-listbox__item">
+            <div class="slds-listbox__option slds-listbox__option_plain slds-text-color_weak" role="option">
+              <system-label label="LBL_NO_DATA" />
+            </div>
+          </li>
+          }
+          <li role="presentation" class="slds-listbox__item slds-border_top" (mousedown)="openIconModal()">
+            <div class="slds-media slds-media_center slds-listbox__option slds-listbox__option_plain" role="option">
+              <span class="slds-media__figure slds-listbox__option-icon">
+                <system-utility-icon icon="expand_alt" size="x-small" />
+              </span>
+              <span class="slds-media__body slds-truncate slds-text-body_small">
+                <system-label label="LBL_SHOW_ALL" />
+                @if (hiddenIconsCount() > 0) {
+                <span class="slds-text-color_weak">+{{hiddenIconsCount()}}</span>
+                }
+              </span>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>

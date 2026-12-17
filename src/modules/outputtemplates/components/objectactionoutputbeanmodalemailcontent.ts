@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, EventEmitter, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
+import {Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
@@ -13,6 +13,7 @@ import {session} from "../../../services/session.service";
     selector: 'object-action-output-bean-modal-email-content',
     templateUrl: '../templates/objectactionoutputbeanmodalemailcontent.html',
     providers: [view, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionOutputBeanModalEmailContent implements OnChanges {

@@ -1,7 +1,7 @@
 /**
  * @module ModuleDashboard
  */
-import {AfterViewInit, Component, Input, OnDestroy, Renderer2, ViewChild, ViewContainerRef} from "@angular/core";
+import {AfterViewInit, Component, Input, OnDestroy, Renderer2, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../../services/metadata.service";
 import {dashboardlayout} from "../services/dashboardlayout.service";
 import {view} from "../../../services/view.service";
@@ -13,6 +13,7 @@ import {navigationtab} from "../../../services/navigationtab.service";
 @Component({
     selector: "dashboard-container-element",
     templateUrl: "../templates/dashboardcontainerelement.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardContainerElement implements AfterViewInit, OnDestroy {
@@ -40,7 +41,7 @@ export class DashboardContainerElement implements AfterViewInit, OnDestroy {
 
     get containerClass() {
         return {
-            'slds-scrollable--y': !this.view.isEditMode(),
+            'slds-scrollable_y': !this.view.isEditMode(),
             'slds-is-absolute': !this.dashboardlayout.compactView,
             'slds-m-vertical_xx-small': this.dashboardlayout.compactView
         };

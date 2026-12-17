@@ -2,7 +2,7 @@
  * @module SpiceInstaller
  */
 
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {Router} from '@angular/router';
 import {configurationService} from '../../../services/configuration.service';
@@ -16,6 +16,7 @@ declare var moment: any;
 @Component({
     selector: 'spice-installer-set-preferences',
     templateUrl: '../templates/spiceinstallersetpreferences.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceInstallerSetPreferences {

@@ -3,8 +3,9 @@
  */
 
 import {
-    Component,
-    Input, OnInit
+  Component,
+  Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {metadata} from '../../services/metadata.service';
@@ -12,6 +13,7 @@ import {metadata} from '../../services/metadata.service';
 @Component({
     selector: 'object-edit-modal-dialog-container',
     templateUrl: '../templates/objecteditmodaldialogcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectEditModalDialogContainer implements OnInit {

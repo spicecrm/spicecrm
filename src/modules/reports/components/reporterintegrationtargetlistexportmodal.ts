@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component} from '@angular/core';
+import {Component, signal} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {backend} from '../../../services/backend.service';
 import {modal} from '../../../services/modal.service';
@@ -10,6 +10,9 @@ import {SystemLoadingModal} from "../../../systemcomponents/components/systemloa
 import {model} from "../../../services/model.service";
 import {toast} from "../../../services/toast.service";
 
+/**
+ * exports the report results into a new target list or updates an existing one with them
+ */
 @Component({
     selector: 'reporter-integration-targetlistexport-modal',
     templateUrl: '../templates/reporterintegrationtargetlistexportmodal.html',
@@ -25,6 +28,10 @@ export class ReporterIntegrationTargetlistexportModal{
     public targetlistname: string = '';
     public targetlist_update_action: string = '';
     public targetlist_update_id: string = '';
+    /**
+     * whether the new target list allows multiple email addresses per target
+     */
+    public allowMultipleEmails = signal<boolean>(false);
 
     constructor(
         public language: language,
@@ -52,6 +59,7 @@ export class ReporterIntegrationTargetlistexportModal{
                     requestbody = {
                         targetlist_action: "new",
                         targetlist_name: this.targetlistname,
+                        allow_multiple_emails_per_target: this.allowMultipleEmails(),
                         record: this.model.id,
                         whereConditions: window.btoa(JSON.stringify(this.whereConditions))
                     };
@@ -113,6 +121,7 @@ export class ReporterIntegrationTargetlistexportModal{
         this.targetlistname = '';
         this.targetlist_update_id = '';
         this.targetlist_update_action = '';
+        this.allowMultipleEmails.set(false);
     }
 
 }

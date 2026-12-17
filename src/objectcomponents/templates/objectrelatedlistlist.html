@@ -1,10 +1,9 @@
 <object-related-card [ngClass]="{'slds-hide': hide}" [componentconfig]="componentconfig">
-    <ng-container *ngIf="aclAccess; else noaccess">
-        <div class="slds-border--top">
-            <object-relatedlist-table [listfields]="listfields" [editable]="editable" [editcomponentset]="editcomponentset" [sequencefield]="componentconfig.sequencefield" [listitemactionset]="listitemactionset"></object-relatedlist-table>
-        </div>
-    </ng-container>
-    <ng-template #noaccess>
-        <system-illustration-no-access></system-illustration-no-access>
-    </ng-template>
+     @if (aclAccess) {
+     <div class="slds-border_top">
+          <object-relatedlist-table [listfields]="listfields" [editable]="editable" [editcomponentset]="editcomponentset" [sequencefield]="componentconfig.sequencefield" [listitemactionset]="listitemactionset"></object-relatedlist-table>
+     </div>
+     } @else {
+     <system-illustration-no-access></system-illustration-no-access>
+     }
 </object-related-card>

@@ -2,14 +2,15 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input,
-    Output,
-    EventEmitter,
-    AfterViewInit,
-    ViewChild,
-    ViewContainerRef,
-    NgZone, ChangeDetectorRef
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  AfterViewInit,
+  ViewChild,
+  ViewContainerRef,
+  NgZone, ChangeDetectorRef,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {language} from "../../services/language.service";
@@ -21,6 +22,7 @@ import {model} from "../../services/model.service";
 @Component({
     selector: "global-navigation-menu-item-action-container",
     templateUrl: "../templates/globalnavigationmenuitemactioncontainer.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationMenuItemActionContainer implements AfterViewInit {

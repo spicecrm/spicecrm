@@ -3,7 +3,7 @@
 namespace SpiceCRM\includes\SpiceDictionary;
 
 use Exception;
-use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR;
+use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR ;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 
@@ -176,7 +176,7 @@ class SpiceDictionaryIndexes
 
         foreach($scopeTables as $scope => $table){
 
-            $query = $db->query("SELECT *, '$scope' as scope FROM $table");
+            $query = $db->query("SELECT {$table}.*, '$scope' as scope FROM $table");
 
             while ($index = $db->fetchByAssoc($query)) {
                 $this->pushIndexInList($index);
@@ -231,7 +231,7 @@ class SpiceDictionaryIndexes
 
         foreach($scopeTables as $scope => $table){
 
-            $query = $db->query("SELECT *, '$scope' as scope FROM $table");
+            $query = $db->query("SELECT {$table}.*, '$scope' as scope FROM $table");
 
             while ($item = $db->fetchByAssoc($query)) {
                 $this->pushItemInList($item);
@@ -335,7 +335,7 @@ class SpiceDictionaryIndexes
                 SystemDeploymentCR::writeDBEntry($table, $item['id'], $item, $index['name'], SystemDeploymentCR::ACTION_INSERT);
             }
 
-            $this->pushItemInList($item);;
+            $this->pushItemInList($item);
         }
 
         // Rewrite the cache to persist changes

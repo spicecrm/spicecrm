@@ -1,0 +1,32 @@
+<system-modal size="small">
+    <system-modal-header (close)="close()">
+        <system-label label="LBL_GIT_CREDENTIALS"></system-label>
+    </system-modal-header>
+    <system-modal-content margin="small">
+        <div class="slds-grid slds-grid_vertical-align-center slds-p-around_small">
+            <system-input-radio [(ngModel)]="loginDetails.loginOption" [value]="'token'" name="git_login_option"></system-input-radio>
+            <div class="slds-form-element__control slds-grow" [class.slds-has-error]="loginDetails.loginOption == 'token' && !tokenValid">
+                <system-input-password [(ngModel)]="loginDetails.token" [disabled]="loginDetails.loginOption != 'token'" placeholder="Personal Access Token"></system-input-password>
+            </div>
+        </div>
+        <div class="slds-grid slds-grid_vertical-align-center slds-p-around_small">
+            <system-input-radio [(ngModel)]="loginDetails.loginOption" [value]="'username'" name="git_login_option"></system-input-radio>
+            <div class="slds-grid slds-grow">
+                <div class="slds-form-element__control slds-size_1-of-2 slds-p-right_x-small" [class.slds-has-error]="loginDetails.loginOption == 'username' && !usernameValid">
+                    <system-input-text [(ngModel)]="loginDetails.username" [disabled]="loginDetails.loginOption != 'username'" placeholder="Username or email"></system-input-text>
+                </div>
+                <div class="slds-form-element__control slds-size_1-of-2" [class.slds-has-error]="loginDetails.loginOption == 'username' && !passwordValid">
+                    <system-input-password [(ngModel)]="loginDetails.password" [disabled]="loginDetails.loginOption != 'username'" placeholder="Password"></system-input-password>
+                </div>
+            </div>
+        </div>
+    </system-modal-content>
+    <system-modal-footer>
+        <button class="slds-button slds-button_neutral" (click)="close()">
+            <system-label label="LBL_CLOSE"></system-label>
+        </button>
+        <button class="slds-button slds-button_brand" [disabled]="!canSubmit" (click)="confirm()">
+            <system-label label="LBL_GIT_PULL"></system-label>
+        </button>
+    </system-modal-footer>
+</system-modal>

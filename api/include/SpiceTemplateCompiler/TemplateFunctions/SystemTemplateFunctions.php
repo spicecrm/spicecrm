@@ -8,6 +8,10 @@ use DateTimeZone;
 use IntlDateFormatter;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\BadRequestException;
+use SpiceCRM\includes\SpiceBeans\BeanFactory;
+use SpiceCRM\includes\SpiceBeans\SpiceModules;
+use SpiceCRM\includes\SpiceTemplateCompiler\Compiler;
+use SpiceCRM\includes\SugarObjects\LanguageManager;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\SysCurrencies\SysCurrencies;
@@ -195,6 +199,30 @@ class SystemTemplateFunctions {
      * @param $format
      * @return string
      */
+    /**
+     * returns the page header image of the ci manager as data uri, the header image file of the installation when the ci manager has none
+     * @param $compiler
+     * @param $beans
+     * @return string the data uri, empty when there is no header image at all
+     * @throws \Exception
+     */
+    static function ciHeaderImage($compiler, $beans): string
+    {
+        $asset = DBManagerFactory::getInstance()->fetchOne("SELECT assetvalue FROM sysuiassets WHERE assetkey = 'headerimage'");
+        if (!empty($asset['assetvalue'])) return $asset['assetvalue'];
+
+        # the same files the frontend falls back to, in the config folder or the root of the installation
+        $root = dirname(__DIR__, 4);
+        foreach (["$root/config/assets/images", "$root/assets/images"] as $directory) {
+            foreach (['png' => 'image/png', 'gif' => 'image/gif', 'jpg' => 'image/jpeg'] as $extension => $mimeType) {
+                $file = "$directory/headerimage.$extension";
+                if (file_exists($file)) return "data:$mimeType;base64," . base64_encode(file_get_contents($file));
+            }
+        }
+
+        return '';
+    }
+
     static function remoteIP( $compiler, $beans ) {
         return $_SERVER['REMOTE_ADDR'];
     }
@@ -214,13 +242,13 @@ class SystemTemplateFunctions {
      */
     static function getCountryName( $compiler, $beans, $inputString, $language = 'en_us') {
         $db = DBManagerFactory::getInstance();
-        $c = $db->fetchOne("SELECT * FROM syscountries WHERE cc = '{$inputString}'");
+        $c = $db->fetchOne("SELECT * FROM syscountries WHERE cc = " . $db->quoted($inputString));
 
         // if no country is found return it
         if(!$c) return $inputString;
 
         // get the label
-        $label = $db->fetchOne("SELECT st.* FROM syslanguagetranslations st, syslanguagelabels sl WHERE st.syslanguagelabel_id = sl.id AND sl.name = '{$c['label']}' AND st.syslanguage = '{$language}'");
+        $label = $db->fetchOne("SELECT st.* FROM syslanguagetranslations st, syslanguagelabels sl WHERE st.syslanguagelabel_id = sl.id AND sl.name = " . $db->quoted($c['label']) . " AND st.syslanguage = " . $db->quoted($language));
 
         return $label['translation_default'] ?: $inputString;
     }
@@ -297,6 +325,65 @@ class SystemTemplateFunctions {
 
         // Format with leading zeros (e.g., 5 becomes 05)
         return sprintf('%d:%02d', $hours, $minutes);
+    }
+
+    /**
+     * returns the translated singular name of the module of the bean in the language of the template
+     *
+     * @param Compiler $compiler
+     * @param array $beans
+     * @return string
+     */
+    static function moduleName(Compiler $compiler, array $beans): string
+    {
+        $module = $beans['bean']->_module ?? null;
+        if (empty($module)) return '';
+
+        $label = SpiceModules::getInstance()->getModuleDetails($module)['singular_label'] ?? null;
+        if (empty($label)) return $module;
+
+        return LanguageManager::getLabelTranslation($label, $compiler->lang)['default'] ?? $module;
+    }
+
+    /**
+     * returns the translated label of a field of the bean in the language of the template
+     *
+     * @param Compiler $compiler
+     * @param array $beans
+     * @param string $fieldName
+     * @return string
+     */
+    static function fieldLabel(Compiler $compiler, array $beans, string $fieldName): string
+    {
+        $fieldDef = $beans['bean']->field_defs[$fieldName] ?? ['name' => $fieldName];
+        return LanguageManager::getFieldLabel($fieldDef, $compiler->lang);
+    }
+
+    /**
+     * returns the html body of the email template of the given type for the module of the bean, in the language of the template (a template in that language
+     * or the translation of another one); the placeholders in it are compiled for the bean; returns an empty string when the module has no such template
+     *
+     * @param Compiler $compiler
+     * @param array $beans
+     * @param string $templateType
+     * @return string
+     */
+    static function moduleTemplate(Compiler $compiler, array $beans, string $templateType): string
+    {
+        $module = $beans['bean']->_module ?? null;
+        if (empty($module) || empty($templateType)) return '';
+
+        $db = DBManagerFactory::getInstance();
+        $where = "email_templates.type = '{$db->quote($templateType)}' AND email_templates.for_bean = '{$db->quote($module)}'"
+            . " AND (email_templates.is_inactive = 0 OR email_templates.is_inactive IS NULL)";
+        $templates = BeanFactory::newBean('EmailTemplates')->get_full_list('email_templates.date_modified DESC', $where);
+        if (empty($templates)) return '';
+
+        $matchingTemplates = array_filter($templates, fn($template) => $template->language == $compiler->lang);
+        $template = BeanFactory::getBean('EmailTemplates', (reset($matchingTemplates) ?: $templates[0])->id);
+        if ($template->language != $compiler->lang) $template->translateTranslatableFields($compiler->lang);
+
+        return $template->body_html ?? '';
     }
 
 }

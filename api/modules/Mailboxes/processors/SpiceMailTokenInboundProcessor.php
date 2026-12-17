@@ -115,7 +115,7 @@ class SpiceMailTokenInboundProcessor extends Processor
     public function findBean($hashedToken)
     {
         $db = DBManagerFactory::getInstance();
-        $query = $db->query("SELECT module_name, module_id FROM sysobjectemailtokens WHERE token = '$hashedToken' AND deleted = 0");
+        $query = $db->query("SELECT module_name, module_id FROM sysobjectemailtokens WHERE token = " . $db->quoted($hashedToken) . " AND deleted = 0");
 
         while ($row = $db->fetchByAssoc($query)) {
             $beanName = $row['module_name'];
@@ -160,7 +160,7 @@ class SpiceMailTokenInboundProcessor extends Processor
         $db = DBManagerFactory::getInstance();
 
         // retrieve id of the hashed email address from email_addresses table -- needed to delete this email address from db
-        $emailId = $db->getOne("SELECT id from email_addresses where LOWER(email_address) = '$recipientAddress'");
+        $emailId = $db->getOne("SELECT id from email_addresses where LOWER(email_address) = " . $db->quoted($recipientAddress));
 
         // delete hashed email address from email_addresses table
         $delWhere = ['id' => $emailId];

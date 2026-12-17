@@ -8,6 +8,7 @@ use SpiceCRM\includes\DataStreams\StreamFactory;
 use SpiceCRM\includes\ErrorHandlers\MessageInterceptedException;
 use SpiceCRM\includes\Logger\APILogEntryHandler;
 use SpiceCRM\includes\Logger\LoggerManager;
+use SpiceCRM\modules\Mailboxes\Handlers\DispatchResponse;
 use SpiceCRM\includes\SpiceAttachments\SpiceAttachments;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
@@ -16,22 +17,20 @@ use SpiceCRM\includes\utils\SpiceUtils;
 use SpiceCRM\modules\Emails\Email;
 use SpiceCRM\modules\EmailTrackingActions\EmailTracking;
 use SpiceCRM\modules\Mailboxes\Mailbox;
-use Swift_Attachment;
-use Swift_Mailer;
-use Swift_Message;
-use Swift_Mime_ContentEncoder_PlainContentEncoder;
-use Swift_RfcComplianceException;
-use Swift_SmtpTransport;
-use Swift_TransportException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
+use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email as MimeEmail;
+
 
 /**
  * Class ImapHandler
  */
 class ImapHandler extends TransportHandler
 {
-    use SwiftInlineImagesTrait;
-
-    private $transport;
+    use SymfonyInlineImagesTrait;
 
     private $message_ids = [];
 
@@ -71,31 +70,48 @@ class ImapHandler extends TransportHandler
     ];
 
     /**
-     * initTransportHandler
+     * Creates a Symfony SMTP transport using the mailbox configuration, authenticating only when SMTP authentication is enabled.
      *
-     * Initializes the transport handler.
-     *
-     * @return void
+     * @return EsmtpTransport
      */
-    protected function initTransportHandler()
+    protected function createSymfonySmtpTransport(): EsmtpTransport
+    {
+        $implicitTls = $this->mailbox->smtp_encryption === 'ssl';
+
+        $transport = new EsmtpTransport(
+            $this->mailbox->smtp_host,
+            (int) $this->mailbox->smtp_port,
+            $implicitTls
+        );
+
+        # an EsmtpTransport with a username always attempts to log in, so the credentials are only set when SMTP authentication is enabled
+        if (!empty($this->mailbox->smtp_auth)) {
+            $transport->setUsername((string) $this->mailbox->imap_pop3_username)
+                ->setPassword((string) $this->mailbox->imap_pop3_password);
+        }
+
+        $stream = $transport->getStream();
+
+        if ($stream instanceof SocketStream) {
+            $stream->setStreamOptions([
+                'ssl' => [
+                    'verify_peer'       => (bool) $this->mailbox->smtp_verify_peer,
+                    'verify_peer_name'  => (bool) $this->mailbox->smtp_verify_peer_name,
+                    'allow_self_signed' => (bool) $this->mailbox->smtp_allow_self_signed,
+                ],
+            ]);
+        }
+
+        return $transport;
+    }
+
+    /**
+     * Initializes the Symfony SMTP transport.
+     */
+    protected function initTransportHandler(): void
     {
         if ($this->checkConfiguration($this->outgoing_settings)['result']) {
-            //initialize transport
-            $this->transport = (new Swift_SmtpTransport(
-                $this->mailbox->smtp_host,
-                $this->mailbox->smtp_port,
-                ($this->mailbox->smtp_encryption == 'none') ? null : $this->mailbox->smtp_encryption
-            ))
-                ->setUsername($this->mailbox->imap_pop3_username)
-                ->setPassword($this->mailbox->imap_pop3_password)
-                ->setStreamOptions([$this->mailbox->smtp_encryption => [
-                    'verify_peer' => $this->mailbox->smtp_verify_peer,
-                    'verify_peer_name' => $this->mailbox->smtp_verify_peer_name,
-                    'allow_self_signed' => $this->mailbox->smtp_allow_self_signed,
-                ]]);
-
-            // initialize mailer
-            $this->transport_handler = new Swift_Mailer($this->transport);
+            $this->transport_handler = $this->createSymfonySmtpTransport();
         }
     }
 
@@ -125,9 +141,13 @@ class ImapHandler extends TransportHandler
      * Fetches Emails and saves them in the internal DB
      * It also fetches the attachments
      *
-     * @return array
+     * @param string|null $startFromDate
+     * @return array|int[]
+     * @throws Exception
+     * @deprecated
      */
-    public function fetchEmails(?string $startFromDate = null): array {
+    public function fetchEmails(?string $startFromDate = null): array
+    {
         $imap_status = $this->checkConfiguration($this->incoming_settings);
         if (!$imap_status['result']) {
             $this->log(Mailbox::LOG_DEBUG,
@@ -270,8 +290,10 @@ class ImapHandler extends TransportHandler
      * Fetches Emails from the trash folder and marks them as deleted in the database
      *
      * @return array
+     * @deprecated
      */
-    public function fetchDeleted() {
+    public function fetchDeleted(): array
+    {
         $deleted_mail_count = 0;
 
         $stream = $this->getImapStream($this->mailbox->imap_trash_dir);
@@ -311,8 +333,9 @@ class ImapHandler extends TransportHandler
      * Returns the mailbox folders
      *
      * @return array
+     * @deprecated
      */
-    public function getMailboxes()
+    public function getMailboxes(): array
     {
         $mailboxes = imap_getmailboxes($this->getImapStream(), $this->mailbox->getRef(), '*');
 
@@ -337,6 +360,7 @@ class ImapHandler extends TransportHandler
      *
      * @param string $folder
      * @return resource|boolean
+     * @deprecated
      */
     private function getImapStream($folder = "INBOX")
     {
@@ -366,8 +390,9 @@ class ImapHandler extends TransportHandler
      *
      * @param array $mailboxes
      * @return array
+     * @deprecated
      */
-    private function getMailboxNames(array $mailboxes)
+    private function getMailboxNames(array $mailboxes): array
     {
         $names = [];
 
@@ -392,8 +417,9 @@ class ImapHandler extends TransportHandler
      *
      * @param $message_id
      * @return bool
+     * @throws \SpiceCRM\includes\ErrorHandlers\DatabaseException
      */
-    private function emailExists($message_id)
+    private function emailExists($message_id): bool
     {
         // Check if the Email exists in the current mailbox
         if (in_array($message_id, $this->message_ids)) {
@@ -402,7 +428,7 @@ class ImapHandler extends TransportHandler
 
         // Check if the Email exists for a different mailbox
         $db = DBManagerFactory::getInstance();
-        $query = "SELECT DISTINCT id FROM emails WHERE message_id='" . $message_id . "'";
+        $query = "SELECT DISTINCT id FROM emails WHERE message_id = " . $db->quoted($message_id);
         $q = $db->query($query);
         $result = $db->fetchByAssoc($q);
 
@@ -422,8 +448,9 @@ class ImapHandler extends TransportHandler
      * Initializes an array containing the already existing message_ids
      *
      * @return void
+     * @throws \SpiceCRM\includes\ErrorHandlers\DatabaseException
      */
-    private function initMessageIDs()
+    private function initMessageIDs(): void
     {
         $db = DBManagerFactory::getInstance();
 
@@ -441,9 +468,10 @@ class ImapHandler extends TransportHandler
      *
      * Tests connection to the IMAP server
      *
-     * @return mixed
+     * @return array
+     * @deprecated
      */
-    private function testImapConnection()
+    private function testImapConnection(): array
     {
         $imap_status = $this->checkConfiguration($this->incoming_settings);
         if (!$imap_status['result']) {
@@ -475,35 +503,35 @@ class ImapHandler extends TransportHandler
      *
      * @return mixed
      */
-    private function testSmtpConnection($testEmail)
+    private function testSmtpConnection($testEmail): array
     {
-        $response = [];
         $smtp_status = $this->checkConfiguration($this->outgoing_settings);
+
         if (!$smtp_status['result']) {
-            $response = [
+            return [
                 'result' => false,
                 'errors' => 'No SMTP connection set up. Missing values for: '
                     . implode(', ', $smtp_status['missing']),
             ];
-            return $response;
         }
 
         try {
-            $this->transport_handler->getTransport()->start();
-
             $response = $this->sendMail(Email::getTestEmail($this->mailbox, $testEmail),true);
-            $response['result'] = true;
-        } catch (Swift_TransportException $e) {
-            $response['errors'] = $e->getMessage();
-            LoggerManager::getLogger()->debug('imap', $e->getMessage());
-            $response['result'] = false;
-        } catch (Exception $e) {
-            $response['errors'] = $e->getMessage();
-            LoggerManager::getLogger()->debug('imap', $e->getMessage());
-            $response['result'] = false;
-        }
 
-        return $response;
+            if (empty($response['result'])) {
+                $error = $response['errors'] ?? $response['message'] ?? 'Unknown SMTP error.';
+                LoggerManager::getLogger()->debug('imap', $error);
+            }
+
+            return $response;
+        } catch (Exception $e) {
+            LoggerManager::getLogger()->debug('imap', $e->getMessage());
+
+            return [
+                'result' => false,
+                'errors' => $e->getMessage(),
+            ];
+        }
     }
 
     /**
@@ -512,157 +540,204 @@ class ImapHandler extends TransportHandler
      * Converts the Email bean object into the structure used by the transport handler
      *
      * @param $email
-     * @return Swift_Message
-     * @throws Exception
+     * @param bool $noSecurityCheck
+     * @return MimeEmail
+     * @throws MessageInterceptedException
      */
-    protected function composeEmail($email, $noSecurityCheck = false )
+    protected function composeEmail($email, bool $noSecurityCheck = false): MimeEmail
     {
         $this->checkEmailClass($email);
 
-        $message = (new Swift_Message($email->name))
-            ->setEncoder(new Swift_Mime_ContentEncoder_PlainContentEncoder('7bit'))
-            ->setFrom([$this->mailbox->imap_pop3_display_name ?? $this->mailbox->imap_pop3_username])
-            ->setBody($this->trackedBody($email), 'text/html');
+        $senderAddress = $this->mailbox->imap_pop3_username;
+        $senderName = $this->mailbox->imap_pop3_display_name ?? $senderAddress;
 
-        if($this->mailbox->send_read_receipt && $email->send_read_receipt){
-            $message->setReadReceiptTo([$this->mailbox->imap_pop3_display_name ?? $this->mailbox->imap_pop3_username]);
+        $message = (new MimeEmail())
+            ->subject($email->name)
+            ->from(new Address($senderAddress, $senderName))
+            ->html($this->trackedBody($email));
+
+        if (!empty($this->mailbox->send_read_receipt) && !empty($email->send_read_receipt)) {
+            $message->getHeaders()->addMailboxHeader(
+                'Disposition-Notification-To',
+                new Address($senderAddress, $senderName)
+            );
         }
 
-        if($this->mailbox->unsubscribe_header) {
-
+        if (!empty($this->mailbox->unsubscribe_header)) {
             $unsubscribeUrl = EmailTracking::getUnsubscribeURL($email);
 
             if ($unsubscribeUrl) {
-                $message->getHeaders()->addTextHeader('List-Unsubscribe', "<$unsubscribeUrl>");
+                $message->getHeaders()->addTextHeader('List-Unsubscribe', "<{$unsubscribeUrl}>");
             }
         }
 
-        $toAddresses = [];
+        $toAddresses        = [];
         $intendedRecipients = [];
-        foreach ( $email->to() as $recipient ) {
-            if ( $noSecurityCheck ) {
+
+        foreach ($email->to() as $recipient) {
+            if ($noSecurityCheck) {
                 $toAddresses[] = $recipient['email'];
                 continue;
             }
-            if ( $this->whiteListing() ) {
-                if ( !$this->isWhiteListed( $recipient['email'] )) $intendedRecipients[] = $recipient['email'];
-                else $toAddresses[] = $recipient['email'];
-            }
-            else {
-                if ( $this->mailbox->hasCatchAllAddress() ) $intendedRecipients[] = $recipient['email'];
-                else $toAddresses[] = $recipient['email'];
-            }
-        }
 
-        if ( count( $intendedRecipients )) {
-            if ( $this->mailbox->hasCatchAllAddress() ) {
-                $toAddresses[] = $this->mailbox->catch_all_address;
-                // add a message for whom this was intended for
-                $email->name .= ' [to '.$this->mailbox->catch_all_address.' intended for ' . join(', ', $intendedRecipients) . ']';
-                $message->setSubject($email->name);
+            if ($this->whiteListing()) {
+                if ($this->isWhiteListed($recipient['email'])) {
+                    $toAddresses[] = $recipient['email'];
+                } else {
+                    $intendedRecipients[] = $recipient['email'];
+                }
+
+                continue;
+            }
+
+            if ($this->mailbox->hasCatchAllAddress()) {
+                $intendedRecipients[] = $recipient['email'];
             } else {
-                throw ( new MessageInterceptedException('Email intercepted.'))->setErrorCode('emailIntercepted')->setLbl('LBL_EMAIL_INTERCEPTED');
+                $toAddresses[] = $recipient['email'];
             }
         }
 
-        $message->setTo( $toAddresses );
+        if (count($intendedRecipients)) {
+            if (!$this->mailbox->hasCatchAllAddress()) {
+                throw (new MessageInterceptedException('Email intercepted.'))
+                    ->setErrorCode('emailIntercepted')
+                    ->setLbl('LBL_EMAIL_INTERCEPTED');
+            }
+
+            $toAddresses[] = $this->mailbox->catch_all_address;
+
+            $email->name .= ' [to ' . $this->mailbox->catch_all_address . ' intended for ' . implode(', ', $intendedRecipients) . ']';
+
+            $message->subject($email->name);
+        }
+
+        if (count($toAddresses)) {
+            $message->to(...$toAddresses);
+        }
 
         if (!empty($email->cc_addrs)) {
-            $ccAddresses = [];
-            foreach ($email->cc() as $recipient) {
-                if ( $noSecurityCheck
-                     or ( !$this->whiteListing() and !$this->mailbox->hasCatchAllAddress() )
-                     or ( $this->whiteListing() and $this->isWhiteListed( $recipient['email'] ))
-                ) {
-                    $ccAddresses[] = $recipient['email'];
-                }
+            $ccAddresses = $this->filterCcBccAddresses($email->cc(), $noSecurityCheck);
+
+            if (count($ccAddresses)) {
+                $message->cc(...$ccAddresses);
             }
-            if ( count( $ccAddresses )) $message->setCc($ccAddresses);
         }
 
         if (!empty($email->bcc_addrs)) {
-            $bccAddresses = [];
-            foreach ($email->bcc() as $recipient ) {
-                if ( $noSecurityCheck
-                     or( !$this->whiteListing() and !$this->mailbox->hasCatchAllAddress() )
-                     or ( $this->whiteListing() and $this->isWhiteListed( $recipient['email'] ))
-                ) {
-                    $bccAddresses[] = $recipient['email'];
-                }
+            $bccAddresses = $this->filterCcBccAddresses(
+                $email->bcc(),
+                $noSecurityCheck
+            );
+
+            if (count($bccAddresses)) {
+                $message->bcc(...$bccAddresses);
             }
-            if ( count( $bccAddresses )) $message->setBcc( $bccAddresses );
         }
 
         if (!empty($email->reply_to_addr)) {
-            $message->setReplyTo($email->reply_to_addr);
-        } else if ($this->mailbox->reply_to != '') {
-            $message->setReplyTo($this->mailbox->reply_to);
+            $message->replyTo($email->reply_to_addr);
+        } elseif (!empty($this->mailbox->reply_to)) {
+            $message->replyTo($this->mailbox->reply_to);
+        }
+
+        if ($email->id && !$email->downloadlink_attachments) {
+            foreach ($email->attachments as $attachment) {
+                $displayName = null;
+
+                if (!empty($attachment->display_name)) {
+                    $displayName = $attachment->display_name . substr($attachment->filename, strrpos($attachment->filename, '.'));
+                }
+
+                $message->attachFromPath(
+                    StreamFactory::getPathPrefix('upload') . $attachment->filemd5,
+                    $displayName ?: $attachment->filename
+                );
+            }
         }
 
         if ($email->id) {
-            if(!$email->downloadlink_attachments) {
-                foreach ($email->attachments as $att) {
-                    $displayName = null;
-                    if ($att->display_name) {
-                        $displayName = $att->display_name . substr($att->filename, strrpos($att->filename, '.'));
-                    }
-                    $message->attach(
-                        Swift_Attachment::fromPath(StreamFactory::getPathPrefix('upload') . $att->filemd5)->setFilename($displayName ?: $att->filename)
-                    );
-                }
-            }
-
-            $this->handleInlineImages($message, $email);
+            $this->handleSymfonyInlineImages($message);
         }
 
         return $message;
     }
 
     /**
+     * Sends an email using Symfony Mailer.
+     *
+     * @param MimeEmail $message
+     * @param TransportInterface|null $transport
+     * @return DispatchResponse
+     */
+    protected function dispatchSymfonyEmail(MimeEmail $message, ?TransportInterface $transport = null): DispatchResponse
+    {
+        $transport ??= $this->createSymfonySmtpTransport();
+
+        try {
+            $sentMessage = $transport->send($message);
+
+            if ($sentMessage === null) {
+                return new DispatchResponse(false, [
+                    'errors' => 'SMTP transport did not return a sent message.',
+                ]);
+            }
+
+            return new DispatchResponse(true, [
+                'message_id' => $sentMessage->getMessageId(),
+            ]);
+        } catch (TransportExceptionInterface $exception) {
+            return new DispatchResponse(false, [
+                'errors' => $exception->getMessage(),
+            ]);
+        }
+    }
+
+    /**
      * Sends the converted Email
      *
      * @param $message
-     * @return DispatchResponse
+     * @param $email
+     * @return \SpiceCRM\modules\Mailboxes\Handlers\DispatchResponse
      * @throws Exception
      */
     protected function dispatch($message, $email): DispatchResponse
     {
         $logEntryHandler = new APILogEntryHandler();
         try {
-            // todo Call to undefined method Swift_RfcComplianceException::isFatal()
-            // this error message shows on the first try
             $logEntryHandler->generateSmtpLogEntry($message, $this->mailbox,  'smtp_send');
-            $result = new DispatchResponse(
-                $this->transport_handler->send($message) > 0,
-                ['message_id' => $message->getId()]
-            );
 
-        } catch (Swift_RfcComplianceException $exception) {
-            $result = new DispatchResponse(false, [
-                'errors' => $exception->getMessage(),
-            ]);
-            $logEntryHandler->updateSmtpLogEntry($exception);
-            $this->log(Mailbox::LOG_DEBUG, $this->mailbox->name . ': ' . $exception->getMessage());
-        } catch (Swift_TransportException $exception) {
-            $result = new DispatchResponse(false, [
-                'errors' => "Cannot inititalize connection.",
-            ]);
-            $logEntryHandler->updateSmtpLogEntry($exception);
-            $this->log(Mailbox::LOG_DEBUG, $this->mailbox->name . ': ' . $exception->getMessage());
+            if (!$this->transport_handler instanceof TransportInterface) {
+                throw new Exception('SMTP transport is not initialized.');
+            }
+
+            $result = $this->dispatchSymfonyEmail($message, $this->transport_handler);
+
+            if ($result->result === true) {
+                $logEntryHandler->updateSmtpLogEntry($result);
+
+                // TODO remove this code block when IMAP support is dropped.
+                if (!empty($this->mailbox->imap_sent_dir)) {
+                    imap_append(
+                        $this->getImapStream(),
+                        $this->mailbox->getSentFolder(),
+                        $message->toString() . "\r\n"
+                    );
+                }
+            } else {
+                $error = $result->errors ?? 'SMTP transport failed to send the message.';
+
+                $exception = new Exception($error);
+
+                $logEntryHandler->updateSmtpLogEntry($exception);
+
+                $this->log(Mailbox::LOG_DEBUG, $this->mailbox->name . ': ' . $error);
+            }
         } catch (Exception $exception) {
             $result = new DispatchResponse(false, [
                 'errors' => $exception->getMessage(),
             ]);
             $logEntryHandler->updateSmtpLogEntry($exception);
             $this->log(Mailbox::LOG_DEBUG, $this->mailbox->name . ': ' . $exception->getMessage());
-        }
-
-        if (($result->result == true)) {
-            $logEntryHandler->updateSmtpLogEntry($result);
-            if ($this->mailbox->imap_sent_dir != '') {
-                $msg = $message->toString();
-                imap_append($this->getImapStream(), $this->mailbox->getSentFolder(), $msg . "\r\n");
-            }
         }
 
         $logEntryHandler->writeSmtpLogEntry();
@@ -678,7 +753,7 @@ class ImapHandler extends TransportHandler
      * @param $settings
      * @return array
      */
-    protected function checkConfiguration($settings)
+    protected function checkConfiguration($settings): array
     {
         $response = parent::checkConfiguration($settings);
 
@@ -710,8 +785,10 @@ class ImapHandler extends TransportHandler
      *
      * @param $imapSubject
      * @return string
+     * @deprecated
      */
-    private function parseSubject($imapSubject) {
+    private function parseSubject($imapSubject): string
+    {
         $decodedSubject = imap_mime_header_decode($imapSubject);
         $subject = '';
 
@@ -733,8 +810,10 @@ class ImapHandler extends TransportHandler
      *
      * @param $imapAddress
      * @return string
+     * @deprecated
      */
-    private function parseAddress($imapAddress) {
+    private function parseAddress($imapAddress): string
+    {
         $decodedAddress = imap_mime_header_decode($imapAddress);
         $address = '';
 
@@ -758,7 +837,8 @@ class ImapHandler extends TransportHandler
      * @param $beanId
      * @param $module
      */
-    public function saveRelation($beanId, $module) {
+    public function saveRelation($beanId, $module): void
+    {
         $query = "INSERT INTO email_addr_bean_rel
                 (id, email_address_id, bean_id, bean_module)
                 VALUES ('" . SpiceUtils::createGuid() . "', '" . $this->id . "', '" . $beanId . "', '" . $module . "')";
@@ -769,7 +849,8 @@ class ImapHandler extends TransportHandler
      * gets username configured in mailbox settings
      * @return string|null
      */
-    public function getUsername(): ?string {
+    public function getUsername(): ?string
+    {
         $username = $this->mailbox->imap_pop3_username;
         return $username;
     }

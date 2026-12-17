@@ -1,26 +1,21 @@
 /**
  * @module ModuleEmails
  */
-import {Component, EventEmitter, Input, OnInit, Output, SkipSelf} from '@angular/core';
-import {metadata} from '../../../services/metadata.service';
+import {Component} from '@angular/core';
+import {forkJoin, Observable} from 'rxjs';
+import {map, take} from 'rxjs/operators';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
-import {language} from '../../../services/language.service';
-import {modal} from '../../../services/modal.service';
-import {userpreferences} from '../../../services/userpreferences.service';
-import {session} from "../../../services/session.service";
-import {dockedComposer} from "../../../services/dockedcomposer.service";
-import {EmailReplyModal} from "./emailreplymodal";
-import {modelattachments} from "../../../services/modelattachments.service";
-import {backend} from "../../../services/backend.service";
-import {emailsService} from "../services/emails.service";
-
-declare var moment: any;
+import {modelattachments} from '../../../services/modelattachments.service';
+import {emailsService} from '../services/emails.service';
+import {EmailReplyModal} from './emailreplymodal';
+import {EmailReplyTextsI} from '../interfaces/emails.interfaces';
 
 /**
- * a modal window to forward an email
+ * modal to forward an email in the email composer, with the quoted history and the attachments of the original email
  */
 @Component({
+    selector: 'email-forward-modal',
     templateUrl: '../templates/emailreplymodal.html',
     providers: [view, model, modelattachments, emailsService],
     standalone: false
@@ -28,48 +23,20 @@ declare var moment: any;
 export class EmailForwardModal extends EmailReplyModal {
 
     /**
-     * the title for the modal window to be displayed
+     * the title of the modal
      */
     public titlelabel: string = 'LBL_EMAIL_FORWARD';
 
-    constructor(public language: language,
-                public metadata: metadata,
-                public model: model,
-                @SkipSelf() public parent: model,
-                public view: view,
-                public prefs: userpreferences,
-                public modal: modal,
-                public session: session,
-                public userpreferences: userpreferences,
-                public dockedcomposer: dockedComposer,
-                public modelattachments: modelattachments,
-                public backend: backend,
-                public emailsService: emailsService
-    ) {
-        super(language, metadata, model, parent, view, modelattachments, prefs, modal, session, userpreferences, dockedcomposer,emailsService);
-    }
-
     /**
-     * initialize the model and try to get the parent data
+     * clones the attachments of the original email and sets subject and text with the quoted history, without recipients
      */
-    public ngOnInit() {
-        this.model.initializeModel(this.parent);
-        this.model.startEdit(false);
-        // set the from-addresses to to-addresses and vice versa
-        // set the email-history into the body
-        //let emailTexts = this.emailsService.composeReplyContent(this.parent, 'fwd');
-        this.emailsService.composeReplyContent(this.parent, 'fwd').subscribe({
-            next: (emailTexts) => {
-                this.model.setFields({
-                    recipient_addresses: [],
-                    reference_id: this.parent.id,
-                    name: emailTexts.name,
-                    body: emailTexts.body,
-                    from_addr: '' // will be set by mailbox data on send
-                });
-            }
-        });
-
-        this.emailsService.loadParentAttachments(this.parent, this.model);
+    protected override prepareEmail(): Observable<void> {
+        this.model.setFields({recipient_addresses: [], reference_id: this.parent.id});
+        return forkJoin([
+            this.emailsService.composeReplyContent(this.parent, 'fwd').pipe(take(1)),
+            this.emailsService.loadParentAttachments(this.parent, this.model)
+        ]).pipe(
+            map(([texts]: [EmailReplyTextsI, unknown]) => this.model.setFields({name: texts.name, body: texts.body, from_addr: ''}))
+        );
     }
 }

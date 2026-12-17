@@ -2,7 +2,7 @@
  * @module SpiceInstallerModule
  */
 
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {toast} from '../../../services/toast.service';
 import { spiceinstaller, stepObject } from "../services/spiceinstaller.service";
@@ -10,6 +10,7 @@ import { spiceinstaller, stepObject } from "../services/spiceinstaller.service";
 @Component({
     selector: 'spice-installer-fts',
     templateUrl: '../templates/spiceinstallerfts.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceInstallerFTS {

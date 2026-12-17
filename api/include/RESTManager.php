@@ -1,7 +1,7 @@
 <?php
 /*********************************************************************************
  * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
- * and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+ * and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
  * You can contact us at info@spicecrm.io
  *
  * SpiceCRM is free software: you can redistribute it and/or modify
@@ -33,26 +33,40 @@ namespace SpiceCRM\includes;
  * @OA\Info(title="SpiceCRM Api", version="0.1")
  */
 
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Slim\App;
 use Slim\Exception\HttpNotFoundException;
+use SpiceCRM\includes\authentication\ApiUserScopes;
+use Slim\Factory\AppFactory;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\Logger\LoggerManager;
-use SpiceCRM\includes\Middleware\AdminOnlyAccessMiddleware;
 use SpiceCRM\includes\Middleware\ApiOnlyAccessMiddleware;
+use SpiceCRM\includes\Middleware\AdministrationAccessMiddleware;
+use SpiceCRM\includes\Middleware\ApiUserScopeMiddleware;
+use SpiceCRM\modules\Administration\AdministrationScopes;
+use SpiceCRM\includes\Middleware\CompressionMiddleware;
+use SpiceCRM\includes\Middleware\DenyImpersonationMiddleware;
+use SpiceCRM\includes\Middleware\DeveloperMiddleware;
 use SpiceCRM\includes\Middleware\ErrorMiddleware;
 use SpiceCRM\includes\Middleware\ExceptionMiddleware;
 use SpiceCRM\includes\Middleware\ipClientsMiddleware;
 use SpiceCRM\includes\Middleware\LoggerMiddleware;
 use SpiceCRM\includes\Middleware\ModuleRouteMiddleware;
+use SpiceCRM\includes\Middleware\RequireAuthenticationMiddleware;
+use SpiceCRM\includes\Middleware\RequireReAuthenticationMiddleware;
 use SpiceCRM\includes\Middleware\TenantMiddleware;
 use SpiceCRM\includes\Middleware\TransactionMiddleware;
 use SpiceCRM\includes\Middleware\ValidationMiddleware;
+use SpiceCRM\includes\Middleware\IdentifierValidationMiddleware;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
+use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDomainLoader;
+use SpiceCRM\includes\SpiceSlim\SpiceResponseFactory;
 use SpiceCRM\includes\SpiceSwagger\SpiceSwaggerGenerator;
+use SpiceCRM\includes\SpiceRateLimiter\SpiceRateLimiter;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
-use SpiceCRM\includes\utils\RESTRateLimiter;
 use SpiceCRM\includes\utils\SpiceUtils;
 use SpiceCRM\modules\UserAliases\UserAlias;
 use SpiceCRM\modules\Users\User;
@@ -72,17 +86,41 @@ class RESTManager
      */
     public $app = null;
     /**
+     * the id of the user the routes of the main app are registered for, null for an anonymous request
+     */
+    private ?string $appUserId = null;
+    /**
+     * apps with the routes of another user than the main app, by user id, see handleInProcess()
+     * @var array<string, App>
+     */
+    private array $userApps = [];
+    /**
+     * the app handling an in process request at the moment, null while the main app handles the request, see handleInProcess()
+     */
+    private ?App $activeApp = null;
+    /**
      * All extensions registered in the API.
      *
      * @var array
      */
     public $extensions = [];
     /**
+     * The names of the extensions the login screen needs before a user is authenticated.
+     */
+    private const INITIAL_EXTENSIONS = ['login', 'userpassword', 'oauth2', 'theme', 'google_oauth', 'msgraphconfig', 'generative_ai_public'];
+    /**
      * All routes registered in the API.
      *
      * @var array
      */
     private $routes = [];
+    /**
+     * Route keys that got registered more than once. Registration overwrites silently, so the later
+     * registration wins and the earlier route becomes unreachable - this keeps a record for tooling.
+     *
+     * @var array
+     */
+    private array $routeCollisions = [];
     /**
      * Used during route registration to decide if a route is custom or not.
      *
@@ -165,6 +203,9 @@ class RESTManager
 
         $this->app->addRoutingMiddleware();
 
+        # added last so it is the outermost middleware and sees the final body of every response, error responses included
+        $this->app->add(CompressionMiddleware::class);
+
         $this->initExtensions();
 
         $this->initRoutes();
@@ -174,6 +215,74 @@ class RESTManager
         $app->map(['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], '/{routes:.+}', function ($req, $res) {
             throw new HttpNotFoundException($req);
         });
+
+        $this->appUserId = AuthenticationController::getInstance()->getCurrentUser()?->id;
+    }
+
+    /**
+     * handles a request in process, e.g. the tool call of an agent, with the routes the current user may use, also when the request switched the user after the routes of the main app were registered
+     * @param ServerRequestInterface $request
+     * @return ResponseInterface
+     * @throws Exception when a route of the sub app names a class that does not exist
+     * @throws ErrorHandlers\TooManyRequestsException when the sub app is set up while the rate limit is exceeded
+     * @throws \Exception when the routes of the sub app can not be registered
+     */
+    public function handleInProcess(ServerRequestInterface $request): ResponseInterface
+    {
+        $previousApp = $this->activeApp;
+        $this->activeApp = $this->getAppForCurrentUser();
+
+        try {
+            return $this->activeApp->handle($request);
+        } finally {
+            $this->activeApp = $previousApp;
+        }
+    }
+
+    /**
+     * the app with the routes of the current user: the main app when its routes are registered for the current user, else a sub app created for the current user once per request
+     * @return App
+     * @throws Exception when a route of the sub app names a class that does not exist
+     * @throws ErrorHandlers\TooManyRequestsException when the sub app is set up while the rate limit is exceeded
+     * @throws \Exception when the routes of the sub app can not be registered
+     */
+    private function getAppForCurrentUser(): App
+    {
+        $userId = AuthenticationController::getInstance()->getCurrentUser()?->id;
+
+        if ($userId === $this->appUserId) return $this->app;
+
+        return $this->userApps[(string)$userId] ??= $this->createApp();
+    }
+
+    /**
+     * a sub app set up by initialize() like the main app, with the routes the current user may use; the main app stays the app of the request
+     * @return App
+     * @throws Exception when a route names a class that does not exist
+     * @throws ErrorHandlers\TooManyRequestsException when the app is set up while the rate limit is exceeded
+     * @throws \Exception when the routes can not be registered
+     */
+    private function createApp(): App
+    {
+        $mainApp = $this->app;
+        $mainAppUserId = $this->appUserId;
+
+        # set up like the main app in index.php: its container, body parsing, mode, base path and developer middleware
+        $app = AppFactory::create(new SpiceResponseFactory(), $mainApp->getContainer());
+        $app->addBodyParsingMiddleware();
+        $app->mode = $mainApp->mode ?? 'production';
+        $app->setBasePath($mainApp->getBasePath());
+        $app->add(DeveloperMiddleware::class);
+
+        try {
+            # the extension files are required once per request, so they do not register their routes again
+            $this->initialize($app);
+        } finally {
+            $this->app = $mainApp;
+            $this->appUserId = $mainAppUserId;
+        }
+
+        return $app;
     }
 
     /**
@@ -186,17 +295,68 @@ class RESTManager
         foreach ($routeArray as $route) {
             $route['extension'] = $extension;
             $route['custom']    = $this->isCustomExtension;
-            $this->routes[$route['method'].':'.$route['route']] = $route;
+            $this->registerRoute($route['method'].':'.$route['route'], $route);
             // check on aliases
             if (isset($route['aliases']) && !empty($route['aliases'])) {
                 foreach ($route['aliases'] as $alias) {
                     $routeAlias = $route;
                     $routeAlias['route'] = $alias;
                     unset($routeAlias['aliases']);
-                    $this->routes[$route['method'].':'.$alias] = $routeAlias;
+                    $this->registerRoute($route['method'].':'.$alias, $routeAlias);
                 }
             }
         }
+    }
+
+    /**
+     * Puts a single route into the route table, recording the previous holder when the key is already taken
+     *
+     * @param string $routeKey
+     * @param array $route
+     */
+    private function registerRoute(string $routeKey, array $route): void {
+        if (isset($this->routes[$routeKey])) {
+            $this->routeCollisions[] = [
+                'routeKey'          => $routeKey,
+                'overwrittenClass'  => $this->routes[$routeKey]['class'] ?? '',
+                'overwrittenBy'     => $route['class'] ?? '',
+                'previousExtension' => $this->routes[$routeKey]['extension'] ?? '',
+                'extension'         => $route['extension'] ?? '',
+            ];
+        }
+
+        $this->routes[$routeKey] = $route;
+    }
+
+    /**
+     * Loads all api extension files and returns the resulting route table. For tooling that needs the
+     * route registry outside of a request - there is no authentication and no middleware involved, so
+     * unlike initRoutes() the result contains the routes that require a logged in user as well.
+     *
+     * @param App|null $app
+     * @return array
+     */
+    public function loadRouteRegistry(?App $app = null): array {
+        # extension files read $this->app while they are being required - some branch on the slim
+        # version - so an app instance has to exist before initExtensions() pulls them in
+        if (!$this->app) {
+            $this->app = $app ?? AppFactory::create(new SpiceResponseFactory());
+        }
+
+        if (empty($this->routes)) {
+            $this->initExtensions();
+        }
+
+        return $this->getRoutes();
+    }
+
+    /**
+     * Returns the route keys that were registered more than once during the last registry load
+     *
+     * @return array
+     */
+    public function getRouteCollisions(): array {
+        return $this->routeCollisions;
     }
 
     /**
@@ -274,7 +434,7 @@ class RESTManager
 
     /**
      * get/parse the auth params
-     * @return object {authType: 'credentials' | 'token', authData: {token?: string, username?: string, password?: string, tokenIssuer?: string, impersonationUser?: string}
+     * @return object {authType: 'credentials' | 'token', authData: {token?: string, username?: string, password?: string, tokenIssuer?: string, onBehalfOfUser?: string, onBehalfOfPersonalToken?: string}
      */
     public function getAuthParams(): object
     {
@@ -287,7 +447,7 @@ class RESTManager
 
     /**
      * parse the auth params from the server data
-     * authParams: object {authType: 'credentials' | 'token', authData: {token?: string, username?: string, password?: string, tokenIssuer?: string, impersonationUser?: string}
+     * authParams: object {authType: 'credentials' | 'token', authData: {token?: string, username?: string, password?: string, tokenIssuer?: string, onBehalfOfUser?: string, onBehalfOfPersonalToken?: string}, reAuthData: {password: ?string, token: ?string, code2fa: ?string}
      */
     private function parseAuthParams(): void
     {
@@ -310,6 +470,9 @@ class RESTManager
         $user = null;
         $pass = null;
 
+        # some SAPIs/webserver configs do not surface the Authorization header through getallheaders()
+        $authorizationHeader = $headers['authorization'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? null;
+
         if (!empty($headers['oauth-token'])) {
 
             $token = (object) [
@@ -323,6 +486,17 @@ class RESTManager
             if(empty($tokenIssuer)) {
                 $tokenIssuer="SpiceCRM";
             }
+
+        } elseif (!empty($authorizationHeader) && stripos($authorizationHeader, 'Bearer ') === 0) {
+
+            # a standard "Authorization: Bearer <token>" header (used by generic API/MCP clients that
+            # don't know about our oauth-token/oauth-issuer headers) is treated as an api key, exactly
+            # like the same token presented via oauth-token with oauth-issuer: APIKey
+            $token = (object) [
+                'access_token' => trim(substr($authorizationHeader, 7)),
+            ];
+
+            $tokenIssuer = 'APIKey';
 
         } elseif (!empty($_SERVER['PHP_AUTH_USER']) && !empty($_SERVER['PHP_AUTH_PW'])) {
 
@@ -341,9 +515,20 @@ class RESTManager
         $authType = !empty($token) ? 'token' : ($user && $pass ? 'credentials' : 'none');
 
         $authData = [
-            'impersonationUser' => SpiceConfig::getInstance()->config['system']['impersonation_enabled'] ? urldecode($_GET['impersonationuser']) : null,
             'tokenIssuer' => $tokenIssuer
         ];
+
+        # delegation: the authenticated owner (api key owner or credentials owner) acts on behalf of the target user
+        if (SpiceConfig::getInstance()->get('system.impersonation_enabled')) {
+            if (!empty($headers['x-on-behalf-of'])) {
+                $authData['onBehalfOfUser'] = self::getUsername($headers['x-on-behalf-of']);
+            }
+
+            # personal token of the target user, identifies the user for api keys that enforce impersonation
+            if (!empty($headers['x-on-behalf-of-personal-token'])) {
+                $authData['onBehalfOfPersonalToken'] = $headers['x-on-behalf-of-personal-token'];
+            }
+        }
 
         if ($authType == 'token') {
             $authData['token'] = $token;
@@ -355,7 +540,14 @@ class RESTManager
             $authData['rememberDevice'] = $headers['remember-device'];
         }
 
-        $this->authParams = (object) ['authData' => (object) $authData, 'authType' => $authType, 'tenantID' => $headers['tenant-id']];
+        # credentials to re-authenticate the authenticated user, the password is base64 encoded
+        $reAuthData = [
+            'password' => !empty($headers['spice-reauth-password']) ? base64_decode($headers['spice-reauth-password']) : null,
+            'token' => !empty($headers['spice-reauth-token']) ? $headers['spice-reauth-token'] : null,
+            'code2fa' => !empty($headers['spice-reauth-code2fa']) ? $headers['spice-reauth-code2fa'] : null,
+        ];
+
+        $this->authParams = (object) ['authData' => (object) $authData, 'authType' => $authType, 'tenantID' => $headers['tenant-id'], 'reAuthData' => (object) $reAuthData];
     }
 
     /**
@@ -380,7 +572,12 @@ class RESTManager
     private function initErrorHandling() {
         $this->app->add(ErrorMiddleware::class);
         $this->app->add(ExceptionMiddleware::class);
-        $this->app->addErrorMiddleware(true, true, true);
+        # displayErrorDetails must stay tied to stack_trace_errors and require an authenticated caller:
+        # this is Slim's own fallback handler, reached for any \Throwable that ExceptionMiddleware does not
+        # catch (e.g. \Error, \TypeError), and it must never leak details to an unauthenticated request.
+        # authenticate() already ran in index.php before RESTManager::initialize() gets here, so the
+        # current request's auth state is already settled by this point.
+        $this->app->addErrorMiddleware(SpiceUtils::getResponseStackTraceLevel() > 0, true, true);
     }
 
     /**
@@ -391,7 +588,7 @@ class RESTManager
      * @return string
      */
     public function outputError($exception) {
-        $stackTraceLevel = SpiceUtils::getStackTrace();
+        $stackTraceLevel = SpiceUtils::getResponseStackTraceLevel();
 
         if (is_object($exception)) {
             if (is_a( $exception, Exception::class)) {
@@ -400,7 +597,7 @@ class RESTManager
                         . $exception->getFile() . ':' . $exception->getLine() );
                 }
                 $responseData = $exception->getResponseData();
-                if (get_class( $exception ) === Exception::class) {
+                if (get_class( $exception ) === Exception::class && $stackTraceLevel > 0) {
                     $responseData['line']  = $exception->getLine();
                     $responseData['file']  = $exception->getFile();
                     $responseData['trace'] = $exception->getTrace();
@@ -423,7 +620,7 @@ class RESTManager
             }
         } else {
             LoggerManager::getLogger()->fatal($exception);
-            $responseData['error'] = ['message' => $stackTraceLevel ? 'Application Error.' : $exception];
+            $responseData['error'] = ['message' => $stackTraceLevel ? $exception : 'Application Error.'];
             $httpCode = 500;
         }
 
@@ -484,16 +681,65 @@ class RESTManager
     }
 
     /**
+     * Preflight rate limit check, meant to be run as early as possible in the request lifecycle
+     * (before routing/dispatch, but once the DB connection is available).
+     *
+     * Extracts the requested username and OAuth token (if present) from the raw auth headers, as well
+     * as the client IP address, and checks each of them against the rate limiter.
+     *
+     * @throws ErrorHandlers\TooManyRequestsException
+     * @throws ErrorHandlers\UnauthorizedException
+     */
+    public function preflightRateLimitCheck(): void {
+        if (!SpiceRateLimiter::getInstance()->hasRules()) return;
+
+        $httpMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        $authParams = $this->getAuthParams();
+
+        SpiceRateLimiter::getInstance()->check($httpMethod, 'ip', SpiceUtils::getClientIP());
+
+        $username = $authParams->authData->username ?? null;
+
+        if (!empty($authParams->authData->token->access_token)) {
+            SpiceRateLimiter::getInstance()->check($httpMethod, 'token', $authParams->authData->token->access_token);
+
+            if ($authParams->authType === 'token') {
+                $username = $this->getUsernameFromToken($authParams->authData->token->access_token);
+            }
+        }
+
+        if (!empty($username)) {
+            SpiceRateLimiter::getInstance()->check($httpMethod, 'username', $username);
+        }
+    }
+
+    /**
+     * Resolves the username behind a token, by loading the session the token identifies  and reading the authenticated user name it holds.
+     *
+     * @param string $token
+     * @return string|null
+     */
+    private function getUsernameFromToken(string $token): ?string {
+        session_id($token);
+        session_start();
+        $username = $_SESSION['authenticated_user_name'] ?? null;
+        session_write_close();
+
+        return $username ?? null;
+    }
+
+    /**
      * Add the rate limiter if necessary.
      *
      * @throws ErrorHandlers\TooManyRequestsException
      */
     private function initRateLimiter() {
         // check if the rate Limiter is active
-        if (@SpiceConfig::getInstance()->config['krest']['rateLimiting']['active']) {
+        if (SpiceRateLimiter::getInstance()->hasRules()) {
             $this->app->add(
                 function ($request, $next) {
-                    RESTRateLimiter::check($request->getMethod());
+                    $userId = AuthenticationController::getInstance()->getCurrentUser()->id ?? null;
+                    SpiceRateLimiter::getInstance()->check($request->getMethod(), 'userid', $userId);
                     return $next->handle($request);
                 }
             );
@@ -545,18 +791,53 @@ class RESTManager
     /**
      * Initializes the routes, by iterating over the $routes array and registering them with the slim app.
      * @throws Exception
+     * @throws \Exception
      */
     public function initRoutes(): void {
 
         $authController = AuthenticationController::getInstance();
 
+        # api users are additionally restricted to routes whose scope is covered by their api_user_scopes grants;
+        $currentUser = $authController->getCurrentUser();
+        $userId = $currentUser->id;
+        $isApiUser = $authController->isAuthenticated() && ($currentUser->is_api_user == 1);
+
+        # an impersonating request is scoped against the impersonating user, not the impersonated user itself
+        if ($authController->isAuthenticated() && $authController->isImpersonated()) {
+            $db = DBManagerFactory::getInstance();
+            $userId = $authController->getImpersonatingUserId();
+            $quotedUserId = $db->quote($userId);
+            $isApiUser = (bool) $db->getOne("SELECT is_api_user FROM users WHERE id = '$quotedUserId' AND is_api_user = 1 AND deleted = 0 AND status = 'Active'");
+        }
+
+        $userScopes  = $isApiUser ? ApiUserScopes::getScopesForUser($userId) : [];
+
+        # a route the caller may not use is normally not registered at all, so the answer is the 404 of
+        # a route that does not exist. With system.disclose_protected_routes the route is registered
+        # and answers for itself instead: 401 when nobody is authenticated, 403 when somebody is but
+        # may not use it. The three questions - does the route exist, is the caller authenticated, may
+        # this caller use it - then have three different answers rather than one.
+        $discloseProtectedRoutes = !empty(SpiceConfig::getInstance()->config['system']['disclose_protected_routes']);
+
         foreach ($this->routes as $route) {
             if (isset($route['method']) && isset($route['route']) && isset($route['class'])
                 && isset($route['function'])) {
 
+                $isPublic = isset($route['options']['noAuth']) && $route['options']['noAuth'] === true;
+                $requiresAuthentication = false;
+                $deniedByScope = false;
+
                 # prevent access to routes that require authentication when the user is not authenticated
-                if (!$authController->isAuthenticated() && (!isset($route['options']['noAuth']) || $route['options']['noAuth'] !== true)) {
-                    continue;
+                if (!$authController->isAuthenticated() && !$isPublic) {
+                    if (!$discloseProtectedRoutes) continue;
+
+                    $requiresAuthentication = true;
+                }
+
+                if ($isApiUser && !$isPublic && !ApiUserScopes::routeIsAllowed($route, $userScopes)) {
+                    if (!$discloseProtectedRoutes) continue;
+
+                    $deniedByScope = true;
                 }
 
                 if (!class_exists($route['class'])) {
@@ -565,8 +846,11 @@ class RESTManager
 
                 $routeObject = $this->app->{$route['method']}($route['route'], [new $route['class'](), $route['function']]);
 
-                if (isset($route['options']['adminOnly']) && $route['options']['adminOnly'] === true) {
-                    $routeObject->add(AdminOnlyAccessMiddleware::class);
+                # an administration route (admin only, or open to the Administration ACL action of its dictionaries) is guarded per call
+                if (AdministrationScopes::isAdministrationRoute($route)) {
+                    $isAdminOnly = isset($route['options']['adminOnly']) && $route['options']['adminOnly'] === true;
+                    $isScopeChecked = $isApiUser && !$isPublic && !$deniedByScope;
+                    $routeObject->add(new AdministrationAccessMiddleware($route, $isAdminOnly, $isScopeChecked ? $userScopes : null));
                 }
 
                 // add validation for API only
@@ -587,6 +871,9 @@ class RESTManager
                     $routeObject->add(ValidationMiddleware::class);
                 }
 
+                # ids and modules are checked on every route, also on routes without full validation
+                $routeObject->add(IdentifierValidationMiddleware::class);
+
                 if (!$authController->isAdmin() && !empty($authController->systemtenantid) && in_array($route['method'], ['put', 'post', 'delete']) && $route['function'] !== 'acceptLegalNotice') {
                     $routeObject->add(TenantMiddleware::class);
                 }
@@ -598,6 +885,26 @@ class RESTManager
                         }
                     }
                 }
+
+                # runs before the route middlewares so none of them acts before the user proved the identity again
+                if (!empty($route['options']['requireReAuth'])) {
+                    $routeObject->add(RequireReAuthenticationMiddleware::class);
+                }
+
+                # runs before the re-authentication so an impersonating user is refused before proving any identity
+                if (!empty($route['options']['denyImpersonation'])) {
+                    $routeObject->add(DenyImpersonationMiddleware::class);
+                }
+
+                # added last so they run first: a caller who may not be here is turned away before any
+                # middleware of the route itself opens a transaction or reads a body
+                if ($deniedByScope) {
+                    $routeObject->add(ApiUserScopeMiddleware::class);
+                }
+
+                if ($requiresAuthentication) {
+                    $routeObject->add(RequireAuthenticationMiddleware::class);
+                }
             }
         }
     }
@@ -606,8 +913,16 @@ class RESTManager
         return array_values($this->routes);
     }
 
+    /**
+     * the definition of a route by the identifier Slim gave it, with the options of its enum parameters loaded, null when the app handling the request has no such route
+     * @param string $routeIdentifier e.g. route17
+     * @param string $method in lower case, e.g. post
+     * @return array|null
+     * @throws \Exception when the options of an enum parameter can not be loaded
+     */
     public function getRoute($routeIdentifier, $method) {
-        $routes = $this->app->getRouteCollector()->getRoutes();
+        # each app numbers its routes itself, so the identifier is resolved in the app handling the request at the moment
+        $routes = ($this->activeApp ?? $this->app)->getRouteCollector()->getRoutes();
 
         if (isset($routes[$routeIdentifier])) {
             $routeKey = $method . ':' . $routes[$routeIdentifier]->getPattern();
@@ -623,6 +938,15 @@ class RESTManager
 
             return $route;
         }
+    }
+
+    /**
+     * Returns the registered extensions the login screen needs, the only ones handed to an unauthenticated client.
+     *
+     * @return array<string, array{version: string, config: array|null}>
+     */
+    public function getInitialExtensions(): array {
+        return array_intersect_key($this->extensions, array_flip(self::INITIAL_EXTENSIONS));
     }
 
     /**

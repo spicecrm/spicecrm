@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, forwardRef, Input, OnInit
+  Component, forwardRef, Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -18,6 +19,7 @@ import {EnumDisplayOptionArray, language} from "../../services/language.service"
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputVersion implements ControlValueAccessor, OnInit {
@@ -111,6 +113,15 @@ export class SystemInputVersion implements ControlValueAccessor, OnInit {
      */
     public writeValue(value: any): void {
         this._value = value;
+    }
+
+    /**
+     * takes the value typed into the plain text input that is shown while no options are available
+     * @param value
+     */
+    public setTextValue(value: string): void {
+        this._value = value;
+        this.onChange(value);
     }
 
 }

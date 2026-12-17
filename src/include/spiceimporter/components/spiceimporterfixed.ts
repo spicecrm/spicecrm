@@ -1,7 +1,7 @@
 /**
  * @module SpiceImporterModule
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 
@@ -16,6 +16,7 @@ declare var _: any;
     selector: 'spice-importer-fixed',
     templateUrl: '../templates/spiceimporterfixed.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

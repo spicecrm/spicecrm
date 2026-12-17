@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, ComponentRef} from '@angular/core';
+import {Component, ComponentRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modelutilities} from '../../services/modelutilities.service';
 import {RoleI} from "../interfaces/systemui.interfaces";
@@ -18,6 +18,7 @@ import {configurationService} from "../../services/configuration.service";
 @Component({
     selector: 'role-menu-manager-edit-role-modal',
     templateUrl: '../templates/rolemenumanagereditrolemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class RoleMenuManagerEditRoleModal {

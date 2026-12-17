@@ -1,7 +1,8 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Injector, OnInit, SkipSelf} from "@angular/core";
+import {Component, Injector, OnInit, SkipSelf, ChangeDetectionStrategy, inject} from "@angular/core";
+import {configurationService} from "../../services/configuration.service";
 import {metadata} from "../../services/metadata.service";
 import {model} from "../../services/model.service";
 import {relatedmodels} from "../../services/relatedmodels.service";
@@ -13,13 +14,27 @@ import {navigationtab} from "../../services/navigationtab.service";
     selector: "object-action-newrelated-button",
     templateUrl: "../templates/objectactionnewbutton.html",
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionNewrelatedButton implements OnInit {
 
     public disabled: boolean = true;
 
-    public actionconfig: {required_model_state?: string, newtab?: boolean, link_name?: string, componentset?: string, actionset?: string, grow?: string};
+    /**
+     * true when the action is not offered because the backend extension it requires is not active
+     */
+    public hidden: boolean = false;
+
+    /**
+     * the config of the action: presets are field values of the new record, label replaces the label of the button, required_extension names a backend extension that must be active
+     */
+    public actionconfig: {required_model_state?: string, newtab?: boolean, link_name?: string, componentset?: string, actionset?: string, grow?: string, presets?: Record<string, unknown>, label?: string, required_extension?: string};
+
+    /**
+     * tells whether a backend extension is active
+     */
+    private configuration = inject(configurationService);
     /**
      * if set to true didpslay teh button as icon
      */
@@ -35,7 +50,12 @@ export class ObjectActionNewrelatedButton implements OnInit {
 
     }
 
-    public ngOnInit() {
+    /**
+     * enables the button if the user may create records of the related module, the new record is related from its own side so no right on the parent is needed; hides it while the backend extension it requires is not active
+     */
+    public ngOnInit(): void {
+        const extension = this.actionconfig?.required_extension;
+        this.hidden = !!extension && (!this.configuration.checkCapability(extension) || this.configuration.getCapabilityConfig(extension).isActive === false);
         this.model.module = this.relatedmodels.relatedModule;
         if (this.model.module && this.metadata.checkModuleAcl(this.model.module, "create") && (!this.actionconfig?.required_model_state || this.model.checkModelState(this.actionconfig.required_model_state))) {
             this.disabled = false;
@@ -64,7 +84,7 @@ export class ObjectActionNewrelatedButton implements OnInit {
             }
 
             // add the model
-            this.model.addModel("", this.parent, null, null, componentconfig).subscribe(response => {
+            this.model.addModel("", this.parent, this.actionconfig.presets ?? {}, null, componentconfig).subscribe(response => {
                 if (response != false) {
                     this.relatedmodels.addItems([response], this.actionconfig.link_name);
                 }

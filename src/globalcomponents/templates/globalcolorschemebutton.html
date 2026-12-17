@@ -1,0 +1,21 @@
+@if (slds.supportsColorScheme()) {
+<div class="slds-dropdown-trigger slds-dropdown-trigger_click" system-dropdown-trigger>
+  <button class="slds-button slds-button_icon slds-button_icon-border-filled" aria-haspopup="true" [system-title]="activeLabel()">
+    <global-color-scheme-icon [colorScheme]="slds.colorScheme()"/>
+  </button>
+  <div class="slds-dropdown slds-dropdown_right">
+    <ul class="slds-dropdown__list" role="menu">
+      @for (option of otherOptions(); track option.colorScheme) {
+      <li class="slds-dropdown__item" role="presentation" (click)="select(option.colorScheme)">
+        <a href="javascript:void(0);" role="menuitem" tabindex="0">
+          <span class="slds-grid slds-grid_vertical-align-center">
+            <global-color-scheme-icon class="slds-m-right_x-small" [colorScheme]="option.colorScheme"/>
+            <system-label [label]="option.label"/>
+          </span>
+        </a>
+      </li>
+      }
+    </ul>
+  </div>
+</div>
+}

@@ -1,66 +1,75 @@
 <system-section titlelabel="LBL_METHOD">
-    <div *ngIf="!view.isEditMode()" class="slds-p-around--xx-small">
-        <div>
-            <system-stencil *ngIf="model.isLoading"></system-stencil>
-            <div *ngIf="!model.isLoading" class="slds-has-divider--bottom slds-p-vertical--x-small">
-                <div class="slds-form-element__label slds-truncate">
-                    <system-label label="LBL_METHOD"></system-label>
-                </div>
-                <div class="slds-grid slds-grid--vertical-align-center slds-grid--align-spread">
-                    <div class="slds-truncate slds-grow">
-                        {{model.data.method}}
-                    </div>
-                    <button style="float: right" class="slds-button slds-button--icon slds-m-left--xx-small" (click)="view.setEditMode()">
-                        <system-button-icon [icon]="'edit'"></system-button-icon>
-                    </button>
-                </div>
-            </div>
+  @if (!view.isEditMode()) {
+  <div class="slds-p-around_xx-small">
+    <div>
+      @if (model.isLoading) {
+      <system-stencil></system-stencil>
+      } @if (!model.isLoading) {
+      <div class="slds-has-divider_bottom slds-p-vertical_x-small">
+        <div class="slds-form-element__label slds-truncate">
+          <system-label label="LBL_METHOD"></system-label>
         </div>
-        <div>
-            <system-stencil *ngIf="model.isLoading"></system-stencil>
-            <div *ngIf="!model.isLoading" class="slds-has-divider--bottom slds-p-vertical--x-small">
-                <div class="slds-form-element__label slds-truncate">
-                    <system-label label="LBL_PARAMS"></system-label>
-                </div>
-                <div class="slds-grid slds-grid--vertical-align-center slds-grid--align-spread">
-                    <div class="slds-truncate slds-grow">
-                        {{model.data.method_params}}
-                    </div>
-                    <button style="float: right" class="slds-button slds-button--icon slds-m-left--xx-small" (click)="view.setEditMode()">
-                        <system-button-icon [icon]="'edit'"></system-button-icon>
-                    </button>
-                </div>
-            </div>
+        <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+          <div class="slds-truncate slds-grow">{{model.data.method}}</div>
+          <button style="float: right" class="slds-button slds-button_icon slds-m-left_xx-small" (click)="view.setEditMode()">
+            <system-button-icon [icon]="'edit'"></system-button-icon>
+          </button>
         </div>
+      </div>
+      }
     </div>
-    <div *ngIf="view.isEditMode()">
-        <div class="slds-grid slds-p-around--xx-small">
-            <div class="slds-form-element slds-p-horizontal--xx-small slds-size--1-of-1">
-                <label class="slds-form-element__label">
-                    <abbr class="slds-required ng-star-inserted">*</abbr>
-                    <system-label label="LBL_METHOD"></system-label>
-                </label>
-                <div class="slds-grid slds-grid--vertical-align-center slds-gutters_direct-xx-small">
-                    <system-select [(ngModel)]="className" (ngModelChange)="setClassname($event)" class="slds-grow">
-                        <system-select-option *ngFor="let option of availableClasses" [value]="option.id" [display]="option.name"/>
-                    </system-select>
-                    <div class="slds-col slds-size--1-of-3 slds-select_container">
-                        <select class="slds-select" [disabled]="!classExists || _methods.length == 0" [(ngModel)]="methodName">
-                            <option *ngFor="let o of _methods" [value]="o">{{o}}</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
+    <div>
+      @if (model.isLoading) {
+      <system-stencil></system-stencil>
+      } @if (!model.isLoading) {
+      <div class="slds-has-divider_bottom slds-p-vertical_x-small">
+        <div class="slds-form-element__label slds-truncate">
+          <system-label label="LBL_PARAMS"></system-label>
         </div>
-        <div class="slds-grid slds-p-around--xx-small">
-            <div class="slds-form-element slds-p-horizontal--xx-small slds-size--1-of-1">
-                <label class="slds-form-element__label">
-                    <system-label label="LBL_PARAMS"></system-label>
-                </label>
-                <div class="slds-form-element__control">
-                    <textarea [(ngModel)]="model.data.method_params" class="slds-textarea"></textarea>
-                </div>
-            </div>
+        <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+          <div class="slds-truncate slds-grow">{{model.data.method_params}}</div>
+          <button style="float: right" class="slds-button slds-button_icon slds-m-left_xx-small" (click)="view.setEditMode()">
+            <system-button-icon [icon]="'edit'"></system-button-icon>
+          </button>
         </div>
+      </div>
+      }
     </div>
+  </div>
+  } @if (view.isEditMode()) {
+  <div>
+    <div class="slds-grid slds-p-around_xx-small">
+      <div class="slds-form-element slds-p-horizontal_xx-small slds-size_1-of-1">
+        <label class="slds-form-element__label">
+          <abbr class="slds-required ng-star-inserted">*</abbr>
+          <system-label label="LBL_METHOD"></system-label>
+        </label>
+        <div class="slds-grid slds-grid_vertical-align-center slds-gutters_direct-xx-small">
+          <system-select [(ngModel)]="className" (ngModelChange)="setClassname($event)" class="slds-grow">
+            @for (option of availableClasses; track option) {
+            <system-select-option [value]="option.id" [display]="option.name" />
+            }
+          </system-select>
+          <div class="slds-col slds-size_1-of-3 slds-select_container">
+            <select class="slds-select" [disabled]="!classExists || _methods.length == 0" [(ngModel)]="methodName">
+              @for (o of _methods; track o) {
+              <option [value]="o">{{o}}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slds-grid slds-p-around_xx-small">
+      <div class="slds-form-element slds-p-horizontal_xx-small slds-size_1-of-1">
+        <label class="slds-form-element__label">
+          <system-label label="LBL_PARAMS"></system-label>
+        </label>
+        <div class="slds-form-element__control">
+          <textarea [(ngModel)]="model.data.method_params" class="slds-textarea"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
 </system-section>

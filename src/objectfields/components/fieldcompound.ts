@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ViewChild, ViewContainerRef, OnInit} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {fieldGeneric} from './fieldgeneric';
 import {ObjectRecordFieldset} from '../../objectcomponents/components/objectrecordfieldset';
 
@@ -11,6 +11,7 @@ import {ObjectRecordFieldset} from '../../objectcomponents/components/objectreco
 @Component({
     selector: 'field-compound',
     templateUrl: '../templates/fieldcompound.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldCompound extends fieldGeneric implements OnInit {

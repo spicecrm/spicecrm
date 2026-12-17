@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, ElementRef, OnDestroy, OnInit} from '@angular/core';
+import {Component, ElementRef, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modellist} from '../../../services/modellist.service';
 import {broadcast} from '../../../services/broadcast.service';
@@ -17,6 +17,7 @@ import {view} from "../../../services/view.service";
     selector: 'spice-imports-view',
     templateUrl: '../templates/spiceimportsview.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceImportsView implements OnInit, OnDestroy {

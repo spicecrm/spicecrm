@@ -1,12 +1,13 @@
 /**
  * @module SystemComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 
 @Component({
     selector: 'system-illustration-no-task',
     templateUrl: '../templates/systemillustrationnotask.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemIllustrationNoTask {

@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, OnInit, Input, EventEmitter, Output
+  Component, Injector, OnInit, Input, EventEmitter, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {modal} from '../../services/modal.service';
@@ -11,7 +12,7 @@ import {backend} from '../../services/backend.service';
 import {language} from '../../services/language.service';
 
 import {dictionarymanager} from '../services/dictionarymanager.service';
-import {DictionaryDefinition, Relationship, RelationshipPolymorph} from "../interfaces/dictionarymanager.interfaces";
+import {Relationship, RelationshipPolymorph} from "../interfaces/dictionarymanager.interfaces";
 
 /**
  * renders a modal to add a one to many relationship
@@ -19,6 +20,7 @@ import {DictionaryDefinition, Relationship, RelationshipPolymorph} from "../inte
 @Component({
     selector: 'dictionary-manager-relationship-container-onetomanypolymorph',
     templateUrl: '../templates/dictionarymanagerrelationshipcontaineronetomanypolymorph.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipContainerOneToManyPolymorph implements OnInit {
@@ -65,39 +67,22 @@ export class DictionaryManagerRelationshipContainerOneToManyPolymorph implements
 
     }
 
-    get relatedIds(): DictionaryDefinition[] {
-        return [];
-        return this.dictionarymanager.dictionarydefinitions.filter(d => d.sysdictionary_type == 'module').sort((a, b) => a.name.localeCompare(b.name));
-    }
-
-    public addRelated(){
-        this.modal.openModal('DictionaryManagerRelationshipContainerOneToManyPolymorphAddRelated', true, this.injector).subscribe({
-            next: (modalRef) => {
-                modalRef.instance.relationship_id = this.relationship.id;
-                modalRef.instance.relationshipscope = this.relationship.scope;
-                modalRef.instance.newrelated.subscribe({
-                    next: (relationshipPolymorph) => {
-
-                        // determine a default relationship name
-                        let rhsDefinitionDetails = this.dictionarymanager.dictionarydefinitions.find(d => d.id == this.relationship.rhs_sysdictionarydefinition_id);
-                        let lhsDefinitionDetails = this.dictionarymanager.dictionarydefinitions.find(d => d.id == relationshipPolymorph.lhs_sysdictionarydefinition_id);
-                        relationshipPolymorph.relationship_name = lhsDefinitionDetails.tablename + '_' + rhsDefinitionDetails.tablename;
-
-                        this.relationshipPolymorphs.push(relationshipPolymorph);
-                        this.relationshipPolymorphsChange.emit(this.relationshipPolymorphs);
-                    }
-                })
-            }
-        })
-    }
+    /**
+     * builds the relationship name of a new polymorph entry from the table of the module and the table of this relationship
+     */
+    public buildPolymorphName = (polymorph: RelationshipPolymorph): string => {
+        const rhsTable = this.dictionarymanager.dictionarydefinitions.find(d => d.id == this.relationship.rhs_sysdictionarydefinition_id)?.tablename;
+        const lhsTable = this.dictionarymanager.dictionarydefinitions.find(d => d.id == polymorph.lhs_sysdictionarydefinition_id)?.tablename;
+        return `${lhsTable}_${rhsTable}`;
+    };
 
     /**
-     * delete related polymorph
-     * @param polymorph
+     * takes over the changed polymorph entries and passes them on
+     * @param polymorphs
      */
-    public deleteRelated(polymorph: RelationshipPolymorph) {
-        this.relationshipPolymorphs = this.relationshipPolymorphs.filter(p => p.id != polymorph.id);
-        this.relationshipPolymorphsChange.emit(this.relationshipPolymorphs);
+    public setPolymorphs(polymorphs: RelationshipPolymorph[]): void {
+        this.relationshipPolymorphs = polymorphs;
+        this.relationshipPolymorphsChange.emit(polymorphs);
     }
 
     /**

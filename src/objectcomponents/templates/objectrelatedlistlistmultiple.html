@@ -1,0 +1,9 @@
+<object-related-card [ngClass]="{'slds-hide': hide}" [componentconfig]="componentconfig">
+     @if (aclAccess) {
+     <div class="slds-border_top">
+          <object-relatedlist-table [listfields]="listfields" [editable]="editable" [editcomponentset]="editcomponentset" [listitemactionset]="listitemactionset" [linkDisplays]="linkDisplays()" [linkColumnWidth]="linkColumnWidth()"/>
+     </div>
+     } @else {
+     <system-illustration-no-access/>
+     }
+</object-related-card>

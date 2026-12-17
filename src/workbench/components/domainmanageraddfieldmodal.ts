@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, OnInit
+  Component, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modelutilities} from '../../services/modelutilities.service';
@@ -16,6 +17,7 @@ import {DomainDefinition, DomainField} from "../interfaces/domainmanager.interfa
 @Component({
     selector: 'domain-manager-add-field-modal',
     templateUrl: '../templates/domainmanageraddfieldmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManagerAddFieldModal implements OnInit{

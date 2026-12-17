@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import { Component, AfterViewInit, OnInit, OnDestroy, ViewChildren, QueryList, Input } from "@angular/core";
+import { Component, AfterViewInit, OnInit, OnDestroy, ViewChildren, QueryList, Input, ChangeDetectionStrategy } from "@angular/core";
 import {relatedmodels} from "../../services/relatedmodels.service";
 import {model} from "../../services/model.service";
 import {metadata} from "../../services/metadata.service";
@@ -12,6 +12,7 @@ import {ObjectRelatedList} from './objectrelatedlist';
     selector: "object-relatedlist-list",
     templateUrl: "../templates/objectrelatedlistlist.html",
     providers: [relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRelatedlistList extends ObjectRelatedList {

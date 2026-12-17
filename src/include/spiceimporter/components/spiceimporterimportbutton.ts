@@ -1,7 +1,7 @@
 /**
  * @module SpiceImporterModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -14,6 +14,7 @@ import {layout} from '../../../services/layout.service';
 @Component({
     selector: 'spice-importer-import-button',
     templateUrl: '../templates/spiceimporterimportbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceImporterImportButton {

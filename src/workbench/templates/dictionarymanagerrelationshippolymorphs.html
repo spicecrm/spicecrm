@@ -1,0 +1,63 @@
+<div class="slds-box_border">
+  <table class="slds-table slds-table_fixed-layout slds-table_bordered slds-no-row-hover">
+    <thead>
+      <tr class="slds-line-height_reset">
+        <th class="slds-size_xxx-small" scope="col"></th>
+        <th scope="col"><div class="slds-truncate"><system-label label="LBL_MODULE"/></div></th>
+        <th scope="col"><div class="slds-truncate"><system-label label="LBL_DICTIONARYITEM"/></div></th>
+        <th scope="col"><div class="slds-truncate"><system-label label="LBL_RELATIONSHIP_NAME"/></div></th>
+        <th scope="col"><div class="slds-truncate"><system-label label="LBL_RHS_LINKNAME"/></div></th>
+        <th scope="col"><div class="slds-truncate"><system-label label="LBL_RHS_LINKLABEL"/></div></th>
+        <th class="slds-size_xxx-small" scope="col"><div class="slds-truncate" system-title="LBL_RHS_DUPLICATEMERGE"><system-label label="LBL_RHS_DUPLICATEMERGE"/></div></th>
+        <th scope="col"><div class="slds-truncate"><system-label label="LBL_PACKAGE"/></div></th>
+        <th scope="col"><div class="slds-truncate"><system-label label="LBL_VERSION"/></div></th>
+        <th class="slds-size_xxx-small" scope="col"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (polymorph of polymorphs(); track polymorph.id) {
+      <tr class="slds-hint-parent">
+        <td><system-utility-icon size="xx-small" [icon]="polymorph.scope == 'g' ? 'world' : 'people'"/></td>
+        <td><div class="slds-truncate">{{dictionarymanager.getDictionaryDefinitionName(polymorph.lhs_sysdictionarydefinition_id)}}</div></td>
+        <td><div class="slds-truncate">{{dictionarymanager.getDictionaryItemName(polymorph.lhs_sysdictionaryitem_id)}}</div></td>
+        <td><div class="slds-truncate" [title]="polymorph.relationship_name">{{polymorph.relationship_name}}</div></td>
+        <td><div class="slds-truncate" [title]="polymorph.rhs_link_name">{{polymorph.rhs_link_name}}</div></td>
+        <td>
+          @if (polymorph.rhs_link_label) {
+          <div class="slds-truncate" [title]="polymorph.rhs_link_label">{{language.getLabel(polymorph.rhs_link_label)}} ({{polymorph.rhs_link_label}})</div>
+          }
+        </td>
+        <td><system-checkbox [disabled]="true" [ngModel]="polymorph.rhs_duplicatemerge" [asinteger]="true"/></td>
+        <td><div class="slds-truncate">{{polymorph.package}}</div></td>
+        <td><div class="slds-truncate">{{polymorph.version}}</div></td>
+        <td>
+          <div class="slds-dropdown-trigger slds-dropdown-trigger_click" system-dropdown-trigger>
+            <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-button_icon-x-small" aria-haspopup="true" system-title="LBL_ACTIONS">
+              <system-button-icon icon="down" size="x-small"/>
+            </button>
+            <div class="slds-dropdown slds-dropdown_right slds-dropdown_actions">
+              <ul class="slds-dropdown__list" role="menu">
+                @if (!readonly()) {
+                <li class="slds-dropdown__item" role="presentation">
+                  <a href="javascript:void(0);" role="menuitem" (click)="editRelated(polymorph)"><span class="slds-truncate"><system-label label="LBL_EDIT"/></span></a>
+                </li>
+                <li class="slds-dropdown__item" role="presentation">
+                  <a href="javascript:void(0);" role="menuitem" (click)="deleteRelated(polymorph)"><span class="slds-truncate"><system-label label="LBL_DELETE"/></span></a>
+                </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  @if (!readonly()) {
+  <div class="slds-p-around_x-small slds-align_absolute-center">
+    <button class="slds-button slds-button_icon" system-title="LBL_ADD" (click)="addRelated()">
+      <system-button-icon icon="new"/>
+    </button>
+  </div>
+  }
+</div>

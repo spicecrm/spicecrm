@@ -2,7 +2,7 @@
  * @module ObjectComponents
  */
 
-import {Component, ViewChild, ViewContainerRef, Renderer2, ElementRef, forwardRef} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, Renderer2, ElementRef, forwardRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {modellist} from '../../services/modellist.service';
 import {language} from '../../services/language.service';
@@ -32,6 +32,7 @@ import {ObjectListFilterI} from "../interfaces/objectcomponents.interfaces";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewFilterPanelFilterMyItems implements ControlValueAccessor {

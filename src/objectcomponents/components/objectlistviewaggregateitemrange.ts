@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input, OnInit
+  Component,
+  Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
@@ -16,6 +17,7 @@ import {view} from '../../services/view.service';
 @Component({
     selector: 'object-listview-aggregate-item-range',
     templateUrl: '../templates/objectlistviewaggregateitemrange.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewAggregateItemRange  {

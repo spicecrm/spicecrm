@@ -1,7 +1,7 @@
 /**
  * @module ModuleEmails
  */
-import {Component, Injector, SkipSelf} from '@angular/core';
+import {Component, Injector, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -16,6 +16,7 @@ import {emailsService} from "../services/emails.service";
     selector: "email-forward-to-targetlist-button",
     templateUrl: "../templates/emailforwardtotargetlistbutton.html",
     providers: [model, emailsService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailForwardToTargetListButton {

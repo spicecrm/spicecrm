@@ -2,9 +2,10 @@
  * @module SystemComponents
  */
 import {
-    Component,
-    forwardRef, Input,
-    OnDestroy,
+  Component,
+  forwardRef, Input,
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 
@@ -22,6 +23,7 @@ import {backend} from "../../services/backend.service";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputDashboard implements OnDestroy, ControlValueAccessor {

@@ -2,10 +2,11 @@
  * @module ModuleACL
  */
 import {
-    Component,
-    ElementRef,
-    ViewChild,
-    ViewContainerRef
+  Component,
+  ElementRef,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../../services/modelutilities.service';
 import {backend} from '../../../services/backend.service';
@@ -13,6 +14,7 @@ import {backend} from '../../../services/backend.service';
 @Component({
     selector: 'acl-profiles-manager',
     templateUrl: '../templates/aclprofilesmanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ACLProfilesManager {

@@ -13,60 +13,50 @@ export class StoreService {
     private databases: { [key: string]: IDBDatabase } = {};
 
     /**
-     * create a new indexed db and returns an instance of it as a promise
+     * open a new indexed db, create the missing object stores and return the opened instance as a promise
      * @param dbName
+     * @param storeNames
+     * @param primaryKey
      */
-    private openDB(dbName: string): Promise<{event: 'success' | 'upgrade', db: IDBDatabase}> {
+    private openDB(dbName: string, storeNames: string[], primaryKey: string): Promise<IDBDatabase> {
         return new Promise((resolve, reject) => {
 
-            if (!indexedDB) reject('IndexedDB not available');
+            if (!indexedDB) return reject('IndexedDB not available');
 
             const request = indexedDB.open(dbName, 2);
 
+            // the stores can only be created while the versionchange transaction is open
+            request.onupgradeneeded = () => {
+                storeNames
+                    .filter(storeName => !request.result.objectStoreNames.contains(storeName))
+                    .forEach(storeName => request.result.createObjectStore(storeName, {keyPath: primaryKey}));
+            }
+
+            // fires only after a pending versionchange transaction has completed, so the db is safe to read from here
             request.onsuccess = () => {
                 this.databases[dbName] = request.result;
-                resolve({event: 'success', db: request.result});
+                resolve(request.result);
             }
 
             request.onerror = () => {
                 reject(`IndexedDB error: ${request.error}`)
             };
-
-            request.onupgradeneeded = () => {
-                this.databases[dbName] = request.result;
-                resolve({event: 'upgrade', db: request.result});
-            }
         });
     }
 
     /**
-     * open or get the saved db connection and then initialize the given stores
+     * open or get the saved db connection and then initialize the given stores, resolving false if the db could not be opened
      * @param dbName
      * @param storeNames
      * @param primaryKey
      */
     public initializeStores(dbName: string, storeNames: string[], primaryKey: string): Promise<boolean> {
-        return new Promise((resolve) => {
-            if (this.databases[dbName]) {
-                storeNames.forEach(storeName =>
-                    this.databases[dbName].createObjectStore(storeName, {keyPath: "id"})
-                );
 
-                resolve(true);
-                return;
-            }
+        if (this.databases[dbName]) return Promise.resolve(true);
 
-            this.openDB(dbName).then((data: {event: 'upgrade' | 'success', db: IDBDatabase}) => {
-
-                if (data.event == 'upgrade') {
-                    storeNames.forEach(storeName =>
-                        data.db.createObjectStore(storeName, {keyPath: primaryKey})
-                    );
-                }
-
-                resolve(true);
-            });
-        });
+        return this.openDB(dbName, storeNames, primaryKey)
+            .then(() => true)
+            .catch(() => false);
     }
 
     /**

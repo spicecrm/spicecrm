@@ -5,12 +5,23 @@ namespace SpiceCRM\modules\OrgUnits;
 use SpiceCRM\includes\SpiceBeans\api\handlers\SpiceBeanHandler;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
+use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\TimeDate;
 
 class OrgUnit extends \SpiceCRM\includes\SpiceBeans\SpiceBean
 {
+    /**
+     * saves the unit; a new unit without a sequence is placed after its siblings when they are already arranged, and a unit moved to another org chart takes its sub units and linked org charts along
+     * @param bool $check_notify
+     * @param bool $fts_index_bean
+     * @return string the id of the saved unit
+     * @throws \Exception when the save of the unit or of a related record fails
+     */
     public function save($check_notify = false, $fts_index_bean = true)
     {
+        if ($this->isNew() && ($this->sequence === null || $this->sequence === '') && !empty($this->parent_id)) {
+            $this->sequence = $this->nextSiblingSequence($this->parent_id);
+        }
         $response = parent::save($check_notify, $fts_index_bean);
 
         if($this->orgchart_id != $this->fetched_row['orgchart_id']){
@@ -223,6 +234,10 @@ class OrgUnit extends \SpiceCRM\includes\SpiceBeans\SpiceBean
 
             // get the jon position
             $jobPosition = BeanFactory::getBean('HCMJobPositions', $employeeArrayItem['hcmjobposition_id']);
+
+            # an employee or position that is deleted or not visible to the current user loads as false
+            if (!$employee || !$jobPosition) continue;
+
             $employee->hcmjobposition_id = $jobPosition->id;
             $employee->hcmjobposition_name = $jobPosition->name;
             $employee->hcmjobposition_date_start = $employeeArrayItem['date_start'];
@@ -234,4 +249,119 @@ class OrgUnit extends \SpiceCRM\includes\SpiceBeans\SpiceBean
         return $employees;
     }
 
+
+    /**
+     * the headcount, the FTE and the heads of the unit from the employees holding its positions today; the heads are the holders of every position marked as head, mapped as full employee records with their assignment fields, an assignment without start or end is open on that side, one without FTE counts as one
+     * @return array{hc: int, fte: float, heads: array<array<string, mixed>>, hasHeadPosition: bool}
+     * @throws \Exception when the positions or their employees cannot be loaded
+     */
+    public function getFigures(): array
+    {
+        $figures = ['hc' => 0, 'fte' => 0.0, 'heads' => [], 'hasHeadPosition' => false];
+        $beanHandler = new SpiceBeanHandler();
+        $members = [];
+        foreach ($this->getCurrentStaffing() as ['position' => $position, 'holders' => $holders]) {
+            if (!empty($position->is_head)) $figures['hasHeadPosition'] = true;
+            foreach ($holders as $employee) {
+                $members[$employee->id] = true;
+                $figures['fte'] += $this->assignmentFte($employee->jobposition_fte);
+                if (!empty($position->is_head)) $figures['heads'][] = $beanHandler->mapBean($employee);
+            }
+        }
+
+        $figures['hc'] = count($members);
+        $figures['fte'] = round($figures['fte'], 2);
+        return $figures;
+    }
+
+    /**
+     * the employees holding a position of the unit today as full employee records, one per assignment, each with the position it holds (hcmjobposition_id, hcmjobposition_name, is_head); heads first, then in the order of the positions and by name
+     * @return array<array<string, mixed>>
+     * @throws \Exception when the positions or their employees cannot be loaded
+     */
+    public function getMembers(): array
+    {
+        $beanHandler = new SpiceBeanHandler();
+        $members = [];
+        foreach ($this->getCurrentStaffing() as ['position' => $position, 'holders' => $holders]) {
+            foreach ($holders as $employee) {
+                $members[] = array_merge($beanHandler->mapBean($employee), [
+                    'hcmjobposition_id' => $position->id,
+                    'hcmjobposition_name' => $position->name,
+                    'is_head' => !empty($position->is_head),
+                    'position_sequence' => $position->sequence === null || $position->sequence === '' ? PHP_INT_MAX : (int) $position->sequence
+                ]);
+            }
+        }
+
+        usort($members, fn(array $a, array $b): int => [$b['is_head'], $a['position_sequence'], $a['hcmjobposition_name'], $a['summary_text']] <=> [$a['is_head'], $b['position_sequence'], $b['hcmjobposition_name'], $b['summary_text']]);
+        return array_map(function (array $member): array {
+            unset($member['position_sequence']);
+            return $member;
+        }, $members);
+    }
+
+    /**
+     * the positions of the unit, each with the employees holding it today; empty without the HCM positions module
+     * @return array<array{position: SpiceBean, holders: SpiceBean[]}>
+     * @throws \Exception when the positions or their employees cannot be loaded
+     */
+    private function getCurrentStaffing(): array
+    {
+        if (!SpiceModules::getInstance()->moduleExists('HCMJobPositions')) return [];
+
+        $today = TimeDate::getInstance()->nowDbDate();
+        $staffing = [];
+        foreach ($this->get_linked_beans('hcmjobpositions', 'HCMJobPosition', [], 0, -99) as $position) {
+            $staffing[] = [
+                'position' => $position,
+                'holders' => array_values(array_filter(
+                    $position->get_linked_beans('employees', 'Employee', [], 0, -99),
+                    fn(SpiceBean $employee): bool => $this->isCurrentAssignment($employee, $today)
+                ))
+            ];
+        }
+        return $staffing;
+    }
+
+    /**
+     * the sequence after the last sibling under the parent unit, null while the siblings are not arranged and sort by name
+     * @param string $parentId
+     * @return int|null
+     * @throws \Exception when the sibling units cannot be loaded
+     */
+    private function nextSiblingSequence(string $parentId): ?int
+    {
+        $parent = BeanFactory::getBean('OrgUnits', $parentId);
+        if (!$parent) return null;
+
+        $sequences = [];
+        foreach ($parent->get_linked_beans('members', 'OrgUnit', [], 0, -99) as $sibling) {
+            if ($sibling->sequence !== null && $sibling->sequence !== '') $sequences[] = (int) $sibling->sequence;
+        }
+        return empty($sequences) ? null : max($sequences) + 1;
+    }
+
+    /**
+     * whether the position assignment of the employee covers the day
+     * @param SpiceBean $employee an employee loaded through a position, carrying the assignment dates
+     * @param string $day
+     * @return bool
+     */
+    private function isCurrentAssignment(SpiceBean $employee, string $day): bool
+    {
+        $start = !empty($employee->jobposition_date_start) ? substr($employee->jobposition_date_start, 0, 10) : null;
+        $end = !empty($employee->jobposition_date_end) ? substr($employee->jobposition_date_end, 0, 10) : null;
+        return ($start === null || $start <= $day) && ($end === null || $end >= $day);
+    }
+
+    /**
+     * the FTE of a position assignment, one when it is empty
+     * @param mixed $fte
+     * @return float
+     */
+    private function assignmentFte(mixed $fte): float
+    {
+        return $fte === null || $fte === '' || !is_numeric($fte) ? 1.0 : (float) $fte;
+    }
 }

@@ -2,9 +2,10 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input,
-    OnInit,
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -18,6 +19,7 @@ import {view} from '../../services/view.service';
 @Component({
     selector: 'object-record-fieldset-container',
     templateUrl: '../templates/objectrecordfieldsetcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordFieldsetContainer {

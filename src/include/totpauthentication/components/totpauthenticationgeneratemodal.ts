@@ -1,7 +1,7 @@
 /**
  * @module ModuleTOTPAuthentication
  */
-import {Component, Input, OnInit, Output} from "@angular/core";
+import {Component, Input, OnInit, Output, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../../services/metadata.service";
 import {modal} from "../../../services/modal.service";
 import {toast} from "../../../services/toast.service";
@@ -13,6 +13,7 @@ import {Subject} from "rxjs";
 @Component({
     selector: "totp-authentication-generate-modal",
     templateUrl: "../templates/totpauthenticationgeneratemodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TOTPAuthenticationGenerateModal implements OnInit {

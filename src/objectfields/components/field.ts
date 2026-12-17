@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'field',
@@ -9,6 +9,7 @@ import {Component, Input} from '@angular/core';
     host: {
         '[class.slds-form-element]': 'true'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class field{

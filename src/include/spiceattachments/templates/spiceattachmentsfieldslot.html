@@ -1,0 +1,33 @@
+@if (isEditing()) {
+<input #slotinput type="file" [attr.accept]="accept() || null" [id]="inputId()" class="slds-assistive-text" (click)="slotinput.value = null" (change)="onFilesChosen(slotinput.files)"/>
+}
+@if (viewMode() == 'tiles') {
+<label class="slds-box slds-box_x-small slds-grid slds-grid_vertical slds-grid_align-center slds-grid_vertical-align-center slds-text-align_center slds-theme_shade"
+       [attr.for]="isEditing() ? inputId() : null"
+       [style.border]="'1px dashed ' + (isMissing() ? 'var(--slds-g-color-error-base-40, #ea001e)' : isDragOver() ? 'var(--slds-g-color-brand-base-50, #0176d3)' : 'var(--slds-g-color-border-base-1, #c9c9c9)')"
+       [style.cursor]="isEditing() ? 'pointer' : 'default'" style="height: 100%; min-height: 180px; margin: 0"
+       (dragover)="onDragOver($event)" (dragleave)="onDragLeave()" (drop)="onDrop($event)">
+  @if (isEditing()) {
+  <system-button-icon icon="add"/>
+  <div class="slds-text-color_weak slds-p-vertical_x-small"><system-label label="LBL_CHOOSE_OR_DROP_FILE"/></div>
+  }
+  <span class="slds-badge" [class.slds-theme_error]="isMissing()" [class.slds-badge_lightest]="!isMissing()"><system-label [label]="slot().label"/></span>
+  <div class="slds-text-color_weak slds-text-body_small slds-p-top_xx-small">
+    @if (isEditing()) {
+    @if (slot().required) { <system-label label="LBL_REQUIRED"/> }
+    } @else {
+    <system-label label="LBL_MISSING"/>
+    }
+  </div>
+</label>
+} @else {
+<label class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small slds-p-horizontal_x-small"
+       [attr.for]="isEditing() ? inputId() : null" [style.cursor]="isEditing() ? 'pointer' : 'default'" style="margin: 0"
+       [class.slds-text-color_error]="isMissing()" (dragover)="onDragOver($event)" (dragleave)="onDragLeave()" (drop)="onDrop($event)">
+  <system-button-icon [icon]="isEditing() ? 'add' : 'warning'"/>
+  <span class="slds-badge slds-m-horizontal_x-small" [class.slds-theme_error]="isMissing()" [class.slds-badge_lightest]="!isMissing()"><system-label [label]="slot().label"/></span>
+  <span class="slds-text-color_weak slds-text-body_small">
+    @if (isEditing()) { <system-label label="LBL_CHOOSE_OR_DROP_FILE"/> } @else { <system-label label="LBL_MISSING"/> }
+  </span>
+</label>
+}

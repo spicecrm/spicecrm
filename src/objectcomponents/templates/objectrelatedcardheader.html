@@ -1,26 +1,33 @@
-<div class="slds-card__header slds-grid slds-grid--vertical-align-center">
-    <header class="slds-media slds-media--center slds-has-flexi-truncate">
-        <system-icon [module]="module" [size]="'small'"></system-icon>
-        <div class="slds-media__body slds-truncate slds-grid slds-grid--vertical-align-center">
-            <h2>
-                <a href="javascript:void(0);" class="slds-text-link--reset">
-                    <span class="slds-text-heading--small">
-                        {{panelTitle}}<span class="slds-p-left--xx-small" *ngIf="!relatedmodels.isloading">({{relatedmodels.count}})</span>
-                    </span>
-                </a>
-            </h2>
-            <system-utility-icon class="slds-m-horizontal--xx-small" *ngIf="relatedmodels.count > 0" icon="up" size="x-small" (click)="toggleOpen($event)" [@animateicon]="isopen? 'open' : 'closed'"></system-utility-icon>
-        </div>
-    </header>
-    <!-- additional header eleents go here-->
-    <div #ngContent class="slds-m-left--x-small">
-        <ng-content></ng-content>
-        <system-input-search-term [(ngModel)]="searchTerm" (onSearchTermClear)="clearSearchTerm()" (onEnterPress)="reloadList()" [placeholder]="language.getModuleCombinedLabel('LBL_SEARCH', relatedmodels.relatedModule)" [class.slds-hide]="disabled"  class="slds-grow"></system-input-search-term>
-    </div>
-    <object-action-container *ngIf="actionset && isEditable" [actionset]="actionset" class="slds-m-left--x-small"></object-action-container>
-    <div *ngIf="!relatedmodels.isloading && relatedmodels.count === 0" class="slds-m-left--x-small">
-        <button class="slds-button slds-button_icon x-slds-m-right--medium" (click)="reload()">
-            <system-button-icon icon="refresh"></system-button-icon>
-        </button>
-    </div>
+<div class="slds-card__header slds-grid slds-grid_vertical-align-center">
+     <header class="slds-media slds-media_center slds-has-flexi-truncate">
+          <system-icon [module]="module" [icon]="componentconfig.icon" [sprite]="iconSprite" [size]="'small'"></system-icon>
+          <div class="slds-media__body slds-truncate slds-grid slds-grid_vertical-align-center">
+               <h2>
+                    <a href="javascript:void(0);" class="slds-text-link_reset">
+                         <span class="slds-text-heading_small">
+                              {{panelTitle}}@if (!relatedmodels.isloading) {
+                              <span class="slds-p-left_xx-small">({{relatedmodels.count}})</span>
+                              }
+                         </span>
+                    </a>
+               </h2>
+               @if (relatedmodels.count > 0) {
+               <system-utility-icon class="slds-m-horizontal_xx-small" icon="up" size="x-small" (click)="toggleOpen($event)" [@animateicon]="isopen? 'open' : 'closed'"></system-utility-icon>
+               }
+          </div>
+     </header>
+     <!-- additional header eleents go here-->
+     <div #ngContent class="slds-m-left_x-small">
+          <ng-content></ng-content>
+          <system-input-search-term [(ngModel)]="searchTerm" (onSearchTermClear)="clearSearchTerm()" (onEnterPress)="reloadList()" [placeholder]="language.getModuleCombinedLabel('LBL_SEARCH', relatedmodels.relatedModule)" [class.slds-hide]="disabled" class="slds-grow"></system-input-search-term>
+     </div>
+     @if (actionset && isEditable) {
+     <object-action-container [actionset]="actionset" class="slds-m-left_x-small"></object-action-container>
+     } @if (!relatedmodels.isloading && relatedmodels.count === 0) {
+     <div class="slds-m-left_x-small">
+          <button class="slds-button slds-button_icon x-slds-m-right--medium" (click)="reload()">
+               <system-button-icon icon="refresh"></system-button-icon>
+          </button>
+     </div>
+     }
 </div>

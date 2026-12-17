@@ -1,0 +1,42 @@
+@if (displayVariant() === 'tile') {
+<svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 512 512" role="img" aria-label="SpiceCRM AI Assistant">
+  <title>SpiceCRM AI Assistant</title>
+  <defs>
+    <linearGradient id="{{uid}}-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF5238"/>
+      <stop offset="0.48" stop-color="#F72121"/>
+      <stop offset="1" stop-color="#C90F1B"/>
+    </linearGradient>
+    <radialGradient id="{{uid}}-glow" cx="0.28" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" ry="116" fill="url(#{{uid}}-tile)"/>
+  <rect width="512" height="512" rx="116" ry="116" fill="url(#{{uid}}-glow)"/>
+
+  <g transform="translate(40,31) scale(9)">
+    <path fill="#FFFFFF" fill-rule="evenodd" d="
+      M16 7 H32 A11 11 0 0 1 43 18 V25 A11 11 0 0 1 32 36 H23
+      L14.6 42.9 C13.8 43.5 12.7 42.8 12.9 41.8 L13.9 35.9
+      A11 11 0 0 1 5 25 V18 A11 11 0 0 1 16 7 Z
+      M22.5 14 C22.98 18.64 25.86 21.52 30.5 22 C25.86 22.48 22.98 25.36 22.5 30
+      C22.02 25.36 19.14 22.48 14.5 22 C19.14 21.52 22.02 18.64 22.5 14 Z
+      M32.5 10.9 C32.716 12.988 34.012 14.284 36.1 14.5 C34.012 14.716 32.716 16.012 32.5 18.1
+      C32.284 16.012 30.988 14.716 28.9 14.5 C30.988 14.284 32.284 12.988 32.5 10.9 Z"/>
+  </g>
+</svg>
+} @else {
+<svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 48 48" fill="none" role="img" aria-label="SpiceCRM AI Assistant">
+  <title>SpiceCRM AI Assistant</title>
+  <path [attr.fill]="glyphColor()" fill-rule="evenodd" clip-rule="evenodd" d="
+    M16 7 H32 A11 11 0 0 1 43 18 V25 A11 11 0 0 1 32 36 H23
+    L14.6 42.9 C13.8 43.5 12.7 42.8 12.9 41.8 L13.9 35.9
+    A11 11 0 0 1 5 25 V18 A11 11 0 0 1 16 7 Z
+    M22.5 14 C22.98 18.64 25.86 21.52 30.5 22 C25.86 22.48 22.98 25.36 22.5 30
+    C22.02 25.36 19.14 22.48 14.5 22 C19.14 21.52 22.02 18.64 22.5 14 Z
+    M32.5 10.9 C32.716 12.988 34.012 14.284 36.1 14.5 C34.012 14.716 32.716 16.012 32.5 18.1
+    C32.284 16.012 30.988 14.716 28.9 14.5 C30.988 14.284 32.284 12.988 32.5 10.9 Z"/>
+</svg>
+}

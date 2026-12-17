@@ -2,7 +2,8 @@
  * @module ObjectComponents
  */
 import {
-    Component, Input
+  Component, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -10,6 +11,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'object-record-messages-badge',
     templateUrl: '../templates/objectrecordmessagesbadge.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordMessagesBadge {

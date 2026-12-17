@@ -1,0 +1,36 @@
+<div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_x-small slds-p-right_small slds-border_bottom" [style.padding-left]="indent()">
+  <div class="slds-col slds-grow slds-truncate" [style.border-left]="row().isStaff ? '2px dashed currentColor' : null" [class.slds-p-left_x-small]="row().isStaff">
+    <div class="slds-truncate" system-model-popover>{{row().name}}</div>
+    @if (isLinkedChart()) {
+    <div class="slds-text-body_small slds-text-color_weak">
+      @if (hasChartAccess()) {
+      <a href="javascript:void(0);" class="slds-text-link_reset" (click)="open()"><system-label label="LBL_OPEN"/> ↗</a>
+      } @else {
+      <system-label label="LBL_NO_ACCESS"/>
+      }
+    </div>
+    } @else if (figures()?.hasHeadPosition) {
+    <div class="slds-text-body_small">
+      @for (head of figures().heads; track head.id) {
+      <orgunits-chart-view-head [employee]="head"/>
+      } @empty {
+      <span class="slds-text-color_weak"><system-label label="LBL_HEAD_VACANT"/></span>
+      }
+    </div>
+    }
+  </div>
+  <div class="slds-shrink-none slds-grid slds-grid_vertical-align-center slds-text-body_small slds-text-color_weak slds-p-left_small">
+    @if (isLoadingFigures()) {
+    <span class="slds-show_inline-block" style="width: 2.5rem; height: 0.75rem; border-radius: 3px; background-color: currentColor; opacity: 0.15"></span>
+    } @else if (figures()?.hc) {
+    <span><system-label label="LBL_HC"/> {{figures().hc}}</span>
+    }
+    @if (isLinkedChart()) {
+    @if (canToggleChart()) {
+    <a href="javascript:void(0);" class="slds-text-link_reset slds-m-left_small" [system-title]="row().isCollapsed ? 'LBL_EXPAND' : 'LBL_COLLAPSE'" (click)="toggle()">{{chartUnitCount()}} {{row().isCollapsed ? '▸' : '▾'}}</a>
+    }
+    } @else if (row().childCount > 0) {
+    <a href="javascript:void(0);" class="slds-text-link_reset slds-m-left_small" [system-title]="row().isCollapsed ? 'LBL_EXPAND' : 'LBL_COLLAPSE'" (click)="toggle()">{{row().childCount}} {{row().isCollapsed ? '▸' : '▾'}}</a>
+    }
+  </div>
+</div>

@@ -157,6 +157,7 @@ class MailboxManagerController
                     $result[] = [
                         'value' => $mailbox->id,
                         'display' => $mailbox->name,
+                        'email_address' => $mailbox->getEmailAddress(),
                         'actionset' => $mailbox->actionset,
                         'type' => $type,
                         'hidden' => $mailbox->hidden,

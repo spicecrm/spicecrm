@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {loginService} from '../../services/login.service';
 import {configurationService} from '../../services/configuration.service';
 import {session} from '../../services/session.service';
@@ -15,6 +15,7 @@ import { backend } from '../../services/backend.service';
 @Component({
     selector: 'global-obtain-gdpr-consent',
     templateUrl: '../templates/globalobtaingdprconsent.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalObtainGDPRConsent {

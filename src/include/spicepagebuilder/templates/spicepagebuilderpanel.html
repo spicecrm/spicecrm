@@ -1,89 +1,223 @@
-<div [system-overlay-loading-spinner]="spicePageBuilderService.isLoading" class="slds-grid slds-grid--vertical slds-height_full slds-p-horizontal--x-small slds-scrollable--y">
-    <system-section titlelabel="LBL_SECTIONS" class="spice-collapsible-tab-grow" style="max-height: 50%; height: initial">
-        <div cdkDropList (cdkDropListEntered)="onDragEnter($event)" (cdkDropListExited)="onDragExit($event)" cdkDropListSortingDisabled [cdkDropListEnterPredicate]="noReturnPredicate"
-             [cdkDropListData]="sections"
-             class="slds-scrollable--y slds-size--1-of-1 slds-grid--vertical slds-height_full slds-p-bottom--small spice-page-builder-panel-drop-list">
-            <div *ngFor="let section of inputColumnsSection; trackBy: trackByFn; let index = index" cdkDrag [cdkDragData]="section"
-                 class="slds-grow slds-p-around--xx-small slds-grid slds-grid--vertical slds-drag--preview spice-drag-placeholder-visible">
-                <div class="slds-grid slds-grid_align-spread slds-grid--vertical-align-center slds-p-bottom--xx-small">
-                        <span><system-label label="LBL_SECTION"/> {{ section.children?.length }} <system-label label='LBL_COLUMNS'></system-label></span>
+<div class="slds-grid slds-grid_vertical slds-height_full slds-theme_default" [system-overlay-loading-spinner]="spicePageBuilderService.isLoading">
 
-                    <div class="slds-form-element__control">
-                        <div class="slds-select_container">
-                            <select class="slds-select" style="height: 1.7rem" [(ngModel)]="columnsCounter" (ngModelChange)="addColumns()">
-                                <option value="1">1</option>
-                                <option value="2">2</option>
-                                <option value="3">3</option>
-                                <option value="4">4</option>
-                                <option value="5">5</option>
-                                <option value="6">6</option>
-                                <option value="7">7</option>
-                                <option value="8">8</option>
-                                <option value="9">9</option>
-                                <option value="10">10</option>
-                                <option value="11">11</option>
-                                <option value="12">12</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <div class="slds-grid slds-grow slds-theme--default" style="min-height: 70px; border: 2px solid #ca1b21">
-                        <div *ngFor="let item of section.children; trackBy: trackByFn; let last = last" [style.border-right]="!last ? '2px solid #ca1b21' : 0" class="slds-grow"></div>
-                </div>
-            </div>
+  @if (isPageEmpty()) {
+  <div class="slds-shrink-none slds-p-horizontal_x-small slds-p-top_x-small slds-p-bottom_xx-small">
+    <spice-page-builder-email-import label="LBL_AI_EMAIL_IMPORT"></spice-page-builder-email-import>
+  </div>
+  }
 
-            <div *ngFor="let section of sections; trackBy: trackByFn; let index = index" cdkDrag [cdkDragData]="section"
-                 class="slds-grow slds-p-around--xx-small slds-grid slds-grid--vertical slds-drag--preview spice-drag-placeholder-visible">
-                <div>
-                    {{section.children?.length}} <system-label label="LBL_COLUMNS"></system-label>
-                </div>
-                <div class="slds-grid slds-grow slds-theme--default" style="border: 2px solid #ca1b21; cursor: move; min-height: 70px">
-                    <div *ngFor="let item of section.children; trackBy: trackByFn; let last = last" [style.border-right]="!last ? '2px solid #ca1b21' : 0" class="slds-grow"></div>
-                </div>
-            </div>
-            <div *ngFor="let customSection of customSections" cdkDrag [cdkDragData]="customSection.content"
-                 class="slds-grow slds-p-around--xx-small slds-grid slds-grid--vertical slds-drag--preview spice-drag-placeholder-visible spice-hover-display-children">
-                <div>
-                    {{customSection.name}}
-                </div>
-                <div class="slds-grid slds-grow slds-theme--default slds-grid--align-center slds-grid--vertical-align-center slds-is-relative" style="border: 2px solid #ca1b21; cursor: move; min-height: 70px">
-                    @if (customSection.image){
-                        <img [src]="customSection.image">
-                    } @else {
-                        <system-utility-icon icon="user" size="large"></system-utility-icon>
-                    }
-                    <button (click)="spicePageBuilderService.deleteCustomElement(customSection.id, 'section')" class="slds-button slds-button--icon slds-is-absolute__top slds-p-around--xxx-small spice-hover-child" style="right: 0">
-                        <system-utility-icon icon="delete" size="xx-small"></system-utility-icon>
-                    </button>
-                </div>
-            </div>
+  <ul class="slds-tabs_default__nav spice-pb-panel-tabs slds-shrink-none slds-p-horizontal_xx-small" role="tablist">
+    <li class="slds-tabs_default__item" [class.slds-is-active]="activeTab() == 'content'" role="presentation">
+      <a class="slds-tabs_default__link" href="javascript:void(0)" role="tab" (click)="setTab('content')"><system-label label="LBL_CONTENT"/></a>
+    </li>
+    <li class="slds-tabs_default__item" [class.slds-is-active]="activeTab() == 'layout'" role="presentation">
+      <a class="slds-tabs_default__link" href="javascript:void(0)" role="tab" (click)="setTab('layout')"><system-label label="LBL_LAYOUT"/></a>
+    </li>
+    <li class="slds-tabs_default__item" [class.slds-is-active]="activeTab() == 'tree'" role="presentation">
+      <a class="slds-tabs_default__link" href="javascript:void(0)" role="tab" (click)="setTab('tree')"><system-label label="LBL_TREE"/></a>
+    </li>
+  </ul>
+
+  <div class="slds-grow slds-scrollable_y slds-p-bottom_small" style="min-height: 0">
+    @switch (activeTab()) {
+
+    @case ('content') {
+    @for (group of contentGroups(); track group.listId) {
+    <div class="spice-pb-group-title"><system-label [label]="group.label"/></div>
+    <div
+      cdkDropList
+      [id]="group.listId"
+      cdkDropListSortingDisabled
+      [cdkDropListEnterPredicate]="noReturnPredicate"
+      [cdkDropListData]="group.items"
+      (cdkDropListEntered)="onDragEnter($event)"
+      (cdkDropListExited)="onDragExit($event)"
+      class="spice-pb-tile-grid spice-page-builder-panel-drop-list"
+    >
+      @for (element of group.items; track element.label) {
+      <div cdkDrag [cdkDragData]="element" [title]="element.tagName" class="spice-pb-tile slds-drag--preview">
+        <system-utility-icon [icon]="element.icon" size="small"></system-utility-icon>
+        <span class="slds-truncate slds-size_1-of-1 slds-text-align_center"><system-label [label]="element.label"/></span>
+      </div>
+      }
+    </div>
+    }
+
+    @if (spicePageBuilderService.customItems().length) {
+    <div class="spice-pb-group-title"><system-label label="LBL_CUSTOM"/></div>
+    <div
+      cdkDropList
+      [id]="listIds.items"
+      cdkDropListSortingDisabled
+      [cdkDropListEnterPredicate]="noReturnPredicate"
+      [cdkDropListData]="spicePageBuilderService.customItems()"
+      (cdkDropListEntered)="onDragEnter($event)"
+      (cdkDropListExited)="onDragExit($event)"
+      class="spice-pb-tile-grid spice-page-builder-panel-drop-list"
+    >
+      @for (item of spicePageBuilderService.customItems(); track item.id) {
+      <div cdkDrag [cdkDragData]="item.content" [title]="item.name" [cdkDragDisabled]="item.isSaving" [system-overlay-loading-spinner]="item.isSaving" class="spice-pb-tile slds-drag--preview spice-hover-display-children slds-is-relative">
+        @if (item.image) {
+        <img [src]="item.image" alt="" style="max-height: 2rem"/>
+        } @else {
+        <system-utility-icon icon="user" size="small"></system-utility-icon>
+        }
+        <span class="slds-truncate slds-size_1-of-1 slds-text-align_center">{{item.name}}</span>
+        <button (click)="spicePageBuilderService.deleteCustomElement(item.id, 'item')" class="slds-button slds-button_icon slds-is-absolute__top spice-hover-child" style="right: 0" system-title="LBL_DELETE">
+          <system-utility-icon icon="delete" size="xx-small"></system-utility-icon>
+        </button>
+      </div>
+      }
+    </div>
+    }
+
+    @if (spicePageBuilderService.customSections().length) {
+    <div class="spice-pb-group-title"><system-label label="LBL_SAVED_SECTIONS"/></div>
+    <div
+      cdkDropList
+      [id]="listIds.sections"
+      cdkDropListSortingDisabled
+      [cdkDropListEnterPredicate]="noReturnPredicate"
+      [cdkDropListData]="spicePageBuilderService.customSections()"
+      (cdkDropListEntered)="onDragEnter($event)"
+      (cdkDropListExited)="onDragExit($event)"
+      class="spice-pb-section-list spice-page-builder-panel-drop-list"
+    >
+      @for (customSection of spicePageBuilderService.customSections(); track customSection.id) {
+      <div cdkDrag [cdkDragData]="customSection.content" [title]="customSection.name" [cdkDragDisabled]="customSection.isSaving" [system-overlay-loading-spinner]="customSection.isSaving" class="spice-pb-tile slds-drag--preview spice-hover-display-children slds-is-relative">
+        <div class="spice-pb-preset slds-align_absolute-center">
+          @if (customSection.image) {
+          <img [src]="customSection.image" alt=""/>
+          } @else {
+          <system-utility-icon icon="user" size="small"></system-utility-icon>
+          }
         </div>
-    </system-section>
-    <system-section titlelabel="LBL_CONTENT_ELEMENTS" class="spice-collapsible-tab-grow" style="max-height: 50%; height: initial">
-        <div cdkDropList (cdkDropListEntered)="onDragEnter($event)" (cdkDropListExited)="onDragExit($event)" [id]="spicePageBuilderService.contentListId" cdkDropListSortingDisabled
-             [cdkDropListEnterPredicate]="noReturnPredicate" [cdkDropListData]="spicePageBuilderService.panelElements"
-             class="slds-scrollable--y slds-grid slds-size--1-of-1 slds-p-around--xx-small slds-wrap spice-page-builder-panel-drop-list" style="height: fit-content">
-            <div *ngFor="let contentElement of spicePageBuilderService.panelElements; trackBy: trackByFn" cdkDrag [cdkDragData]="contentElement" [title]="contentElement.tagName"
-                 class="slds-p-around--xxx-small slds-drag--preview" style="cursor: move">
-                <div class="slds-p-around--x-small slds-card slds-height_full slds-align--absolute-center slds-grid slds-grid--vertical">
-                    <system-utility-icon [icon]="contentElement.icon" size="large"></system-utility-icon>
-                    <div>
-                        <system-label [label]="contentElement.label"></system-label>
-                    </div>
-                </div>
-            </div>
-            <div *ngFor="let contentElement of customItems; trackBy: trackByFn" cdkDrag [cdkDragData]="contentElement.content" [title]="contentElement.name"
-                 class="slds-p-around--xxx-small slds-drag--preview spice-hover-display-children" style="cursor: move">
-                <div class="slds-p-around--x-small slds-card slds-height_full slds-align--absolute-center slds-grid slds-grid--vertical">
-                    <system-utility-icon icon="user" size="large"></system-utility-icon>
-                    <button (click)="spicePageBuilderService.deleteCustomElement(contentElement.id, 'item')" class="slds-button slds-button--icon slds-is-absolute__top slds-p-around--xxx-small spice-hover-child" style="right: 0">
-                        <system-utility-icon icon="delete" size="xx-small"></system-utility-icon>
-                    </button>
-                    <div>
-                        <system-label [label]="contentElement.name"></system-label>
-                    </div>
-                </div>
-            </div>
+        <span class="slds-truncate slds-size_1-of-1 slds-text-align_center">{{customSection.name}}</span>
+        <button (click)="spicePageBuilderService.deleteCustomElement(customSection.id, 'section')" class="slds-button slds-button_icon slds-is-absolute__top spice-hover-child" style="right: 0" system-title="LBL_DELETE">
+          <system-utility-icon icon="delete" size="xx-small"></system-utility-icon>
+        </button>
+      </div>
+      }
+    </div>
+    }
+
+    }
+
+    @case ('layout') {
+    <div class="spice-pb-group-title"><system-label label="LBL_COLUMNS"/></div>
+    <div
+      cdkDropList
+      [id]="listIds.presets"
+      cdkDropListSortingDisabled
+      [cdkDropListEnterPredicate]="noReturnPredicate"
+      [cdkDropListData]="columnPresets"
+      (cdkDropListEntered)="onDragEnter($event)"
+      (cdkDropListExited)="onDragExit($event)"
+      class="spice-pb-layout-grid spice-page-builder-panel-drop-list"
+    >
+      @for (preset of columnPresets; track $index) {
+      <div cdkDrag [cdkDragData]="preset" class="spice-pb-tile spice-pb-tile-layout slds-drag--preview">
+        <div class="spice-pb-preset">
+          @for (column of preset.children; track $index) {
+          <div class="spice-pb-preset-column" [style.width]="column.attributes.width"></div>
+          }
         </div>
-    </system-section>
+      </div>
+      }
+    </div>
+
+    <div class="slds-p-horizontal_x-small slds-p-top_small">
+      <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-p-bottom_xx-small">
+        <span class="slds-text-body_small"><system-label label="LBL_ADD_COLUMN"/></span>
+        <div class="slds-select_container" style="width: 5rem">
+          <select class="slds-select" [(ngModel)]="columnsCounter" (ngModelChange)="addColumns()">
+            @for (count of columnCounts; track count) {
+            <option [value]="count">{{count}}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div
+        cdkDropList
+        [id]="listIds.columns"
+        cdkDropListSortingDisabled
+        [cdkDropListEnterPredicate]="noReturnPredicate"
+        [cdkDropListData]="inputColumnsSection"
+        (cdkDropListEntered)="onDragEnter($event)"
+        (cdkDropListExited)="onDragExit($event)"
+        class="spice-page-builder-panel-drop-list"
+      >
+        @for (section of inputColumnsSection; track $index) {
+        <div cdkDrag [cdkDragData]="section" class="spice-pb-tile spice-pb-tile-layout slds-drag--preview">
+          <div class="spice-pb-preset">
+            @for (column of section.children; track $index) {
+            <div class="spice-pb-preset-column" [style.width]="column.attributes.width"></div>
+            }
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+
+    }
+
+    @case ('tree') {
+    @if (treeNodes()[0]; as bodyNode) {
+    <div class="slds-p-top_x-small">
+
+      <spice-page-builder-tree-row [node]="bodyNode" [depth]="0" [draggable]="false"/>
+
+      <div
+        cdkDropList
+        [id]="treeListId + '-sections'"
+        [cdkDropListData]="bodyNode.children"
+        [cdkDropListEnterPredicate]="sectionPredicate"
+        (cdkDropListDropped)="onTreeDrop($event)"
+        class="spice-pb-tree-list"
+      >
+        @for (sectionNode of bodyNode.nodes; track sectionNode.element; let sectionIndex = $index) {
+        <div cdkDrag [cdkDragData]="sectionNode.element">
+          <spice-page-builder-tree-row [node]="sectionNode" [depth]="1"/>
+
+          <div
+            cdkDropList
+            [id]="treeListId + '-columns-' + sectionIndex"
+            [cdkDropListConnectedTo]="columnListIds()"
+            [cdkDropListData]="sectionNode.children"
+            [cdkDropListEnterPredicate]="columnPredicate"
+            (cdkDropListDropped)="onTreeDrop($event)"
+            class="spice-pb-tree-list"
+          >
+            @for (columnNode of sectionNode.nodes; track columnNode.element; let columnIndex = $index) {
+            <div cdkDrag [cdkDragData]="columnNode.element">
+              <spice-page-builder-tree-row [node]="columnNode" [depth]="2"/>
+
+              <div
+                cdkDropList
+                [id]="treeListId + '-elements-' + sectionIndex + '-' + columnIndex"
+                [cdkDropListConnectedTo]="elementListIds()"
+                [cdkDropListData]="columnNode.children"
+                [cdkDropListEnterPredicate]="elementPredicate"
+                (cdkDropListDropped)="onTreeDrop($event)"
+                class="spice-pb-tree-list"
+              >
+                @for (elementNode of columnNode.nodes; track elementNode.element) {
+                <div cdkDrag [cdkDragData]="elementNode.element">
+                  <spice-page-builder-tree-row [node]="elementNode" [depth]="3"/>
+                </div>
+                }
+              </div>
+            </div>
+            }
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+    } @else {
+    <div class="slds-p-around_medium slds-text-align_center slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND"/></div>
+    }
+    }
+    }
+  </div>
 </div>

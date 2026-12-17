@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from "../../services/backend.service";
 import {model} from "../../services/model.service";
 import {helper} from "../../services/helper.service";
@@ -12,6 +12,7 @@ import {helper} from "../../services/helper.service";
 @Component({
     selector: 'object-action-download-email-button',
     templateUrl: '../templates/objectactiondownloademailbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionDownloadEmailButton {

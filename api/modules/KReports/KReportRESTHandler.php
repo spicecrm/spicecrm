@@ -3,10 +3,10 @@
 
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
+use SpiceCRM\includes\ErrorHandlers\NotFoundException;
 use SpiceCRM\includes\Logger\LoggerManager;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
-use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryHandler;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryLink;
 use SpiceCRM\includes\SpiceLanguages\SpiceLanguageManager;
 use SpiceCRM\includes\SugarObjects\LanguageManager;
@@ -212,8 +212,14 @@ class KReporterRESTHandler
         return ['timef' => $timef, 'datef' => $datef, 'precision' => $precision];
     }
 
+    /**
+     * the users whose given fields contain the search term, paged by start and limit
+     * @param array $params
+     * @return array
+     */
     function get_users_list($params = [])
     {
+        $db = DBManagerFactory::getInstance();
         $responseArray = [];
         $tmpBean = BeanFactory::getBean('Users');
         $order_by = "users.last_name ASC";
@@ -226,17 +232,21 @@ class KReporterRESTHandler
                 $whereParts = [];
                 $searchtermfields = json_decode($params['searchtermfields'], true);
                 foreach ($searchtermfields as $searchfield) {
-                    $whereParts[] = "users.$searchfield LIKE '%" . $params['searchterm'] . "%'";
+                    # the search field becomes a column name, so it must be a database field of the users table
+                    if (!is_string($searchfield) || !isset($tmpBean->field_defs[$searchfield]) || (!empty($tmpBean->field_defs[$searchfield]['source']) && $tmpBean->field_defs[$searchfield]['source'] != 'db')) {
+                        continue;
+                    }
+                    $whereParts[] = "users.$searchfield LIKE '%" . $db->quote($params['searchterm']) . "%'";
                 }
                 if (!empty($whereParts))
                     $where .= "(" . implode(" OR ", $whereParts) . ")";
             }
         }
         if (isset($params['limit'])) {
-            $limit = $params['limit'];
+            $limit = (int)$params['limit'];
         }
         if (isset($params['start'])) {
-            $row_offset = $params['start'];
+            $row_offset = (int)$params['start'];
         }
         //end handle search param
 
@@ -260,6 +270,14 @@ class KReporterRESTHandler
         ];
     }
 
+    /**
+     * the id and display value of the records of the module at the end of the path whose name contains the query
+     * @param string $path
+     * @param string $query
+     * @param int $start
+     * @param int $limit
+     * @return array
+     */
     function geAutoCompletevalues($path, $query, $start, $limit)
     {
         $db = DBManagerFactory::getInstance();
@@ -299,13 +317,14 @@ class KReporterRESTHandler
             if ($fieldArray[0] == 'field' && isset($thisModule->field_defs[$fieldArray[1]]) && $fieldArray[1] != 'id')
                 $fieldName = $fieldArray[1];
 
-            $query_res = $db->limitQuery("SELECT id, " . $fieldName . " FROM $thisModule->_tablename WHERE " . (!empty($query) ? "name like '%" . $query . "%' AND" : "") . " deleted='0' ORDER BY name ASC", (!empty($start) ? $start : 0), (!empty($limit) ? $limit : 25));
+            $nameFilter = !empty($query) ? "name like '%" . $db->quote($query) . "%' AND" : "";
+            $query_res = $db->limitQuery("SELECT id, " . $fieldName . " FROM $thisModule->_tablename WHERE " . $nameFilter . " deleted='0' ORDER BY name ASC", (!empty($start) ? (int)$start : 0), (!empty($limit) ? (int)$limit : 25));
             while ($thisEntry = $db->fetchByAssoc($query_res)) {
                 $returnArray['data'][] = ['itemid' => $thisEntry['id'], 'itemtext' => $thisEntry[$fieldName]];
             }
 
             // get count
-            $totalRec = $db->fetchByAssoc($db->query("SELECT count(*) as count FROM $thisModule->_tablename WHERE " . (!empty($query) ? "name like '%" . $query . "%' AND" : "") . " deleted='0'"));
+            $totalRec = $db->fetchByAssoc($db->query("SELECT count(*) as count FROM $thisModule->_tablename WHERE " . $nameFilter . " deleted='0'"));
             $returnArray['total'] = $totalRec['count'];
         }
 
@@ -459,6 +478,13 @@ class KReporterRESTHandler
         return $retarray;
     }
 
+    /**
+     * the enum options of the field at the end of the path, mapped to the buckets of the grouping when one is given
+     * @param string $path
+     * @param string $grouping
+     * @param array $operators
+     * @return array
+     */
     function getEnumOptions($path, $grouping = '', $operators = [])
     {
 
@@ -596,7 +622,7 @@ class KReporterRESTHandler
 
         if (!empty($grouping)) {
             $groupedReturnArray = [];
-            $groupingDetail = $db->fetchByAssoc($db->query("SELECT * FROM kreportgroupings WHERE id = '$grouping'"));
+            $groupingDetail = $db->fetchByAssoc($db->query("SELECT * FROM kreportgroupings WHERE id = " . $db->quoted($grouping)));
             $groupingMapping = json_decode(html_entity_decode($groupingDetail['mapping']), true);
 
             if ($groupingMapping['others']) {
@@ -729,9 +755,8 @@ class KReporterRESTHandler
         $nodeModule = BeanFactory::getBean($module);
 
         $nodeModule->load_relationships();
-        // print_r(SpiceDictionaryHandler::getInstance()->dictionary);//
         // 2011-07-21 add audit table
-        if (isset(SpiceDictionaryHandler::getInstance()->dictionary[$nodeModule->_objectname]['audited']) && SpiceDictionaryHandler::getInstance()->dictionary [$nodeModule->_objectname]['audited'])
+        if ($nodeModule->is_AuditEnabled())
             $functionsArray[] = [
                 'path' => /* ($requester != '' ? $requester. '#': '') . */
                     'audit:' . $module . ':audit',
@@ -964,6 +989,13 @@ class KReporterRESTHandler
     }
 
 
+    /**
+     * the presentation data of a report, with request conditions or a saved filter applied
+     * @param string $reportId
+     * @param array $requestParams
+     * @return array
+     * @throws \Exception when a date interval condition cannot be built
+     */
     function getPresentation($reportId, $requestParams)
     {
 
@@ -1031,7 +1063,7 @@ class KReporterRESTHandler
 
         // if a filter is set evaluate it .. comes from the dashlet
         if (!empty($requestParams['filter'])) {
-            $filter = $db->fetchByAssoc($db->query("SELECT selectedfilters FROM kreportsavedfilters WHERE id = '" . $requestParams['filter'] . "'"));
+            $filter = $db->fetchByAssoc($db->query("SELECT selectedfilters FROM kreportsavedfilters WHERE id = " . $db->quoted($requestParams['filter'])));
             $thisReport->whereOverride = json_decode(html_entity_decode($filter['selectedfilters']), true);
         }
 
@@ -1108,6 +1140,9 @@ class KReporterRESTHandler
 //                case 'date':
 //                    $thisFieldArray['type'] = 'date';
 //                    break;
+                case 'category':
+                    $thisFieldArray['type'] = 'category';
+                    break;
                 default:
                     $thisFieldArray['type'] = 'string';
                     break;
@@ -1171,6 +1206,13 @@ class KReporterRESTHandler
         return $retData;
     }
 
+    /**
+     * the visualization data of a report, with request conditions or a saved filter applied
+     * @param string $reportId
+     * @param array $requestParams
+     * @return array
+     * @throws \Exception when a date interval condition cannot be built
+     */
     function getVisualization($reportId, $requestParams)
     {
         $db = DBManagerFactory::getInstance();
@@ -1234,7 +1276,7 @@ class KReporterRESTHandler
 
         // if a filter is set evaluate it .. comes from the dashlet
         if (!empty($requestParams['filter'])) {
-            $filter = $db->fetchByAssoc($db->query("SELECT selectedfilters FROM kreportsavedfilters WHERE id = '" . $requestParams['filter'] . "'"));
+            $filter = $db->fetchByAssoc($db->query("SELECT selectedfilters FROM kreportsavedfilters WHERE id = " . $db->quoted($requestParams['filter'])));
             $thisReport->whereOverride = json_decode(html_entity_decode($filter['selectedfilters']), true);
         }
 
@@ -1275,30 +1317,77 @@ class KReporterRESTHandler
 
         // loop over the plugins
         for ($i = 0; $i < count($vizManager->layouts[$vizData['layout']]['items']); $i++) {
-            // add the layout
-            $itemData = [
-                'plugin' => $vizData[$i + 1]['plugin']
-            ];
+            $itemData = $this->getVisualizationItemLayout($vizManager, $vizData, $i);
 
             // get the object
             $vizObject = $pluginManager->getVisualizationObject($itemData['plugin']);
 
-            // add the layout
-            $itemData['layout'] = [
-                "top" => $vizManager->layouts[$vizData['layout']]['items'][$i]['top'],
-                "left" => $vizManager->layouts[$vizData['layout']]['items'][$i]['left'],
-                "height" => $vizManager->layouts[$vizData['layout']]['items'][$i]['height'],
-                "width" => $vizManager->layouts[$vizData['layout']]['items'][$i]['width']
-            ];
-
             // add the data of the item
             $itemData['uid'] = $vizData[$i + 1][$itemData['plugin']]['uid'];
             $itemData['data'] = $vizObject->getItem($vizData[$i + 1][$itemData['plugin']]['uid'], $thisReport, $vizData[$i + 1][$itemData['plugin']], $reportParams, $requestParams && $requestParams['snapshotid'] ? $requestParams['snapshotid'] : '0');
+            $itemData['params'] =  $vizData[$i + 1][$itemData['plugin']];
 
             $retData[] = $itemData;
         }
 
         return $retData;
+    }
+
+    /**
+     * the items of the visualization of a report as rendered while their data is loading: their plugin, their position and size, and the settings of the plugins that render a placeholder, without running the report
+     * @param string $reportId
+     * @return array{plugin: string, layout: array{top: string, left: string, height: string, width: string}, uid: string, data: array|null}[]
+     * @throws NotFoundException when the report does not exist
+     * @throws ForbiddenException when the user may not view the report
+     */
+    public function getVisualizationLayout(string $reportId): array
+    {
+        $thisReport = BeanFactory::getBean('KReports', $reportId);
+        if (!$thisReport) {
+            throw new NotFoundException('report not found');
+        }
+        if (!$thisReport->ACLAccess('view')) {
+            throw new ForbiddenException('not allowed to view report');
+        }
+
+        $vizData = json_decode(html_entity_decode($thisReport->visualization_params, ENT_QUOTES, 'UTF-8'), true);
+        $vizManager = new \KReportVisualizationManager();
+        $pluginManager = new KReportPluginManager();
+        $items = [];
+
+        for ($i = 0; $i < count($vizManager->layouts[$vizData['layout'] ?? '']['items'] ?? []); $i++) {
+            $itemData = $this->getVisualizationItemLayout($vizManager, $vizData, $i);
+            $itemParams = $vizData[$i + 1][$itemData['plugin']] ?? [];
+            $vizObject = $pluginManager->getVisualizationObject($itemData['plugin']);
+
+            $itemData['uid'] = $itemParams['uid'] ?? '';
+            $itemData['data'] = $vizObject ? $vizObject->getItemSettings($thisReport, $itemParams) : null;
+            $items[] = $itemData;
+        }
+
+        return $items;
+    }
+
+    /**
+     * the plugin of the visualization item at the given position and its position and size in the layout
+     * @param \KReportVisualizationManager $vizManager
+     * @param array $vizData the visualization params of the report
+     * @param int $index the position of the item in the layout, starting at 0
+     * @return array{plugin: string, layout: array{top: string, left: string, height: string, width: string}}
+     */
+    private function getVisualizationItemLayout(\KReportVisualizationManager $vizManager, array $vizData, int $index): array
+    {
+        $layoutItem = $vizManager->layouts[$vizData['layout']]['items'][$index];
+
+        return [
+            'plugin' => $vizData[$index + 1]['plugin'],
+            'layout' => [
+                'top' => $layoutItem['top'],
+                'left' => $layoutItem['left'],
+                'height' => $layoutItem['height'],
+                'width' => $layoutItem['width']
+            ]
+        ];
     }
 
     function saveStandardLayout($reportId, $layoutParams)
@@ -1426,14 +1515,9 @@ class KReporterRESTHandler
     }
 
     /**
-     * Handler for Bucketmanager
-     * @param type $params
+     * the values of an enum field from its domain, or the distinct values of any other field that start with the given value
+     * @param array $params
      * @return array
-     * @global type $app_strings
-     * @global type $current_language
-     * @todo: when dom is an array because values are generated by a function
-     * For now case when dom is a string
-     * @global type $app_list_strings
      */
     public function getEnumfieldvalues($params)
     {
@@ -1472,6 +1556,8 @@ class KReporterRESTHandler
                 $getValuesFrom = 'dom';
                 break;
             } elseif ($field['name'] == $fieldname && !empty($fieldvalue)) {
+                # use the module's own field name, never the request value, as identifier
+                $fieldname = $field['name'];
                 $getValuesFrom = 'db';
                 break;
             }
@@ -1547,9 +1633,9 @@ class KReporterRESTHandler
                 //Get table_name from $module
                 $q = "SELECT DISTINCT(" . $fieldname . ") colvalue "
                     . " FROM " . $bean->_tablename . " "
-                    . " WHERE " . $fieldname . " LIKE '" . $fieldvalue . "%' AND deleted = 0 ";
+                    . " WHERE " . $fieldname . " LIKE '" . DBManagerFactory::getInstance()->quote($fieldvalue) . "%' AND deleted = 0 ";
 //                    . " LIMIT " . $start . ", " . $limit . ";";
-                if (!$res = DBManagerFactory::getInstance()->limitQuery($q, $start, $limit))
+                if (!$res = DBManagerFactory::getInstance()->limitQuery($q, (int)$start, (int)$limit))
                     LoggerManager::getLogger()->fatal("DB query error " . DBManagerFactory::getInstance()->last_error);
                 while ($row = DBManagerFactory::getInstance()->fetchByAssoc($res)) {
                     $useArray[$row['colvalue']] = $row['colvalue'];
@@ -1558,7 +1644,7 @@ class KReporterRESTHandler
                 //total count
                 $q = "SELECT count(DISTINCT(" . $fieldname . ")) total "
                     . " FROM " . $bean->_tablename . " "
-                    . " WHERE " . $fieldname . " LIKE '" . $fieldvalue . "%' AND deleted = 0 ";
+                    . " WHERE " . $fieldname . " LIKE '" . DBManagerFactory::getInstance()->quote($fieldvalue) . "%' AND deleted = 0 ";
                 if (!$res = DBManagerFactory::getInstance()->query($q))
                     LoggerManager::getLogger()->fatal("DB query error count " . DBManagerFactory::getInstance()->last_error);
                 while ($row = DBManagerFactory::getInstance()->fetchByAssoc($res)) {
@@ -1575,16 +1661,16 @@ class KReporterRESTHandler
     }
 
     /**
-     * Handler for Bucketmanager
-     * @param $params
+     * creates a grouping for the bucket manager
+     * @param array $params
      * @return array
-     * @throws Exception
      */
     public function saveNewGrouping($params)
     {
         $returnArray = [];
+        $db = DBManagerFactory::getInstance();
         $q = "INSERT INTO kreportgroupings (id,name,modulename,fieldname,fieldtype) "
-            . "VALUES('" . $params['id'] . "','" . $params['name'] . "','" . $params['modulename'] . "','" . $params['fieldname'] . "', '" . $this->getFieldType($params['modulename'], $params['fieldname']) . "')";
+            . "VALUES(" . $db->quoted($params['id']) . "," . $db->quoted($params['name']) . "," . $db->quoted($params['modulename']) . "," . $db->quoted($params['fieldname']) . ", " . $db->quoted($this->getFieldType($params['modulename'], $params['fieldname'])) . ")";
         if (DBManagerFactory::getInstance()->query($q)) {
             $returnArray = ['success' => 1, 'groupingid' => $params['id']];
         } else
@@ -1595,17 +1681,16 @@ class KReporterRESTHandler
 
 
     /**
-     * Handler for Bucketmanager
-     * @param $params
+     * marks a grouping of the bucket manager deleted
+     * @param array $params
      * @return array
-     * @throws Exception
      */
     public function deleteGrouping($params)
     {
         $returnArray = [];
         $q = "UPDATE kreportgroupings SET "
             . "deleted = 1 "
-            . "WHERE id='" . $params['id'] . "'";
+            . "WHERE id=" . DBManagerFactory::getInstance()->quoted($params['id']);
         if (DBManagerFactory::getInstance()->query($q)) {
             $returnArray = ['success' => 1, 'groupingid' => $params['id']];
         } else
@@ -1615,10 +1700,9 @@ class KReporterRESTHandler
     }
 
     /**
-     * Handler for Bucketmanager
-     * @param $params
+     * updates a grouping of the bucket manager
+     * @param array $params
      * @return array
-     * @throws Exception
      */
     public function updateGrouping($params)
     {
@@ -1627,9 +1711,9 @@ class KReporterRESTHandler
             . "name = '" . DBManagerFactory::getInstance()->quote($params['name']) . "', "
             . "modulename = '" . DBManagerFactory::getInstance()->quote($params['modulename']) . "', "
             . "fieldname = '" . DBManagerFactory::getInstance()->quote($params['fieldname']) . "', "
-            . "fieldtype = '" . (empty($params['fieldtype']) ? $this->getFieldType($params['modulename'], $params['fieldname']) : $params['fieldtype']) . "', "
+            . "fieldtype = " . DBManagerFactory::getInstance()->quoted(empty($params['fieldtype']) ? $this->getFieldType($params['modulename'], $params['fieldname']) : $params['fieldtype']) . ", "
             . "mapping='" . DBManagerFactory::getInstance()->quote($params['mapping']) . "' "
-            . "WHERE id='" . $params['id'] . "'";
+            . "WHERE id=" . DBManagerFactory::getInstance()->quoted($params['id']);
 
         if (DBManagerFactory::getInstance()->query($q)) {
             $returnArray = ['success' => 1, 'groupingid' => $params['id']];
@@ -1687,15 +1771,14 @@ class KReporterRESTHandler
     }
 
     /**
-     * Handler for DListManager
-     * @param type $nodeid
+     * the distribution list with the given id
+     * @param string $id
      * @return array
-     * @global type $_REQUEST
      */
     public function getDList($id)
     {
         $returnArray = [];
-        $resArray = DBManagerFactory::getInstance()->query('SELECT id, name, description, dlistdata FROM kreportdlists WHERE id = \'' . $id . '\'');
+        $resArray = DBManagerFactory::getInstance()->query('SELECT id, name, description, dlistdata FROM kreportdlists WHERE id = ' . DBManagerFactory::getInstance()->quoted($id));
 
         while ($thisEntry = DBManagerFactory::getInstance()->fetchByAssoc($resArray)) {
             $returnArray[] = [
@@ -1709,7 +1792,8 @@ class KReporterRESTHandler
     }
 
     /**
-     * @param $params
+     * the users with the given ids, or all users
+     * @param array $params
      * @return array
      */
     public function getUsers($params)
@@ -1721,7 +1805,9 @@ class KReporterRESTHandler
         $order_by = "users.last_name ASC";
 
         if (!empty($params['userids'])) {
-            $where = "users.id IN('" . implode("','", json_decode(html_entity_decode($params['userids'], ENT_QUOTES), true)) . "')";
+            $userIds = array_filter((array)json_decode(html_entity_decode($params['userids'], ENT_QUOTES), true), 'is_scalar');
+            DBManagerFactory::getInstance()->arrayQuote($userIds);
+            $where = "users.id IN('" . implode("','", $userIds) . "')";
             $callGetList = true;
         } elseif ($params['all'] == '*') {
             $where = "";
@@ -1763,7 +1849,8 @@ class KReporterRESTHandler
     }
 
     /**
-     * @param $params
+     * the contacts with the given ids, or whose first or last name starts with the given text
+     * @param array $params
      * @return array
      */
     public function getContacts($params)
@@ -1775,12 +1862,16 @@ class KReporterRESTHandler
         $contact = BeanFactory::getBean('Contacts');
         $order_by = "contacts.last_name ASC";
         $where = "";
+        $db = DBManagerFactory::getInstance();
         if (!empty($params['contactids'])) {
-            $where = "contacts.id IN('" . implode("','", json_decode($params['contactids'], true)) . "')";
+            $contactIds = array_filter((array)json_decode($params['contactids'], true), 'is_scalar');
+            $db->arrayQuote($contactIds);
+            $where = "contacts.id IN('" . implode("','", $contactIds) . "')";
             $callGetList = true;
         } elseif (!empty($params['like'])) {
-            $where = "contacts.last_name LIKE '" . $params['like'] . "%' "
-                . "OR contacts.first_name LIKE '" . $params['like'] . "%'";
+            $like = $db->quote($params['like']);
+            $where = "contacts.last_name LIKE '" . $like . "%' "
+                . "OR contacts.first_name LIKE '" . $like . "%'";
             $callGetList = true;
         }
 
@@ -1818,6 +1909,11 @@ class KReporterRESTHandler
         return $returnArray;
     }
 
+    /**
+     * the reports with the given ids, or all reports
+     * @param array $params
+     * @return array
+     */
     public function getKReports($params)
     {
         $returnArray = [];
@@ -1828,7 +1924,9 @@ class KReporterRESTHandler
         $order_by = "kreports.name ASC";
 
         if (!empty($params['kreportids'])) {
-            $where = "kreports.id IN('" . implode("','", json_decode(html_entity_decode($params['kreportids'], ENT_QUOTES), true)) . "')";
+            $reportIds = array_filter((array)json_decode(html_entity_decode($params['kreportids'], ENT_QUOTES), true), 'is_scalar');
+            DBManagerFactory::getInstance()->arrayQuote($reportIds);
+            $where = "kreports.id IN('" . implode("','", $reportIds) . "')";
             $callGetList = true;
         } elseif ($params['all'] == '*') {
             $where = "";
@@ -1861,11 +1959,16 @@ class KReporterRESTHandler
     }
 
 
+    /**
+     * creates a distribution list
+     * @param array $params
+     * @return array
+     */
     public function saveNewDList($params)
     {
         $returnArray = [];
         $q = "INSERT INTO kreportdlists (id, name, description) "
-            . "VALUES('" . $params['id'] . "','" . $params['name'] . "', null)";
+            . "VALUES(" . DBManagerFactory::getInstance()->quoted($params['id']) . "," . DBManagerFactory::getInstance()->quoted($params['name']) . ", null)";
         if (DBManagerFactory::getInstance()->query($q)) {
             $returnArray = ['success' => 1, 'dlistid' => $params['id']];
         } else
@@ -1874,13 +1977,18 @@ class KReporterRESTHandler
         return $returnArray;
     }
 
+    /**
+     * marks a distribution list deleted
+     * @param array $params
+     * @return array
+     */
     public function deleteDList($params)
     {
 
         $returnArray = [];
         $q = "UPDATE kreportdlists SET "
             . "deleted = 1 "
-            . "WHERE id='" . $params['id'] . "'";
+            . "WHERE id=" . DBManagerFactory::getInstance()->quoted($params['id']);
         if (DBManagerFactory::getInstance()->query($q)) {
             $returnArray = ['success' => 1, 'dlistid' => $params['id']];
         } else
@@ -1889,13 +1997,18 @@ class KReporterRESTHandler
         return $returnArray;
     }
 
+    /**
+     * updates the name and data of a distribution list
+     * @param array $params
+     * @return array
+     */
     public function updateDList($params)
     {
         $returnArray = [];
         $q = "UPDATE kreportdlists SET "
             . "name = '" . DBManagerFactory::getInstance()->quote($params['name']) . "', "
             . "dlistdata = '" . DBManagerFactory::getInstance()->quote($params['dlistdata']) . "' "
-            . "WHERE id='" . $params['id'] . "'";
+            . "WHERE id=" . DBManagerFactory::getInstance()->quoted($params['id']);
 
         if (DBManagerFactory::getInstance()->query($q)) {
             $returnArray = ['success' => 1, 'dlistid' => $params['id']];
@@ -1946,7 +2059,7 @@ class KReporterRESTHandler
         $configurator->loadConfig();
         $default_currency_symbol = $configurator->config['currencies']['default_currency_symbol'];
         $kreporter_version = 'ce';
-        if (file_exists('modules/KReports/plugins.dictionary.extended'))
+        if (file_exists('extensions/modules/KReports/plugins.dictionary.extended'))
             $kreporter_version = 'pro';
         $kreporter_cockpit = false;
         if (file_exists('modules/KReports/views/view.cockpit.php') || file_exists('custom/modules/KReports/views/view.cockpit.php'))

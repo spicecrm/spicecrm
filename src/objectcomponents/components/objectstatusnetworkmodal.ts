@@ -1,4 +1,4 @@
-import {Component, ComponentRef, OnInit} from '@angular/core';
+import {Component, ComponentRef, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from "../../services/model.service";
 import {metadata} from "../../services/metadata.service";
 import {view} from "../../services/view.service";
@@ -11,6 +11,7 @@ import {Subject} from "rxjs";
     selector: 'object-status-network-modal',
     templateUrl: '../templates/objectstatusnetworkmodal.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

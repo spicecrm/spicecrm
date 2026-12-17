@@ -67,8 +67,10 @@ use SpiceCRM\extensions\includes\SpiceCRMExchange\Exceptions\EwsConnectionExcept
 use SpiceCRM\extensions\includes\SpiceCRMExchange\Exceptions\MissingEwsCredentialsException;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\Logger\LoggerManager;
+use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
+use Throwable;
 
 class LogicHook
 {
@@ -79,9 +81,24 @@ class LogicHook
      */
     private static $_instance = null;
 
-    protected static $hooks = [];
+
+    /**
+     * the cache object name
+     */
+    protected static $cacheName = 'logichooks';
+
+
+    /**
+     * the hooks we have to process
+     *
+     * @var
+     */
+    protected $hooks;
+
+    private $hookTables = ['syshooks', 'syscustomhooks'];
 
     private function __construct() {
+        $this->initializeHooks();
     }
 
     private function __clone() {
@@ -98,86 +115,46 @@ class LogicHook
         return self::$_instance;
     }
 
-	/**
-	 * This is left for backwards compatibility.
-     *  TODO Remove it once all calls to it are replaced in code.
-	 *
-	 * @return LogicHook
-     */
-	public static function initialize(): LogicHook {
-		return self::getInstance();
-	}
 
-    public static function refreshHooks() {
-        self::$hooks = [];
+    private function initializeHooks(){
+        $this->hooks = SpiceCache::get(self::$cacheName);
+        if(!$this->hooks){
+            $this->hooks = $this->loadHooksFromDB();
+            SpiceCache::set(self::$cacheName, $this->hooks);
+        }
     }
 
-    private function loadHooks($moduleDir): array {
-        $hookArray = [];
-        $spiceHooks = [];
-
-        if (DBManagerFactory::getInstance()) {
-            $db = DBManagerFactory::getInstance();
-        }
+    /**
+     * loads every row of a hooks table (syshooks/syscustomhooks), with no module filter, and
+     * stores the complete result set in the cache so getSpiceHooks() only has to hit the database
+     * once per table rather than once per module lookup
+     *
+     * @param string $table
+     * @return array all rows from $table, keyed by event+hook_class+hook_method hash
+     */
+    private function loadHooksFromDB(): array {
+        $db = DBManagerFactory::getInstance();
+        $rows = [];
+        $moduleKeys = [];
 
         if (isset($db) && !SpiceConfig::getInstance()->installing) {
-
-            if (empty($moduleDir) && isset($_SESSION['SpiceCRM']['hooks']['*'])) {
-                $spiceHooks = $_SESSION['SpiceCRM']['hooks']['*'];
-            } elseif (!empty($moduleDir) && isset($_SESSION['SpiceCRM']['hooks'][$moduleDir])) {
-                $spiceHooks = $_SESSION['SpiceCRM']['hooks'][$moduleDir];
-            } else {
-                $hooksCore = $this->getSpiceHooks('syshooks', $moduleDir);
-                $hooksCustom = $this->getSpiceHooks('syscustomhooks', $moduleDir);
-                $hooks = array_merge($hooksCore, $hooksCustom);
-
-                if (is_array($hooks)) {
-                    foreach ($hooks as $hookHash => $hook) {
-                        if ($hook['hook_active'] > 0) {
-                            $spiceHooks[$hook['event']][] = [$hook['hook_index'], '', $hook['hook_class'], $hook['hook_method']];
-                        }
+            foreach ($this->hookTables as $table) {
+                $hooks = $db->fetchAll("SELECT event, hook_index, hook_class, hook_method, hook_active, module FROM {$table} WHERE hook_active = 1");
+                foreach ($hooks as $row) {
+                    if (!class_exists($row['hook_class'])) {
+                        LoggerManager::getLogger()->fatal("Hook class {$row['hook_class']} does not exist.");
+                    } elseif (!method_exists($row['hook_class'], $row['hook_method'])) {
+                        LoggerManager::getLogger()->fatal("Hook method {$row['hook_method']} does not exist for class {$row['hook_class']}.");
+                    } else {
+                        $rows[$row['module']][$row['event']][] = $row;
                     }
                 }
-
-                // write to the session to speed up performance
-                if (empty($moduleDir)) {
-                    $_SESSION['SpiceCRM']['hooks']['*'] = $spiceHooks;
-                } else {
-                    $_SESSION['SpiceCRM']['hooks'][$moduleDir] = $spiceHooks;
-                }
             }
 
-            //merge $spiceHooks into $hookArray
-            foreach ($spiceHooks as $event => $hook) {
-                foreach($hook as $idx => $hk)
-                    $hookArray[$event][] = $hk;
-            }
-        }
-        return $hookArray;
-    }
-
-    private function getSpiceHooks($table, $module = null): array {
-	    $db = DBManagerFactory::getInstance();
-        // $q = "SELECT event, hook_index, hook_class, hook_method, hook_active, event||hook_class||hook_method hook_hash FROM {$table} WHERE ";
-        // we can't use oracle || operator in mysql
-        // generate hash after data retrieve
-        $q = "SELECT event, hook_index, hook_class, hook_method, hook_active FROM {$table} WHERE ";
-        if (empty($module)) {
-            $q .= " ( module = '' OR module IS NULL ) ";
-        } else {
-            $q .= " ( module = '{$module}') ";
-        }
-        $rows = [];
-        if ($res = $db->query($q)) {
-            while ($row = $db->fetchByAssoc($res)) {
-                if (!class_exists($row['hook_class'])) {
-                    LoggerManager::getLogger()->fatal("Hook class {$row['hook_class']} does not exist.");
-                } elseif (!method_exists($row['hook_class'], $row['hook_method'])) {
-                    LoggerManager::getLogger()->fatal("Hook method {$row['hook_method']} does not exist for class {$row['hook_class']}.");
-                } else {
-                    $hookHash = $row['event'].$row['hook_class'].$row['hook_method'];
-
-                    $rows[$hookHash] = $row;
+            // sort each module/event bucket by hook_index, so hooks run in the configured order
+            foreach (array_keys($moduleKeys) as $module) {
+                foreach ($rows[$module] as $event => $eventRows) {
+                    usort($rows[$module][$event], fn($a, $b) => $a['hook_index'] <=> $b['hook_index']);
                 }
             }
         }
@@ -185,19 +162,6 @@ class LogicHook
         return $rows;
     }
 
-    /**
-     * Returns an array with hooks for a particular module.
-     *
-     * @param string $moduleDir
-     * @param bool $refresh
-     * @return array|mixed
-     */
-	private function getHooks(string $moduleDir, bool $refresh = false) {
-	    if ($refresh || !isset(self::$hooks[$moduleDir])) {
-	        self::$hooks[$moduleDir] = $this->loadHooks($moduleDir);
-	    }
-	    return self::$hooks[$moduleDir];
-	}
 
     /**
      * Provide a means for developers to create upgrade safe business logic hooks.
@@ -214,19 +178,7 @@ class LogicHook
             LoggerManager::getLogger()->debug('hook', "Hook called: $moduleDir::$event");
         }
 
-        $allHooks = [];
-
-		if (!empty($moduleDir)) {
-			// This will load an array of the hooks to process
-            $allHooks = $this->getHooks($moduleDir);
-		}
-
-		$defaultHooks = $this->getHooks('*');
-
-        foreach ($defaultHooks as $hookName => $items) {
-            if (empty($allHooks[$hookName])) $allHooks[$hookName] = [];
-            $allHooks[$hookName] = array_merge($allHooks[$hookName], $items);
-        }
+        $allHooks = array_merge($this->hooks[$moduleDir][$event] ?: [], $this->hooks['*'][$event] ?: [] );
 
 		if (!empty($allHooks)) {
 		    $this->processHooks($allHooks, $bean, $event, $arguments);
@@ -243,48 +195,25 @@ class LogicHook
      * @param array $arguments
      * @throws Exception
      */
-	private function processHooks(array $hookArray, $bean, string $event, $arguments): void {
-		// Now iterate through the array for the appropriate hook
-		if (!empty($hookArray[$event])) {
+	private function processHooks(array $hooks, $bean, $event, $arguments): void {
+        foreach ($hooks as $hook) {
+            $hookClass    = $hook['hook_class'];
+            $hookMethod = $hook['hook_method'];
 
-			// Apply sorting to the hooks using the sort index.
-			// Hooks with matching sort indexes will be processed in no particular order.
-			$sortedIndexes = [];
-			foreach ($hookArray[$event] as $idx => $hookDetails) {
-				$sortedIndexes[$idx] = $hookDetails[0];
-			}
-			asort($sortedIndexes);
+            if (LoggerManager::getLogger()) {
+                LoggerManager::getLogger()->debug("Creating new instance of hook class {$hookClass} without parameters");
+            }
 
-			$processOrder = array_keys($sortedIndexes);
-
-			foreach ($processOrder as $hookIndex) {
-				$hookDetails  = $hookArray[$event][$hookIndex];
-				$hookClass    = $hookDetails[2];
-				$hookFunction = $hookDetails[3];
-
-                if (LoggerManager::getLogger()) {
-                    LoggerManager::getLogger()->debug("Creating new instance of hook class {$hookClass} without parameters");
+            try {
+                $class = new $hookClass();
+                if (!is_null($bean)) {
+                    $class->$hookMethod($bean, $event, $arguments);
+                } else {
+                    $class->$hookMethod($event, $arguments);
                 }
-
-                try {
-                    $class = new $hookClass();
-                    if (!is_null($bean)) {
-                        $class->$hookFunction($bean, $event, $arguments);
-                    } else {
-                        $class->$hookFunction($event, $arguments);
-                    }
-                // TODO are those catch blocks really necessary here??
-                } catch (MissingEwsCredentialsException $e) {
-                    // todo figure out if EWS should actually be turned on or off
-                    $krestException = new Exception($e->getMessage(), $e->getCode());
-                    $krestException->setHttpCode($e->getCode());
-                    throw $krestException;
-                } catch (EwsConnectionException $e) {
-                    $krestException = new Exception($e->getMessage(), $e->getCode());
-                    $krestException->setHttpCode($e->getCode());
-                    throw $krestException;
-                }
-			}
-		}
-	}
+            } catch (Throwable $e) {
+                LoggerManager::getLogger()->error("Creating new instance of hook class {$hookClass} without parameters");
+            }
+        }
+    }
 }

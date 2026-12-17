@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modellist} from '../../../services/modellist.service';
 
@@ -9,6 +9,7 @@ import {modellist} from '../../../services/modellist.service';
     selector: 'object-merge-modal-data-field',
     templateUrl: '../templates/objectmergemodaldatafield.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectMergeModalDataField implements OnInit {

@@ -1,0 +1,179 @@
+@media only screen and (min-width: 2542px) {
+    #signatureIcon {
+        display: none;
+    }
+}
+
+@media only screen and (max-width: 2542px) {
+    #signatureSelector {
+        display: none;
+    }
+
+    /* the hidden item is still the button group list's last child, so the group caps its end on an
+       invisible element and leaves the signature button open on the right - square and unbordered */
+    #signatureIcon .slds-button {
+        border-start-end-radius: var(--slds-s-button-radius-border, 0.25rem);
+        border-end-end-radius: var(--slds-s-button-radius-border, 0.25rem);
+        border-inline-end-width: var(--slds-g-sizing-border-1, 1px);
+    }
+}
+
+.spice-richtext-editor h1 { font-size: 2em; margin: .67em 0 }
+.spice-richtext-editor h2 { font-size: 1.5em; margin: .75em 0 }
+.spice-richtext-editor h3 { font-size: 1.17em; font-weight: bolder; margin: .83em 0 }
+
+.spice-richtext-editor h4 { font-size: 1em; font-weight: bold; margin: 1.33em 0 }
+.spice-richtext-editor h5 { font-size: .83em; margin: 1.5em 0 }
+.spice-richtext-editor h6 { font-size: .75em; margin: 1.67em 0 }
+
+/* the editor content takes the font of the application instead of the CKEditor content defaults (Helvetica, medium) */
+.spice-richtext-editor .ck-content {
+    font-family: inherit;
+    font-size: inherit;
+}
+
+/* container for the rich text editor */
+.slds-rich-text-editor {
+    max-height: none;
+    resize: vertical;
+    overflow: auto;
+    white-space: normal;
+}
+
+.ck.ck-editor__main > .ck-editor__editable:not(.ck-focused){
+    border: none !important;
+}
+.ck.ck-editor__editable:not(.ck-editor__nested-editable).ck-focused{
+    border: none !important;
+}
+
+.ck-editor__main, .ck-editor {
+    height: 100% !important;
+}
+
+/* ckeditor's own toolbar strip stays empty (the toolbar is ours); hidden, or it turns sticky on focus and shows as a line below the page header */
+.ck-editor__top {
+    display: none !important;
+}
+
+.selected {
+    background: grey;
+}
+
+.slds-button[aria-pressed=true] {
+    color:#706E6BFF;
+}
+
+.slds-color-picker__selector.slds-popover{
+    width: 13.375rem;
+}
+.slds-color-picker__selector .slds-popover__footer{
+    background-color: unset ;
+}
+
+.ck-balloon-panel {
+    z-index: 11111 !important;
+}
+
+.ck-toolbar {
+    display: none;
+}
+
+.ck.ck-list__item .ck-button.ck-on:hover:not(.ck-disabled), .ck.ck-list__item .ck-button.ck-on {
+    background: var(--brand-primary) !important;
+}
+
+.spice-document-editor .dropDownMenu {
+    max-width: 250px !important;
+}
+/* ckeditor 5 wraps the text of a list item in a block span; inline it so the text stays next to the bullet slds draws with ::before */
+.slds-rich-text-editor__textarea li > .ck-list-bogus-paragraph {
+    display: inline;
+}
+
+/* a table starts at the left like the text around it, unless an alignment was chosen in the editor; ckeditor centers it */
+.ck-content figure.table:not(.layout-table):not([class*="table-style-"]) {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.ck-content figure.table > table {
+    margin: 0;
+}
+
+/* the caption of a table stands below it as plain text, not in a grey band above it */
+.ck-content figure.table > figcaption {
+    caption-side: bottom;
+    background-color: transparent;
+    padding: 0.4em 0 0;
+}
+
+/* a read only editor only shows its content: tables and other widgets are not outlined on hover or selected on click */
+.ck.ck-editor__editable.ck-read-only.ck-content .ck-widget,
+.ck.ck-editor__editable.ck-read-only.ck-content .ck-widget:hover,
+.ck.ck-editor__editable.ck-read-only.ck-content .ck-widget.ck-widget_selected,
+.ck.ck-editor__editable.ck-read-only.ck-content .ck-widget.ck-widget_selected:hover {
+    outline: none;
+}
+
+.ck.ck-editor__editable.ck-read-only.ck-content .ck-widget__selection-handle,
+.ck.ck-editor__editable.ck-read-only.ck-content .ck-widget__type-around {
+    display: none;
+}
+
+.ck.ck-editor__editable.ck-read-only.ck-content .table table :where(td, th).ck-editor__editable_selected::after {
+    content: none;
+}
+
+/* the content of a knowledge document takes the whole area, its editors without a frame of their own */
+.spice-knowledge-content .slds-rich-text-editor,
+.spice-knowledge-content .ck.ck-editor__main > .ck-editor__editable,
+.spice-knowledge-content .ck.ck-editor__main > .ck-editor__editable.ck-focused {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* one light line under the toolbar: ckeditor's own toolbar strip is empty (the toolbar is ours) */
+.spice-knowledge-content .ck.ck-editor__top {
+    display: none;
+}
+
+.spice-knowledge-content .slds-rich-text-editor__toolbar {
+    border-bottom: 1px solid rgb(201, 201, 201);
+}
+
+/* knowledge document details: the page header keeps its height, the content takes the rest of the pane */
+.spice-knowledge-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.spice-knowledge-details > * {
+    flex: none;
+}
+
+.spice-knowledge-details > :has(> knowledge-document-content),
+.spice-knowledge-details knowledge-document-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.spice-knowledge-content {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.spice-knowledge-content system-markdown-editor {
+    display: flex;
+    flex-direction: column;
+}
+
+/* a knowledge document kept in a file: its editor fills the content area */
+.spice-knowledge-file document-file-editor,
+.spice-knowledge-file document-file-upload {
+    display: block;
+    height: 100%;
+}

@@ -1,7 +1,7 @@
 /**
  * @module ModuleContacts
  */
-import {Component, ViewContainerRef, OnInit} from "@angular/core";
+import {Component, ViewContainerRef, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {language} from "../../../services/language.service";
 import {modal} from "../../../services/modal.service";
@@ -9,6 +9,7 @@ import {modal} from "../../../services/modal.service";
 @Component({
     selector: "contact-newsletters-button",
     templateUrl: "../templates/contactnewslettersbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ContactNewslettersButton implements OnInit {

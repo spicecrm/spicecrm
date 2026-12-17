@@ -1,17 +1,19 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input, Injector, OnInit} from '@angular/core';
+import {Component, Input, Injector, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
 import {model} from '../../services/model.service';
 import {metadata} from '../../services/metadata.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
 import {footer} from '../../services/footer.service';
 import {userpreferences} from "../../services/userpreferences.service";
+import {relatedmodels} from "../../services/relatedmodels.service";
 
 @Component({
     selector: 'field-label',
     templateUrl: '../templates/fieldlabel.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldLabel  implements OnInit{
@@ -21,6 +23,11 @@ export class fieldLabel  implements OnInit{
     public showHelp: boolean = false;
     public alignment: 'left'|'right'|'center' = 'left';
     public displayClasses: string;
+
+    /**
+     * the related records of a parent record when the field belongs to a record of a related list, null otherwise
+     */
+    private relatedmodels = inject(relatedmodels, {optional: true});
 
     constructor(
         public model: model,
@@ -77,8 +84,12 @@ export class fieldLabel  implements OnInit{
         return this.stati.required;
     }
 
+    /**
+     * true if the field may be edited: edit or create on the record, or a link value the user may edit through the parent record
+     */
     public isEditable() {
-        return !this.isReadonly && (this.model.checkAccess('edit') || this.model.checkAccess('create')) && this.stati.editable &&  !this.stati.disabled && !this.stati.hidden;
+        const isRelationshipMappedField = !!this.relatedmodels?.canEditRelationshipMappedField(this.fieldname, this.model);
+        return !this.isReadonly && (this.model.checkAccess('edit') || this.model.checkAccess('create') || isRelationshipMappedField) && (this.stati.editable || isRelationshipMappedField) &&  !this.stati.disabled && !this.stati.hidden;
     }
 
     public isEditMode() {
@@ -111,9 +122,9 @@ export class fieldLabel  implements OnInit{
         if (this.fieldconfig.helpText) {
             if (this.fieldconfig.helpText.indexOf(':') > 0) {
                 let fielddetails = this.fieldconfig.helpText.split(':');
-                return this.language.getLabel(fielddetails[1], fielddetails[0], this.view.labels);
+                return this.language.getLabel(fielddetails[1], fielddetails[0], 'long');
             } else {
-                return this.language.getLabel(this.fieldconfig.helpText, this.model.module, this.view.labels);
+                return this.language.getLabel(this.fieldconfig.helpText, this.model.module, 'long');
             }
         } else {
             return this.language.getFieldHelpText(this.model.module, this.fieldname, this.fieldconfig);

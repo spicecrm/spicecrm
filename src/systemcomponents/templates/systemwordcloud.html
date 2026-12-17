@@ -1,0 +1,11 @@
+<div class="slds-grid slds-wrap slds-grid_align-center slds-grid_vertical-align-center">
+  @for (word of words(); track word.item.key) {
+  <button class="slds-button_reset slds-p-horizontal_xx-small slds-text-title_bold" style="line-height: 1.2"
+          [title]="word.title" [attr.aria-pressed]="!!word.item.isActive"
+          [style.font-size.px]="word.fontSize" [style.color]="word.color" [style.opacity]="word.opacity"
+          [style.text-decoration]="word.item.isActive ? 'underline' : 'none'"
+          (click)="select$.emit(word.item)">{{word.item.label}}</button>
+  } @empty {
+  <system-label label="MSG_NO_RECORDS_FOUND"/>
+  }
+</div>

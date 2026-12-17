@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Subject} from 'rxjs';
 
@@ -19,6 +20,7 @@ import {view} from "../../services/view.service";
 @Component({
     templateUrl: '../templates/hl7manager.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HL7Manager {

@@ -1,13 +1,14 @@
 /**
  * @module ModuleActivities
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 
 @Component({
     selector: 'activity-textmessages-chat-message',
     templateUrl: '../templates/activitytextmessageschatmessage.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTextMessagesChatMessage implements OnInit {

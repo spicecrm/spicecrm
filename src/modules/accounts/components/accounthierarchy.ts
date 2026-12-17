@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {Component, AfterViewInit, OnInit, OnDestroy, OnChanges} from "@angular/core";
+import {Component, AfterViewInit, OnInit, OnDestroy, OnChanges, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
 import {language} from "../../../services/language.service";
@@ -12,6 +12,7 @@ import {accountHierarchy} from "../services/accounthierarchy.service";
     selector: "account-hierarchy",
     templateUrl: "../templates/accounthierarchy.html",
     providers: [accountHierarchy],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AccountHierarchy implements OnInit {

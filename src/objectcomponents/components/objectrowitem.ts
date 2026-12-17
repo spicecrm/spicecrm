@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, EventEmitter, HostBinding, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, HostBinding, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {Router}   from '@angular/router';
 import {language} from '../../services/language.service';
 import {model} from '../../services/model.service';
@@ -13,6 +13,7 @@ import {view} from '../../services/view.service';
     selector: '[object-row-item]',
     templateUrl: '../templates/objectrowitem.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 /**

@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {backend} from '../../services/backend.service';
@@ -13,6 +13,7 @@ import {Router} from '@angular/router';
 @Component({
     selector: 'field-questionnaire-evaluation',
     templateUrl: '../templates/fieldquestionnaireevaluation.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldQuestionnaireEvaluation extends fieldGeneric {

@@ -1,0 +1,7 @@
+<div class="slds-m-top_x-small">
+  @for (result of results(); track result.resultId) {
+  <div class="slds-m-bottom_xx-small">
+    <generative-ai-assistant-result [result]="result"/>
+  </div>
+  }
+</div>

@@ -1,205 +1,244 @@
-<div class="slds-card slds-card_boundary slds-m-bottom--medium" (system-drop-file)="fileDrop($event)">
-    <div class="slds-card__header slds-grid">
-        <header class="slds-size--1-of-1 slds-grid slds-grid--vertical-align-center">
-            <system-icon [icon]="'file'" [size]="'small'"></system-icon>
-            <div class="slds-media__body slds-grid slds-grid--vertical-align-center">
-                <h2>
-                    <span class="slds-text-heading--small slds-grid">
-                        <system-label class="slds-p-right--x-small" [label]="componentconfig.label ? componentconfig.label+'' : 'LBL_FILES'"/>
-                        @if (modelattachments.loading){
-                            <system-spinner size="20"></system-spinner>
-                        } @else {
-                            ({{filteredFiles.length}}/{{modelattachments.files.length}})
-                        }
-                    </span>
-                </h2>
-                <system-utility-icon *ngIf="!modelattachments.loading && !componentconfig.alwaysExpanded" class="slds-m-horizontal--xx-small" icon="up" size="x-small" (click)="toggleOpen($event)" [@animateicon]="isopen? 'open' : 'closed'"></system-utility-icon>
-            </div>
-            <div class="slds-grow slds-grid">
-                <button class="slds-col--bump-left slds-button slds-button--icon-border slds-m-right--xxx-small slds-button_dual-stateful" [ngClass]="{'slds-is-pressed': showFolders}" (click)="toggleFolders()" system-title="LBL_TOGGLE_FOLDERS">
-                    <system-utility-icon size="x-small" icon="side_list"></system-utility-icon>
-                </button>
-                <div class="slds-dropdown-trigger slds-dropdown-trigger--click slds-m-horizontal--xxx-small" aria-expanded="false"
-                     system-dropdown-trigger-simple>
-                    <button class="slds-button slds-button--icon slds-button--icon-border slds-button--neutral" aria-haspopup="true"
-                            system-title="LBL_CHANGE_VIEW">
-                        <system-button-icon [icon]="changeViewIcon" size="medium"></system-button-icon>
-                        <system-button-icon class="slds-p-left--xxx-small" icon="down" size="x-small"></system-button-icon>
-                    </button>
-                    <div class="slds-dropdown slds-dropdown_right slds-dropdown_actions slds-p-around--none" style="max-width: initial;">
-                        <ul class="slds-dropdown__list" role="menu">
-                            <li class="slds-dropdown__header" role="separator">
-                                <span class="slds-text-title_caps slds-grid slds-grid--vertical-align-center slds-grid--align-spread"><system-label label="LBL_DISPLAYAS"/></span>
-                            </li>
-                            <li class="slds-dropdown__item" role="presentation" (click)="toggleView('table')">
-                                <a href="javascript:void(0);" role="menuitem" tabindex="-1">
-                                    <span class="slds-truncate slds-p-right--small"><system-label label="LBL_TABLE"/></span>
-                                    <system-utility-icon icon="table" size="xx-small"/>
-                                </a>
-                            </li>
-                            <li class="slds-dropdown__item" role="presentation" (click)="toggleView('bigThumbnail')">
-                                <a href="javascript:void(0);" role="menuitem" tabindex="-1">
-                                    <span class="slds-truncate slds-p-right--small"><system-label label="LBL_BIG_THUMBNAIL"/></span>
-                                    <system-utility-icon icon="ad_set" size="xx-small"/>
-                                </a>
-                            </li>
-                            <li class="slds-dropdown__item" role="presentation" (click)="toggleView('file')">
-                                <a href="javascript:void(0);" role="menuitem" tabindex="-1">
-                                    <span class="slds-truncate slds-p-right--small"><system-label label="LBL_FILE"/></span>
-                                    <system-utility-icon icon="file" size="xx-small"/>
-                                </a>
-                            </li>
-                        </ul>
+<div class="slds-card slds-card_boundary slds-m-bottom_medium" (system-drop-file)="fileDrop($event)">
+     <div class="slds-card__header slds-grid">
+          <header class="slds-size_1-of-1 slds-grid slds-grid_vertical-align-center">
+               <system-icon [icon]="'file'" [size]="'small'"></system-icon>
+               <div class="slds-media__body slds-grid slds-grid_vertical-align-center">
+                    <h2>
+                         <span class="slds-text-heading_small slds-grid">
+                              <system-label class="slds-p-right_x-small" [label]="componentconfig.label ? componentconfig.label+'' : 'LBL_FILES'" />
+                              @if (modelattachments.loading){
+                              <system-spinner size="20"></system-spinner>
+                              } @else { ({{countFilteredFiles}}/{{countFiles}}) }
+                         </span>
+                    </h2>
+                    @if (!modelattachments.loading && !componentconfig.alwaysExpanded) {
+                    <system-utility-icon class="slds-m-horizontal_xx-small spice-animate-flip" icon="up" size="x-small" (click)="toggleOpen($event)" [style.transform]="isopen ? 'scale(1, 1)' : 'scale(1, -1)'"></system-utility-icon>
+                    }
+               </div>
+               <div class="slds-grow slds-grid slds-grid_align-end slds-grid_vertical-align-center">
+                    @if (!isopen) {
+                    <div animate.enter="spice-animate-swap-enter" animate.leave="spice-animate-swap-leave" class="slds-grid slds-grid_vertical-align-center">
+                         <ng-template [ngTemplateOutlet]="fileActionButtons"></ng-template>
                     </div>
-                </div>
-                @if (!componentconfig.disableFilter && width > 550) {
-                    <div class="slds-form-element slds-m-horizontal--xxx-small">
-                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left-right">
-                            <system-utility-icon icon="search" addclasses="slds-input__icon slds-input__icon--left"></system-utility-icon>
-                            <input type="text" class="slds-input" [ngModel]="filterTerm" (ngModelChange)="setFilteredFiles('input', $event)">
-                        </div>
+                    }
+                    @if (!componentconfig.disableFilter && isopen) {
+                    <system-input-search-term animate.enter="spice-animate-swap-enter" animate.leave="spice-animate-swap-leave" class="slds-grow slds-m-horizontal_xxx-small" [showAttachmentsSearch]="false" [timeoutSeconds]="0" [disabled]="contentSearchRunning || !hasAttachments" [ngModel]="filterTerm" (ngModelChange)="setFilteredFiles('input', $event)" />
+                    } @if (!componentconfig.disableCategories && categories.length > 0) {
+                    <div class="slds-form-element slds-m-horizontal_xxx-small slds-grid slds-grid_vertical-align-center">
+                         @if (width > 600) {
+                         <div system-title="LBL_CATEGORIES" class="slds-m-horizontal_xxx-small">
+                              <system-utility-icon icon="tile_card_list" size="x-small"></system-utility-icon>
+                         </div>
+                         }
+                         <div class="slds-select_container slds-m-horizontal_xxx-small">
+                              <select class="slds-select" [ngModel]="selectedCategoryId" (ngModelChange)="setFilteredFiles('category', $event)" style="min-width: 70px">
+                                   <option value="*">
+                                        <system-label label="LBL_ALL"></system-label>
+                                   </option>
+                                   @for (category of categories; track category) {
+                                   <option [value]="category.id">
+                                        <system-label [label]="category.label"></system-label>
+                                   </option>
+                                   }
+                              </select>
+                         </div>
                     </div>
-                }
-                @if (!componentconfig.disableCategories && categories.length > 0) {
-                    <div class="slds-form-element slds-m-horizontal--xxx-small slds-grid slds-grid--vertical-align-center">
-                        <div *ngIf="width > 600" system-title="LBL_CATEGORIES" class="slds-m-horizontal--xxx-small">
-                            <system-utility-icon icon="tile_card_list" size="x-small"></system-utility-icon>
-                        </div>
-                        <div class="slds-select_container slds-m-horizontal--xxx-small">
-                            <select class="slds-select" [ngModel]="selectedCategoryId" (ngModelChange)="setFilteredFiles('category', $event)" style="min-width: 70px;">
-                                <option value="*">
-                                    <system-label label="LBL_ALL"></system-label>
-                                </option>
-                                <option *ngFor="let category of categories" [value]="category.id">
-                                    <system-label [label]="category.label"></system-label>
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-                }
-                <button *ngIf="!componentconfig.disableupload" class="slds-m-left--xxx-small slds-button slds-button--icon-border" [disabled]="!canUpload" [ngClass]="{'slds-is-disabled': !canUpload}" (click)="selectFile()" system-title="LBL_UPLOAD"><system-utility-icon size="x-small" icon="upload"/></button>
-                <button *ngIf="!componentconfig.disableupload" class="slds-m-left--xxx-small slds-button slds-button--icon-border" [disabled]="!canUpload" [ngClass]="{'slds-is-disabled': !canUpload}" (click)="addImage()" system-title="LBL_IMAGE"><system-utility-icon size="x-small" icon="image"/></button>
-                <button class="slds-m-left--xxx-small slds-button slds-button--icon-border" (click)="loadFiles()" system-title="LBL_RELOAD"><system-utility-icon size="x-small" icon="refresh"></system-utility-icon></button>
-            </div>
-        </header>
-        <input #fileupload style="display:none" type="file" multiple (click)="fileupload.value = null" (change)="uploadFile()"/>
-    </div>
-    @if (isopen) {
-        <div class="slds-card__body_inner" @displaycard>
-            <div class="slds-card__body--inner slds-grid">
-                <div *ngIf="showFolders" class="slds-border--right slds-p-right--small slds-m-right--small">
-                    <system-tree [sourceList]="modelattachments.folderTreeItems" [selectedItem]="treeFolder" [config]="{expandall: true}" (selectedItemChange)="setTreeFolder($event)"/>
-                </div>
-                <div class="slds-grow slds-grid slds-grid--vertical-align-start slds-wrap" #itemcontainer>
-                    @if (filteredFiles.length > 0) {
-                        @if(componentconfig?.displayAs == 'table') {
-                            <div [system-overlay-loading-spinner]="isUploading">
-                                <table class="slds-table slds-p-around--none slds-table--fixed-layout slds-table--header-fixed slds-max-medium-table_stacked slds-table--bordered">
-                                    <thead>
-                                    <tr class="slds-line-height_reset">
+                    }
+               </div>
+          </header>
+          <input #fileupload style="display: none" type="file" multiple (click)="fileupload.value = null" (change)="uploadFile()" />
+     </div>
+     @if (isopen) {
+     <div class="slds-card__body_inner spice-animate-expand-container" animate.enter="spice-animate-expand-enter" animate.leave="spice-animate-expand-leave">
+          <div class="slds-card__body_inner slds-grid spice-animate-expand-content">
+               @if (showFolders) {
+               <div class="slds-border_right slds-p-right_small slds-m-right_small">
+                    <system-tree [sourceList]="modelattachments.folderTreeItems" [selectedItem]="treeFolder" [config]="{expandall: true}" (selectedItemChange)="setTreeFolder($event)" />
+               </div>
+               }
+               <div class="slds-grow slds-grid slds-grid_vertical-align-start slds-wrap" [system-overlay-loading-spinner]="contentSearchActive" #itemcontainer>
+                    @if (filteredFiles.length > 0) { @if(componentconfig?.displayAs == 'table') {
+                    <div [system-overlay-loading-spinner]="isUploading">
+                         <table class="slds-table slds-p-around_none slds-table_fixed-layout slds-table_header-fixed slds-max-medium-table_stacked slds-table_bordered">
+                              <thead>
+                                   <tr class="slds-line-height_reset">
                                         <th scope="col" style="width: 2rem">
-                                            <div system-dropdown-trigger class="slds-dropdown-trigger slds-dropdown-trigger_click">
-                                                <system-utility-icon style="cursor: pointer" icon="down" size="xx-small" class="slds-p-left--x-small"/>
-                                                <div class="slds-dropdown slds-dropdown--bottom slds-dropdown_left">
-                                                    <ul class="slds-text-title--caps slds-dropdown__list" role="menu" aria-label="Show More">
-                                                        <li class="slds-dropdown__item" role="presentation" *ngFor="let action of tableViewActions">
-                                                            <a href="javascript:void(0);" role="menuitem" (click)="doAction(action.action)">
-                                                                <span class="slds-truncate" [ngClass]="{'slds-disabled-text': actionDisabled(action.action)}">
-                                                                    <system-label [label]="action.label"/>
-                                                                    @if (!action.action.includes('select')) {
-                                                                        ({{selectedFiles.length}})
-                                                                    }
-                                                                </span>
-                                                            </a>
-                                                        </li>
-                                                    </ul>
-                                                </div>
-                                            </div>
+                                             <div system-dropdown-trigger class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                                                  <system-utility-icon style="cursor: pointer" icon="down" size="xx-small" class="slds-p-left_x-small" />
+                                                  <div class="slds-dropdown slds-dropdown_bottom slds-dropdown_left">
+                                                       <ul class="slds-text-title_caps slds-dropdown__list" role="menu" aria-label="Show More">
+                                                            @for (action of tableViewActions; track action) {
+                                                            <li class="slds-dropdown__item" role="presentation">
+                                                                 <a href="javascript:void(0);" role="menuitem" (click)="doAction(action.action)">
+                                                                      <span class="slds-truncate" [ngClass]="{'slds-disabled-text': actionDisabled(action.action)}">
+                                                                           <system-label [label]="action.label" />
+                                                                           @if (!action.action.includes('select')) { ({{selectedFiles.length}}) }
+                                                                      </span>
+                                                                 </a>
+                                                            </li>
+                                                            }
+                                                       </ul>
+                                                  </div>
+                                             </div>
                                         </th>
                                         <th style="overflow: hidden; resize: horizontal" scope="col" class="slds-is-resizable">
-                                            <div (click)="sort('filename')" class="slds-truncate slds-p-left--x-small" style="cursor: pointer;">
-                                                <system-label label="LBL_NAME" class="slds-p-right--x-small"></system-label>
-                                                @if (fileViewAndSort.field == 'filename') {
-                                                    <system-utility-icon [icon]="fileViewAndSort.order == 'desc' ? 'arrowdown' : 'arrowup'" size="x-small"></system-utility-icon>
-                                                }
-                                            </div>
+                                             <div (click)="sort('filename')" class="slds-truncate slds-p-left_x-small" style="cursor: pointer">
+                                                  <system-label label="LBL_NAME" class="slds-p-right_x-small"></system-label>
+                                                  @if (fileViewAndSort.field == 'filename') {
+                                                  <system-utility-icon [icon]="fileViewAndSort.order == 'desc' ? 'arrowdown' : 'arrowup'" size="x-small"></system-utility-icon>
+                                                  }
+                                             </div>
                                         </th>
                                         <th scope="col" class="slds-is-resizable">
-                                            <div (click)="sort('filesize')" class="slds-truncate slds-p-left--x-small" style="cursor: pointer;">
-                                                <system-label label="LBL_SIZE" class="slds-p-right--x-small"></system-label>
-                                                @if (fileViewAndSort.field == 'filesize') {
-                                                    <system-utility-icon [icon]="fileViewAndSort.order == 'desc' ? 'arrowdown' : 'arrowup'" size="x-small"></system-utility-icon>
-                                                }
-                                            </div>
+                                             <div (click)="sort('filesize')" class="slds-truncate slds-p-left_x-small" style="cursor: pointer">
+                                                  <system-label label="LBL_SIZE" class="slds-p-right_x-small"></system-label>
+                                                  @if (fileViewAndSort.field == 'filesize') {
+                                                  <system-utility-icon [icon]="fileViewAndSort.order == 'desc' ? 'arrowdown' : 'arrowup'" size="x-small"></system-utility-icon>
+                                                  }
+                                             </div>
                                         </th>
                                         <th scope="col" class="slds-is-resizable">
-                                            <div (click)="sort('date')" class="slds-truncate slds-p-left--x-small" style="cursor: pointer;">
-                                                <system-label label="LBL_DATE" class="slds-p-right--x-small"></system-label>
-                                                @if (fileViewAndSort.field == 'date') {
-                                                    <system-utility-icon [icon]="fileViewAndSort.order == 'desc' ? 'arrowdown' : 'arrowup'" size="x-small"></system-utility-icon>
-                                                }
-                                            </div>
+                                             <div (click)="sort('date')" class="slds-truncate slds-p-left_x-small" style="cursor: pointer">
+                                                  <system-label label="LBL_DATE" class="slds-p-right_x-small"></system-label>
+                                                  @if (fileViewAndSort.field == 'date') {
+                                                  <system-utility-icon [icon]="fileViewAndSort.order == 'desc' ? 'arrowdown' : 'arrowup'" size="x-small"></system-utility-icon>
+                                                  }
+                                             </div>
                                         </th>
                                         <th scope="col" style="width: 3rem"></th>
-                                    </tr>
-                                    </thead>
-                                    <tbody>
-                                        @for (file of filteredFiles; track $index) {
-                                            <tr>
-                                                <td style="width: 2rem">
-                                                    <system-checkbox [ngModel]="file.selected" (ngModelChange)="toggleSelectFile(file)"/>
-                                                </td>
-                                                <td class="slds-truncate">
-                                                    <a (click)="openInTab(file)" href="javascript:void(0)">
-                                                        <span [system-title]="file.filename" class="slds-grid"><system-icon size="xx-small" [icon]="file.file_mime_type == 'folder' ? 'folder' : 'file'"/>{{filename(file)}}</span>
-                                                    </a>
-                                                </td>
-                                                <td class="slds-truncate">
-                                                    <span>{{fileSize(file)}}</span>
-                                                </td>
-                                                <td class="slds-truncate">{{filedate(file.date)}}</td>
-                                                <td><object-file-action-menu [file]="file"/></td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        } @else {
-                            @for (file of filteredFiles; track file.id) {
-                                <object-related-card-file [file]="file" [displayAs]="componentconfig?.displayAs" class="slds-card__body slds-tile slds-card__tile slds-p-horizontal--small slds-hint-parent" [ngClass]="{'slds-size--1-of-1': containerWidth < 400, 'slds-size--1-of-2': containerWidth >= 400 && containerWidth < 800, 'slds-size--1-of-3': containerWidth >= 800}"/>
-                            }
-                        }
-                    } @else if (!modelattachments.loading) {
-                        <div class="slds-align--absolute-center">
-                            <system-illustration-no-records>
-                                <system-label label="LBL_NO_RECORDS"></system-label>
-                            </system-illustration-no-records>
-                        </div>
+                                   </tr>
+                              </thead>
+                              <tbody>
+                                   @for (file of filteredFiles; track $index) {
+                                   <tr>
+                                        <td style="width: 2rem">
+                                             <system-checkbox [ngModel]="file.selected" (ngModelChange)="toggleSelectFile(file)" />
+                                        </td>
+                                        <td class="slds-truncate">
+                                             <a (click)="openInTab(file)" href="javascript:void(0)">
+                                                  <span [system-title]="file.filename" class="slds-grid">
+                                                       <system-icon size="xx-small" [icon]="file.file_mime_type == 'folder' ? 'folder' : 'file'" />
+                                                       {{filename(file)}}
+                                                  </span>
+                                             </a>
+                                        </td>
+                                        <td class="slds-truncate">
+                                             <span>{{fileSize(file)}}</span>
+                                             @if (file.highlight) {
+                                             <system-icon-help-text class="slds-m-left_xx-small" [helpText]="modelattachments.getHighlightText(file)"/>
+                                             }
+                                        </td>
+                                        <td class="slds-truncate">{{filedate(file.date)}}</td>
+                                        <td><object-file-action-menu [file]="file" /></td>
+                                   </tr>
+                                   }
+                              </tbody>
+                         </table>
+                    </div>
+                    } @else { @for (file of filteredFiles; track file.id) {
+                    <object-related-card-file [file]="file" [displayAs]="$safeNavigationMigration(componentconfig?.displayAs)" class="slds-card__body slds-tile slds-card__tile slds-p-horizontal_small slds-hint-parent" [ngClass]="{'slds-size_1-of-1': containerWidth < 400, 'slds-size_1-of-2': containerWidth >= 400 && containerWidth < 800, 'slds-size_1-of-3': containerWidth >= 800}" />
+                    } } } @else if (!modelattachments.loading && !contentSearchActive) {
+                    <div class="slds-align_absolute-center">
+                         <system-illustration-no-records>
+                              @if (filterTerm) {
+                              <system-label label="LBL_NO_RECORDS_FOUND"></system-label>
+                              } @else {
+                              <system-label label="LBL_NO_RECORDS"></system-label>
+                              }
+                         </system-illustration-no-records>
+                    </div>
                     }
-                </div>
-            </div>
-        </div>
-        <footer class="slds-card__footer" @displaycard>
-            <div class="slds-grid slds-grid--align-spread">
-                <nav role="navigation" aria-label="Breadcrumbs">
+               </div>
+          </div>
+     </div>
+     <footer class="slds-card__footer spice-animate-expand-container" animate.enter="spice-animate-expand-enter" animate.leave="spice-animate-expand-leave">
+          <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread spice-animate-expand-content">
+               <nav role="navigation" aria-label="Breadcrumbs">
                     <ol class="slds-breadcrumb slds-list_horizontal slds-wrap">
-                        <li class="slds-breadcrumb__item">
-                            <a href="javascript:void(0);" (click)="modelattachments.folderId = null">
-                                <system-icon divClass="slds-p-right--xx-small" [module]="model.module" size="xx-small"/>
-                            </a>
-                        </li>
-                        @for (folderBreadCrumb of modelattachments.folderBreadCrumbs; track folderBreadCrumb.id) {
-                            <li class="slds-breadcrumb__item">
-                                <a href="javascript:void(0);"
-                                   (click)="modelattachments.folderId = folderBreadCrumb.id">{{ folderBreadCrumb.name }}</a>
-                            </li>
-                        }
+                         <li class="slds-breadcrumb__item">
+                              <a href="javascript:void(0);" (click)="modelattachments.folderId = null">
+                                   <system-icon divClass="slds-p-right_xx-small" [module]="model.module" size="xx-small" />
+                              </a>
+                         </li>
+                         @for (folderBreadCrumb of modelattachments.folderBreadCrumbs; track folderBreadCrumb.id) {
+                         <li class="slds-breadcrumb__item">
+                              <a href="javascript:void(0);" (click)="modelattachments.folderId = folderBreadCrumb.id">{{ folderBreadCrumb.name }}</a>
+                         </li>
+                         }
                     </ol>
-                </nav>
-                <button class="slds-button slds-button--icon" [disabled]="!canUpload" (click)="addFolder()">
-                    <system-button-icon icon="new"/>
-                </button>
-            </div>
-        </footer>
-    }
+               </nav>
+               <div class="slds-grid slds-grid_vertical-align-center slds-no-flex">
+                    @if (hasAttachments) {
+                    <button class="slds-button slds-button_icon-border slds-m-right_xxx-small slds-button_dual-stateful" [ngClass]="{'slds-is-pressed': showFolders}" (click)="toggleFolders()" system-title="LBL_TOGGLE_FOLDERS">
+                         <system-utility-icon size="x-small" icon="side_list"></system-utility-icon>
+                    </button>
+                    <div class="slds-dropdown-trigger slds-dropdown-trigger_click slds-m-horizontal_xxx-small" aria-expanded="false" system-dropdown-trigger-simple>
+                         <button class="slds-button slds-button_icon slds-button_icon-border slds-button_neutral" aria-haspopup="true" system-title="LBL_CHANGE_VIEW">
+                              <system-button-icon [icon]="changeViewIcon" size="medium"></system-button-icon>
+                              <system-button-icon class="slds-p-left_xxx-small" icon="down" size="x-small"></system-button-icon>
+                         </button>
+                         <div class="slds-dropdown slds-dropdown_bottom slds-dropdown_right slds-dropdown_actions slds-p-around_none" style="max-width: initial">
+                              <ul class="slds-dropdown__list" role="menu">
+                                   <li class="slds-dropdown__header" role="separator">
+                                        <span class="slds-text-title_caps slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+                                             <system-label label="LBL_DISPLAYAS" />
+                                        </span>
+                                   </li>
+                                   <li class="slds-dropdown__item" role="presentation" (click)="toggleView('table')">
+                                        <a href="javascript:void(0);" role="menuitem" tabindex="-1">
+                                             <span class="slds-truncate slds-p-right_small">
+                                                  <system-label label="LBL_TABLE" />
+                                             </span>
+                                             <system-utility-icon icon="table" size="xx-small" />
+                                        </a>
+                                   </li>
+                                   <li class="slds-dropdown__item" role="presentation" (click)="toggleView('bigThumbnail')">
+                                        <a href="javascript:void(0);" role="menuitem" tabindex="-1">
+                                             <span class="slds-truncate slds-p-right_small">
+                                                  <system-label label="LBL_BIG_THUMBNAIL" />
+                                             </span>
+                                             <system-utility-icon icon="ad_set" size="xx-small" />
+                                        </a>
+                                   </li>
+                                   <li class="slds-dropdown__item" role="presentation" (click)="toggleView('file')">
+                                        <a href="javascript:void(0);" role="menuitem" tabindex="-1">
+                                             <span class="slds-truncate slds-p-right_small">
+                                                  <system-label label="LBL_FILE" />
+                                             </span>
+                                             <system-utility-icon icon="file" size="xx-small" />
+                                        </a>
+                                   </li>
+                              </ul>
+                         </div>
+                    </div>
+                    }
+                    <ng-template [ngTemplateOutlet]="fileActionButtons"></ng-template>
+                    @if (hasAttachments) {
+                    <button class="slds-m-left_xxx-small slds-button slds-button_icon-border" [disabled]="!canUpload" (click)="addFolder()" system-title="LBL_NEW_FOLDER">
+                         <system-utility-icon size="x-small" icon="new" />
+                    </button>
+                    }
+               </div>
+          </div>
+     </footer>
+     }
+     <ng-template #fileActionButtons>
+                    @if (!componentconfig.disableupload) {
+                    <button class="slds-m-left_xxx-small slds-button slds-button_icon-border" [disabled]="!canUpload" [ngClass]="{'slds-is-disabled': !canUpload}" (click)="selectFile()" system-title="LBL_UPLOAD">
+                         <system-utility-icon size="x-small" icon="upload" />
+                    </button>
+                    } @if (!componentconfig.disableupload) {
+                    <button class="slds-m-left_xxx-small slds-button slds-button_icon-border" [disabled]="!canUpload" [ngClass]="{'slds-is-disabled': !canUpload}" (click)="addImage()" system-title="LBL_IMAGE">
+                         <system-utility-icon size="x-small" icon="image" />
+                    </button>
+                    }
+                    @if (!componentconfig.disableupload && isMobileUploadEnabled) {
+                    <button class="slds-m-left_xxx-small slds-button slds-button_icon-border" [disabled]="!canUpload" [ngClass]="{'slds-is-disabled': !canUpload}" (click)="addFromPhone()" system-title="LBL_ADD_FROM_PHONE">
+                         <system-utility-icon size="x-small" icon="phone_portrait" />
+                    </button>
+                    }
+                    <button class="slds-m-left_xxx-small slds-button slds-button_icon-border" (click)="loadFiles()" system-title="LBL_RELOAD">
+                         <system-utility-icon size="x-small" icon="refresh"></system-utility-icon>
+                    </button>
+     </ng-template>
 </div>

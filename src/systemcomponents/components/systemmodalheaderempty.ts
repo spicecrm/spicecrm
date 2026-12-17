@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input, Output, EventEmitter, HostBinding} from '@angular/core';
+import {Component, Input, Output, EventEmitter, HostBinding, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {layout} from '../../services/layout.service';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -12,6 +12,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 @Component({
     selector: 'system-modal-header-empty',
     templateUrl: '../templates/systemmodalheaderempty.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemModalHeaderEmpty {

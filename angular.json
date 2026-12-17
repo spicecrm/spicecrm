@@ -12,30 +12,40 @@
       "projectType": "application",
       "architect": {
         "build": {
-          "builder": "@angular-builders/custom-webpack:browser",
+          "builder": "@angular-builders/custom-esbuild:application",
           "options": {
+            "plugins": [
+              "tools/builders/spice-esbuild-plugins.js"
+            ],
             "allowedCommonJsDependencies": [
               "moment",
               "less",
-              "ts-md5"
+              "ts-md5",
+              "ace-builds"
             ],
-            "outputPath": "dev",
+            "outputPath": {
+              "base": "dev",
+              "browser": ""
+            },
             "index": "index-dev.html",
-            "main": "src/spiceui.ts",
+            "browser": "src/spiceui.ts",
             "tsConfig": "tsconfig.json",
             "aot": true,
             "extractLicenses": false,
-            "buildOptimizer": false,
             "sourceMap": true,
             "optimization": false,
+            "namedChunks": true,
             "styles": [
-              "vendor/sldassets/styles/salesforce-lightning-design-system.min.css",
-              "assets/css/spicecrm.css",
+              {"input": "assets/css/slds1/spicecrm.css", "bundleName": "spicecrm-slds1", "inject": false},
+              {"input": "assets/css/slds2/spicecrm.css", "bundleName": "spicecrm-slds2", "inject": false},
               "node_modules/cropperjs/dist/cropper.min.css",
-              "node_modules/croppie/croppie.css"
+              "node_modules/croppie/croppie.css",
+              "node_modules/ckeditor5/dist/ckeditor5.css"
+            ],
+            "polyfills": [
+              "zone.js"
             ],
             "scripts": [
-              "node_modules/zone.js/fesm2015/zone.min.js",
               "node_modules/underscore/underscore-min.js",
               "node_modules/moment/min/moment.min.js",
               "node_modules/moment/min/locales.min.js",
@@ -43,54 +53,83 @@
               "node_modules/socket.io-client/dist/socket.io.min.js",
               "node_modules/libphonenumber-js/bundle/libphonenumber-js.min.js",
               "node_modules/cropperjs/dist/cropper.min.js",
-              "node_modules/croppie/croppie.min.js",
-              "vendor/ckeditor/ckeditor.js"
+              "node_modules/croppie/croppie.min.js"
             ]
           },
           "configurations": {
             "outlook": {
               "index": "outlook-dev.html"
             },
+            "landingpages": {
+              "index": "landingpages-dev.html"
+            },
             "production": {
-              "customWebpackConfig": {
-                "path": "./webpack.config.js",
-                "mergeRules": {
-                  "externals": "replace"
-                }
+              "index": false,
+              "outputPath": {
+                "base": "app",
+                "browser": ""
               },
-              "index": "",
-              "outputPath": "app",
               "fileReplacements": [
                 {
                   "replace": "environments/environment.ts",
                   "with": "environments/environment.prod.ts"
                 }
               ],
-              "optimization": false,
+              "optimization": true,
               "outputHashing": "none",
               "sourceMap": false,
               "namedChunks": true,
               "extractLicenses": true,
-              "vendorChunk": true,
-              "buildOptimizer": true
+              "statsJson": true
             }
           }
         },
         "serve": {
-          "builder": "@angular-builders/custom-webpack:dev-server",
+          "builder": "@angular-builders/custom-esbuild:dev-server",
           "options": {
             "buildTarget": "core:build",
             "port": 3333,
-            "proxyConfig": "proxy.conf.js"
+            "proxyConfig": "proxy.conf.js",
+            "allowedHosts": [".trycloudflare.com"]
           },
           "configurations": {
             "outlook": {
               "buildTarget": "core:build:outlook",
               "ssl": true
+            },
+            "landingpages": {
+              "buildTarget": "core:build:landingpages"
             }
           }
         }
       }
     }
+},
+"schematics": {
+  "@schematics/angular:component": {
+    "type": "component",
+    "style": "css"
+  },
+  "@schematics/angular:directive": {
+    "type": "directive"
+  },
+  "@schematics/angular:service": {
+    "type": "service"
+  },
+  "@schematics/angular:guard": {
+    "typeSeparator": "."
+  },
+  "@schematics/angular:interceptor": {
+    "typeSeparator": "."
+  },
+  "@schematics/angular:module": {
+    "typeSeparator": "."
+  },
+  "@schematics/angular:pipe": {
+    "typeSeparator": "."
+  },
+  "@schematics/angular:resolver": {
+    "typeSeparator": "."
+  }
 }
 }

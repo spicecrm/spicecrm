@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnInit, Output } from "@angular/core";
+import { Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy } from "@angular/core";
 import {take} from 'rxjs/operators';
 import {backend} from '../../../services/backend.service';
 import {modellist} from '../../../services/modellist.service';
@@ -15,6 +15,7 @@ declare var _: any;
 @Component({
     selector: "folder-view-tree",
     templateUrl: "../templates/folderviewtree.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

@@ -1,0 +1,126 @@
+@if (!loading()) {
+<system-modal size="large">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_ANALYZE_DATABASE" />
+    ({{rows().length}})
+  </system-modal-header>
+  <system-modal-content margin="none">
+    <div class="slds-tabs_default">
+      <ul class="slds-tabs_default__nav" role="tablist">
+        @for (tab of visibleTabs(); track tab) {
+        <li class="slds-tabs_default__item" [ngClass]="{'slds-is-active': activeTab() == tab}" (click)="activeTab.set(tab)">
+          <a class="slds-tabs_default__link" href="javascript:void(null)" role="tab">
+            <system-label [label]="getTabLabel(tab)" />
+            ({{getTabCount(tab)}})
+          </a>
+        </li>
+        }
+      </ul>
+      <div style="height: 60vh" class="slds-scrollable_y">
+        <table class="slds-table slds-table_header-fixed slds-table_fixed-layout slds-table_bordered">
+          <thead>
+            <tr class="slds-line-height_reset">
+              @if (selectable()) {
+              <th style="width: 2.5rem" scope="col"></th>
+              }
+              <th style="width: 20rem" scope="col">
+                <div class="slds-truncate slds-p-around_x-small">
+                  <system-label label="LBL_TABLE" />
+                </div>
+              </th>
+              <th scope="col">
+                <div class="slds-truncate slds-p-around_x-small">
+                  <system-label [label]="getTabLabel(activeTab())" />
+                </div>
+              </th>
+              <th style="width: 7rem" scope="col">
+                <div class="slds-truncate slds-p-around_x-small slds-text-align_right">
+                  <system-label label="LBL_RECORDS" />
+                </div>
+              </th>
+              <th style="width: 3rem" scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of filteredRows(); track trackByFn($index, row)) {
+            <tr class="slds-hint-parent" [ngClass]="{'slds-theme_error': !!row.error, 'slds-theme_info': row.dropping}">
+              @if (selectable()) {
+              <td>
+                @if (canDropTable(row)) {
+                <system-checkbox [ngModel]="row.selected" (ngModelChange)="setSelected(row, $event)" [hidelabel]="true" [disabled]="row.dropping"></system-checkbox>
+                }
+              </td>
+              }
+              <td>
+                <div class="slds-truncate" [ngClass]="{'slds-text-color_weak': !row.exists}" [title]="row.table">{{row.table}}</div>
+                <div class="slds-truncate slds-text-body_small slds-text-color_weak">{{row.definitionName}}</div>
+              </td>
+              <td>
+                @if (row.error) {
+                <div class="slds-truncate" [title]="row.error">{{row.error}}</div>
+                } @else if (row.finding) {
+                <div class="slds-truncate">
+                  <system-label [label]="getFindingLabel(row)" />
+                </div>
+                } @else {
+                <div class="slds-truncate" [title]="row.orphanedColumnNames">{{row.orphanedColumnNames}}</div>
+                }
+              </td>
+              <td class="slds-text-align_right">
+                @if (row.records !== null) {
+                <div class="slds-truncate" [ngClass]="{'slds-text-color_error': row.records > 0}">{{row.records}}</div>
+                }
+              </td>
+              <td>
+                @if (row.dropping) {
+                <system-spinner size="14" inverse="true" />
+                } @else if (row.orphanedColumns.length > 0) {
+                <button class="slds-button slds-button_icon" (click)="deleteOrphanedColumns(row)" system-title="LBL_DELETE_COLUMNS">
+                  <system-button-icon icon="data_transforms" />
+                </button>
+                }
+              </td>
+            </tr>
+            } @empty {
+            <tr>
+              <td [attr.colspan]="selectable() ? 5 : 4">
+                <div class="slds-p-around_small slds-text-align_center slds-text-color_weak">
+                  <system-label label="MSG_NO_RECORDS_FOUND" />
+                </div>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-grid_align-spread slds-size_1-of-1">
+      <div class="slds-size_1-of-1 slds-medium-size_1-of-3 slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+        <button class="slds-button slds-button_icon slds-m-right_x-small" (click)="reload()" system-title="LBL_RELOAD">
+          <system-button-icon icon="refresh" />
+        </button>
+        @if (selectable()) {
+        <button class="slds-button slds-button_neutral" [disabled]="selectedTables().length == 0" (click)="dropSelected()">
+          <system-label label="LBL_DROP_TABLE" />&nbsp;({{selectedTables().length}})
+        </button>
+        }
+      </div>
+      <div class="slds-size_1-of-1 slds-medium-size_1-of-3 slds-grid slds-grid_align-center slds-p-vertical_xx-small">
+        <div class="slds-form-element slds-grow slds-size_1-of-1">
+          <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
+            <system-utility-icon icon="search" size="x-small" addclasses="slds-icon slds-input__icon slds-input__icon_left" />
+            <input [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" class="slds-input slds-lookup__search-input slds-size_1-of-1" type="search" system-placeholder="LBL_SEARCH" />
+          </div>
+        </div>
+      </div>
+      <div class="slds-size_1-of-1 slds-medium-size_1-of-3 slds-grid slds-grid_align-end slds-p-vertical_xx-small">
+        <button class="slds-button slds-button_neutral" (click)="close()">
+          <system-label label="LBL_CLOSE" />
+        </button>
+      </div>
+    </div>
+  </system-modal-footer>
+</system-modal>
+}

@@ -1,7 +1,7 @@
 /**
  * @module ModuleGroupware
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {GroupwareService} from '../../../include/groupware/services/groupware.service';
 
 /**
@@ -10,6 +10,7 @@ import {GroupwareService} from '../../../include/groupware/services/groupware.se
 @Component({
     selector: 'groupware-email-archive-pane-attachment',
     templateUrl: '../templates/groupwareemailarchivepaneattachment.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GroupwareEmailArchivePaneAttachment {

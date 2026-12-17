@@ -67,7 +67,6 @@ class EmailSchedulesController
      */
     public function saveSchedule(Request $req, Response $res, array $args): Response
     {
-        $db = DBManagerFactory::getInstance();
         $postBody = $req->getParsedBody();
 
         $emailscheduleId = $this->saveBean($postBody, $args['id']);
@@ -78,25 +77,40 @@ class EmailSchedulesController
             throw new ForbiddenException("Maximum Number for email schedules is $maxEmailCount" );
         }
 
+        $status = false;
         if (!empty($emailscheduleId) && count($postBody['ids']) > 0) {
-
-            $query = "INSERT INTO emailschedules_beans (id, emailschedule_status, emailschedule_id, bean_module, bean_id, date_modified, deleted) VALUES ";
-            foreach ($postBody['ids'] as $beanid) {
-                $guid = SpiceUtils::createGuid();
-                $query .= "('$guid', 'queued', '$emailscheduleId', '{$postBody['module']}', '$beanid', '".TimeDate::getInstance()->nowDb()."', 0),";
-            }
-            if (!empty($query)) {
-                $query = substr_replace($query, ";", -1);
-                $db->query($query);
-            }
+            $scheduledBeans = array_map(fn($beanId) => ['module' => $postBody['module'], 'id' => $beanId], $postBody['ids']);
+            $this->insertScheduledBeans($emailscheduleId, $scheduledBeans);
+            $status = true;
         }
 
         return $res->withJson([
-            'status' => boolval($query),
+            'status' => $status,
             'emailscheduleid' => $emailscheduleId
         ]);
     }
 
+
+    /**
+     * queues the given beans for the email schedule in emailschedules_beans
+     * @param string $emailscheduleId
+     * @param array<array{module: string, id: string}> $scheduledBeans
+     * @return void
+     * @throws \Exception
+     */
+    private function insertScheduledBeans(string $emailscheduleId, array $scheduledBeans): void
+    {
+        if (empty($scheduledBeans)) return;
+
+        $db = DBManagerFactory::getInstance();
+        $now = $db->quoted(TimeDate::getInstance()->nowDb());
+        $scheduleId = $db->quoted($emailscheduleId);
+        $rows = [];
+        foreach ($scheduledBeans as $scheduledBean) {
+            $rows[] = "({$db->quoted(SpiceUtils::createGuid())}, 'queued', $scheduleId, {$db->quoted($scheduledBean['module'])}, {$db->quoted($scheduledBean['id'])}, $now, 0)";
+        }
+        $db->query("INSERT INTO emailschedules_beans (id, emailschedule_status, emailschedule_id, bean_module, bean_id, date_modified, deleted) VALUES " . implode(',', $rows));
+    }
 
     /**
      * cancells a scheduled email
@@ -221,7 +235,6 @@ class EmailSchedulesController
      */
     public function saveScheduleFromRelated(Request $req, Response $res, array $args): Response
     {
-        $db = DBManagerFactory::getInstance();
         $postBody = $req->getParsedBody();
         $beanId = $args['parentid'];
         $module = $args['parentmodule'];
@@ -256,36 +269,24 @@ class EmailSchedulesController
         }
 
         // post the related beans
-        if (count($relatedbeans) > 0) {
-            $query = "INSERT INTO emailschedules_beans (id, emailschedule_status, emailschedule_id, bean_module, bean_id, date_modified, deleted) VALUES ";
-            if (!empty($emailscheduleId)) {
-                foreach ($relatedbeans as $relatedbean) {
-                    foreach ($relatedbean as $relatedbeanentry) {
-                        $guid = SpiceUtils::createGuid();
-                        $query .= "('$guid', 'queued', '$emailscheduleId', '$relatedbeanentry->_module', '$relatedbeanentry->id', '".TimeDate::getInstance()->nowDb()."', 0),";
-                    }
-                }
-                if (!empty($query)) {
-                    $query = substr_replace($query, ";", -1);
-                    $db->query($query);
+        if (count($relatedbeans) > 0 && !empty($emailscheduleId)) {
+            $scheduledBeans = [];
+            foreach ($relatedbeans as $relatedbean) {
+                foreach ($relatedbean as $relatedbeanentry) {
+                    $scheduledBeans[] = ['module' => $relatedbeanentry->_module, 'id' => $relatedbeanentry->id];
                 }
             }
+            $this->insertScheduledBeans($emailscheduleId, $scheduledBeans);
         }
 
-        if (count($postBody['linkedbeans']) > 0) {
-            $query = "INSERT INTO emailschedules_beans (id, emailschedule_status, emailschedule_id, bean_module, bean_id, date_modified, deleted) VALUES ";
-            if (!empty($emailscheduleId)) {
-                foreach ($postBody['linkedbeans'] as $module => $ids) {
-                    foreach ($ids as $id) {
-                        $guid = SpiceUtils::createGuid();
-                        $query .= "('$guid', 'queued', '$emailscheduleId', '{$module}', '{$id}', '".TimeDate::getInstance()->nowDb()."', 0),";
-                    }
-                }
-                if (!empty($query)) {
-                    $query = substr_replace($query, ";", -1);
-                    $db->query($query);
+        if (count($postBody['linkedbeans']) > 0 && !empty($emailscheduleId)) {
+            $scheduledBeans = [];
+            foreach ($postBody['linkedbeans'] as $module => $ids) {
+                foreach ($ids as $id) {
+                    $scheduledBeans[] = ['module' => $module, 'id' => $id];
                 }
             }
+            $this->insertScheduledBeans($emailscheduleId, $scheduledBeans);
         }
 
         // retun the status
@@ -312,7 +313,7 @@ class EmailSchedulesController
         $userid = $args['userid'];
         $openSchedules = [];
         if ($userid == $current_user->id || $current_user->is_admin) {
-            $query = "SELECT id, email_subject, email_schedule_status from emailschedules WHERE assigned_user_id ='$userid' AND email_schedule_status = 'open' AND deleted = 0";
+            $query = "SELECT id, email_subject, email_schedule_status from emailschedules WHERE assigned_user_id = {$db->quoted($userid)} AND email_schedule_status = 'open' AND deleted = 0";
             $query = $db->query($query);
             while ($row = $db->fetchByAssoc($query)) {
                 $openSchedules[] = ['id' => $row['id'], 'subject' => $row['email_subject'], 'status' => $row['email_schedule_status']];

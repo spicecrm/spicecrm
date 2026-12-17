@@ -1,7 +1,7 @@
 /**
  * @module ModuleMailboxes
  */
-import {AfterViewInit, Component, HostBinding, Input, OnInit, ViewChild, ViewContainerRef} from "@angular/core";
+import {AfterViewInit, Component, HostBinding, Input, OnInit, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../../services/language.service";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
@@ -10,6 +10,7 @@ import {view} from "../../../services/view.service";
 @Component({
     providers: [model, view],
     templateUrl: "../templates/mailboxemailtoleadmodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxEmailToLeadModal implements OnInit, AfterViewInit {

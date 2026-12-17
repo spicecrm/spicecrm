@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, Input,} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {backend} from '../../../services/backend.service';
 import {Router} from '@angular/router';
 
@@ -12,8 +12,9 @@ import {Router} from '@angular/router';
     selector: 'reporter-cockpit-tile',
     templateUrl: '../templates/reportercockpittile.html',
     host: {
-        class: 'slds-tile slds-media slds-p-vertical--small slds-card__tile slds-p-horizontal--small slds-size--1-of-3 slds-hint-parent'
+        class: 'slds-tile slds-media slds-p-vertical_small slds-card__tile slds-p-horizontal_small slds-size_1-of-3 slds-hint-parent'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterCockpitTile {

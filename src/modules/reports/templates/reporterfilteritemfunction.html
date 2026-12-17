@@ -1,11 +1,11 @@
 <div class="slds-form-element">
-    <div class="slds-form-element__control">
-        <div class="slds-select_container">
-            <select class="slds-select" [(ngModel)]="functionField">
-                <option *ngFor="let whereFunction of reporterconfig.whereFunctions" [value]="whereFunction.field">
-                    {{whereFunction.description}}
-                </option>
-            </select>
-        </div>
+  <div class="slds-form-element__control">
+    <div class="slds-select_container">
+      <select class="slds-select" [(ngModel)]="functionField">
+        @for (whereFunction of reporterconfig.whereFunctions; track whereFunction) {
+        <option [value]="whereFunction.field">{{whereFunction.description}}</option>
+        }
+      </select>
     </div>
+  </div>
 </div>

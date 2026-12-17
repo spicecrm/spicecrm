@@ -1,16 +1,32 @@
-<div class="slds-form-element__control">
+<div class="slds-form-element__control slds-grid">
+  <div class="slds-size_1-of-3 slds-p-right_xx-small">
     <div class="slds-select_container">
-        @if(!systemselect) {
-            <select [disabled]="disabled" class="slds-select" [(ngModel)]="timezone" id="{{id}}">
-                <option *ngIf="!denyEmpty" [value]="null"></option>
-                <option *ngFor="let timezone of timezones; let i=index" [value]="timezone">{{ timezone }}
-                    (GMT{{ offsetTimezones[i] }})
-                </option>
-            </select>
-        } @else {
-            <system-select [system-select-id-only]="true" [disabled]="disabled" [(ngModel)]="timezone" id="{{id}}">
-                <system-select-option *ngFor="let timezone of timezones; let i=index" [value]="timezone" [display]="timezone + '(GMT' + offsetTimezones[i] + ')'"/>
-            </system-select>
+      <select [disabled]="disabled" class="slds-select" [ngModel]="region()" (ngModelChange)="selectRegion($event)" [attr.aria-label]="regionLabel">
+        @if (!region()) {
+        <option value=""></option>
+        } @for (regionName of regions; track regionName) {
+        <option [value]="regionName">{{regionName}}</option>
         }
+      </select>
     </div>
+  </div>
+  <div class="slds-size_2-of-3">
+    @if (!systemselect) {
+    <div class="slds-select_container">
+      <select #input [disabled]="disabled || !region()" class="slds-select" [ngModel]="timezone" (ngModelChange)="selectCity($event)" id="{{id}}" [attr.aria-label]="cityLabel">
+        @if (!denyEmpty) {
+        <option [value]="null"></option>
+        } @for (city of cities(); track city.value) {
+        <option [value]="city.value">{{city.display}}</option>
+        }
+      </select>
+    </div>
+    } @else {
+    <system-select [system-select-id-only]="true" [disabled]="disabled || !region()" [ngModel]="timezone" (ngModelChange)="selectCity($event)" id="{{id}}">
+      @for (city of cities(); track city.value) {
+      <system-select-option [value]="city.value" [display]="city.display" />
+      }
+    </system-select>
+    }
+  </div>
 </div>

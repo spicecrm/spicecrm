@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component, Input, OnChanges, OnDestroy} from '@angular/core';
+import {Component, Input, OnChanges, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
 import {model} from "../../../services/model.service";
 import {Subscription} from "rxjs";
@@ -11,6 +11,7 @@ declare var _;
 @Component({
     selector: 'reports-designer-filter',
     templateUrl: '../templates/reportsdesignerfilter.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerFilter implements OnChanges, OnDestroy {

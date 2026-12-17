@@ -2,11 +2,12 @@
 
 namespace SpiceCRM\includes\SpiceDictionary;
 
-use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR;
+use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR ;
 use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
+use Throwable;
 
 class SpiceDictionaryDefinitions
 {
@@ -32,15 +33,15 @@ class SpiceDictionaryDefinitions
      */
     private static ?SpiceDictionaryDefinitions $instance = null;
     /**
-     * @var array dictionary definitions with id as the key
+     * @var array<string, array> dictionary definitions with id as the key, the only array that holds the definition data
      */
     protected array $dictionaryDefinitions = [];
     /**
-     * @var array dictionary definitions with table as the key
+     * @var array<string, string> definition id with the table name as the key
      */
     protected array $dictionaryDefinitionsByTable = [];
     /**
-     * @var array dictionary definitions with name as the key
+     * @var array<string, string> definition id with the definition name as the key
      */
     protected array $dictionaryDefinitionsByName = [];
 
@@ -72,8 +73,7 @@ class SpiceDictionaryDefinitions
 
         if ($cached) {
             $this->dictionaryDefinitions = $cached['dictionaryDefinitions'];
-            $this->dictionaryDefinitionsByName = $cached['dictionaryDefinitionsByName'];
-            $this->dictionaryDefinitionsByTable = $cached['dictionaryDefinitionsByTable'];
+            $this->buildLookups();
         } else {
             $this->reloadItems();
         }
@@ -95,7 +95,7 @@ class SpiceDictionaryDefinitions
         $db = DBManagerFactory::getInstance();
 
         foreach ($defTables as $scope => $defTable) {
-            $dictionarydefinitions = $db->query("SELECT *, '$scope' as scope FROM $defTable");
+            $dictionarydefinitions = $db->query("SELECT {$defTable}.*, '$scope' as scope FROM $defTable");
             while ($def = $db->fetchByAssoc($dictionarydefinitions)) {
                 $this->pushDefinitionInList($def);
             }
@@ -105,16 +105,55 @@ class SpiceDictionaryDefinitions
     }
 
     /**
-     * write cache
+     * write the definitions to the cache, the lookups are rebuilt from them when the cache is read
      * @return void
      */
     private function writeCache(): void
     {
         SpiceCache::set(self::cacheName, [
             'dictionaryDefinitions' => $this->dictionaryDefinitions,
-            'dictionaryDefinitionsByName' => $this->dictionaryDefinitionsByName,
-            'dictionaryDefinitionsByTable' => $this->dictionaryDefinitionsByTable,
         ]);
+    }
+
+    /**
+     * rebuild the name and table lookups from the definitions
+     * @return void
+     */
+    private function buildLookups(): void
+    {
+        $this->dictionaryDefinitionsByName = [];
+        $this->dictionaryDefinitionsByTable = [];
+
+        foreach ($this->dictionaryDefinitions as $definition) {
+            $this->addToLookups($definition);
+        }
+    }
+
+    /**
+     * map the name and the table of a definition to its id
+     * @param array $definition
+     * @return void
+     */
+    private function addToLookups(array $definition): void
+    {
+        $this->dictionaryDefinitionsByName[$definition['name']] = $definition['id'];
+        $this->dictionaryDefinitionsByTable[$definition['tablename']] = $definition['id'];
+    }
+
+    /**
+     * remove the name and the table of a definition from the lookups as long as they still point to it
+     * @param array $definition
+     * @return void
+     */
+    private function removeFromLookups(array $definition): void
+    {
+        if (($this->dictionaryDefinitionsByName[$definition['name']] ?? null) === $definition['id']) {
+            unset($this->dictionaryDefinitionsByName[$definition['name']]);
+        }
+
+        if (($this->dictionaryDefinitionsByTable[$definition['tablename']] ?? null) === $definition['id']) {
+            unset($this->dictionaryDefinitionsByTable[$definition['tablename']]);
+        }
     }
 
     /**
@@ -146,7 +185,7 @@ class SpiceDictionaryDefinitions
      */
     public function getDefinitionById($id): ?array
     {
-        return $this->dictionaryDefinitions[$id];
+        return $this->dictionaryDefinitions[$id] ?? null;
     }
 
     /**
@@ -156,7 +195,7 @@ class SpiceDictionaryDefinitions
      */
     public function getDefinitionByName($name): ?array
     {
-        return $this->dictionaryDefinitionsByName[$name];
+        return $this->getDefinitionById($this->dictionaryDefinitionsByName[$name] ?? null);
     }
 
     /**
@@ -166,7 +205,7 @@ class SpiceDictionaryDefinitions
      */
     public function getDefinitionByTable(string $tableName): ?array
     {
-        return $this->dictionaryDefinitionsByTable[$tableName];
+        return $this->getDefinitionById($this->dictionaryDefinitionsByTable[$tableName] ?? null);
     }
 
     /**
@@ -200,15 +239,18 @@ class SpiceDictionaryDefinitions
     }
 
     /**
-     * push/update definition in all arrays
+     * push/update a definition and map its name and table to it, dropping the mappings of a previous name or table
      * @param array $definition
      * @return void
      */
     private function pushDefinitionInList(array $definition): void
     {
+        if (isset($this->dictionaryDefinitions[$definition['id']])) {
+            $this->removeFromLookups($this->dictionaryDefinitions[$definition['id']]);
+        }
+
         $this->dictionaryDefinitions[$definition['id']] = $definition;
-        $this->dictionaryDefinitionsByName[$definition['name']] = $definition;
-        $this->dictionaryDefinitionsByTable[$definition['tablename']] = $definition;
+        $this->addToLookups($definition);
     }
 
     /**
@@ -218,9 +260,8 @@ class SpiceDictionaryDefinitions
      */
     private function deleteDefinitionFromList(array $definition): void
     {
+        $this->removeFromLookups($definition);
         unset($this->dictionaryDefinitions[$definition['id']]);
-        unset($this->dictionaryDefinitionsByName[$definition['name']]);
-        unset($this->dictionaryDefinitionsByTable[$definition['tablename']]);
 
         $this->writeCache();
     }
@@ -233,7 +274,7 @@ class SpiceDictionaryDefinitions
      * @return string|null
      * @throws DatabaseException
      * @throws Exception
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function repair($id, $keep = false, bool $execute = true): ?string
     {
@@ -285,12 +326,12 @@ class SpiceDictionaryDefinitions
 
 
     /**
-     * returns the name for a given id
+     * returns the id of the first definition with the given name
      *
      * @param $name
-     * @return mixed|void
+     * @return string|null
      */
-    public function getIdByName($name)
+    public function getIdByName($name): ?string
     {
         foreach ($this->dictionaryDefinitions as $dictionaryDefinition) {
             if ($dictionaryDefinition['name'] == $name) return $dictionaryDefinition['id'];

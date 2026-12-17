@@ -1,0 +1,52 @@
+@if (isEditing()) {
+<div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-wrap slds-m-bottom_small">
+    <div class="slds-checkbox slds-m-vertical_xx-small">
+        <input type="checkbox" [id]="fieldid + 'sequence'" [checked]="isSequenceEnforced()" (change)="setSequenceEnforced($any($event.target).checked)"/>
+        <label class="slds-checkbox__label" [for]="fieldid + 'sequence'">
+            <span class="slds-checkbox_faux"></span>
+            <span class="slds-form-element__label"><system-label label="LBL_LMS_ENFORCE_SEQUENCE"/></span>
+        </label>
+    </div>
+    <button class="slds-button slds-button_neutral slds-m-vertical_xx-small" (click)="linkDocuments()"><system-label label="LBL_LMS_LINK_DOCUMENT"/></button>
+</div>
+}
+@if (rows().length > 0) {
+<table class="slds-table slds-table_bordered slds-table_cell-buffer slds-border_left slds-border_right">
+    <thead>
+    <tr class="slds-line-height_reset">
+        @if (isEditing()) {
+        <th scope="col" style="width: 2.5rem;"></th>
+        }
+        <th scope="col"><div class="slds-truncate"><system-label label="LBL_DOCUMENT"/></div></th>
+        <th scope="col" style="width: 5rem;"><div class="slds-truncate"><system-label label="LBL_TYPE"/></div></th>
+        @if (isEditing()) {
+        <th scope="col" style="width: 3rem;"></th>
+        }
+    </tr>
+    </thead>
+    <tbody cdkDropList [cdkDropListDisabled]="!isEditing()" (cdkDropListDropped)="dropDocument($event)">
+    @for (row of rows(); track row.document.document_id) {
+    <tr class="slds-hint-parent" cdkDrag cdkDragLockAxis="y">
+        @if (isEditing()) {
+        <td><system-utility-icon cdkDragHandle icon="rows" size="x-small" style="cursor: move"/></td>
+        }
+        <td class="slds-cell-wrap">
+            <div class="slds-text-link">{{row.document.document_name}}</div>
+            @if (row.folderPath) {
+            <div class="slds-text-body_small slds-text-color_weak">{{row.folderPath}}</div>
+            }
+        </td>
+        <td>{{row.document.file_type || '—'}}</td>
+        @if (isEditing()) {
+        <td class="slds-text-align_right">
+            <button class="slds-button slds-button_icon slds-button_icon-border-filled" (click)="removeDocument(row.document.document_id)"><system-button-icon icon="delete"/></button>
+        </td>
+        }
+    </tr>
+    }
+    </tbody>
+</table>
+} @else {
+<div class="slds-box slds-text-align_center slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND"/></div>
+}
+<field-messages [fieldname]="fieldname"/>

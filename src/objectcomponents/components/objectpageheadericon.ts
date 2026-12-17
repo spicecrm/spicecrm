@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, inject, Input, OnInit} from '@angular/core';
+import {Component, inject, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -11,9 +11,10 @@ import {backend} from "../../services/backend.service";
 @Component({
     selector: 'object-page-header-icon',
     templateUrl: '../templates/objectpageheadericon.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class ObjectPageHeaderIcon{
+export class ObjectPageHeaderIcon implements OnInit{
 
     /**
      * an image field on the model
@@ -29,6 +30,14 @@ export class ObjectPageHeaderIcon{
         public metadata: metadata,
         public backend: backend
     ) {
+    }
+
+    /**
+     * see if we have an imagefield
+     */
+    public ngOnInit() {
+        let componentconfig = this.metadata.getComponentConfig('ObjectPageHeaderIcon', this.model.module);
+        if(componentconfig.imagefield) this.imagefield = componentconfig.imagefield;
     }
 
     /**
@@ -80,8 +89,9 @@ export class ObjectPageHeaderIcon{
      */
     public changeImage() {
         this.modal.openModal("SystemUploadImage").subscribe(componentref => {
-            componentref.instance.cropheight = 150;
-            componentref.instance.cropwidth = 150;
+            componentref.instance.cropheight = 300;
+            componentref.instance.cropwidth = 300;
+            componentref.instance.croptype = 'square';
             componentref.instance.imageBase64 = this.model.getField(this.imagefield) ?? undefined;
             componentref.instance.imagedata.subscribe(image => {
                 if (image !== false) {

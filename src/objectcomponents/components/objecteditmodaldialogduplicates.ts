@@ -3,10 +3,10 @@
  */
 
 import {
-    Component,
-    Input,
-    OnInit
-
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {model} from '../../services/model.service';
@@ -16,6 +16,7 @@ import {metadata} from '../../services/metadata.service';
 @Component({
     selector: 'object-edit-modal-dialog-duplicates',
     templateUrl: '../templates/objecteditmodaldialogduplicates.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectEditModalDialogDuplicates implements OnInit {

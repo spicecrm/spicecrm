@@ -1,13 +1,14 @@
 /**
  * @module SpiceImporterModule
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {SpiceImporterService} from '../services/spiceimporter.service';
 
 @Component({
     selector: 'spice-importer-update',
     templateUrl: '../templates/spiceimporterupdate.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

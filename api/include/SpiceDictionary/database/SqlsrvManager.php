@@ -1251,9 +1251,13 @@ EOSQL;
     ];
     /**
      * @see DBManager::fromConvert()
+     * @return string|null
      */
     public function fromConvert($string, $type)
     {
+        # an empty column stays empty, substr() no longer takes null
+        if ($string === null) return null;
+
         switch($type) {
             case 'datetimecombo':
             case 'datetime': return substr($string, 0,19);

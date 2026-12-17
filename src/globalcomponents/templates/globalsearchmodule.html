@@ -1,37 +1,58 @@
 <div [ngClass]="{'slds-hide': hidepanel}">
-    <div class="slds-grid slds-grid--vertical-align-center slds-theme--default">
-        <div class="slds-p-left--small slds-show--medium">
-            <system-icon [module]="module" divClass=""></system-icon>
-        </div>
-        <div class="slds-p-around--small slds-theme--default slds-grow">
-            <div class="slds-grid">
-                <div class="slds-col slds-has-flexi-truncate">
-                    <h1 class="slds-page-header__title slds-truncate"><system-label-modulename [module]="module"></system-label-modulename></h1>
-                </div>
-            </div>
-            <div class="slds-grid">
-                <div class="slds-col slds-align-bottom">
-                    <ul class="slds-list--horizontal slds-has-dividers--left">
-                        <li class="slds-item"><span>{{getCount().hits}} <system-label label="LBL_OF"></system-label> {{getCount().total}} <system-label label="LBL_ITEMS"></system-label></span></li>
-                        <li *ngIf="canViewMore()" class="slds-item slds-text-link--reset" (click)="setSearchScope()"><system-label label="LBL_VIEWALL"></system-label></li>
-                    </ul>
-                </div>
-            </div>
-        </div>
+  <div class="slds-grid slds-grid_vertical-align-center slds-theme_default">
+    <div class="slds-p-left_small slds-show_medium">
+      <system-icon [module]="module" divClass=""></system-icon>
     </div>
-    <div>
-        <table class="slds-table slds-table--fixed-layout slds-max-medium-table--stacked-horizontal" [ngClass]="{'slds-table--bordered':!issmall}" role="grid">
-            <thead class="slds-show--medium">
-                <tr class="slds-text-title--caps">
-                    <th *ngFor="let item of listfields; let i=index" scope="col" class="slds-resizable" [ngClass]="sizeClass(i)">
-                        <div class="slds-truncate slds-p-around--x-small"><system-label-fieldname [module]="module" [field]="item.field" [fieldconfig]="item.fieldconfig"></system-label-fieldname></div>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr global-search-module-item *ngFor="let item of getItems()" [module]="module" [listfields]="listfields" [listitem]="item"></tr>
-            </tbody>
-        </table>
-        <system-spinner *ngIf="fts.runningmodulesearch"></system-spinner>
+    <div class="slds-p-around_small slds-theme_default slds-grow">
+      <div class="slds-grid">
+        <div class="slds-col slds-has-flexi-truncate">
+          <h1 class="slds-page-header__title slds-truncate">
+            <system-label-modulename [module]="module"></system-label-modulename>
+          </h1>
+        </div>
+      </div>
+      <div class="slds-grid">
+        <div class="slds-col slds-align-bottom">
+          <ul class="slds-list_horizontal slds-has-dividers_left">
+            <li class="slds-item">
+              <span>
+                {{getCount().hits}}
+                <system-label label="LBL_OF"></system-label>
+                {{getCount().total}}
+                <system-label label="LBL_ITEMS"></system-label>
+              </span>
+            </li>
+            @if (canViewMore()) {
+            <li class="slds-item slds-text-link_reset" (click)="setSearchScope()">
+              <system-label label="LBL_VIEWALL"></system-label>
+            </li>
+            }
+          </ul>
+        </div>
+      </div>
     </div>
+  </div>
+  <div>
+    <table class="slds-table slds-table_fixed-layout slds-max-medium-table--stacked-horizontal" [ngClass]="{'slds-table_bordered':!issmall}" role="grid">
+      <thead class="slds-show_medium">
+        <tr class="slds-text-title_caps">
+          @for (item of listfields; track item; let i = $index) {
+          <th scope="col" class="slds-resizable" [ngClass]="sizeClass(i)">
+            <div class="slds-truncate slds-p-around_x-small">
+              <system-label-fieldname [module]="module" [field]="item.field" [fieldconfig]="item.fieldconfig"></system-label-fieldname>
+            </div>
+          </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of getItems(); track item) {
+        <tr global-search-module-item [module]="module" [listfields]="listfields" [listitem]="item"></tr>
+        }
+      </tbody>
+    </table>
+    @if (fts.runningmodulesearch) {
+    <system-spinner></system-spinner>
+    }
+  </div>
 </div>

@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpicePath
  */
-import {Component, Input, AfterViewInit, OnInit} from "@angular/core";
+import {Component, Input, AfterViewInit, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {
     trigger,
     state,
@@ -46,6 +46,7 @@ import {backend} from "../../../services/backend.service";
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpicePathWithCoaching {

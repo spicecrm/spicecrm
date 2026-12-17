@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, OnInit
+  Component, Injector, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {modal} from '../../services/modal.service';
@@ -18,6 +19,7 @@ import {Relationship} from "../interfaces/dictionarymanager.interfaces";
 @Component({
     selector: 'dictionary-manager-relationship-add-parent',
     templateUrl: '../templates/dictionarymanagerrelationshipaddparent.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipAddParent implements OnInit {

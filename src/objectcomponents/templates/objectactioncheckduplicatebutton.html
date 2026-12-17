@@ -1,2 +1,5 @@
-<system-button-icon *ngIf="actionconfig.displayasicon" icon="success" [colorclass]="manageBtnClass" system-title="{{manageLabel}}"></system-button-icon>
-<span *ngIf="!actionconfig.displayasicon"><system-label [label]="manageLabel"></system-label></span>
+@if (actionconfig.displayasicon) {
+<system-button-icon icon="success" [colorclass]="manageBtnClass" system-title="{{manageLabel}}"></system-button-icon>
+} @if (!actionconfig.displayasicon) {
+<span><system-label [label]="manageLabel"></system-label></span>
+}

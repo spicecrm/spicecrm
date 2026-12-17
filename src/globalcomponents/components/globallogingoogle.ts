@@ -2,7 +2,7 @@
  * @module GlobalComponents
  */
 import {HttpClient} from "@angular/common/http";
-import {Component, EventEmitter, Input, Output} from "@angular/core";
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {configurationService} from "../../services/configuration.service";
 import {loginService} from "../../services/login.service";
@@ -21,6 +21,7 @@ declare var gapi: any;
 @Component({
     selector: "global-login-google",
     templateUrl: "../templates/globallogingoogle.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalLoginGoogle {

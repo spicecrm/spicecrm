@@ -1,0 +1,22 @@
+<div class="slds-grid slds-grid_vertical slds-height_full slds-theme_default spice-pb-inspector">
+
+  @if (spicePageBuilderService.selection(); as selection) {
+  <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-p-horizontal_x-small slds-border_bottom" style="height: 3rem">
+    <div class="slds-media slds-media_center slds-truncate">
+      <div class="slds-media__figure slds-m-right_x-small">
+        <system-icon [icon]="selection.icon" sprite="utility" size="x-small"/>
+      </div>
+      <div class="slds-media__body slds-truncate">
+        <span class="slds-text-title"><system-label [label]="selection.label"/></span>
+      </div>
+    </div>
+    <button class="slds-button slds-button_icon" (click)="spicePageBuilderService.clearSelection()" system-title="LBL_CLOSE">
+      <system-button-icon icon="close"/>
+    </button>
+  </div>
+  }
+
+  <div class="slds-grow slds-scrollable_y" style="min-height: 0">
+    <ng-container #editorHost/>
+  </div>
+</div>

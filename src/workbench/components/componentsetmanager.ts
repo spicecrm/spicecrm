@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, ComponentRef
+  Component, ComponentRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -23,6 +24,7 @@ import {WorkbenchService} from "../services/workbench.service";
     selector: 'componentset-manager',
     templateUrl: '../templates/componentsetmanager.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ComponentsetManager {
@@ -43,6 +45,10 @@ export class ComponentsetManager {
     public currentComponentSetItems: any[] = [];
     public selectedId: string = '';
     public selectedComponent: any = {};
+    /**
+     * the selected item as the only entry, so the details are rebuilt from scratch for every other item that is selected
+     */
+    public selectedComponents: any[] = [];
 
     public showAddDialog: boolean = false;
     public showComponentsetDetails: boolean = false;
@@ -76,12 +82,17 @@ export class ComponentsetManager {
         this.currentModule = id;
         this.reset();
 
-        if (!!id) {
-            this.moduleComponentsets = {
-                global: this.getComponentSets('global'),
-                custom: this.getComponentSets('custom'),
-            };
-        }
+        if (!!id) this.loadModuleComponentsets();
+    }
+
+    /**
+     * rebuilds the options of the componentset select from the componentsets of the current module
+     */
+    private loadModuleComponentsets(): void {
+        this.moduleComponentsets = {
+            global: this.getComponentSets('global'),
+            custom: this.getComponentSets('custom'),
+        };
     }
 
     get componentSet(){
@@ -187,6 +198,7 @@ export class ComponentsetManager {
     set currentComponentSetName(newName) {
         let componentset = this.metadata.getComponentSet(this.currentComponentSet);
         componentset.name = newName;
+        this.loadModuleComponentsets();
     }
 
     public componentDeprecated(component) {
@@ -233,6 +245,7 @@ export class ComponentsetManager {
     public selectItem(item) {
         this.selectedId = item.id;
         this.selectedComponent = item;
+        this.selectedComponents = [item];
     }
 
     public isSelected(id) {
@@ -248,6 +261,7 @@ export class ComponentsetManager {
     public reset() {
         this.selectedId = '';
         this.selectedComponent = {};
+        this.selectedComponents = [];
         this.currentComponentSet = '';
         this.workbenchService.activeModule = this.currentModule;
     }
@@ -256,6 +270,7 @@ export class ComponentsetManager {
         this.checkMode();
         this.selectedId = '';
         this.selectedComponent = {};
+        this.selectedComponents = [];
     }
 
     public addComponent() {
@@ -299,6 +314,7 @@ export class ComponentsetManager {
                             this.currentModule = componentset.module;
                         }
                         this.metadata.addComponentSet(id, this.currentModule, componentset.name, componentset.type);
+                        this.loadModuleComponentsets();
                         this.currentComponentSet = id;
                         this.checkMode();
 

@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, EventEmitter, Output} from '@angular/core';
+import {Component, EventEmitter, Output, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -11,6 +11,7 @@ import {relatedmodels} from "../../services/relatedmodels.service";
 @Component({
     selector: 'object-action-save-related-button',
     templateUrl: '../templates/objectactionsaverelatedbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionSaveRelatedButton {

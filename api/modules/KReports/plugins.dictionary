@@ -25,6 +25,6 @@ $plugins['ktargetlistexport'] = array(
     'directory' => 'ktargetlistexport_basic',
     'extension' => false
 );
-if(file_exists('modules/KReports/plugins.dictionary.extended'))
-    include('modules/KReports/plugins.dictionary.extended');
+if(file_exists('extensions/modules/KReports/plugins.dictionary.extended'))
+    include('extensions/modules/KReports/plugins.dictionary.extended');
 

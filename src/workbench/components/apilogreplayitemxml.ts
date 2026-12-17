@@ -1,11 +1,12 @@
 /**
  * @module WorkbenchModule
  */
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
     templateUrl: '../templates/apilogreplayitemxml.html',
     selector: "[apilog-replay-item-xml]",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class APIlogReplayItemXML {

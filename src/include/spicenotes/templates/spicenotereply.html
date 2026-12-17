@@ -1,0 +1,21 @@
+<article class="slds-comment slds-media slds-hint-parent">
+  <div class="slds-media__figure">
+    <spice-note-avatar [image]="note().user_image" size="small"/>
+  </div>
+  <div class="slds-media__body">
+    <header class="slds-grid slds-grid_vertical-align-start">
+      <div class="slds-col slds-truncate">
+        <span class="slds-text-title_bold">{{note().user_name}}</span>
+        <span class="slds-text-body_small slds-text-color_weak slds-p-left_x-small">{{timeFromNow()}}</span>
+      </div>
+      @if (canChange() && !isEditing()) {
+      <spice-note-action-menu class="slds-shrink-none" (edit$)="isEditing.set(true)" (delete$)="delete()"/>
+      }
+    </header>
+    @if (isEditing()) {
+    <spice-note-publisher [text]="note().text" [showVisibility]="false" [autofocus]="true" [busy]="isSaving()" (publish$)="save($event)" (cancel$)="isEditing.set(false)"/>
+    } @else {
+    <div class="slds-comment__content slds-text-longform" style="white-space: pre-wrap">{{note().text}}</div>
+    }
+  </div>
+</article>

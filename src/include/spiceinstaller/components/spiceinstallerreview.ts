@@ -2,7 +2,7 @@
  * @module SpiceInstallerModule
  */
 
-import { AfterViewInit, Component, Input } from '@angular/core';
+import { AfterViewInit, Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {Router} from '@angular/router';
 import {configurationService} from '../../../services/configuration.service';
@@ -13,6 +13,7 @@ import { spiceinstaller, stepObject } from "../services/spiceinstaller.service";
 @Component({
     selector: 'spice-installer-review',
     templateUrl: '../templates/spiceinstallerreview.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceInstallerReview implements AfterViewInit {

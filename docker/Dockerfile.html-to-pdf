@@ -1,0 +1,59 @@
+# HTML-to-PDF service (Node.js + Express + puppeteer-core, headless Chromium)
+#
+# Exposes REST endpoints that render HTML with headless Chromium:
+#
+# POST / (or /pdf) renders HTML to a PDF, matching exactly what
+# SpicePDFServiceHandler::getSpicePdf() sends
+# (api/modules/OutputTemplates/handlers/pdf/SpicePDFServiceHandler.php):
+# POST { "html": "...", "options": {...page.pdf() options...} } -> raw PDF
+# bytes with Content-Type: application/pdf on 200, or a non-200 status with a
+# short error message otherwise.
+#
+# POST /screenshot renders HTML to a PNG/JPEG/WEBP image, optionally clipped to
+# a CSS selector - the remote equivalent of
+# ChromeLocalPdfHandler::getScreenshot()
+# (api/modules/OutputTemplates/handlers/pdf/ChromeLocalPdfHandler.php).
+#
+# See docker/html-to-pdf/server.js for details.
+#
+# POST /chart renders a spice chart as SVG (or PNG) without a frontend, from the
+# same library the frontend draws its charts with (src/include/spicecharts). The
+# library is pre-built into api/include/SpiceCharts/renderer/spicecharts.js by
+# "npm run build:spicecharts" (part of "npm run build") - the same bundle the
+# backend's local renderer runs - since src/ is not part of the build context.
+#
+# Uses Alpine's system Chromium package (not puppeteer's bundled download,
+# which doesn't run against musl libc) via puppeteer-core.
+
+FROM node:20-alpine
+
+RUN apk add --no-cache \
+        chromium \
+        ca-certificates \
+        ttf-freefont \
+        font-noto-emoji \
+        dumb-init
+
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser \
+    NODE_ENV=production \
+    PORT=3000
+
+WORKDIR /app
+
+COPY docker/html-to-pdf/package.json ./
+RUN npm install --omit=dev
+
+COPY docker/html-to-pdf/server.js ./
+COPY api/include/SpiceCharts/renderer/spicecharts.js ./
+
+RUN chown -R node:node /app
+
+USER node
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD node -e "require('http').get('http://127.0.0.1:'+(process.env.PORT||3000)+'/health', r => process.exit(r.statusCode===200?0:1)).on('error', () => process.exit(1))"
+
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "server.js"]

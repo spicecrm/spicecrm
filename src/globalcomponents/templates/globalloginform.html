@@ -1,0 +1,74 @@
+<form (submit)="submit()">
+  @if (showStartupModeBanners() && configuration.data.startupMode == 'recovery') {
+  <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">
+    <system-icon icon="error" sprite="utility" addclasses="slds-m-right_x-small slds-icon-text-warning" divClass="slds-icon-utility-error"/>
+    <h2><system-label label="ERR_RECOVERY_MODE_ENABLED"/></h2>
+  </div>
+  } @if (showStartupModeBanners() && configuration.data.startupMode == 'maintenance') {
+  <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">
+    <system-icon icon="error" sprite="utility" addclasses="slds-m-right_x-small slds-icon-text-warning" divClass="slds-icon-utility-error"/>
+    <h2><system-label label="ERR_MAINTENANCE_MODE_ENABLED"/></h2>
+  </div>
+  }
+  <div class="slds-form-element slds-m-vertical_small">
+    <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
+      <system-utility-icon icon="user" addclasses="slds-input__icon slds-icon-text-default"/>
+      <input [disabled]="disabled() || !!fixedUsername()" type="text" name="username" autocomplete="username webauthn" [ngModel]="username()" (ngModelChange)="enteredUsername.set($event)" class="slds-input slds-p-vertical_xx-small" tabindex="1" system-placeholder="LBL_USER_NAME"/>
+    </div>
+  </div>
+  @if (showPassword()) {
+  <div class="slds-form-element slds-m-vertical_small">
+    <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
+      <system-utility-icon icon="lock" addclasses="slds-icon slds-input__icon slds-input__icon_left slds-icon-text-default"/>
+      <input [disabled]="disabled()" type="password" name="password" autocomplete="current-password" [ngModel]="password()" (ngModelChange)="password.set($event)" class="slds-input slds-p-vertical_xx-small slds-theme_default" tabindex="2" system-placeholder="LBL_PASSWORD"/>
+    </div>
+  </div>
+  @if (twoFactorAuthCodeRequired()) {
+  <div class="slds-form-element slds-m-vertical_small slds-grid slds-grid_vertical-align-center">
+    <div [class.slds-input-has-icon_left-right]="hasOptional2FAMethods()" [class.slds-input-has-icon_group-right]="hasOptional2FAMethods()" class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left slds-grow">
+      <system-utility-icon icon="scan" addclasses="slds-icon slds-input__icon slds-input__icon_left slds-icon-text-default"/>
+      <input #twofactorinput [disabled]="disabled()" type="text" name="code2fa" autocomplete="one-time-code" [ngModel]="code2fa()" (ngModelChange)="set2FACode($event)" class="slds-input slds-p-vertical_xx-small" tabindex="2" system-placeholder="LBL_ENTER_CODE"/>
+      @if (hasOptional2FAMethods()) {
+      <div class="slds-input__icon-group slds-input__icon-group_right" style="margin-top: 0">
+        @if (optional2FAMethods().sms) {
+        <button (click)="resendAuthCode('sms', $event)" tabindex="-1" class="slds-button slds-button_icon slds-input__icon_right" system-title="MSG_RESEND_CODE_VIA_SMS">
+          <system-button-icon icon="sms"/>
+        </button>
+        } @if (optional2FAMethods().email) {
+        <button (click)="resendAuthCode('email', $event)" tabindex="-1" class="slds-button slds-button_icon slds-input__icon_right" system-title="MSG_RESEND_CODE_VIA_EMAIL">
+          <system-button-icon icon="email"/>
+        </button>
+        }
+      </div>
+      }
+    </div>
+    @if (rememberDeviceVisible()) {
+    <system-checkbox [ngModel]="rememberDevice()" (ngModelChange)="rememberDevice.set($event)" name="remember-device" class="slds-m-left_xx-small">
+      <system-label label="LBL_REMEMBER_DEVICE"/>
+    </system-checkbox>
+    }
+  </div>
+  }
+  @if (showKeepMeLoggedIn()) {
+  <div class="slds-m-bottom_small">
+    <system-checkbox [ngModel]="keepMeLoggedIn()" (ngModelChange)="keepMeLoggedIn.set($event)" name="keep-me-logged-in">
+      <system-label label="LBL_KEEP_ME_LOGGED_IN"/>
+    </system-checkbox>
+  </div>
+  }
+  <button [disabled]="disabled() || !username() || !password()" type="submit" class="slds-button slds-button_brand slds-button_stretch" tabindex="0">
+    <system-label [label]="submitLabel()"/>
+  </button>
+  }
+  @if (showPasskey()) {
+  <button type="button" (click)="loginWithPasskey($event, username())" [disabled]="disabled()" class="slds-m-left_none slds-m-top_x-small slds-button slds-button_neutral slds-button_stretch" tabindex="0">
+    <system-button-icon icon="key" addclasses="slds-button__icon_left"/>
+    <system-label label="LBL_LOGIN_WITH_PASSKEY"/>
+  </button>
+  }
+  @if (showOAuth2()) {
+  <div class="slds-p-top_small">
+    <global-login-oauth2 class="slds-size_1-of-1" [authenticatedUser]="fixedUsername()" [issuer]="issuer()" (token)="emitToken($event)"/>
+  </div>
+  }
+</form>

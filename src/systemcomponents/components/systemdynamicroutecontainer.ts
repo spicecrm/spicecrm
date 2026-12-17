@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, ViewChild, ViewContainerRef, AfterViewInit} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, AfterViewInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActivatedRoute, Router}   from '@angular/router';
 
 import {metadata} from '../../services/metadata.service';
@@ -10,6 +10,7 @@ import {session} from '../../services/session.service';
 @Component({
     selector: 'system-dynamicroute-container',
     templateUrl: '../templates/systemdynamicroutecontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemDynamicRouteContainer implements AfterViewInit{

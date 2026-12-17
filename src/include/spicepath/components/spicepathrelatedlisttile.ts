@@ -2,7 +2,7 @@
  * @module ModuleSpicePath
  */
 
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {relatedmodels} from '../../../services/relatedmodels.service';
 import {view} from '../../../services/view.service';
@@ -17,6 +17,7 @@ import {metadata} from '../../../services/metadata.service';
     selector: 'spice-path-related-list-tile',
     templateUrl: '../templates/spicepathrelatedlisttile.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpicePathRelatedListTile implements OnInit {

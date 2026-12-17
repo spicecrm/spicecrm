@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, OnDestroy, OnInit, Optional} from '@angular/core';
+import {Component, OnDestroy, OnInit, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -14,6 +14,7 @@ import {relatedmodels} from "../../services/relatedmodels.service";
 @Component({
     selector: 'object-action-edit-button',
     templateUrl: '../templates/objectactioneditbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionEditButton {

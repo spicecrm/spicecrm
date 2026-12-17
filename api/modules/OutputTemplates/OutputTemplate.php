@@ -10,9 +10,11 @@ use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\SpiceAttachments\SpiceAttachments;
 use SpiceCRM\includes\SpiceTemplateCompiler\Compiler;
+use SpiceCRM\includes\SpiceTemplateCompiler\PdfSignatureFieldWriter;
 use SpiceCRM\includes\SpiceUI\SpiceUIRESTHandler;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\utils\SpiceUtils;
+use SpiceCRM\modules\OutputTemplates\TemplatePostProcessors\OutputTemplatePostprocessor;
 
 class OutputTemplate extends SpiceBean
 {
@@ -80,7 +82,6 @@ class OutputTemplate extends SpiceBean
      * @var
      */
     public $parsed_name;
-
 
     public function __construct()
     {
@@ -219,9 +220,45 @@ class OutputTemplate extends SpiceBean
         return "{$summary}_{$date}.pdf";
     }
 
+    /**
+     * the post processors of this template, in the sequence they are configured in, regardless of the current user's access to them
+     * @return SpiceBean[]
+     */
+    private function postProcessors(): array
+    {
+        if (!$this->load_relationship('outputtemplatepostprocessors')) return [];
+
+        # a post processor is part of how the template renders, not a record the user is reading: whoever
+        # may generate the document gets the whole document. Reading the link under ACL instead hands a
+        # user without access to the post processors an unprocessed PDF, with nothing to say so
+        $heldIgnoreACL = $this->outputtemplatepostprocessors->ignoreACL;
+        $this->outputtemplatepostprocessors->ignoreACL = true;
+
+        try {
+            return $this->get_linked_beans('outputtemplatepostprocessors', 'OutputTemplatePostProcessor', ['sortfield' => 'processor_sequence']);
+        } finally {
+            $this->outputtemplatepostprocessors->ignoreACL = $heldIgnoreACL;
+        }
+    }
+
+    /**
+     * returns the generated PDF, with a signature field for every data-spicesignature element, run through the post processors of the template
+     * @return string|false
+     */
     public function getPdfContent()
     {
-        return $this->pdf_handler->__toString();
+        $content = (new PdfSignatureFieldWriter())->addSignatureFields($this->pdf_handler->__toString());
+
+        foreach ($this->postProcessors() as $postProcessor) {
+            if(class_exists($postProcessor->name)){
+                $pp = new $postProcessor->name();
+                if ($pp instanceof OutputTemplatePostprocessor) {
+                    $content = $pp->process($content, $this->bean);
+                }
+            }
+        }
+
+        return $content;
     }
 
     public function setOutputHtml($html)

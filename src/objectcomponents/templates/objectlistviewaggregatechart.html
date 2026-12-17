@@ -1,5 +1,7 @@
-<div class="slds-grow">
-    <system-chart-js-one-dimensional [chartType]="chartType" padding="none">
-        <system-chart-data-row *ngFor="let bucket of buckets" [label]="bucket.label" [value]="bucket.value"/>
-    </system-chart-js-one-dimensional>
+<div class="slds-grow" [style.height.rem]="CHART_HEIGHT">
+     <system-spice-chart-onedimensional [chartType]="spiceChartType" [smooth]="smooth" padding="none" legendPosition="right" [selectMode]="selectMode" [selected]="selectedIndexes" (selectedChange)="setSelection($event)">
+          @for (bucket of buckets; track bucket.aggdata) {
+          <system-chart-data-row [label]="bucket.label" [value]="bucket.value" [color]="bucket.color" />
+          }
+     </system-spice-chart-onedimensional>
 </div>

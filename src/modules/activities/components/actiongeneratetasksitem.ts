@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, Input, OnDestroy, OnInit, SkipSelf, ViewContainerRef} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, SkipSelf, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -17,6 +17,7 @@ import moment from "moment";
     selector: 'action-generate-tasks-item',
     templateUrl: '../templates/actiongeneratetasksitem.html',
     standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager,
     providers: [model, view]
 })
 export class ActionGenerateTasksItem implements OnInit{

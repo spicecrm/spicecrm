@@ -1,0 +1,69 @@
+# Cloud Run service for the Office Editor: the token gate (Dockerfile.collaboragate) is the ingress container,
+# Collabora (Dockerfile.collabora) runs as sidecar and is reachable only through it on 127.0.0.1:9980.
+#
+# Replace PROJECT_ID and REGION, then:
+#   gcloud run services replace docker/collaboragate/cloudrun-service.yaml --project=PROJECT_ID --region=REGION
+# See the "Office Editor" section in docker/readme.md.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: spicecrm-collabora
+spec:
+  template:
+    metadata:
+      annotations:
+        # one instance: every user of a document has to reach the same Collabora
+        autoscaling.knative.dev/minScale: '1'
+        autoscaling.knative.dev/maxScale: '1'
+        run.googleapis.com/execution-environment: gen2
+        # editor sessions and their autosave keep running between requests
+        run.googleapis.com/cpu-throttling: 'false'
+        run.googleapis.com/sessionAffinity: 'true'
+        # the gate starts once Collabora answers
+        run.googleapis.com/container-dependencies: '{"gate":["collabora"]}'
+    spec:
+      containerConcurrency: 200
+      # the longest a websocket stays open on Cloud Run; the editor reconnects afterwards
+      timeoutSeconds: 3600
+      containers:
+        - name: gate
+          image: REGION-docker.pkg.dev/PROJECT_ID/spicecrm/spicecrm-collabora-gate:1.0.0
+          ports:
+            - containerPort: 8080
+          env:
+            - name: COLLABORA_UPSTREAM
+              value: 127.0.0.1:9980
+            - name: GATE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: collabora-gate-secret
+                  key: latest
+          resources:
+            limits:
+              cpu: '1'
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+        - name: collabora
+          image: REGION-docker.pkg.dev/PROJECT_ID/spicecrm/spicecrm-collabora:26.04.6.1.1
+          env:
+            # the SpiceCRM instances Collabora loads files from, one group per domain (regex host part)
+            - name: aliasgroup1
+              value: https://.*\.example\.com
+            - name: aliasgroup2
+              value: https://.*\.example\.org
+            - name: server_name
+              value: collabora.example.com
+            - name: extra_params
+              value: '--o:ssl.enable=false --o:ssl.termination=true --o:admin_console.enable=false --o:net.content_security_policy=frame-ancestors https://*.example.com https://*.example.org;'
+          resources:
+            limits:
+              cpu: '2'
+              memory: 4Gi
+          startupProbe:
+            tcpSocket:
+              port: 9980
+            periodSeconds: 5
+            failureThreshold: 24

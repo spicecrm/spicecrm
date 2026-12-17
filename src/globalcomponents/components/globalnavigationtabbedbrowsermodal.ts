@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, Component, QueryList, ViewChildren, Input, ElementRef, Output, EventEmitter
+  AfterViewInit, Component, QueryList, ViewChildren, Input, ElementRef, Output, EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {navigation, objectTab} from '../../services/navigation.service';
 import {language} from '../../services/language.service';
@@ -13,6 +14,7 @@ import {CdkDragDrop, CdkDrag, CdkDropList, moveItemInArray} from "@angular/cdk/d
  */
 @Component({
     templateUrl: '../templates/globalnavigationtabbedbrowsermodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationTabbedBrowserModal {
@@ -84,8 +86,7 @@ export class GlobalNavigationTabbedBrowserModal {
      * pins the tab
      */
    public pintab(tab: objectTab) {
-        tab.pinned = !tab.pinned;
-        this.navigation.objectTabs.sort((a, b) => !a.pinned ? 1 : -1);
+        this.navigation.togglePinnedTab(tab);
     }
 
     /**

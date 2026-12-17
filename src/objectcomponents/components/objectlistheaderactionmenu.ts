@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, NgZone, Injector, ChangeDetectorRef} from '@angular/core';
+import {Component, Input, NgZone, Injector, ChangeDetectorRef, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../services/language.service';
 import {modal} from '../../services/modal.service';
 import {modellist} from '../../services/modellist.service';
@@ -15,6 +15,7 @@ import {metadata} from "../../services/metadata.service";
 @Component({
     selector: 'object-list-header-actionmenu',
     templateUrl: '../templates/objectlistheaderactionmenu.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionMenu extends ObjectActionContainer {

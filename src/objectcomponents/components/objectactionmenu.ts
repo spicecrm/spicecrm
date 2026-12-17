@@ -2,13 +2,14 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    ElementRef,
-    Renderer2,
-    Input,
-    ChangeDetectorRef,
-    OnInit,
-    NgZone,
+  Component,
+  ElementRef,
+  Renderer2,
+  Input,
+  ChangeDetectorRef,
+  OnInit,
+  NgZone,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -24,6 +25,7 @@ import {ObjectActionMenuItemI} from "../interfaces/objectcomponents.interfaces";
     selector: 'object-action-menu',
     templateUrl: '../templates/objectactionmenu.html',
     providers: [helper],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionMenu extends ObjectActionContainer implements OnInit {
@@ -127,7 +129,7 @@ export class ObjectActionMenu extends ObjectActionContainer implements OnInit {
 
     public getButtonSizeClass() {
         if (this.buttonsize !== '') {
-            return 'slds-button--icon-' + this.buttonsize;
+            return 'slds-button_icon-' + this.buttonsize;
         }
     }
 

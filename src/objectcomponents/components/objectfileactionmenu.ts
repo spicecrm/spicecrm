@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ElementRef, Injector, Input} from "@angular/core";
+import {Component, ElementRef, Injector, Input, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {modelattachments} from "../../services/modelattachments.service";
 import {broadcast} from "../../services/broadcast.service";
@@ -18,6 +18,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: "object-file-action-menu",
     templateUrl: "../templates/objectfileactionmenu.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectFileActionMenu {
@@ -50,7 +51,7 @@ export class ObjectFileActionMenu {
     public getDropdownLocationClass() {
         let rect = this.elementRef.nativeElement.getBoundingClientRect();
         if (window.innerHeight - rect.bottom < 100) {
-            return "slds-dropdown--bottom";
+            return "slds-dropdown_bottom";
         }
     }
 

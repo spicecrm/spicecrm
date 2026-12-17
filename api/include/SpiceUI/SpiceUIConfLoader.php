@@ -46,8 +46,7 @@ use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\Logger\LoggerManager;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
-use SpiceCRM\includes\SpiceCurlWrapper\SpiceCurlRequest;
-use SpiceCRM\includes\SpiceCurlWrapper\SpiceCurlWrapper;
+use SpiceCRM\includes\SpiceDictionary\database\DBManager;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionary;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDefinitions;
@@ -57,6 +56,9 @@ use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryDomainValidations;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryIndexes;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryItems;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryRelationships;
+use SpiceCRM\includes\utils\SpiceUtils;
+use SpiceCRM\modules\SpiceACLProfiles\SpiceACLInitialProfile;
+use Throwable;
 
 class SpiceUIConfLoader
 {
@@ -98,7 +100,13 @@ class SpiceUIConfLoader
         'sysmsgraphmappingmodules',
         'spiceaclmoduleactions',
         'spiceaclmodulefields',
+        'spiceaclmodulelinks',
+        'spiceaclmodulereferences',
         'sysaiprompts',
+        'sysaiprompts_links',
+        'sysaipromptinputmethods',
+        'sysaipromptmetatools',
+        'sysjsonschemas',
         'sysprocessmgmtsystemclausetemplates',
         'sysprocessmgmtsystemscopetemplates',
         'syshazardousmaterialimages',
@@ -138,6 +146,10 @@ class SpiceUIConfLoader
      * @var int loaded entries count
      */
     private int $loadedEntriesCount = 0;
+    /**
+     * @var string[] ids of the sysuiroles rows this load inserted, the roles that did not exist before the load
+     */
+    private array $newRoleIds = [];
 
     /**
      * SpiceUIConfLoader constructor.
@@ -170,6 +182,26 @@ class SpiceUIConfLoader
             array_filter($dic['fields'], fn($f) => $f['source'] != 'non-db'),
             'name'
         );
+    }
+
+    /**
+     * explains why no columns are known for a table: no dictionary definition, an inactive one, or one without database fields
+     * @param string $tableName
+     * @return string
+     */
+    private function getMissingColumnsReason(string $tableName): string
+    {
+        $definition = SpiceDictionaryDefinitions::getInstance()->getDefinitionByTable($tableName);
+
+        if (!$definition) {
+            return "No dictionary definition for table $tableName. Load the package that defines it first; if it is loaded, reset the cache and load this package again.";
+        }
+
+        if ($definition['status'] != 'a') {
+            return "The dictionary definition {$definition['name']} for table $tableName is not active (status {$definition['status']}).";
+        }
+
+        return "The dictionary definition {$definition['name']} for table $tableName has no database fields: its dictionary items are missing or the dictionary is not up to date yet. Run a dictionary repair, reset the cache and load this package again.";
     }
 
     /**
@@ -282,9 +314,10 @@ class SpiceUIConfLoader
 
         $response = $this->loadPackageData($routeParams);
 
-        if (!$response || !empty($response['nodata'])) {
-            throw (new Exception($response['nodata'] ?: "REST Call error somewhere... Action aborted"))->setDetails([['scope' => 'table' ,'name' => 'x', 'message' => "No Dictionary found for table"]]);
-        }
+        # everything below this line deletes the existing package rows before it writes the new ones, so the
+        # response has to be proven to be a config payload first. an error body or an empty answer used to get
+        # this far and wipe the local config for the package without ever loading a replacement
+        $this->assertValidConfResponse($response, $routeParams);
 
         $this->resetCounters();
 
@@ -293,6 +326,12 @@ class SpiceUIConfLoader
 
         foreach ($response as $tableName => $records) {
             $this->loadTableRecords($tableName, $records, $params['packages']);
+        }
+
+        # a fresh system has no ui roles assigned and no acl profile, so it looks empty after the first package load
+        $this->assignNewRolesToCurrentUser();
+        if (in_array('core', (array) ($params['packages'] ?? []))) {
+            $this->createInitialAclProfile();
         }
 
         if(is_array($this->loadErrors) && count($this->loadErrors) > 0){
@@ -304,6 +343,65 @@ class SpiceUIConfLoader
     }
 
     /**
+     * abort the load unless the response is a config payload carrying data, so that nothing is deleted for an error or an empty answer
+     * @param mixed $response
+     * @param string $routeParams
+     * @throws Exception
+     */
+    private function assertValidConfResponse($response, string $routeParams): void
+    {
+        if (!is_array($response) || !$response) {
+            throw (new Exception("No configuration returned by the reference repository. Action aborted", 'packageLoadFailed'))
+                ->setDetails([['scope' => 'reference', 'name' => $routeParams, 'message' => "Empty response - nothing was loaded and nothing was deleted"]]);
+        }
+
+        # callMethod turns an empty repository answer into this key. it carries no tables, so loading it would
+        # only run the package cleanup and leave the system without the configuration it just deleted
+        if (array_key_exists('nodata', $response)) {
+            $message = is_string($response['nodata']) && !empty($response['nodata'])
+                ? $response['nodata']
+                : "The reference repository holds no configuration for this request";
+
+            throw (new Exception("$message. Action aborted", 'packageLoadFailed'))
+                ->setDetails([['scope' => 'reference', 'name' => $routeParams, 'message' => "Empty response - nothing was loaded and nothing was deleted"]]);
+        }
+
+        $invalidKeys = $this->getNonTableKeys($response);
+
+        if ($invalidKeys) {
+            throw (new Exception("Unexpected response from the reference repository. Action aborted", 'packageLoadFailed'))
+                ->setDetails(array_map(fn($key) => ['scope' => 'reference', 'name' => $key, 'message' => "\"$key\" is not a configuration table - nothing was loaded and nothing was deleted"], $invalidKeys));
+        }
+    }
+
+    /**
+     * the top level keys of the response that do not look like a table of base64 encoded records
+     * @param array $response
+     */
+    private function getNonTableKeys(array $response): array
+    {
+        $invalidKeys = [];
+
+        foreach ($response as $tableName => $records) {
+            # the repository answers its failures under this key, never a table of that name
+            if ($tableName === 'error') {
+                $invalidKeys[] = $tableName;
+                continue;
+            }
+
+            # a table holds base64 encoded records keyed by record id, or nothing at all. an error envelope
+            # nests arrays instead, which is what tells the two apart before the table even has to exist
+            if (is_null($records) || (is_array($records) && !array_filter($records, fn($record) => !is_string($record)))) {
+                continue;
+            }
+
+            $invalidKeys[] = $tableName;
+        }
+
+        return $invalidKeys;
+    }
+
+    /**
      * reset the counters properties
      * @return void
      */
@@ -312,6 +410,7 @@ class SpiceUIConfLoader
         $this->loadErrors = [];
         $this->loadedTablesEntries = [];
         $this->loadedEntriesCount = 0;
+        $this->newRoleIds = [];
     }
 
     /**
@@ -328,11 +427,24 @@ class SpiceUIConfLoader
         $tableCols = $this->getTableColumns($tableName);
 
         if (!$tableCols) {
-            $this->loadErrors[] = ['scope' => 'table' ,'name' => $tableName, 'message' => "No Dictionary found for table $tableName"];
+            $this->loadErrors[] = ['scope' => 'table', 'name' => $tableName, 'message' => $this->getMissingColumnsReason($tableName)];
+            return;
+        }
+
+        if (!$db->tableExists($tableName)) {
+            $this->loadErrors[] = [
+                'scope'   => 'table',
+                'name'    => $tableName,
+                'message' => "Table $tableName does not exist in the database although its dictionary definition does. Run a dictionary repair and load the package again."
+            ];
             return;
         }
 
         $hasPackageField = in_array('package', $tableCols);
+
+        # the cleanup below deletes the rows of the package before they are written again, so whether a role is new
+        # for the system can only be told from the ids present before the cleanup
+        $idsBeforeLoad = $tableName == 'sysuiroles' ? $this->getExistingIds($tableName) : [];
 
         if ($hasPackageField) {
             $this->cleanupPackageBeforeLoad($tableName, $packages);
@@ -344,6 +456,11 @@ class SpiceUIConfLoader
         if (!isset($this->loadedTablesEntries[$tableName])) {
             $this->loadedTablesEntries[$tableName] = 0;
         }
+
+        # one snapshot of the ids in the table replaces two lookups per record: upsertQuery() runs its own
+        # existence select, and the insert only tables ran a second one. taken after the package cleanup
+        # above, so whatever is left belongs to another package and has to be updated rather than inserted
+        $existingIds = $this->getExistingIds($tableName);
 
         foreach ($records as $record) {
 
@@ -357,22 +474,105 @@ class SpiceUIConfLoader
             }
 
             # skip loading existing records from the insert only tables
-            if (in_array($tableName, $this->insertOnlyTables) && $db->getOne("select id from $tableName where id='{$record['id']}'")) {
+            if (in_array($tableName, $this->insertOnlyTables) && isset($existingIds[$record['id']])) {
                 continue;
             }
 
             $record = $this->prepareRecordData($record, $tableCols);
 
-            $db->upsertQuery($tableName, ['id' => $record['id']], $record);
+            if (isset($existingIds[$record['id']])) {
+                $db->updateQuery($tableName, ['id' => $record['id']], $record);
+            } else {
+                $db->insertQuery($tableName, $record);
+                # a later record of the same package may carry the id that was just inserted
+                $existingIds[$record['id']] = true;
+            }
 
             if(empty($db->lastError())){
                 $this->loadedTablesEntries[$tableName]++;
+                if ($tableName == 'sysuiroles' && !isset($idsBeforeLoad[$record['id']])) {
+                    $this->newRoleIds[] = $record['id'];
+                }
             } else{
                 $this->loadErrors[] = ['scope' => 'records' ,'name' => $tableName, 'message' => $db->lastError()];
             }
         }
 
         $this->loadedEntriesCount += $this->loadedTablesEntries[$tableName];
+    }
+
+    /**
+     * assigns the ui roles this load inserted to the user who loads the package, unless the user has them already, and makes the first of them
+     * the default role when the user has no default role yet. roles that existed before are left alone, so a role an administrator removed
+     * from the user is not assigned again by a reload
+     * @return void
+     */
+    private function assignNewRolesToCurrentUser(): void
+    {
+        if (empty($this->newRoleIds)) return;
+
+        $userId = AuthenticationController::getInstance()->getCurrentUser()?->id;
+        if (empty($userId)) return;
+
+        try {
+            $db = DBManagerFactory::getInstance();
+            $quotedUserId = $db->quote($userId);
+
+            $assignedRoleIds = [];
+            $hasDefaultRole = false;
+            foreach ($db->fetchAll("SELECT sysuirole_id, defaultrole FROM sysuiuserroles WHERE user_id = '$quotedUserId'") ?: [] as $userRole) {
+                $assignedRoleIds[$userRole['sysuirole_id']] = true;
+                if (!empty($userRole['defaultrole'])) $hasDefaultRole = true;
+            }
+
+            foreach (array_unique($this->newRoleIds) as $roleId) {
+                if (isset($assignedRoleIds[$roleId])) continue;
+
+                $db->insertQuery('sysuiuserroles', [
+                    'id' => SpiceUtils::createGuid(),
+                    'user_id' => $userId,
+                    'sysuirole_id' => $roleId,
+                    'defaultrole' => $hasDefaultRole ? 0 : 1
+                ]);
+                $assignedRoleIds[$roleId] = true;
+                $hasDefaultRole = true;
+            }
+        } catch (Throwable $e) {
+            # the package itself is loaded at this point, a failed role assignment must not turn the load into an error
+            LoggerManager::getLogger()->fatal('SpiceUIConfLoader: assigning the new roles to user ' . $userId . ' failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * creates the initial acl profile on a fresh system, see SpiceACLInitialProfile
+     * @return void
+     */
+    private function createInitialAclProfile(): void
+    {
+        try {
+            SpiceACLInitialProfile::createIfNoneExists();
+        } catch (Throwable $e) {
+            # the package itself is loaded at this point, a failed acl setup must not turn the load into an error
+            LoggerManager::getLogger()->fatal('SpiceUIConfLoader: creating the initial acl profile failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * the ids currently present in a table, keyed by id so a lookup costs nothing
+     * @param string $tableName
+     */
+    private function getExistingIds(string $tableName): array
+    {
+        $db = DBManagerFactory::getInstance();
+        $ids = [];
+
+        $result = $db->query("SELECT id FROM $tableName");
+
+        while ($row = $db->fetchByAssoc($result)) {
+            $ids[$row['id']] = true;
+        }
+
+        return $ids;
     }
 
     /**
@@ -404,7 +604,7 @@ class SpiceUIConfLoader
     {
         if (in_array($table, ['sysfts', 'syslangs'])) return;
 
-        /** @var \SpiceCRM\includes\SpiceDictionary\database\DBManager $db */
+        /** @var DBManager $db */
         $db = DBManagerFactory::getInstance();
 
         //$deleteWhere = "package IN('" . implode("','", $packages) . "') OR package IS NULL OR package=''";
@@ -468,27 +668,43 @@ class SpiceUIConfLoader
         SpiceDictionaryIndexes::getInstance()->reloadItems();
         SpiceDictionaryRelationships::getInstance()->reloadItems();
 
-        if(isset($response['sysdictionarydefinitions']) && is_array($response['sysdictionarydefinitions'])) {
-            foreach ($response['sysdictionarydefinitions'] as $dictionaryDef) {
+        # repair only active definitions
+        $activeDefinitions = $definitions->getDefinitions('a');
+        foreach ($this->getAffectedDefinitionIds($response) as $definitionId) {
+            $dictionaryDef = $activeDefinitions[$definitionId] ?? null;
+            if (!$dictionaryDef) continue;
 
-                $dictionaryDef = json_decode(base64_decode($dictionaryDef), true);
+            try {
+                $definitions->repair($definitionId);
+            } catch (Throwable|Exception $exception) {
+                unset($response[$dictionaryDef['tablename']]);
 
-                # repair only active definitions
-                if ($dictionaryDef['status'] != 'a') continue;
-
-                try {
-                    $definitions->repair($dictionaryDef['id']);
-                } catch (\Throwable|Exception $exception) {
-                    unset($response[$dictionaryDef['tablename']]);
-
-                    $this->loadErrors[] = ['scope' => 'dictionary', 'name' => $dictionaryDef['name'], 'mismatch' => is_callable([$exception, 'getDetails']) ? $exception->getDetails() : null, 'message' => $exception->getMessage()];
-                }
+                $this->loadErrors[] = ['scope' => 'dictionary', 'name' => $dictionaryDef['name'], 'mismatch' => is_callable([$exception, 'getDetails']) ? $exception->getDetails() : null, 'message' => $exception->getMessage()];
             }
         }
 
         foreach ($dictionaryTables as $table) {
             unset($response[$table]);
         }
+    }
+
+    /**
+     * returns the ids of the dictionary definitions a package load changes: the definitions of the package and the definitions it adds items or indexes to, e.g. new fields of a table that belongs to another package
+     * @param array $response the package records per table, each record base64 encoded JSON
+     * @return string[]
+     */
+    private function getAffectedDefinitionIds(array $response): array
+    {
+        $definitionIds = [];
+
+        foreach (['sysdictionarydefinitions' => 'id', 'sysdictionaryitems' => 'sysdictionarydefinition_id', 'sysdictionaryindexes' => 'sysdictionarydefinition_id'] as $table => $column) {
+            foreach (is_array($response[$table] ?? null) ? $response[$table] : [] as $record) {
+                $record = json_decode(base64_decode($record), true);
+                if (!empty($record[$column])) $definitionIds[$record[$column]] = true;
+            }
+        }
+
+        return array_keys($definitionIds);
     }
 
     /**
@@ -507,7 +723,7 @@ class SpiceUIConfLoader
             while ($sysmodule = $db->fetchByAssoc($sysmodulesres)) {
                 $sysmodules[] = $sysmodule['module'];
             }
-        };
+        }
 
         // process
         foreach ($sysmodules as $sysmodule) {
@@ -523,7 +739,9 @@ class SpiceUIConfLoader
 
     /**
      * Get main information about current config loaded in client
-     * package, version....
+     * package, version and the number of versioned config rows per package
+     * @return array{packages: string[], versions: string[], packagecounts: array<string, int>}
+     * @throws Exception
      */
     public function getCurrentConf()
     {
@@ -533,6 +751,7 @@ class SpiceUIConfLoader
 
         $packages = [];
         $versions = [];
+        $packageCounts = [];
 
         foreach($this->conftables as $conftable) {
             if (!in_array($conftable, $excludePackageCheck) && $db->tableExists($conftable)) {
@@ -540,6 +759,8 @@ class SpiceUIConfLoader
                 while ($row = $db->fetchByAssoc($res)) {
                     // skip system package
                     if ($row['package'] == 'system') continue;
+
+                    if (!empty($row['package'])) $packageCounts[$row['package']] = ($packageCounts[$row['package']] ?? 0) + 1;
 
                     // check if it is loaded
                     if (!empty($row['package']) && !in_array($row['package'], $packages)) {
@@ -552,7 +773,7 @@ class SpiceUIConfLoader
                 }
             }
         }
-        return ['packages' => $packages, 'versions' => $versions];
+        return ['packages' => $packages, 'versions' => $versions, 'packagecounts' => $packageCounts];
     }
 
     /**
@@ -560,25 +781,31 @@ class SpiceUIConfLoader
      * returns array with packages and versions
      * @return array[]
      * @throws Exception
-     * @throws \Exception
      */
     public function getRepositoryInfo(): array
     {
+
         $repositoriesMetadata = ['packages' => [], 'versions' => []];
 
         $db = DBManagerFactory::getInstance();
         $repositoryObjects = $db->query("SELECT * FROM sysuipackagerepositories");
 
-        while ($repository = $db->fetchByAssoc($repositoryObjects)) {
+        while($repository = $db->fetchByAssoc($repositoryObjects)){
+
             // prepare url
             $repositoryUrl = $repository['url'].'/';
 
-            $content = SpiceCurlWrapper::getRequest($repositoryUrl .'config')
-                        ->setRouteAlias('spiceuiconfloader')
-                        ->setRawOption(CURLOPT_ENCODING, SpiceCurlRequest::ENCODING_UTF8)
-                        ->setSsl(false)
-                        ->send()
-                        ->getResponse();
+            $curl = curl_init();
+            curl_setopt($curl, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+            curl_setopt($curl, CURLOPT_URL, $repositoryUrl .'config');
+            curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+            curl_setopt($curl, CURLOPT_ENCODING, "UTF-8");
+            $getJSONcontent = curl_exec($curl);
+
+            // decode content as array
+            $content = json_decode($getJSONcontent, true);
 
             // loop through content and push the versions to repositoriesMetadata array
             foreach ($content['versions'] as $version) {
@@ -597,7 +824,7 @@ class SpiceUIConfLoader
                     $repositoriesMetadata['packages'][] = ['package' => $package['package']];
                 }
             }
-        };
+        }
 
         // sort arrays
         rsort($repositoriesMetadata['versions']);

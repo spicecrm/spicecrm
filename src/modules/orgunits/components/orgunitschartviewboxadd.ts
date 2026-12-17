@@ -1,11 +1,13 @@
 /**
  * @module ModuleOrgunits
  */
-import {AfterViewInit, Component, ElementRef, Input, OnInit, SkipSelf, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, Input, OnInit, SkipSelf, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {orgunitsViewService} from "../services/orgunitsview.service";
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
 import {backend} from "../../../services/backend.service";
+import {Observable} from "rxjs";
+import {filter, switchMap, take} from "rxjs/operators";
 
 
 /**
@@ -15,6 +17,7 @@ import {backend} from "../../../services/backend.service";
     selector: 'orgunits-chart-view-box-add',
     templateUrl: '../templates/orgunitschartviewboxadd.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OrgunitsChartViewBoxAdd {
@@ -67,7 +70,7 @@ export class OrgunitsChartViewBoxAdd {
                                     orgunit_name: this.parent.getField('name')
                                 }).subscribe({
                                     next: (data) => {
-                                        this.oview.orgcharts.push(data);
+                                        this.oview.addLinkedChart(data);
                                     }
                                 });
                                 break;
@@ -103,19 +106,28 @@ export class OrgunitsChartViewBoxAdd {
                                 })
                                 break;
                             case 'selectorgchart':
-                                this.modal.openModal('ObjectModalModuleLookup').subscribe(selectModal => {
-                                    selectModal.instance.module = 'OrgCharts';
-                                    selectModal.instance.multiselect = false;
-
-                                    selectModal.instance.selectedItems.subscribe(items => {
-                                        // this.addSelectedItems(items);
-                                    });
-                                });
+                                this.selectOrgChart();
                                 break;
                         }
                     }
                 })
             }
         )
+    }
+
+    /**
+     * lets the user pick an existing org chart and hangs it below the unit
+     */
+    private selectOrgChart(): void {
+        this.modal.openModal('ObjectModalModuleLookup').pipe(
+            switchMap(selectModal => {
+                selectModal.instance.module = 'OrgCharts';
+                selectModal.instance.multiselect = false;
+                return selectModal.instance.selectedItems as Observable<{ id: string }[]>;
+            }),
+            take(1),
+            filter(items => items?.length > 0),
+            switchMap(items => this.oview.linkOrgChart(items[0].id, this.parent.id))
+        ).subscribe();
     }
 }

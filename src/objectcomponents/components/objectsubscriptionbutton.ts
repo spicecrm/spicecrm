@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {subscription} from "../../services/subscription.service";
 import {model} from "../../services/model.service";
 import {metadata} from "../../services/metadata.service";
@@ -14,6 +14,7 @@ import {metadata} from "../../services/metadata.service";
 @Component({
     selector: 'object-subscription-button',
     templateUrl: '../templates/objectsubscriptionbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectSubscriptionButton {

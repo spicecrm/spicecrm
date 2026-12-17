@@ -1,0 +1,27 @@
+{
+    "name": "spicecrm/nusoap",
+    "description": "NuSOAP 0.9.11 from the original SourceForge project (last release, 2010), tracked here as a local path package instead of loose, untracked vendor code since no maintained upstream Composer package matches this exact revision. One local patch on top: 8 properties (soap_transport_http::$fp; nusoap_server::$opData/$registeredClass; wsdl::$serviceName/$currentPortOperation/$opStatus; nusoap_client::$wsdl/$wsdlFile) that the original code only ever created dynamically are now declared, to silence PHP 8.2+ dynamic-property deprecations. Verified output-identical to the unpatched file otherwise. A general update to a modern, actively maintained SOAP library needs a separate green light before it happens.",
+    "type": "library",
+    "license": "LGPL-2.1-or-later",
+    "version": "0.9.11",
+    "homepage": "http://sourceforge.net/projects/nusoap/",
+    "authors": [
+        {
+            "name": "Dietrich Ayala",
+            "email": "dietrich@ganx4.com",
+            "homepage": "http://dietrich.ganx4.com/nusoap"
+        },
+        {
+            "name": "Scott Nichol",
+            "homepage": "http://sourceforge.net/u/snichol/profile/"
+        }
+    ],
+    "require": {
+        "php": ">=5.3.0"
+    },
+    "autoload": {
+        "classmap": [
+            "nusoap.php"
+        ]
+    }
+}

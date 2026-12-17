@@ -8,7 +8,6 @@ use SpiceCRM\includes\Middleware\ValidationMiddleware;
 $routes = [
     [
         'method'      => 'get',
-        'oldroute'       => '/productgroups/tree',
         'route'       => '/module/ProductGroups/tree',
         'class'       => ProductGroupsController::class,
         'function'    => 'getTreeNodes',
@@ -19,7 +18,6 @@ $routes = [
     ],
     [
         'method'      => 'get',
-        'oldroute'       => '/productgroups/tree/{nodeid}',
         'route'       => '/module/ProductGroups/tree/{nodeid}',
         'class'       => ProductGroupsController::class,
         'function'    => 'getTreeNodes',
@@ -47,7 +45,6 @@ $routes = [
     */
     [
         'method'      => 'get',
-        'oldroute'    => '/productgroups/{id}/productattributes/direct',
         'route'       => '/module/ProductGroups/{id}/ProductAttributes/direct',
         'class'       => ProductGroupsController::class,
         'function'    => 'ProductGetRelatedAttributes',
@@ -80,7 +77,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/ProductGroups/{id}/products',
-        'oldroute'    => '/module/ProductGroups/{id}/Products',
         'class'       => ProductGroupsController::class,
         'function'    => 'getProducts',
         'description' => 'get the products ',
@@ -157,7 +153,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/ProductGroups/{id}/productattributes/longtextgenerator',
-        'oldroute'    => '/module/ProductGroups/{id}/productattributes/longtextgenerator',
         'class'       => ProductGroupsController::class,
         'function'    => 'productParseLongTextDataType',
         'description' => 'changes datatypes to another',

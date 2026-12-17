@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, Injector} from '@angular/core';
+import {Component, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {backend} from '../../services/backend.service';
@@ -9,12 +9,20 @@ import {modal} from "../../services/modal.service";
 import {toast} from "../../services/toast.service";
 import {helper} from "../../services/helper.service";
 import {ftsconfiguration} from '../services/ftsconfiguration.service';
+import {AdministrationFTSDeleteIndexesModal} from "./administrationftsdeleteindexesmodal";
+import {SystemStatsHealthI} from "../interfaces/admincomponents.interfaces";
+import {empty} from "rxjs";
 
+/**
+ * name of the separate index the extracted content of the attachments is held in, prefixed like every other index
+ */
+const ATTACHMENTS_INDEX_MODULE = 'spiceattachments';
 
 @Component({
     selector: '[administration-ftsstatus]',
     templateUrl: '../templates/administrationftsstatus.html',
     providers: [ftsconfiguration],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationFTSStatus {
@@ -42,6 +50,22 @@ export class AdministrationFTSStatus {
      */
     public indices: any[] = [];
 
+    /**
+     * holds the health the search engine reported on the health check
+     */
+    public health: SystemStatsHealthI = {status: undefined, errors: [], warnings: []};
+
+    /**
+     * name of the separate attachments index, built from the prefix the backend reports
+     */
+    public attachmentsIndexName: string = '';
+
+    /**
+     * holds the information on the separate attachments index, kept out of the module indices since it holds files
+     * instead of the records of a module
+     */
+    public attachmentsIndex: any = null;
+
     constructor(
         public metadata: metadata,
         public language: language,
@@ -65,10 +89,13 @@ export class AdministrationFTSStatus {
 
         // reset the indices
         this.indices = [];
+        this.attachmentsIndex = null;
 
         this.backend.getRequest('admin/elastic/status').subscribe({
                 next: (response) => {
                     this.version = response.version;
+                    this.health = response.health;
+                    this.attachmentsIndexName = (response.stats?._prefix ?? '') + ATTACHMENTS_INDEX_MODULE;
 
                     // initialize
                     this.stats.tdocs = 0;
@@ -89,7 +116,7 @@ export class AdministrationFTSStatus {
                         }
                     }
                     for (let index in response.stats.indices) {
-                        this.indices.push({
+                        const indexDetails = {
                             name: index,
                             pdocs: response.stats.indices[index].primaries.docs.count,
                             psize: this.helper.humanFileSize(response.stats.indices[index].primaries.store.size_in_bytes),
@@ -99,7 +126,14 @@ export class AdministrationFTSStatus {
                             unindexed: response.stats.indexed[index]?.unindexed ? response.stats.indexed[index].unindexed : 'error: check spicecrm.log',
                             erroneous: response.stats.indexed[index]?.erroneous ? response.stats.indexed[index].erroneous : 'error: check spicecrm.log',
                             blocked: (response.settings && response.settings[index] && response.settings[index].settings.index.blocks?.read_only_allow_delete) ? true : false
-                        });
+                        };
+
+                        if (index == this.attachmentsIndexName) {
+                            this.attachmentsIndex = indexDetails;
+                            continue;
+                        }
+
+                        this.indices.push(indexDetails);
                     }
 
                     // sort the indices
@@ -135,16 +169,24 @@ export class AdministrationFTSStatus {
     }
 
     /**
-     * initialize the full index
+     * true if the separate attachments index is mapped on the elastic server
      */
-    public initialize() {
-        this.modal.confirm('Are you sure you want to initialize your FTS? It recreates new indices, so indexed data will be lost and have to be rebuild!', 'Initialize')
-            .subscribe(res => {
-                    if (res) {
-                        this.ftsconfiguration.executeAction('init');
-                    }
-                }
-            );
+    get hasAttachmentsIndex() {
+        return !!this.attachmentsIndex;
+    }
+
+    /**
+     * delete all or just the empty indexes, asking whether the attachments index goes with them
+     */
+    public initialize(emptyonly = false) {
+        this.modal.openStaticModal(AdministrationFTSDeleteIndexesModal, true, this.injector).subscribe(modalRef => {
+            modalRef.setInput('emptyOnly', emptyonly);
+            modalRef.setInput('attachmentsIndexExists', this.hasAttachmentsIndex);
+
+            modalRef.instance.response.subscribe(indexes => {
+                this.ftsconfiguration.executeAction('init', {emptyonly, ...indexes});
+            });
+        });
     }
 
 }

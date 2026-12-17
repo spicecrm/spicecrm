@@ -1,7 +1,7 @@
 /*
 SpiceUI 2021.01.001
 
-Copyright (c) 2016-present, aac services.k.s - All rights reserved.
+Copyright (c) 2016-present, SpiceCRM Flexco - All rights reserved.
 Redistribution and use in source and binary forms, without modification, are permitted provided that the following conditions are met:
 - Redistributions of source code must retain this copyright and license notice, this list of conditions and the following disclaimer.
 - Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
@@ -13,7 +13,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 /**
  * @module ModuleActivities
  */
-import {OnInit, Component, Input} from '@angular/core';
+import {OnInit, Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {timeline} from "../../services/timeline.service";
 
 /**
@@ -22,6 +22,7 @@ import {timeline} from "../../services/timeline.service";
 @Component({
     selector: 'object-timeline-item-line',
     templateUrl: '../templates/objecttimelineitemline.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTimelineItemLine {

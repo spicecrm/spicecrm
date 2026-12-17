@@ -2,17 +2,17 @@
  * @module ModuleActivities
  */
 import {
-    AfterViewInit,
-    ComponentFactoryResolver,
-    Component,
-    ElementRef,
-    NgModule,
-    ViewChild,
-    ViewContainerRef,
-    Input,
-    Output,
-    EventEmitter,
-    OnInit
+  AfterViewInit,
+  Component,
+  ElementRef,
+  NgModule,
+  ViewChild,
+  ViewContainerRef,
+  Input,
+  Output,
+  EventEmitter,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {HttpClient, HttpHeaders, HttpResponse} from "@angular/common/http";
 import {model} from '../../../services/model.service';
@@ -28,6 +28,7 @@ import {language} from '../../../services/language.service';
     selector: 'tasks-manager-task',
     templateUrl: '../templates/tasksmanagertask.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TasksManagerTask implements OnInit {
@@ -99,7 +100,7 @@ export class TasksManagerTask implements OnInit {
 
     get focusClass() {
         if (this.model.id == this.focus) {
-            return 'slds-theme--shade slds-border--right';
+            return 'slds-theme_shade slds-border_right';
         } else {
             return '';
         }

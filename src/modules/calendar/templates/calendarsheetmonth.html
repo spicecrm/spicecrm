@@ -1,43 +1,37 @@
 <div class="slds-grid slds-grid_vertical" style="height: 100%">
-    <div class="slds-border--bottom">
-        <div class="slds-grid">
-            <div class="slds-text-align--center slds-p-vertical--small slds-border--left"
-                 *ngFor="let sheetDay of sheetDays; trackBy: trackByFnDate" [ngStyle]="getDayColStyle(sheetDay.text)">{{calendar.weekdayShort(sheetDay.day)}}
-            </div>
-        </div>
+  <div class="slds-border_bottom">
+    <div class="slds-grid">
+      @for (sheetDay of sheetDays; track trackByFnDate($index, sheetDay)) {
+      <div class="slds-text-align_center slds-p-vertical_small slds-border_left" [ngStyle]="getDayColStyle(sheetDay.text)">{{calendar.weekdayShort(sheetDay.day)}}</div>
+      }
     </div>
-    <div class="slds-scrollable slds-grow">
-        <div #sheetContainer class="slds-p-vertical--medium slds-is-relative slds-height_full" style="min-height: 375px">
-                <ng-container *ngFor="let sheetWeek of monthGrid; let weekIndex = index; let lastWeek = last trackBy: trackByFnDate">
-                    <div *ngFor="let sheetDay of sheetWeek; let dayIndex = index; trackBy: trackByFnDate" class="slds-is-absolute slds-truncate" (click)="openAddModal(sheetDay.date)" [ngStyle]="getDayStyle(weekIndex, dayIndex, sheetDay.month)">
-                        <div class="slds-p-around--xx-small" [style.height.px]="offsetHeight">
-                            <a href="javascript:void(0);" class="slds-text-link--reset" (click)="gotoDay(sheetDay)" [ngStyle]="isTodayStyle(sheetDay.day, sheetDay.month)">{{sheetDay.day}}</a>
-                        </div>
-                        <div class="slds-grid slds-grid--align-center slds-is-absolute" style="bottom: 0;width: 100%" [style.height.px]="offsetHeight">
-                            <calendar-more-button *ngIf="sheetDay.events.length > 0 && sheetDay.events.length > maxEventsPerDay" [sheetday]="sheetDay" [moreevents]="sheetDay.events" [ismobileview]="calendar.isMobileView"></calendar-more-button>
-                        </div>
-                    </div>
-                    <div *ngIf="!lastWeek" class="slds-is-absolute slds-border--bottom slds-size--1-of-1" [ngStyle]="getWeekDividerStyle(weekIndex +1)"></div>
-                </ng-container>
-                <ng-container *ngFor="let sheetDay of sheetDays; trackBy: trackByFnDate">
-                    <div class="slds-is-absolute slds-border--left" [ngStyle]="getDayDividerStyle(sheetDay.index)"></div>
-                </ng-container>
-                <ng-container *ngFor="let event of ownerEvents; trackBy: trackByFn">
-                    <ng-container *ngFor="let keyValue of event.existsInRanges | keyvalue; trackBy: trackByFn">
-                        <calendar-sheet-event [event]="event" [ngStyle]="event.existsInRanges[keyValue.key].style" style="padding: 1px 0" class="spice-calendar-event"></calendar-sheet-event>
-                    </ng-container>
-                </ng-container>
-                <ng-container *ngFor="let event of userEvents; trackBy: trackByFn">
-                    <ng-container *ngFor="let keyValue of event.existsInRanges | keyvalue; trackBy: trackByFn">
-                        <calendar-sheet-event [event]="event" [ngStyle]="event.existsInRanges[keyValue.key].style" style="padding: 1px 0" class="spice-calendar-event"></calendar-sheet-event>
-                    </ng-container>
-                </ng-container>
-                <ng-container *ngFor="let event of groupwareEvents; trackBy: trackByFn">
-                    <ng-container *ngFor="let keyValue of event.existsInRanges | keyvalue; trackBy: trackByFn">
-                        <calendar-sheet-google-event *ngIf="event.type == 'google'" [event]="event" [ngStyle]="event.existsInRanges[keyValue.key].style" style="padding: 1px 0" class="spice-calendar-event"></calendar-sheet-google-event>
-                        <calendar-sheet-microsoft-event *ngIf="event.type == 'microsoft'" [event]="event" [ngStyle]="event.existsInRanges[keyValue.key].style" style="padding: 1px 0" class="spice-calendar-event"></calendar-sheet-microsoft-event>
-                    </ng-container>
-                </ng-container>
+  </div>
+  <div class="slds-scrollable slds-grow">
+    <div #sheetContainer class="slds-p-vertical_medium slds-is-relative slds-height_full" style="min-height: 375px">
+      @for (sheetWeek of monthGrid; track trackByFnDate(weekIndex, sheetWeek); let weekIndex = $index; let lastWeek = $last) { @for (sheetDay of sheetWeek; track trackByFnDate(dayIndex, sheetDay); let dayIndex = $index) {
+      <div class="slds-is-absolute slds-truncate" (click)="openAddModal(sheetDay.date)" [ngStyle]="getDayStyle(weekIndex, dayIndex, sheetDay.month)">
+        <div class="slds-p-around_xx-small" [style.height.px]="offsetHeight">
+          <a href="javascript:void(0);" class="slds-text-link_reset" (click)="gotoDay(sheetDay)" [ngStyle]="isTodayStyle(sheetDay.day, sheetDay.month)">{{sheetDay.day}}</a>
         </div>
+        <div class="slds-grid slds-grid_align-center slds-is-absolute" style="bottom: 0; width: 100%" [style.height.px]="offsetHeight">
+          @if (sheetDay.events.length > 0 && sheetDay.events.length > maxEventsPerDay) {
+          <calendar-more-button [sheetday]="sheetDay" [moreevents]="sheetDay.events" [ismobileview]="calendar.isMobileView"></calendar-more-button>
+          }
+        </div>
+      </div>
+      } @if (!lastWeek) {
+      <div class="slds-is-absolute slds-border_bottom slds-size_1-of-1" [ngStyle]="getWeekDividerStyle(weekIndex +1)"></div>
+      } } @for (sheetDay of sheetDays; track trackByFnDate($index, sheetDay)) {
+      <div class="slds-is-absolute slds-border_left" [ngStyle]="getDayDividerStyle(sheetDay.index)"></div>
+      } @for (event of ownerEvents; track trackByFn($index, event)) { @for (keyValue of event.existsInRanges | keyvalue; track trackByFn($index, keyValue)) {
+      <calendar-sheet-event [event]="event" [ngStyle]="event.existsInRanges[keyValue.key].style" style="padding: 1px 0" class="spice-calendar-event"></calendar-sheet-event>
+      } } @for (event of userEvents; track trackByFn($index, event)) { @for (keyValue of event.existsInRanges | keyvalue; track trackByFn($index, keyValue)) {
+      <calendar-sheet-event [event]="event" [ngStyle]="event.existsInRanges[keyValue.key].style" style="padding: 1px 0" class="spice-calendar-event"></calendar-sheet-event>
+      } } @for (event of groupwareEvents; track trackByFn($index, event)) { @for (keyValue of event.existsInRanges | keyvalue; track trackByFn($index, keyValue)) { @if (event.type == 'google') {
+      <calendar-sheet-google-event [event]="event" [ngStyle]="event.existsInRanges[keyValue.key].style" style="padding: 1px 0" class="spice-calendar-event"></calendar-sheet-google-event>
+      } @if (event.type == 'microsoft') {
+      <calendar-sheet-microsoft-event [event]="event" [ngStyle]="event.existsInRanges[keyValue.key].style" style="padding: 1px 0" class="spice-calendar-event"></calendar-sheet-microsoft-event>
+      } } }
     </div>
+  </div>
 </div>

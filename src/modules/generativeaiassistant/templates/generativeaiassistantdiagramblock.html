@@ -1,0 +1,8 @@
+<span #colorProbe class="slds-hide" aria-hidden="true"></span>
+@if (hasError()) {
+<generative-ai-assistant-code-block [code]="source()" language="mermaid"/>
+} @else if (svg()) {
+<div class="spice-ai-assistant-diagram slds-m-vertical_small" [innerHTML]="svg()"></div>
+} @else {
+<div class="slds-p-around_small"><system-spinner size="14"/></div>
+}

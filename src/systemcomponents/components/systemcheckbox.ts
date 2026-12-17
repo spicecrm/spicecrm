@@ -2,14 +2,15 @@
  * @module SystemComponents
  */
 import {
-    Component,
-    EventEmitter,
-    forwardRef,
-    Input,
-    Output,
-    ChangeDetectorRef,
-    ViewChild,
-    ElementRef, OnChanges, SimpleChanges, AfterViewInit
+  Component,
+  EventEmitter,
+  forwardRef,
+  Input,
+  Output,
+  ChangeDetectorRef,
+  ViewChild,
+  ElementRef, OnChanges, SimpleChanges, AfterViewInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from "../../services/language.service";
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -32,6 +33,7 @@ declare var _;
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemCheckbox implements ControlValueAccessor, OnChanges, AfterViewInit {
@@ -159,6 +161,13 @@ export class SystemCheckbox implements ControlValueAccessor, OnChanges, AfterVie
     public setCheckboxIndeterminate() {
         if (!this.inputCheckbox) return;
         this.inputCheckbox.nativeElement.indeterminate = this.indeterminate;
+    }
+
+    /**
+     * focuses the native checkbox input
+     */
+    public focus(): void {
+        this.inputCheckbox?.nativeElement.focus();
     }
 
     public click(e: MouseEvent) {

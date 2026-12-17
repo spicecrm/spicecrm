@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector, OnDestroy, OnInit
+  Component, inject, Injector, OnDestroy, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -10,17 +11,23 @@ import {broadcast} from '../../services/broadcast.service';
 import {modal} from '../../services/modal.service';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
+import {toast} from '../../services/toast.service';
 
 
 import {dictionarymanager} from '../services/dictionarymanager.service';
-import {DictionaryDefinition, DictionaryItem} from "../interfaces/dictionarymanager.interfaces";
+import {DictionaryDefinition, DictionaryItem, DictionaryReshuffleInfoI} from "../interfaces/dictionarymanager.interfaces";
 import {DomainField} from "../interfaces/domainmanager.interfaces";
-import {Subscription} from "rxjs";
+import {Observable, of, Subscription} from "rxjs";
+import {filter, map, switchMap} from "rxjs/operators";
+import {outputToObservable} from "@angular/core/rxjs-interop";
 import {DictionaryManagerFieldDefinitionModal} from "./dictionarymanagerfielddefinitionmodal";
+import {DictionaryManagerQueryModal} from "./dictionarymanagerquerymodal";
+import {DictionaryManagerReshuffleModal} from "./dictionarymanagerreshufflemodal";
 
 @Component({
     selector: 'dictionary-manager-fields',
     templateUrl: '../templates/dictionarymanagerfields.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerFields implements OnInit, OnDestroy {
@@ -34,6 +41,16 @@ export class DictionaryManagerFields implements OnInit, OnDestroy {
     public filterterm: string = '';
 
     public filterdbonly: boolean = false;
+
+    /**
+     * rest backend, used to ask what a reshuffle would cost before confirming it
+     */
+    private backend = inject(backend);
+
+    /**
+     * toast notifications, used to report that a reshuffle would change nothing
+     */
+    private toast = inject(toast);
 
     private subscription: Subscription = new Subscription();
 
@@ -87,7 +104,7 @@ export class DictionaryManagerFields implements OnInit, OnDestroy {
             Object.values(vardefDictionary.fields).forEach((f: any) => {
 
                 const def = definitions.find(d => {
-                    if (d.name == f.name) return true;
+                    if (this.getItemColumnName(d) == f.name) return true;
                     return d.addFields && d.addFields.find(a => this.translateDomainField(a.name, d) == f.name);
                 });
 
@@ -112,12 +129,12 @@ export class DictionaryManagerFields implements OnInit, OnDestroy {
         // get the database fields
         this.dictionarymanager.dictionarydatabasefields.forEach(f => {
             let def = definitions.find(d => {
-                if (d.name == f.name) return true;
+                if (this.getItemColumnName(d) == f.name) return true;
                 return d.addFields && d.addFields.find(a => this.translateDomainField(a.name, d) == f.name);
             });
             if (!def) {
                 definitions.push({
-                    id: '',
+                    id: this.modelutilities.generateGuid(),
                     name: f.name,
                     scope: 'g',
                     status: 'a',
@@ -127,7 +144,7 @@ export class DictionaryManagerFields implements OnInit, OnDestroy {
                     database: true
                 })
             } else {
-                if (def.name == f.name) {
+                if (this.getItemColumnName(def) == f.name) {
                     def.database = true;
                 } else {
                     def.addFields.find(a => this.translateDomainField(a.name, def) == f.name).database = true
@@ -162,12 +179,12 @@ export class DictionaryManagerFields implements OnInit, OnDestroy {
 
     public getRowClass(item: DictionaryItem){
         // all OK
-        if(item.defined && (item.non_db || item.database)) return 'slds-theme--success';
+        if(item.defined && (item.non_db || item.database)) return 'slds-theme_success';
 
         // db only
-        if(item.database && !item.defined && !item.isVardef) return 'slds-theme--error';
+        if(item.database && !item.defined && !item.isVardef) return 'slds-theme_error';
 
-        return 'slds-theme--warning';
+        return 'slds-theme_warning';
     }
 
     /**
@@ -212,11 +229,49 @@ export class DictionaryManagerFields implements OnInit, OnDestroy {
 
 
     /**
-     * trigger the reshuffle of the dictionary
-     * @param definition
+     * ask the backend what a reshuffle would cost and run it, confirming first only if there is data at stake
      */
     public reshuffleDictionaryDefinition() {
-        this.dictionarymanager.reshuffleDictionary(this.dictionarymanager.currentDictionaryDefinition, this.dictionaryitems.map(i => i.name));
+        const definitionId = this.dictionarymanager.currentDictionaryDefinition;
+
+        this.backend.getRequest(`dictionary/definition/${definitionId}/reshuffle`).pipe(
+            switchMap((info: DictionaryReshuffleInfoI) => this.resolveReshuffle(info)),
+            filter(confirmed => confirmed)
+        ).subscribe({
+            next: () => this.dictionarymanager.reshuffleDictionary(definitionId, this.dictionaryitems.map(i => i.name))
+        });
+    }
+
+    /**
+     * decide whether the reshuffle runs: a table already in dictionary order is reported and skipped,
+     * an empty table needs no confirmation, anything else is confirmed in the modal
+     * @param info
+     */
+    private resolveReshuffle(info: DictionaryReshuffleInfoI): Observable<boolean> {
+        if (!info.reshuffleNeeded) {
+            this.toast.sendToast(this.language.getLabel('MSG_RESHUFFLE_NOT_NEEDED'), 'info');
+            return of(false);
+        }
+
+        // an empty table has nothing to copy, so there is nothing to confirm
+        if (!info.recordCount) return of(true);
+
+        return this.confirmReshuffle(info);
+    }
+
+    /**
+     * render the reshuffle confirmation and emit what the user chose
+     * @param info
+     */
+    private confirmReshuffle(info: DictionaryReshuffleInfoI): Observable<boolean> {
+        return this.modal.openStaticModal(DictionaryManagerReshuffleModal, true, this.injector).pipe(
+            map(modalRef => {
+                modalRef.setInput('supportsDirectReshuffle', info.supportsDirectReshuffle);
+                modalRef.setInput('recordCount', info.recordCount);
+                return modalRef;
+            }),
+            switchMap(modalRef => outputToObservable<boolean>(modalRef.instance.response))
+        );
     }
 
     /**
@@ -276,6 +331,19 @@ export class DictionaryManagerFields implements OnInit, OnDestroy {
         return this.dictionarymanager.translateDomainFieldName(fieldName, dictionaryItem);
     }
 
+    /**
+     * the name of the database column an item owns, which its domain can rename: the item incoterm on the
+     * incoterms domain owns the column incoterm1, since that domain names its first field {sysdictionaryitems.name}1
+     * @param item
+     */
+    private getItemColumnName(item: DictionaryItem): string {
+        if (!item.sysdomaindefinition_id) return item.name;
+
+        const firstDomainField = this.getDomainFields(item.sysdomaindefinition_id)[0];
+
+        return firstDomainField ? this.translateDomainField(firstDomainField.name, item) : item.name;
+    }
+
     public trackByFn(index, item) {
         return item.id;
     }
@@ -291,6 +359,25 @@ export class DictionaryManagerFields implements OnInit, OnDestroy {
             if (item.isVardef) {
                 modalRef.instance.definition = this.dictionarymanager.vardefFields[this.dictionarymanager.getCurrentDefinition().name].fields[item.name];
             }
+        });
+    }
+
+    /**
+     * checks if the current dictionary definition's table is protected from direct querying
+     */
+    get isCurrentTableProtected(): boolean {
+        const tablename = this.dictionarymanager.getCurrentDefinition()?.tablename;
+        return !!tablename && this.dictionarymanager.dictionarydefinitionsprotected.includes(tablename);
+    }
+
+    /**
+     * open the query modal to run a where clause count query against the current dictionary table
+     */
+    public openQueryModal() {
+        this.modal.confirm('MSG_DICTIONARY_DIRECT_QUERY', 'MSG_DICTIONARY_DIRECT_QUERY').subscribe(answer => {
+            if (!answer) return;
+
+            this.modal.openStaticModal(DictionaryManagerQueryModal, true, this.injector);
         });
     }
 }

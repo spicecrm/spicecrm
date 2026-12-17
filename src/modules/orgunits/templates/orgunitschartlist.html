@@ -1,0 +1,7 @@
+<ul>
+  @for (row of rows(); track row.id) {
+  <li orgunits-chart-list-row [row]="row"></li>
+  } @empty {
+  <li class="slds-p-around_small slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND"/></li>
+  }
+</ul>

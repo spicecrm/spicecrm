@@ -1,0 +1,110 @@
+# SpiceCRM all-in-one image (Apache + PHP 8.4 + MariaDB + Elasticsearch)
+#
+# Bundles MySQL(-compatible) and Elasticsearch in the SAME container as the
+# SpiceCRM app, for local/dev/demo use where standing up separate DB/ES
+# containers is overkill. For anything long-lived, use Dockerfile.spicecrm
+# with real MySQL/Elasticsearch services instead - see docker/readme.txt.
+#
+# On first start, docker/allinone/entrypoint.sh:
+#   - creates database `spicecrm`, user `spicecrm`/`spicecrm` with full
+#     privileges on it (MariaDB - Debian's own drop-in mysql-server, wire
+#     compatible with the mysqli driver SpiceCRM uses)
+#   - sets the built-in Elasticsearch `elastic` user's password to `elastic`
+#   - writes both into api/config.php
+#
+# The Angular frontend is expected to be pre-built into ./app (outputPath
+# "app" in angular.json) - the ./src sources are not needed and are not
+# copied into the image.
+
+# Pinned to bookworm: Debian trixie dropped libc-client-dev, which ext-imap
+# needs to build against.
+FROM php:8.4-apache-bookworm
+
+# Debian packages that ship an init script (mariadb-server, elasticsearch)
+# try to start/stop their service during `apt-get install`. There's no init
+# system in a container build step, so make invoke-rc.d a no-op.
+RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d \
+    && chmod +x /usr/sbin/policy-rc.d
+
+# ---- system packages & PHP extensions ---------------------------------
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libc-client2007e-dev libkrb5-dev \
+        libcurl4-openssl-dev \
+        libonig-dev \
+        libzip-dev \
+        libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev \
+        libmagickwand-dev \
+        libldap2-dev \
+        libicu-dev \
+        chromium \
+        cron \
+        gnupg \
+        default-mysql-server \
+    && rm -rf /var/lib/apt/lists/* \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-configure ldap \
+    && docker-php-ext-install -j"$(nproc)" \
+        bcmath \
+        curl \
+        mbstring \
+        zip \
+        gd \
+        ldap \
+        intl \
+        soap \
+        mysqli \
+        opcache \
+    && pecl install mailparse imagick imap \
+    && docker-php-ext-enable mailparse imagick imap \
+    && a2enmod rewrite headers
+
+# ---- Elasticsearch --------------------------------------------------------
+RUN curl -fsSL https://artifacts.elastic.co/GPG-KEY-elasticsearch | gpg --dearmor -o /usr/share/keyrings/elastic.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/elastic.gpg] https://artifacts.elastic.co/packages/9.x/apt stable main" \
+        > /etc/apt/sources.list.d/elastic-9.x.list \
+    && apt-get update && apt-get install -y --no-install-recommends elasticsearch \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY docker/allinone/elasticsearch.yml /etc/elasticsearch/elasticsearch.yml
+COPY docker/allinone/jvm-heap.options /etc/elasticsearch/jvm.options.d/heap.options
+
+COPY docker/spicecrm/php.ini /usr/local/etc/php/conf.d/zz-spicecrm.ini
+COPY docker/spicecrm/000-default.conf /etc/apache2/sites-available/000-default.conf
+
+# api/cron.php every minute, as documented by api/cron.bat
+COPY docker/spicecrm/crontab /etc/cron.d/spicecrm-cron
+# strip Windows line endings from the files copied out of docker/: a CRLF crontab silently disables every cron job.
+# .gitattributes keeps them LF in the checkout; this is the safety net for checkouts made before it or with other tools
+RUN sed -i 's/\r$//' /etc/cron.d/spicecrm-cron /usr/local/etc/php/conf.d/zz-spicecrm.ini /etc/apache2/sites-available/000-default.conf \
+        /etc/elasticsearch/elasticsearch.yml /etc/elasticsearch/jvm.options.d/heap.options \
+    && chmod 0644 /etc/cron.d/spicecrm-cron \
+    && touch /var/log/spicecrm-cron.log \
+    && chown www-data:www-data /var/log/spicecrm-cron.log
+
+# ---- application code ---------------------------------------------------
+WORKDIR /var/www/html
+
+COPY index.html index-dev.html app-service-worker.js styles.css .htaccess ./
+COPY gsuite.html* opener.html outlook.html* outlook-dev.html* outlookcrm.html* ./
+COPY config/ ./config/
+COPY assets/ ./assets/
+COPY vendor/ ./vendor/
+COPY app/ ./app/
+COPY api/ ./api/
+
+RUN mkdir -p api/cache api/upload api/media api/custom \
+    && chown -R www-data:www-data /var/www/html
+
+VOLUME ["/var/www/html/api/cache", "/var/www/html/api/upload", "/var/www/html/api/media", "/var/lib/mysql", "/var/lib/elasticsearch"]
+
+COPY docker/allinone/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
+    && chmod +x /usr/local/bin/entrypoint.sh
+
+EXPOSE 80
+
+# the php:apache base image sets STOPSIGNAL SIGWINCH (Apache's graceful stop). Here PID 1 is the entrypoint, which
+# stops Apache, Elasticsearch and MariaDB on SIGTERM and would ignore SIGWINCH until docker/Kubernetes kill it.
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["entrypoint.sh"]
+CMD ["apache2-foreground"]

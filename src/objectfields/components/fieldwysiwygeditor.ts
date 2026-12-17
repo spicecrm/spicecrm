@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {AfterViewInit, Component, Input,  ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, Input, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -9,6 +9,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'field-wysiwyg-editor',
     templateUrl: '../templates/fieldwysiwygeditor.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldWYSIWYGEditor implements AfterViewInit{

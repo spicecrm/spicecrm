@@ -1,0 +1,105 @@
+<div class="slds-grid slds-wrap slds-gutters_direct-x-small">
+  <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-p-bottom_x-small">
+    <div class="slds-box slds-box_x-small slds-theme_default slds-text-align_center">
+      <div class="slds-text-title"><system-label label="LBL_AI_REQUESTS"/></div>
+      <div class="slds-text-heading_medium">{{summary()?.totals.calls ?? 0 | number}}</div>
+    </div>
+  </div>
+  <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-p-bottom_x-small">
+    <div class="slds-box slds-box_x-small slds-theme_default slds-text-align_center">
+      <div class="slds-text-title"><system-label label="LBL_INPUT_TOKENS"/></div>
+      <div class="slds-text-heading_medium">{{summary()?.totals.input_tokens ?? 0 | number}}</div>
+    </div>
+  </div>
+  <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-p-bottom_x-small">
+    <div class="slds-box slds-box_x-small slds-theme_default slds-text-align_center">
+      <div class="slds-text-title"><system-label label="LBL_OUTPUT_TOKENS"/></div>
+      <div class="slds-text-heading_medium">{{summary()?.totals.output_tokens ?? 0 | number}}</div>
+    </div>
+  </div>
+  <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4 slds-p-bottom_x-small">
+    <div class="slds-box slds-box_x-small slds-theme_default slds-text-align_center">
+      <div class="slds-text-title"><system-label label="LBL_AI_FAILED_REQUESTS"/></div>
+      <div class="slds-text-heading_medium" [class.slds-text-color_error]="summary()?.totals.errors > 0">{{summary()?.totals.errors ?? 0 | number}}</div>
+    </div>
+  </div>
+</div>
+<div class="slds-grid slds-wrap slds-gutters_direct-x-small">
+  <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2 slds-p-bottom_x-small">
+    <div class="slds-box slds-box_x-small slds-theme_default">
+      <div class="slds-text-title_bold slds-p-bottom_xx-small"><system-label label="LBL_TOKENS_PER_DAY"/></div>
+      <div style="height: 16rem">
+        <system-chart-multi-dimensional chartType="Column" [cols]="tokenCols()" stacking="stacked" [shortValues]="true" [loading]="isLoading()" padding="none">
+          @for (day of days(); track day.day) {
+          <system-chart-data-column [value]="day.day">
+            <system-chart-data-row [label]="tokenCols()[0].label" [value]="day.input_tokens"/>
+            <system-chart-data-row [label]="tokenCols()[1].label" [value]="day.output_tokens"/>
+          </system-chart-data-column>
+          }
+        </system-chart-multi-dimensional>
+      </div>
+    </div>
+  </div>
+  <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2 slds-p-bottom_x-small">
+    <div class="slds-box slds-box_x-small slds-theme_default">
+      <div class="slds-text-title_bold slds-p-bottom_xx-small"><system-label label="LBL_REQUESTS_PER_DAY"/></div>
+      <div style="height: 16rem">
+        <system-chart-multi-dimensional chartType="Column" [cols]="requestCols()" [showLegend]="false" [loading]="isLoading()" padding="none">
+          @for (day of days(); track day.day) {
+          <system-chart-data-column [value]="day.day">
+            <system-chart-data-row [label]="requestCols()[0].label" [value]="day.calls"/>
+          </system-chart-data-column>
+          }
+        </system-chart-multi-dimensional>
+      </div>
+    </div>
+  </div>
+  <div class="slds-col slds-size_1-of-1 slds-p-bottom_x-small">
+    <div class="slds-box slds-box_x-small slds-theme_default">
+      <div class="slds-text-title_bold slds-p-bottom_xx-small"><system-label label="LBL_TOKENS_PER_AGENT"/></div>
+      <div class="slds-grid slds-wrap">
+        <div class="slds-col slds-size_1-of-1 slds-large-size_2-of-3" style="height: 18rem">
+          <system-chart-multi-dimensional chartType="Bar" [cols]="tokenCols()" stacking="stacked" [shortValues]="true" [loading]="isLoading()" padding="none">
+            @for (agent of topAgents(); track agent.agent) {
+            <system-chart-data-column [value]="agent.agent">
+              <system-chart-data-row [label]="tokenCols()[0].label" [value]="agent.input_tokens"/>
+              <system-chart-data-row [label]="tokenCols()[1].label" [value]="agent.output_tokens"/>
+            </system-chart-data-column>
+            }
+          </system-chart-multi-dimensional>
+        </div>
+        <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-3" style="height: 18rem">
+          <system-spice-chart-onedimensional chartType="Doughnut" unit="%" [precision]="1" [showValues]="true" [showLegend]="true" [loading]="isLoading()" padding="none">
+            @for (share of agentShares(); track share.label) {
+            <system-chart-data-row [label]="share.label" [value]="share.percent"/>
+            }
+          </system-spice-chart-onedimensional>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slds-col slds-size_1-of-1 slds-p-bottom_x-small">
+    <div class="slds-box slds-box_x-small slds-theme_default">
+      <div class="slds-text-title_bold slds-p-bottom_xx-small"><system-label label="LBL_TOKENS_PER_USER"/></div>
+      <div class="slds-grid slds-wrap">
+        <div class="slds-col slds-size_1-of-1 slds-large-size_2-of-3" style="height: 18rem">
+          <system-chart-multi-dimensional chartType="Bar" [cols]="tokenCols()" stacking="stacked" [shortValues]="true" [loading]="isLoading()" padding="none">
+            @for (user of topUsers(); track user.user_id) {
+            <system-chart-data-column [value]="user.user_name">
+              <system-chart-data-row [label]="tokenCols()[0].label" [value]="user.input_tokens"/>
+              <system-chart-data-row [label]="tokenCols()[1].label" [value]="user.output_tokens"/>
+            </system-chart-data-column>
+            }
+          </system-chart-multi-dimensional>
+        </div>
+        <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-3" style="height: 18rem">
+          <system-spice-chart-onedimensional chartType="Doughnut" unit="%" [precision]="1" [showValues]="true" [showLegend]="true" [loading]="isLoading()" padding="none">
+            @for (share of userShares(); track share.label) {
+            <system-chart-data-row [label]="share.label" [value]="share.percent"/>
+            }
+          </system-spice-chart-onedimensional>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

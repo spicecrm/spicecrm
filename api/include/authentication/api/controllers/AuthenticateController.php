@@ -65,72 +65,42 @@ class AuthenticateController
     }
 
     /**
-     * change user password
+     * change the password of the user re-authenticated (including 2FA) by the RequireReAuthenticationMiddleware
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
      * @throws Exception
      * @throws UnauthorizedException | \Exception | ForbiddenException
      */
     public function authChangePassword(Request $req, Response $res, array $args): Response
     {
-        $parsedBody = $req->getParsedBody();
-
-        # handle tenant switch
-        if (SystemTenant::multitenancyEnabled()) {
-            SystemTenant::processTenantSwitchByUsername($parsedBody['username']);
-        }
-
-        $spiceCRMAuth = new SpiceCRMAuthenticate();
-        $userId = $spiceCRMAuth->handleCredentials($parsedBody['username'], $parsedBody['password']);
-
-        /** @var User $user */
-        $user = BeanFactory::getBean('Users', $userId);
-
-        if (!$user) {
-            throw new UnauthorizedException("User not found");
-        }
-
-        $config2FA = SpiceCRM2FAUtils::get2FAConfig();
-
-        if ($user->system_generated_password != 1 && (!empty($user->user_2fa_method) || in_array($config2FA->require_on, ['always', 'device_change']))) {
-
-            $method = $user->user_2fa_method ?: $config2FA->method;
-
-            if (!empty($parsedBody['code2fa'])) {
-                try {
-                    SpiceCRM2FAUtils::check2FACode($user, $method, $parsedBody['code2fa']);
-                } catch (UnauthorizedException $e) {
-                    throw new Exception('Invalid token', 'invalid2FACode');
-                }
-            } else {
-
-                $message = '';
-
-                switch ($method) {
-                    case 'sms':
-                        $message = 'Enter the sms code sent to your mobile device';
-                        SpiceCRM2FAUtils::send2FACodeBySMS($user);
-                        break;
-                    case 'email':
-                        $message = 'Enter the code sent to your email';
-                        SpiceCRM2FAUtils::send2FACodeByEmail($user);
-                        break;
-                    case 'one_time_password':
-                        $message = 'Enter the one-time password code displayed on the authenticator app in your mobile device';
-                        break;
-                }
-
-                DBManagerFactory::getInstance()->transactionCommit();
-
-                throw new Exception($message, 'no2FACode');
-            }
-
-        }
-        AuthenticationController::getInstance()->setCurrentUser($user);
-
-        $sugarAuthenticationObj = AuthenticationController::getInstance()->getPasswordUtilsInstance();
-        $sugarAuthenticationObj->changePassword($parsedBody['username'], $parsedBody['newPassword']);
+        AuthenticationController::getInstance()->changeCurrentUserPassword($req->getParsedBody()['newPassword']);
 
         return $res->withJson(true);
+    }
 
+    /**
+     * change the expired or system generated password of a not logged in user after checking the old password and 2FA
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws UnauthorizedException | ForbiddenException | Exception | \Exception
+     */
+    public function authChangeExpiredPassword(Request $req, Response $res, array $args): Response
+    {
+        $parsedBody = $req->getParsedBody();
+        $authController = AuthenticationController::getInstance();
+
+        $authController->authenticateForPasswordChange([
+            'username' => $parsedBody['username'],
+            'password' => $parsedBody['password'],
+            'code2fa' => $parsedBody['code2fa'] ?? null,
+        ]);
+        $authController->changeCurrentUserPassword($parsedBody['newPassword']);
+
+        return $res->withJson(true);
     }
 
     /**
@@ -208,11 +178,87 @@ class AuthenticateController
             throw new BadRequestException("User already has external only flag set");
         }
 
+        $seed->external_auth_only = 1;
+        $seed->save();
+
+        return $res->withJson(['success' => true]);
+    }
+
+    /**
+     * marks the user as external auth only
+     *
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     */
+    public function authDeleteExternalAuthOnly(Request $req, Response $res, array $args): Response
+    {
+        $seed = BeanFactory::getBean('Users', $args['id']);
+        if(!$seed){
+            throw new NotFoundException("User not found");
+        }
+
+        if(!$seed->external_auth_only){
+            throw new BadRequestException("User already has external only flag not set");
+        }
+
         $seed->external_auth_only = 0;
         $seed->save();
 
         return $res->withJson(['success' => true]);
     }
+
+    /**
+     * marks the user as allowed to impersonate other users
+     *
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     */
+    public function authSetCanImpersonate(Request $req, Response $res, array $args): Response
+    {
+        $seed = BeanFactory::getBean('Users', $args['id']);
+        if(!$seed){
+            throw new NotFoundException("User not found");
+        }
+
+        if($seed->can_impersonate){
+            throw new BadRequestException("User already has can impersonate flag set");
+        }
+
+        $seed->can_impersonate = 1;
+        $seed->save();
+
+        return $res->withJson(['success' => true]);
+    }
+
+    /**
+     * marks the user as not allowed to impersonate other users
+     *
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     */
+    public function authDeleteCanImpersonate(Request $req, Response $res, array $args): Response
+    {
+        $seed = BeanFactory::getBean('Users', $args['id']);
+        if(!$seed){
+            throw new NotFoundException("User not found");
+        }
+
+        if(!$seed->can_impersonate){
+            throw new BadRequestException("User already has can impersonate flag not set");
+        }
+
+        $seed->can_impersonate = 0;
+        $seed->save();
+
+        return $res->withJson(['success' => true]);
+    }
+
     public function authGetFormat(Request $req, Response $res, array $args): Response
     {
         return $res->withJson([

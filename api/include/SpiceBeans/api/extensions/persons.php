@@ -14,7 +14,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/{beanName}/{beanId}/vcard',
-        'oldroute'    => '/{module}/convert/{id}/to/VCard',
         'class'       => PersonsController::class,
         'function'    => 'convertToVCard',
         'description' => '',

@@ -1,11 +1,12 @@
 /**
  * @module AdminComponentsModule
  */
-import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { AdministrationLoginRestrictionIpAddresses } from './administrationloginrestrictionipaddresses';
 
 @Component({
     templateUrl: '../templates/administrationloginmanagement.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationLoginManagement implements OnInit {

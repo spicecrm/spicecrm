@@ -1,5 +1,5 @@
-import {Component, forwardRef, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
-import Ace from 'ace-builds';
+import {Component, forwardRef, Input, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import type Ace from 'ace-builds';
 import {asapScheduler} from "rxjs";
 import {libloader} from "../../services/libloader.service";
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
@@ -17,6 +17,7 @@ import {modal} from "../../services/modal.service";
     host: {
         class: 'spice-display-block'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
@@ -39,11 +40,16 @@ export class SystemSourceEditor implements OnInit, OnDestroy, ControlValueAccess
      * enable/disable formatting the code
      * @private
      */
-    @Input() private autoFormat: boolean = true;
+    @Input() public autoFormat: boolean = true;
     /**
      * flag to show the open in modal button
      */
     @Input() public canOpenInModal: boolean = true;
+    /**
+     * holds the lazily loaded ace-builds module, fetched on first init. Typed loosely because
+     * ace-builds ships `export =` typings that do not describe the interop default export shape
+     */
+    private ace: any;
     /**
      * holds ace editor instance
      */
@@ -73,36 +79,42 @@ export class SystemSourceEditor implements OnInit, OnDestroy, ControlValueAccess
 
     public ngOnInit() {
 
-        Ace.config.set('basePath', './vendor/ace-editor');
-        Ace.config.set('modePath', './vendor/ace-editor');
-        Ace.config.set('themePath', './vendor/ace-editor');
-        Ace.config.set('workerPath', './vendor/ace-editor');
+        // load ace-builds lazily so it is fetched only when a source editor is actually used
+        import('ace-builds').then((module: any) => {
+            // handle both esbuild interop (default) and plain namespace export shapes
+            this.ace = module.default ?? module;
 
-        const extensions = [
-            './vendor/ace-editor/ext-language_tools.js',
-            './vendor/ace-editor/ext-beautify.js',
-        ];
+            this.ace.config.set('basePath', './vendor/ace-editor');
+            this.ace.config.set('modePath', './vendor/ace-editor');
+            this.ace.config.set('themePath', './vendor/ace-editor');
+            this.ace.config.set('workerPath', './vendor/ace-editor');
 
-        // load necessary extensions before initializing the editor
-        this.libLoader.loadFromSource(extensions).subscribe(() => {
+            const extensions = [
+                './vendor/ace-editor/ext-language_tools.js',
+                './vendor/ace-editor/ext-beautify.js',
+            ];
 
-            this.editor = Ace.edit(this.sourceEditor.nativeElement,
-                {
-                    enableBasicAutocompletion: true,
-                    enableLiveAutocompletion: true,
-                    enableSnippets: true,
-                    value: this.sourceCode,
-                    mode: 'ace/mode/' + this.language
+            // load necessary extensions before initializing the editor
+            this.libLoader.loadFromSource(extensions).subscribe(() => {
+
+                this.editor = this.ace.edit(this.sourceEditor.nativeElement,
+                    {
+                        enableBasicAutocompletion: true,
+                        enableLiveAutocompletion: true,
+                        enableSnippets: true,
+                        value: this.sourceCode,
+                        mode: 'ace/mode/' + this.language
+                    }
+                );
+
+                if (this.autoFormat) {
+                    asapScheduler.schedule(() => this.beautify(), 500);
                 }
-            );
 
-            if (this.autoFormat) {
-                asapScheduler.schedule(() => this.beautify(), 500);
-            }
-
-            this.changeHandler = this.editor.session.on('change', () => {
-                this.sourceCode = this.editor.getValue();
-                this.onChange(this.sourceCode);
+                this.changeHandler = this.editor.session.on('change', () => {
+                    this.sourceCode = this.editor.getValue();
+                    this.onChange(this.sourceCode);
+                });
             });
         });
     }
@@ -111,6 +123,9 @@ export class SystemSourceEditor implements OnInit, OnDestroy, ControlValueAccess
      * destroy editor
      */
     public ngOnDestroy() {
+
+        // the editor may not exist yet if the component is destroyed before ace finished loading
+        if (!this.editor) return;
 
         if (this.changeHandler) {
             this.editor.session.off('change', this.changeHandler);
@@ -140,7 +155,7 @@ export class SystemSourceEditor implements OnInit, OnDestroy, ControlValueAccess
      * format html
      */
     public beautify() {
-        Ace.require('ace/ext/beautify').beautify(this.editor.session);
+        this.ace.require('ace/ext/beautify').beautify(this.editor.session);
     }
 
     /**

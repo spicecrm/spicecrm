@@ -2,7 +2,7 @@
  * @module ObjectComponents
  */
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -12,6 +12,7 @@ import {modal} from '../../services/modal.service';
 @Component({
     selector: 'object-list-header-actions-select-all-button',
     templateUrl: '../templates/objectlistheaderactionsselectallbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionsSelectAllButton {

@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input
+  Component,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import {model} from '../../services/model.service';
@@ -20,6 +21,7 @@ declare var moment: any;
     selector: 'object-optimisitclocking-modal-change',
     templateUrl: '../templates/objectoptimisticlockingmodalchange.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectOptimisticLockingModalChange {

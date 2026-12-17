@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Injector, OnInit} from '@angular/core';
+import {Component, Injector, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {modal} from '../../services/modal.service';
 import {view} from '../../services/view.service';
@@ -17,6 +17,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: 'field-gdpr',
     templateUrl: '../templates/fieldgdpr.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldGDPR extends fieldGeneric implements OnInit {

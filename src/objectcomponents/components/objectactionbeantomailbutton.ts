@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ViewContainerRef} from '@angular/core';
+import {Component, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
 import {modal} from "../../services/modal.service";
@@ -12,6 +12,7 @@ import {modal} from "../../services/modal.service";
 @Component({
     selector: 'object-action-beantomail-button',
     templateUrl: '../templates/objectactionbeantomailbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionBeanToMailButton {

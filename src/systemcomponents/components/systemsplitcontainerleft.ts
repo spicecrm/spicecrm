@@ -1,4 +1,4 @@
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'system-split-container-left',
@@ -7,6 +7,7 @@ import {Component, Input} from '@angular/core';
         '[class.slds-hide]': 'hidden',
         '[style]': 'expanded ? "width: 100%" : null'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

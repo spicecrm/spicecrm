@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpicePath
  */
-import {Component, Input, AfterViewInit, OnInit} from "@angular/core";
+import {Component, Input, AfterViewInit, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {configurationService} from "../../../services/configuration.service";
 import {broadcast} from "../../../services/broadcast.service";
@@ -14,6 +14,7 @@ import {broadcast} from "../../../services/broadcast.service";
 @Component({
     selector: "spice-path-model",
     templateUrl: "../templates/spicepathmodel.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpicePathModel {

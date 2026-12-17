@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, Component, QueryList, ViewChildren, Input, ElementRef
+  AfterViewInit, Component, QueryList, ViewChildren, Input, ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {navigation, objectTab} from '../../services/navigation.service';
 import {modal} from '../../services/modal.service';
@@ -29,6 +30,7 @@ import {animate, style, transition, trigger} from "@angular/animations";
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationTabbedBrowser {

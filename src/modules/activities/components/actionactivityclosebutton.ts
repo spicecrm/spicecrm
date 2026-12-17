@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, OnDestroy, OnInit, ViewContainerRef} from '@angular/core';
+import {Component, OnDestroy, OnInit, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
@@ -14,6 +14,7 @@ import {Subscription} from "rxjs";
 @Component({
     selector: 'action-activity-close-button',
     templateUrl: '../templates/actionactivityclosebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActionActivityCloseButton implements OnInit, OnDestroy {

@@ -4,7 +4,8 @@
 
 
 import {
-    Component, OnInit
+  Component, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modellist} from '../../services/modellist.service';
 import {modal} from '../../services/modal.service';
@@ -21,6 +22,7 @@ import {view} from "../../services/view.service";
     selector: 'object-list-header-actions-assign-modal',
     templateUrl: '../templates/objectlistheaderactionsassignmodal.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionsAssignModal implements OnInit {

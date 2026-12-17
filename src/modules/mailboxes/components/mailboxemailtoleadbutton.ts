@@ -1,7 +1,7 @@
 /**
  * @module ModuleMailboxes
  */
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {modal} from "../../../services/modal.service";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
@@ -12,6 +12,7 @@ import {MailboxEmailToLeadModal} from "./mailboxemailtoleadmodal";
 @Component({
     selector: "mailbox-email-to-lead-emailbutton",
     templateUrl: "../templates/mailboxemailtoleadbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxEmailToLeadButton {

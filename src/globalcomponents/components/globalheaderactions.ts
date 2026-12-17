@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, ViewChild, ViewContainerRef, Renderer2, ElementRef} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, Renderer2, ElementRef, ChangeDetectionStrategy} from '@angular/core';
 import {session} from '../../services/session.service';
 import {language} from '../../services/language.service';
 import {metadata} from '../../services/metadata.service';
@@ -9,6 +9,7 @@ import {metadata} from '../../services/metadata.service';
 @Component({
     selector: 'global-header-actions',
     templateUrl: '../templates/globalheaderactions.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalHeaderActions  {

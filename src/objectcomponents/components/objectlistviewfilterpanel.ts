@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component,ElementRef, OnDestroy, Renderer2} from '@angular/core';
+import {Component, ElementRef, OnDestroy, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {model} from '../../services/model.service';
@@ -21,6 +21,7 @@ declare var _: any;
     host: {
         class: 'slds-is-fixed'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewFilterPanel implements OnDestroy {

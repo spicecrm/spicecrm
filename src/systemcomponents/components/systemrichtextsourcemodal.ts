@@ -2,11 +2,12 @@
  * @module SystemComponents
  */
 import {
-    Component, ComponentRef,
-    EventEmitter,
-    Inject,
-    Injector,
-    Optional, ViewChild,
+  Component, ComponentRef,
+  EventEmitter,
+  Inject,
+  Injector,
+  Optional, ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {DomSanitizer} from '@angular/platform-browser';
@@ -19,6 +20,7 @@ import {SystemSourceEditor} from "./systemsourceeditor";
 @Component({
     selector: "system-richtext-sourcemodal",
     templateUrl: "../templates/systemrichtextsourcemodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemRichTextSourceModal {

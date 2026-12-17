@@ -26,6 +26,7 @@ import {skip} from "rxjs/operators";
 @Component({
     selector: 'object-list-split',
     templateUrl: '../templates/objectlistsplit.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListSplit implements OnDestroy, OnInit {

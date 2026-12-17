@@ -12,6 +12,7 @@ import {SystemComponents} from '../../systemcomponents/systemcomponents';
 import {DirectivesModule} from "../../directives/directives";
 
 import {AgreementsAddRevisionModal} from "./components/agreementsaddrevisionmodal";
+import {AgreementPdfFromTemplateButton} from "./actions/agreementpdffromtemplatebutton";
 
 @NgModule({
     imports: [
@@ -24,7 +25,8 @@ import {AgreementsAddRevisionModal} from "./components/agreementsaddrevisionmoda
         DirectivesModule
     ],
     declarations: [
-        AgreementsAddRevisionModal
+        AgreementsAddRevisionModal,
+        AgreementPdfFromTemplateButton
     ],
     exports: [
     ]

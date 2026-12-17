@@ -1,12 +1,13 @@
 /**
  * @module SystemComponents
  */
-import {Component, EventEmitter, Input, Output, TemplateRef} from "@angular/core";
+import {Component, EventEmitter, Input, Output, TemplateRef, ChangeDetectionStrategy} from "@angular/core";
 import {SystemTreeItemI} from "../interfaces/systemcomponents.interfaces";
 
 @Component({
     selector: "system-tree-item",
     templateUrl: "../templates/systemtreeitem.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

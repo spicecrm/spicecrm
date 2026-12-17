@@ -1,9 +1,10 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {fieldGeneric} from "../../../objectfields/components/fieldgeneric";
 
 @Component({
     selector: 'prospect-list-count-field',
     templateUrl: '../templates/prospectlistcountfield.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

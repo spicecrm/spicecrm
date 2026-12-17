@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {model} from "../../services/model.service";
@@ -18,6 +18,7 @@ declare var _;
 @Component({
     selector: 'administration-job-schedule-button',
     templateUrl: '../templates/administrationjobschedulebutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationJobScheduleButton {

@@ -1,7 +1,7 @@
 /**
  * @module ModuleDashboard
  */
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {dashboardlayout} from '../services/dashboardlayout.service';
 import {userpreferences} from "../../../services/userpreferences.service";
@@ -20,6 +20,7 @@ declare var _;
 @Component({
     selector: 'dashboard-container-header',
     templateUrl: '../templates/dashboardcontainerheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardContainerHeader {

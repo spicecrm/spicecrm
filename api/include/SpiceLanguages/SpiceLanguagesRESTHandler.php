@@ -1,12 +1,14 @@
 <?php
 namespace SpiceCRM\includes\SpiceLanguages;
 
+use Psr\Http\Message\ServerRequestInterface;
+use SpiceCRM\modules\Administration\AdministrationAccess;
 use Google\ApiCore\ApiException;
 use Google\ApiCore\ValidationException;
 use Google\Cloud\Translate\V3\Client\TranslationServiceClient;
 use Google\Cloud\Translate\V3\DocumentInputConfig;
 use Google\Cloud\Translate\V3\TranslateDocumentRequest;
-use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR;
+use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR ;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\DataStreams\StreamFactory;
 use SpiceCRM\includes\ErrorHandlers\Exception;
@@ -30,9 +32,9 @@ class SpiceLanguagesRESTHandler
      * @throws ForbiddenException
      * @throws \Exception
      */
-    public function saveLabels(array $labels)
+    public function saveLabels(array $labels, ?ServerRequestInterface $request = null)
     {
-        $this->checkAdmin();
+        AdministrationAccess::checkAdministrator($request);
 
         foreach ($labels as $label) {
             switch ($label['scope']) {
@@ -76,6 +78,14 @@ class SpiceLanguagesRESTHandler
         return true;
     }
 
+    /**
+     * delete a label and its translations
+     * @param string $id
+     * @param string $environment global or custom
+     * @return bool
+     * @throws ForbiddenException when the current user is no administrator
+     * @throws Exception when a delete fails
+     */
     public function deleteLabel($id, $environment = 'global')
     {
         $this->checkAdmin();
@@ -90,7 +100,7 @@ class SpiceLanguagesRESTHandler
                 break;
         }
 
-        $sql = "DELETE FROM $table WHERE id = '$id'";
+        $sql = "DELETE FROM $table WHERE id = {$this->db->quoted($id)}";
         $res = $this->db->query($sql);
         if (!$res) {
             throw new Exception($this->db->last_error);
@@ -106,7 +116,7 @@ class SpiceLanguagesRESTHandler
                 break;
         }
 
-        $sql = "DELETE FROM $table WHERE syslanguagelabel_id = '$id'";
+        $sql = "DELETE FROM $table WHERE syslanguagelabel_id = {$this->db->quoted($id)}";
         $res = $this->db->query($sql);
         if (!$res) {
             throw new Exception($this->db->last_error);
@@ -115,32 +125,40 @@ class SpiceLanguagesRESTHandler
         return true;
     }
 
-    //url: http://localhost/spicecrm_dev/KREST/syslanguages/labels/search/bla
+    /**
+     * search labels by name or translation text
+     * @param string $search_term
+     * @param bool $with_translations
+     * @return array
+     * @throws ForbiddenException when the current user is no administrator
+     * @throws Exception when the query fails
+     */
     public function searchLabels($search_term, $with_translations = true)
     {
         $this->checkAdmin();
+        $searchPattern = $this->db->quoted('%' . $search_term . '%');
 
         $ret = [];
         $sql = "SELECT lbl.id, lbl.name, 'global' scope 
                 FROM syslanguagelabels lbl 
                 LEFT JOIN syslanguagetranslations trans ON(lbl.id = trans.syslanguagelabel_id)
                 LEFT JOIN syslanguagecustomtranslations ctrans ON(lbl.id = ctrans.syslanguagelabel_id)
-                WHERE lbl.name LIKE '%$search_term%' OR 
-                  trans.translation_default LIKE '%$search_term%' OR
-                  trans.translation_short LIKE '%$search_term%' OR
-                  trans.translation_long LIKE '%$search_term%'OR 
-                  ctrans.translation_default LIKE '%$search_term%' OR
-                  ctrans.translation_short LIKE '%$search_term%' OR
-                  ctrans.translation_long LIKE '%$search_term%'
+                WHERE lbl.name LIKE $searchPattern OR 
+                  trans.translation_default LIKE $searchPattern OR
+                  trans.translation_short LIKE $searchPattern OR
+                  trans.translation_long LIKE $searchPattern OR 
+                  ctrans.translation_default LIKE $searchPattern OR
+                  ctrans.translation_short LIKE $searchPattern OR
+                  ctrans.translation_long LIKE $searchPattern
                 # GROUP BY  lbl.id, lbl.name, source # needs all selected fields to be compatible with oracle, mssql etc...
                 UNION (
                     SELECT lblc.id, lblc.name, 'custom' scope 
                     FROM syslanguagecustomlabels lblc 
                     LEFT JOIN syslanguagecustomtranslations transc ON(lblc.id = transc.syslanguagelabel_id)
-                    WHERE lblc.name LIKE '%$search_term%' OR 
-                      translation_default LIKE '%$search_term%' OR
-                      translation_short LIKE '%$search_term%' OR
-                      translation_long LIKE '%$search_term%'
+                    WHERE lblc.name LIKE $searchPattern OR 
+                      translation_default LIKE $searchPattern OR
+                      translation_short LIKE $searchPattern OR
+                      translation_long LIKE $searchPattern
                     # GROUP BY lblc.id, lblc.name, source # needs all selected fields to be compatible with oracle, mssql etc...
                 )
                 ORDER BY name ASC, scope ASC";
@@ -158,7 +176,7 @@ class SpiceLanguagesRESTHandler
                     else
                         $table = 'syslanguagecustomtranslations';
 
-                    $_sql = "SELECT * FROM $table WHERE syslanguagelabel_id = '{$row['id']}'";
+                    $_sql = "SELECT * FROM $table WHERE syslanguagelabel_id = {$this->db->quoted($row['id'])}";
                     $_res = $this->db->query($_sql);
                     while ($_row = $this->db->fetchByAssoc($_res)) {
                         $row[$scope . '_translations'][] = $_row;
@@ -393,14 +411,16 @@ class SpiceLanguagesRESTHandler
 
     /**
      * retrieve label by name
-     * @param $labelName string
+     * @param string $labelName
+     * @param string|null $language
+     * @return array|int the label with its translations, or 0 when not found
      */
     public function retrieveLabelDataByName($labelName, $language = null)
     {
-        $query = $this->db->query("SELECT syslanguagelabels.*, 'global' scope FROM syslanguagelabels WHERE name = '$labelName'");
+        $query = $this->db->query("SELECT syslanguagelabels.*, 'global' scope FROM syslanguagelabels WHERE name = {$this->db->quoted($labelName)}");
         $label = $this->db->fetchByAssoc($query);
         if (!$label) {
-            $query = $this->db->query("SELECT syslanguagecustomlabels.*, 'custom' scope FROM syslanguagecustomlabels WHERE name = '$labelName'");
+            $query = $this->db->query("SELECT syslanguagecustomlabels.*, 'custom' scope FROM syslanguagecustomlabels WHERE name = {$this->db->quoted($labelName)}");
             $label = $this->db->fetchByAssoc($query);
         }
         if (!$label) return 0;
@@ -414,9 +434,9 @@ class SpiceLanguagesRESTHandler
 
             $addWhere = '';
             if(!empty($language)){
-                $addWhere.= " AND syslanguage='{$language}'";
+                $addWhere.= " AND syslanguage={$this->db->quoted($language)}";
             }
-            $query = "SELECT * FROM $table WHERE syslanguagelabel_id = '{$label['id']}'".$addWhere;
+            $query = "SELECT * FROM $table WHERE syslanguagelabel_id = {$this->db->quoted($label['id'])}".$addWhere;
             $result = $this->db->query($query);
             while ($translation = $this->db->fetchByAssoc($result)) {
                 $label[$scope . '_translations'][] = $translation;

@@ -1,0 +1,10 @@
+<div class="slds-box_border slds-p-around_xx-small">
+    <div class="slds-grid slds-grid_vertical-align-center slds-p-around_xx-small">
+        <system-icon [module]="module()" size="x-small" divClass="slds-align_absolute-center slds-p-right_xx-small"/>
+        @if (loading()) {
+            <system-spinner [size]="12"/>
+        } @else {
+            <span [system-model-popover]="true" [module]="module()" [id]="id()">{{summaryText()}}</span>
+        }
+    </div>
+</div>

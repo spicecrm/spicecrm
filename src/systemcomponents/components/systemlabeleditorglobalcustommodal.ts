@@ -1,10 +1,11 @@
 /**
  * @module SystemComponents
  */
-import {Component, OnInit,EventEmitter} from '@angular/core';
+import {Component, OnInit, EventEmitter, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     templateUrl: "../templates/systemlabeleditorglobalcustommodal.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemLabelEditorGlobalCustomModal {

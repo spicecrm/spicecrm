@@ -1,0 +1,45 @@
+<div class="slds-dropdown-trigger slds-dropdown-trigger_click" [class.slds-is-open]="isOpen()">
+  @if (isIconButton()) {
+  <button class="slds-button slds-button_icon" [class.slds-button_icon-border-filled]="isBordered()" [disabled]="!parentType()" system-title="LBL_EMAIL_USE_TEMPLATE" (click)="toggle()">
+    <system-button-icon icon="insert_template"/>
+  </button>
+  } @else {
+  <button class="slds-button slds-button_neutral" [disabled]="!parentType()" (click)="toggle()">
+    <system-button-icon icon="insert_template" [position]="'left'"/>
+    <span class="slds-truncate">
+      <system-label label="LBL_EMAIL_USE_TEMPLATE"/>
+    </span>
+    <system-button-icon icon="down" [position]="'right'"/>
+  </button>
+  }
+  @if (isOpen()) {
+  <div class="slds-dropdown slds-dropdown_medium" [class.slds-dropdown_left]="!isIconButton()" [class.slds-dropdown_right]="isIconButton()" [class.slds-dropdown_bottom]="!isIconButton() && isOpenUpward()" role="menu">
+    <div class="slds-p-horizontal_small slds-p-vertical_x-small">
+      <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
+        <system-utility-icon icon="search" size="x-small" addclasses="slds-input__icon slds-input__icon_left"/>
+        <input type="search" class="slds-input" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" system-placeholder="LBL_EMAIL_SEARCH_TEMPLATES" system-autofocus/>
+      </div>
+    </div>
+    @if (isLoading()) {
+    <system-spinner size="12" class="slds-grid slds-p-around_small"/>
+    } @else {
+    <div class="slds-dropdown_length-10 slds-scrollable_y">
+      @for (group of groups(); track group.label) {
+      <div class="slds-dropdown__header" role="separator">
+        <span class="slds-text-title_caps">{{group.label}}</span>
+      </div>
+      <ul class="slds-dropdown__list" role="group">
+        @for (template of group.templates; track template.id) {
+        <li class="slds-dropdown__item" role="presentation">
+          <a href="javascript:void(0);" role="menuitem" (click)="select(template)"><span class="slds-truncate" [title]="template.name">{{template.name}}</span></a>
+        </li>
+        }
+      </ul>
+      } @empty {
+      <div class="slds-p-around_small slds-text-color_weak"><system-label label="MSG_NO_RECORDS_FOUND"/></div>
+      }
+    </div>
+    }
+  </div>
+  }
+</div>

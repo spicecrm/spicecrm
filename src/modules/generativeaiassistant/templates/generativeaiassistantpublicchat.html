@@ -1,0 +1,93 @@
+<div class="slds-grid slds-grid_vertical slds-height_full slds-theme_default slds-is-relative">
+  @if (noMessages()) {
+  <div class="slds-grow slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-p-around_medium">
+    <div class="slds-size_1-of-1 slds-medium-size_2-of-3 slds-large-size_1-of-2">
+      <div class="slds-grid slds-grid_align-center slds-m-bottom_small">
+        <generative-ai-assistant-icon variant="mark" size="48px"/>
+      </div>
+      <p class="slds-text-heading_medium slds-text-align_center slds-m-bottom_large">
+        <system-label label="LBL_AI_ASSISTANT_PUBLIC_INTRO"/>
+      </p>
+      <ng-container [ngTemplateOutlet]="messageInputArea"/>
+    </div>
+  </div>
+  } @else {
+  <div class="slds-is-absolute" style="top: 0.5rem; left: 0.5rem; z-index: 1;">
+    <div class="slds-dropdown-trigger slds-dropdown-trigger_click" system-dropdown-trigger>
+      <button class="slds-button slds-button_icon" aria-haspopup="true" system-title="LBL_MORE">
+        <system-button-icon icon="down"/>
+      </button>
+      <div class="slds-dropdown slds-dropdown_left">
+        <ul class="slds-dropdown__list" role="menu">
+          <li class="slds-dropdown__item" role="presentation" (click)="startNewConversation()">
+            <a href="javascript:void(0);" role="menuitem" tabindex="0">
+              <span class="slds-truncate"><system-label label="LBL_AI_ASSISTANT_CLEAR_HISTORY"/></span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <section role="log" class="slds-chat spice-ai-assistant-chat slds-grow slds-scrollable_y" #scrollcontainer>
+    <ul class="slds-chat-list slds-p-around_x-small">
+
+      @for (chatMessage of messages(); track chatMessage.id) {
+        @if (chatMessage.role == 'user') {
+        <li class="slds-chat-listitem slds-chat-listitem_outbound">
+          <generative-ai-assistant-user-message [message]="chatMessage"/>
+        </li>
+        } @else {
+        <li class="slds-chat-listitem slds-chat-listitem_inbound">
+          <div class="slds-chat-message slds-size_1-of-1">
+            <span aria-hidden="true" class="slds-avatar slds-avatar_circle slds-chat-avatar">
+              <generative-ai-assistant-icon variant="mark" size="20px"/>
+            </span>
+            <div class="slds-chat-message__body slds-grow" style="min-width: 0; max-width: 100%;">
+              <generative-ai-assistant-message-text [message]="chatMessage" [pendingLabel]="isVerifying() ? 'LBL_AI_ASSISTANT_VERIFYING' : 'LBL_AI_ASSISTANT_THINKING'"/>
+              @if (chatMessage.questions?.length) {
+              <generative-ai-assistant-questions
+                  [questions]="chatMessage.questions"
+                  [disabled]="busy() || !!chatMessage.questionsAnswered"
+                  (answers$)="answerQuestions(chatMessage, $event)"
+              />
+              }
+            </div>
+          </div>
+        </li>
+        }
+      }
+    </ul>
+  </section>
+
+  <div class="slds-p-around_x-small slds-shrink-none">
+    <ng-container [ngTemplateOutlet]="messageInputArea"/>
+  </div>
+  }
+</div>
+
+<ng-template #messageInputArea>
+  <div class="slds-is-relative">
+    <system-input-textarea
+        #messageinput
+        class="slds-size_1-of-1"
+        [rows]="3"
+        [placeholder]="effectivePlaceholder()"
+        [ngModel]="inputText()"
+        (ngModelChange)="inputText.set($event)"
+        [disabled]="busy()"
+        (keydown.enter)="onEnterKey($event)"
+    />
+    <div class="slds-grid slds-grid_vertical-align-center slds-is-absolute" style="right: 0.75rem; bottom: 0.75rem;">
+      @if (busy()) {
+      <button class="slds-button slds-button_icon slds-button_icon-brand" style="border-radius: 50%;" system-title="LBL_AI_ASSISTANT_STOP" (click)="stop()">
+        <system-button-icon icon="stop"/>
+      </button>
+      } @else if (canSend()) {
+      <button class="slds-button slds-button_icon slds-button_icon-brand" style="border-radius: 50%;" system-title="LBL_SEND" (click)="send()">
+        <system-button-icon icon="send"/>
+      </button>
+      }
+    </div>
+  </div>
+</ng-template>

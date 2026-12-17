@@ -1,7 +1,7 @@
 /**
  * @module ModuleHome
  */
-import {Component, Renderer2, ElementRef} from '@angular/core';
+import {Component, Renderer2, ElementRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
 import {assistant} from '../../../services/assistant.service';
@@ -9,6 +9,7 @@ import {assistant} from '../../../services/assistant.service';
 @Component({
     selector: 'home-assistant-filter',
     templateUrl: '../templates/homeassistantfilter.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HomeAssistantFilter {

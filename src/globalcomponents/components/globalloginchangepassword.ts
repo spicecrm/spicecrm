@@ -1,14 +1,15 @@
 /**
  * @module GlobalComponents
  */
-import {Component, ComponentRef, Input, Optional} from '@angular/core';
+import {Component, ComponentRef, Input, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {loginService} from '../../services/login.service';
 import {configurationService} from '../../services/configuration.service';
 import {session} from '../../services/session.service';
 import {HttpClient} from "@angular/common/http";
 import {toast} from '../../services/toast.service';
 import {language} from '../../services/language.service';
-import {Subscription} from 'rxjs';
+import {Observable, Subscription} from 'rxjs';
+import {LoginPasswordCredentialsI} from "../interfaces/globalcomponents.interfaces";
 import {GlobalLogin} from "./globallogin";
 import {backend} from "../../services/backend.service";
 
@@ -18,6 +19,7 @@ import {backend} from "../../services/backend.service";
 @Component({
     selector: 'global-login-change-password',
     templateUrl: '../templates/globalloginchangepassword.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalLoginChangePassword {
@@ -130,8 +132,7 @@ export class GlobalLoginChangePassword {
      */
     public close(password?: string) {
         if (!!password && this.loginComponent) {
-            this.loginComponent.password = password;
-            this.loginComponent.login();
+            this.loginComponent.loginWithNewPassword(password);
         }
         this.self.destroy();
     }
@@ -164,30 +165,54 @@ export class GlobalLoginChangePassword {
 
         this.isPosting = true;
         this.subscriptions.add(
-            this.backend.postRequest('authentication/changepassword', null, {
-                username: this.username ?? this.session.authData.userName,
-                password: this.password,
-                newPassword: this.newPassword,
-                code2fa: this.code2fa
-            }).subscribe({
+            this.postPasswordChange().subscribe({
                 next: (res) => {
                     this.toast.sendToast(this.getLabel('MSG_PWD_CHANGED_SUCCESSFULLY'), 'success', '', 5);
                     this.close(this.newPassword);
                 },
                 error: (err: any) => {
                     switch (err.error?.error?.errorCode) {
-                        case 'no2FACode':
+                        case 4: // 2FA code required
                             this.twoFactorAuthCodeRequired = true;
                             this.toast.sendToast(err.error.error.message, 'success');
                             break;
-                        case 'invalid2FACode':
+                        case 'invalid2FACode': // wrong 2FA code
                             this.toast.sendToast('MSG_INVALID_CODE', 'error');
+                            break;
+                        case 1: // wrong old password before login
+                        case 'reAuthenticationFailed': // wrong old password when logged in
+                            this.toast.sendToast('MSG_INVALID_OLD_PASSWORD', 'error');
                             break;
                     }
                      this.isPosting = false;
                 }
             })
         );
+    }
+
+    /**
+     * post the new password, re-authenticated when logged in, with the old credentials for the expired password before login
+     */
+    private postPasswordChange(): Observable<boolean> {
+        const credentials: LoginPasswordCredentialsI = {
+            type: 'credentials',
+            username: this.username ?? this.session.authData.userName,
+            password: this.password,
+            code2fa: this.code2fa,
+            rememberDevice: false,
+            keepMeLoggedIn: false
+        };
+
+        if (!this.session.authData.sessionId) {
+            return this.backend.postRequest('authentication/expiredpassword', null, {
+                username: credentials.username,
+                password: credentials.password,
+                newPassword: this.newPassword,
+                code2fa: credentials.code2fa
+            });
+        }
+
+        return this.backend.postRequest('authentication/changepassword', null, {newPassword: this.newPassword}, undefined, this.loginService.generateReAuthHeaders(credentials));
     }
 
     /**

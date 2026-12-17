@@ -2,35 +2,44 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewChecked,
-    NgZone,
-    AfterViewInit,
-    Component, ElementRef, Input, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  QueryList,
+  Signal,
+  ViewChild,
+  ViewChildren,
+  ChangeDetectionStrategy
 } from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
 import {navigation, objectTab} from '../../services/navigation.service';
 
-import {GlobalNavigationTabbedMenuTab} from "./globalnavigationtabbedmenutab";
-import {GlobalNavigationTabbedMoreTab} from "./globalnavigationtabbedmoretab";
 import {GlobalNavigationTabbedSubtabItem} from "./globalnavigationtabbedsubtabitem";
 import {GlobalNavigationTabbedSubTabMoreTab} from "./globalnavigationtabbedsubtabmoretab";
-import {Subscription} from "rxjs";
 
+/**
+ * renders the sub tab bar for the tabbed navigation with the sub tabs of the passed in parent tab
+ */
 @Component({
     selector: 'global-navigation-tabbed-subtabs',
     templateUrl: '../templates/globalnavigationtabbedsubtabs.html',
     host: {
         '(window:resize)': 'handleResize()'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class GlobalNavigationTabbedSubtabs implements OnDestroy {
+export class GlobalNavigationTabbedSubtabs {
 
     /**
      * the parent tab object
      */
-    @Input()public parenttab: objectTab;
+    public parenttab = input<objectTab>();
 
     /**
      * reference to the navigation tabs
@@ -43,73 +52,48 @@ export class GlobalNavigationTabbedSubtabs implements OnDestroy {
     @ViewChild(GlobalNavigationTabbedSubTabMoreTab)public subMenuMore: GlobalNavigationTabbedSubTabMoreTab;
 
     /**
-     * the component subscriptions
+     * the sub tabs of the parent tab with the pinned ones first, recalculated only when the tabs or the parent tab change
      */
-   public subscriptions: Subscription = new Subscription();
-
-   public stable: boolean = true;
-
-    constructor(public metadata: metadata,public language: language,public navigation: navigation,public elementRef: ElementRef,public ngZone: NgZone) {
-
-        this.subscriptions.add(
-            this.navigation.objectTabsChange$.subscribe(changed => {
-                // little bit of an ugly trick to come after the change detection run
-                window.setTimeout(() => {
-                    this.handleResize();
-                });
-            })
-        );
-
-        /*
-        * ToDo: check if this is needed
-        */
-        /*
-        this.subscriptions.add(
-            this.ngZone.onStable.subscribe(stable => {
-                this.handleResize();
-            })
-        );
-        */
-    }
-
-    /**
-     * determine the overflow and sizing
-     * ToDo: removed because that caused performance issues
-     */
-    /*
-    public ngAfterViewChecked(): void {
-        window.setTimeout(() => {
-           this.handleResize();
-        });
-    }
-    */
-
-    /**
-     * unsubscribe
-     */
-    public ngOnDestroy(): void {
-        this.subscriptions.unsubscribe();
-    }
-
-    /**
-     * returns the subtabs
-     */
-    get subtabs() {
-        return this.navigation.getSubTabs(this.parenttab?.id).sort((t1, t2) => {
+    public subtabs: Signal<objectTab[]> = computed(() => {
+        this.navigation.objectTabsRevision();
+        return this.navigation.getSubTabs(this.parenttab()?.id).sort((t1, t2) => {
             if ((t1.pinned && t2.pinned) || (!t1.pinned && !t2.pinned)) return 0;
-            if (t1.pinned) return -1;
-            if (t2.pinned) return 1;
+            return t1.pinned ? -1 : 1;
         });
-    }
+    });
 
     /**
-     * a tracker function for the for loop
-     *
-     * @param index
-     * @param item
+     * the metadata service
      */
-   public trackByFn(index, item) {
-        return item.id;
+    public metadata = inject(metadata);
+
+    /**
+     * the language service
+     */
+    public language = inject(language);
+
+    /**
+     * the navigation service
+     */
+    public navigation = inject(navigation);
+
+    /**
+     * the element reference of the component
+     */
+    public elementRef = inject(ElementRef);
+
+    /**
+     * the destroy reference used to clean up the subscriptions
+     */
+    private destroyRef = inject(DestroyRef);
+
+    constructor() {
+        this.navigation.objectTabsChange$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+            // little bit of an ugly trick to come after the change detection run
+            window.setTimeout(() => {
+                this.handleResize();
+            });
+        });
     }
 
     /**

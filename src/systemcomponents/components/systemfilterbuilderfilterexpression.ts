@@ -1,28 +1,30 @@
 /**
  * @module WorkbenchModule
  */
-import {
-    Component, EventEmitter, Input, OnInit, Output
-} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy, input} from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
+import {SystemFilterBuilderFilterExpressionFields} from './systemfilterbuilderfilterexpressionfields';
 
 @Component({
     selector: 'system-filter-builder-expression',
     templateUrl: '../templates/systemfilterbuilderfilterexpression.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemFilterBuilderFilterExpression implements OnInit {
 
     /**
+     * true to offer the extended fields: non-db fields, links and linked fields, grouped
+     */
+    public showExtendedFields = input<boolean>(false);
+
+
+    /**
      * the module we are attaching this filter to
      */
     @Input() public module: string;
-    /**
-     * flag to display all fields
-     */
-    @Input() public displayAllFields: boolean = false;
 
     /**
      * the durrect set filter expression
@@ -33,6 +35,16 @@ export class SystemFilterBuilderFilterExpression implements OnInit {
      * the selected operator type .. this is determined by the field definitions
      */
     public operatortype = 'default';
+
+    /**
+     * the module of the field the condition checks, the module at the end of the links for a field behind a link
+     */
+    public targetModule: string;
+
+    /**
+     * the name of the field the condition checks, a field of targetModule
+     */
+    public targetField: string;
 
     @Output() public expressionDeleted: EventEmitter<any> = new EventEmitter<any>();
 
@@ -362,7 +374,12 @@ export class SystemFilterBuilderFilterExpression implements OnInit {
      * @param field
      */
     public determineOperatorType(field) {
-        let fieldtype = this.metadata.getFieldDefs(this.module, field);
+        // a field behind a link is checked by the definition of the field in the module the links lead to
+        const fieldPath = SystemFilterBuilderFilterExpressionFields.resolveFieldPath(this.metadata, field);
+        this.targetModule = fieldPath?.module ?? this.module;
+        this.targetField = fieldPath?.field ?? field;
+
+        let fieldtype = this.metadata.getFieldDefs(this.targetModule, this.targetField);
         if (!fieldtype) {
             this.operatortype = 'default';
             return;
@@ -388,6 +405,7 @@ export class SystemFilterBuilderFilterExpression implements OnInit {
                 break;
             case 'relate':
             case 'linked':
+            case 'linkeduser':
                 this.operatortype = 'relate';
                 break;
             default:

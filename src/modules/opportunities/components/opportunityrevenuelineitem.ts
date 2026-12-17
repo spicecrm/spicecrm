@@ -1,7 +1,7 @@
 /**
  * @module ModuleOpportunities
  */
-import {Component, Input, Output, EventEmitter, OnChanges} from "@angular/core";
+import {Component, Input, Output, EventEmitter, OnChanges, ChangeDetectionStrategy} from "@angular/core";
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
 import {language} from "../../../services/language.service";
@@ -14,6 +14,7 @@ import {view} from "../../../services/view.service";
     selector: '[opportunity-revenue-line-item]',
     templateUrl: "../templates/opportunityrevenuelineitem.html",
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class OpportunityRevenueLineItem implements OnChanges {

@@ -75,6 +75,9 @@ class LogViewController{
         $entries = [];
         while($entry = $db->fetchByAssoc($entriesObj)) {
             $entry['is_active'] = boolval($entry['is_active']);
+            if (str_contains($entry['route'], '%')) {
+                $entry['route'] = str_replace('%', '*', $entry['route']);
+            }
             $entries[] = $entry;
         };
         return $res->withJson($entries);
@@ -109,6 +112,10 @@ class LogViewController{
         $body['id'] = $args['id'];
         // mingle is active
         $body['is_active'] = $body['is_active'] === true || $body['is_active'] == '1' ? 1 : 0;
+
+        if (str_contains($body['route'], '*') && $body['route'] != '*') {
+            $body['route'] = str_replace('*', '%', $body['route']);
+        }
 
         // run the query
         $db->upsertQuery('sysapilogconfig', ['id' => $args['id']], $body);

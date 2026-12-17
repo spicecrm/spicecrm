@@ -1,0 +1,170 @@
+<div class="slds-grid slds-grid_vertical" style="height: 100%">
+  <div class="slds-grid slds-wrap slds-gutters_direct-xx-small slds-p-around_x-small slds-shrink-none">
+    <div class="slds-form-element__control slds-size_1-of-4 slds-p-left_xxx-small">
+      <label class="slds-form-element__label">
+        <abbr class="slds-required">*</abbr>
+        <system-label label="LBL_SCOPE" />
+      </label>
+      <div class="slds-select_container">
+        <select disabled class="slds-select" [(ngModel)]="validation().scope">
+          <option value="g"><system-label label="LBL_GLOBAL" /></option>
+          <option value="c"><system-label label="LBL_CUSTOM" /></option>
+        </select>
+      </div>
+    </div>
+    <div class="slds-col slds-grow slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_NAME" /></label>
+      <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_right">
+        <input type="text" disabled [(ngModel)]="validation().name" class="slds-input" />
+      </div>
+    </div>
+    <div class="slds-col slds-size_1-of-4 slds-form-element">
+      <label class="slds-form-element__label"><system-label label="LBL_TYPE" /></label>
+      <div class="slds-form-element__control">
+        <input type="text" disabled [(ngModel)]="validation().validation_type" class="slds-input" />
+      </div>
+    </div>
+    <div class="slds-form-element__control slds-grid slds-size_1-of-4 slds-p-left_xxx-small">
+      <div class="slds-grow">
+        <label class="slds-form-element__label"><system-label label="LBL_SORTEDBY" /></label>
+        <div class="slds-select_container">
+          <select class="slds-select" [(ngModel)]="validation().order_by" (ngModelChange)="sortValues()">
+            <option value="sequence"><system-label label="LBL_SEQUENCE" /></option>
+            <option value="enumvalue"><system-label label="LBL_VALUE" /></option>
+            <option value="label"><system-label label="LBL_LABEL" /></option>
+          </select>
+        </div>
+      </div>
+      <div class="slds-m-left_xx-small">
+        <label class="slds-form-element__label"><system-label label="LBL_DIRECTION" /></label>
+        <div class="slds-select_container">
+          <select class="slds-select" [(ngModel)]="validation().sort_flag" (ngModelChange)="sortValues()">
+            <option value="asc"><system-label label="LBL_ASCENDING" /></option>
+            <option value="desc"><system-label label="LBL_DESCENDING" /></option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slds-col slds-grow slds-scrollable_y" style="min-height: 0">
+    <table class="slds-table slds-table_fixed-layout slds-table_bordered slds-table_header-fixed">
+      <thead>
+        <tr class="slds-line-height_reset">
+          <th style="width: 4rem" scope="col"></th>
+          @if (validation().validation_type == 'enum' || validation().validation_type == 'options') {
+          <th class="" scope="col">
+            <div class="slds-truncate slds-th__action slds-p-horizontal_x-small"><system-label label="LBL_VALUE" /></div>
+          </th>
+          } @if (view() == 'extended') {
+          <th class="" scope="col">
+            <div class="slds-truncate slds-th__action slds-p-horizontal_x-small"><system-label label="LBL_TYPE" /></div>
+          </th>
+          } @if (view() == 'core') {
+          <th class="" scope="col">
+            <div class="slds-truncate slds-th__action slds-p-horizontal_x-small"><system-label label="LBL_LABEL" /></div>
+          </th>
+          } @if (view() == 'extended') {
+          <th class="" scope="col">
+            <div class="slds-truncate slds-th__action slds-p-horizontal_x-small"><system-label label="LBL_ICON" /></div>
+          </th>
+          } @if (view() == 'extended') {
+          <th class="" scope="col">
+            <div class="slds-truncate slds-th__action slds-p-horizontal_x-small"><system-label label="LBL_COLOR" /></div>
+          </th>
+          } @if (view() == 'core') {
+          <th class="" scope="col">
+            <div class="slds-truncate slds-th__action slds-p-horizontal_x-small"><system-label label="LBL_COMMENT" /></div>
+          </th>
+          } @if (view() == 'extended') {
+          <th class="" scope="col">
+            <div class="slds-truncate slds-th__action slds-p-horizontal_x-small"><system-label label="LBL_VERSION" /></div>
+          </th>
+          } @if (view() == 'extended') {
+          <th class="" scope="col">
+            <div class="slds-truncate slds-th__action slds-p-horizontal_x-small"><system-label label="LBL_PACKAGE" /></div>
+          </th>
+          }
+          <th class="slds-text-align_center" style="width: 2rem" scope="col">
+            <system-utility-icon [icon]="view() == 'extended' ? 'chevronleft' : 'chevronright'" size="x-small" (click)="switchView($event)" />
+          </th>
+        </tr>
+      </thead>
+      <tbody class="dragboundary" cdkDropList (cdkDropListDropped)="drop($event)">
+        @for (validationvalue of validationvalues(); track validationvalue.id) {
+        <tr class="slds-hint-parent" cdkDrag [cdkDragDisabled]="validation().order_by != 'sequence' && !!validation().order_by" cdkDragBoundary=".dragboundary">
+          <td class="slds-grid slds-align_absolute-center" style="min-height: 40px">
+            <system-utility-icon
+              [cdkDragHandleDisabled]="validation().order_by != 'sequence' && !!validation().order_by"
+              [colorclass]="validation().order_by != 'sequence' && !!validation().order_by ? 'slds-icon-text-light' : 'slds-icon-text-default'"
+              class="slds-p-right_xx-small"
+              cdkDragHandle
+              [icon]="'rows'"
+              [size]="'x-small'"
+              style="cursor: move"
+            />
+            <system-utility-icon (click)="customizeValidationValue($event, validationvalue)" class="slds-p-right_xx-small" size="xx-small" [icon]="validationvalue.scope == 'g' ? 'world' : 'people'" style="cursor: pointer" />
+            <dictionary-manager-item-status [(ngModel)]="validationvalue.status" style="cursor: pointer" />
+          </td>
+          @if (validation().validation_type == 'enum' || validation().validation_type == 'options') {
+          <td>
+            <!-- only allow change in Draft mode. Once activated and deactivated the value can no longer be changed to avoid data inconsitencies -->
+            <input type="text" [disabled]="validationvalue.status != 'd'" [ngModel]="validationvalue.enumvalue" (ngModelChange)="setEnumValue(validationvalue, $event)" class="slds-input" [ngClass]="{'slds-has-error': duplicates().has(validationvalue.id)}" />
+          </td>
+          } @if (view() == 'extended') {
+          <td>
+            <select class="slds-select" [(ngModel)]="validationvalue.valuetype">
+              <option value="string"><system-label label="LBL_STRING" /></option>
+              <option value="integer"><system-label label="LBL_INTEGER" /></option>
+            </select>
+          </td>
+          } @if (view() == 'core') {
+          <td>
+            <system-input-label [(ngModel)]="validationvalue.label" />
+          </td>
+          } @if (view() == 'extended') {
+          <td>
+            <system-input-icon [(ngModel)]="validationvalue.icon" [hideSprite]="true"/>
+          </td>
+          } @if (view() == 'extended') {
+          <td>
+            <system-input-color [(ngModel)]="validationvalue.color"/>
+          </td>
+          } @if (view() == 'core') {
+          <td>
+            <input type="text" [(ngModel)]="validationvalue.description" class="slds-input" />
+          </td>
+          } @if (view() == 'extended') {
+          <td>
+            <system-input-version [(ngModel)]="validationvalue.version" />
+          </td>
+          } @if (view() == 'extended') {
+          <td>
+            <system-input-package [(ngModel)]="validationvalue.package" />
+          </td>
+          }
+          <td class="slds-text-align_center" style="min-height: 40px">
+            <!-- no delete when status is active -->
+            <button class="slds-button slds-button_icon" [disabled]="validationvalue.status == 'a'" (click)="deleteValidation(validationvalue)">
+              <system-button-icon icon="delete" />
+            </button>
+          </td>
+        </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <td [attr.colspan]="columnCount()">
+            <div class="slds-align_absolute-center slds-p-around_xx-small">
+              <system-utility-icon (click)="addValidationValue($event)" icon="new" size="x-small" style="cursor: pointer" />
+            </div>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  @if (hasSaveBar()) {
+  <div class="slds-grid slds-grid_align-end slds-p-around_x-small slds-theme_shade slds-border_top slds-shrink-none">
+    <button class="slds-button slds-button_brand" [disabled]="!canSave()" (click)="save()"><system-label label="LBL_SAVE" /></button>
+  </div>
+  }
+</div>

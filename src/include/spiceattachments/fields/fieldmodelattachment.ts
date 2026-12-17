@@ -2,7 +2,8 @@
  * @module ModuleSpiceAttachments
  */
 import {
-    Component, Injector, Optional, ViewChild, ViewContainerRef
+  Component, Injector, Optional, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from "@angular/router";
 import {model} from "../../../services/model.service";
@@ -25,6 +26,7 @@ import {navigationtab} from "../../../services/navigationtab.service";
     selector: 'field-model-attachment',
     templateUrl: '../templates/fieldmodelattachment.html',
     providers: [modelattachments],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldModelAttachment extends fieldGeneric {
@@ -80,6 +82,14 @@ export class fieldModelAttachment extends fieldGeneric {
      */
     get mime_type() {
         return this.model.getFieldValue(this.fieldname + '_mime_type');
+    }
+
+    /**
+     * true when previewFile shows the file in a modal: images, text, audio, video and pdf; any other file, e.g. an .eml, is only downloaded
+     */
+    get canPreview(): boolean {
+        const mimeType: string = (this.mime_type ?? '').toLowerCase().trim();
+        return /^(image|text|audio|video)\//.test(mimeType) || mimeType == 'application/pdf';
     }
 
     /**

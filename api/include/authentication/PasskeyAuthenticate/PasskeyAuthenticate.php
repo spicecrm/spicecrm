@@ -39,14 +39,14 @@ class PasskeyAuthenticate implements AuthenticatorI
             throw new UnauthorizedException('No registered passkey for this user');
         }
 
-        // if we have resident key, we have to verify that the userHandle is the provided userId at registration
-        if ($utils->config->requireResidentKey && $userHandle !== hex2bin($registration->userId)) {
-            throw new \Exception('userId doesnt match (is ' . bin2hex($userHandle) . " but expect $params->userId)");
+        // if the authenticator returned a userHandle, it must match the userId stored at registration
+        if (!empty($userHandle) && $userHandle !== $registration->userId) {
+            throw new UnauthorizedException('userId doesnt match (is ' . $userHandle . " but expect $registration->userId)");
         }
 
         $utils->webAuthn->processGet($clientDataJSON, $authenticatorData, $signature, $credentialPublicKey, $challenge, null, $utils->config->userVerification === 'required');
 
-        $user = BeanFactory::getBean('Users', $userHandle);
+        $user = BeanFactory::getBean('Users', $registration->userId);
 
         if (!$user) {
             throw new UnauthorizedException('User not found');

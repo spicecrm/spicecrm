@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import { Component, Input, OnChanges, OnDestroy, ViewChild, ViewContainerRef, EventEmitter, Output } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, ViewChild, ViewContainerRef, EventEmitter, Output, ChangeDetectionStrategy } from '@angular/core';
 import { language } from '../../../services/language.service';
 
 import  {reporterconfig} from '../services/reporterconfig';
@@ -9,6 +9,7 @@ import  {reporterconfig} from '../services/reporterconfig';
 @Component({
     selector: 'reporter-filter-button',
     templateUrl: '../templates/reporterfilterbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFilterButton implements OnChanges, OnDestroy{

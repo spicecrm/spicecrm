@@ -1,4 +1,4 @@
-import {Component, ComponentRef, Injector, OnInit} from '@angular/core';
+import {Component, ComponentRef, Injector, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {ActionSetItemI} from "../../../objectcomponents/interfaces/objectcomponents.interfaces";
 import {modal} from "../../../services/modal.service";
 import {UserAliasManagerModal} from "./useraliasmanagermodal";
@@ -7,6 +7,7 @@ import {session} from "../../../services/session.service";
 @Component({
     selector: 'user-alias-manager-button',
     templateUrl: '../templates/useraliasmanagerbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

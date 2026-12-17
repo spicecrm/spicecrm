@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, OnDestroy, OnInit, ViewContainerRef} from '@angular/core';
+import {Component, OnDestroy, OnInit, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
 import {model} from '../../../services/model.service';
@@ -25,6 +25,7 @@ declare var _: any;
     selector: 'activitytimeline-add-item',
     templateUrl: '../templates/activitytimelineadditem.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineAddItem implements OnInit, OnDestroy {
@@ -35,6 +36,11 @@ export class ActivityTimelineAddItem implements OnInit, OnDestroy {
      * the componentconfig that is added whent eh component is added
      */
     public componentconfig: any = {};
+
+    /**
+     * the module specific component config
+     */
+    public modulecomponentconfig: any = {};
 
     /**
      * the fieldset for the header. Pulled from the componentnconfig for the component and the module
@@ -111,9 +117,12 @@ export class ActivityTimelineAddItem implements OnInit, OnDestroy {
         this.view.isEditable = true;
         this.view.setEditMode();
 
+        // get the moduleComponpent Config
+        this.modulecomponentconfig = this.metadata.getComponentConfig('ActivityTimelineAddItem', this.module);
+
         // get the fields
-        this.headerFieldSet = this.componentconfig.headerfieldset;
-        this.bodyFieldSet = this.componentconfig.bodyfieldset;
+        this.headerFieldSet = this.componentconfig.headerfieldset ?? this.modulecomponentconfig.headerfieldset;
+        this.bodyFieldSet = this.componentconfig.bodyfieldset ?? this.modulecomponentconfig.bodyfieldset;
 
         // position for buttons
         if(this.componentconfig.utilitybuttonsposition) {
@@ -147,7 +156,7 @@ export class ActivityTimelineAddItem implements OnInit, OnDestroy {
      * getter for the actionset fromn the config
      */
     get actionset() {
-        return this.componentconfig.actionset;
+        return this.componentconfig.actionset ?? this.modulecomponentconfig.actionset;
     }
 
     /**
@@ -156,6 +165,11 @@ export class ActivityTimelineAddItem implements OnInit, OnDestroy {
     get allowattachments() {
         return this.componentconfig.allowattachments === true;
     }
+
+    /**
+     * the config of the attachments panel, compact below the form
+     */
+    public readonly attachmentsPanelConfig = {compact: true};
 
     /**
      * initializes the model when the item is expanded

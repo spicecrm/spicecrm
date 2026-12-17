@@ -1,5 +1,7 @@
-<div class="slds-box--border">
-    <field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-    <field-related-details-container  *ngIf="value" [module]="module" [componentset]="componentset" [id]="value"></field-related-details-container>
+<div class="slds-box_border">
+  @if (displayLabel) {
+  <field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+  } @if (value) {
+  <field-related-details-container [module]="module" [componentset]="componentset" [id]="value"></field-related-details-container>
+  }
 </div>
-

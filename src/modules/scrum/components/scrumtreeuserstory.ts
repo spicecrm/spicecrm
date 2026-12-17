@@ -2,7 +2,8 @@
  * @module ModuleScrum
  */
 import {
-    Component, OnInit, Input, OnDestroy
+  Component, OnInit, Input, OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
@@ -16,6 +17,7 @@ import {scrum} from '../services/scrum.service';
     host: {
         '(click)': "selectUserStory($event)",
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ScrumTreeUserStory implements OnInit, OnDestroy {

@@ -6,6 +6,7 @@ import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
+    inject,
     Input,
     OnChanges, OnDestroy,
     OnInit, SimpleChanges
@@ -16,8 +17,20 @@ import {model} from '../../../services/model.service';
 import {view} from '../../../services/view.service';
 import {modellist} from '../../../services/modellist.service';
 import {Subscription} from "rxjs";
+import {SpiceKanbanTileHighlightI} from "../interfaces/kanbanmanager.interfaces";
+import {STAGE_TIMER_FIELD_TYPE, StageTimerService} from "../services/stagetimer.service";
 
 declare var _: any;
+
+/**
+ * the only highlight style the tile draws, a source that carries its own colour needs nothing more
+ */
+const HIGHLIGHT_STYLE_BORDER = 'border';
+
+/**
+ * the width of the ring drawn inside the tile while the record carries a highlight
+ */
+const HIGHLIGHT_BORDER_WIDTH = '3px';
 
 /**
  * renders a KANBAN Tile in the kanban view
@@ -58,9 +71,30 @@ export class SpiceKanbanTile implements OnInit, OnDestroy {
      */
     public subscriptions: Subscription = new Subscription();
 
+    /**
+     * the field of the module built on the stage timer domain, empty while the module has none
+     */
+    public timerField: string = '';
+
+    /**
+     * the highlight the tile draws, the strongest one any source flagged about the record
+     */
+    public highlight: SpiceKanbanTileHighlightI;
+
+    /**
+     * the ring drawn inside the tile, set only while the record carries a highlight and the style asks for it
+     */
+    public innerBorder: string;
+
+    /**
+     * reads the stage timer of the configured timer field
+     */
+    private stageTimer = inject(StageTimerService);
+
     constructor(public modellist: modellist, public model: model, public view: view, public metadata: metadata, public broadcast: broadcast, public changeDetectorRef: ChangeDetectorRef) {
         this.componentconfig = this.metadata.getComponentConfig('SpiceKanbanTile', this.modellist.module);
         this.componentFields = this.metadata.getFieldSetFields(this.componentconfig.fieldset);
+        this.timerField = this.resolveTimerField();
 
         // display short labels
         this.view.labels = 'short';
@@ -117,9 +151,52 @@ export class SpiceKanbanTile implements OnInit, OnDestroy {
         this.model.evaluateValidationRules(null, "initialize");
         this.model.initializeFieldsAlertStyles(this.item);
 
+        this.setTileHighlight();
+
         this.subscriptions.add(this.model.data$.subscribe(data => {
+            this.setTileHighlight();
             this.changeDetectorRef.detectChanges();
         }));
+    }
+
+    /**
+     * the name of the module field built on the stage timer domain, empty while the module has none
+     */
+    private resolveTimerField(): string {
+
+        const fields = this.metadata.getModuleFields(this.modellist.module) ?? {};
+
+        return Object.keys(fields).find(name => fields[name].type == STAGE_TIMER_FIELD_TYPE) ?? '';
+    }
+
+    /**
+     * rings the tile in the colour of the highlight the record carries, whichever source stands behind it. A
+     * stage timer is one source today, anything offering a highlight later is drawn the same way.
+     */
+    private setTileHighlight(): void {
+
+        this.highlight = this.resolveHighlight();
+        this.innerBorder = undefined;
+
+        if (!this.highlight) return;
+
+        if ((this.componentconfig.highlightstyle ?? HIGHLIGHT_STYLE_BORDER) != HIGHLIGHT_STYLE_BORDER) return;
+
+        // an inset shadow rather than a wider border, which would eat into the content box and make the tile taller than its neighbours
+        this.innerBorder = `inset 0 0 0 ${HIGHLIGHT_BORDER_WIDTH} ${this.highlight.color}`;
+    }
+
+    /**
+     * the strongest highlight offered for the record, undefined while no source flags anything about it. Further
+     * sources are added here, they only have to describe a highlight and never how the tile draws it.
+     */
+    private resolveHighlight(): SpiceKanbanTileHighlightI {
+
+        const offered: SpiceKanbanTileHighlightI[] = [];
+
+        if (this.timerField) offered.push(this.stageTimer.getHighlight(this.model.getField(this.timerField)));
+
+        return offered.filter(highlight => !!highlight).sort((a, b) => b.priority - a.priority)[0];
     }
 
     /**

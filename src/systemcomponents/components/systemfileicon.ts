@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input, OnInit} from "@angular/core";
+import {Component, Input, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {helper} from "../../services/helper.service";
 
@@ -11,6 +11,7 @@ import {helper} from "../../services/helper.service";
 @Component({
     selector: "system-file-icon",
     templateUrl: "../templates/systemfileicon.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemFileIcon implements OnInit {

@@ -1,4 +1,4 @@
-import {Component, SkipSelf} from '@angular/core';
+import {Component, signal, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {fieldGeneric} from "../../../objectfields/components/fieldgeneric";
 import {Router} from "@angular/router";
 import {model} from "../../../services/model.service";
@@ -9,19 +9,22 @@ import {metadata} from "../../../services/metadata.service";
 @Component({
     selector: 'prospect-lists-person-email-address-field',
     templateUrl: '../templates/prospectlistspersonemailaddressfield.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
 export class ProspectListsPersonEmailAddressField extends fieldGeneric {
 
     public emailAddresses;
-
+    public useMultiEmail = signal<boolean>(false);
     ngOnInit() {
         super.ngOnInit();
-        if (this.model.parentmodel && this.model.module != 'Contacts') {
+        if (this.model.parentmodel && this.model.module == 'ProspectLists') {
             this.emailAddresses = this.model.parentmodel.data.email_addresses.beans;
+            this.useMultiEmail.set(this.model.data.allow_multiple_emails_per_target);
         } else {
             this.emailAddresses = this.model.data.email_addresses.beans;
+            this.useMultiEmail.set(this.model.parentmodel.data.allow_multiple_emails_per_target);
         }
     }
 

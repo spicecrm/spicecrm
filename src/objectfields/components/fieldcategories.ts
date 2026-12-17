@@ -2,15 +2,20 @@
  * @module ObjectFields
  */
 import {
-    ChangeDetectorRef,
-    Component,
-    ElementRef,
-    HostListener,
-    OnDestroy,
-    OnInit,
-    Renderer2,
-    ViewChild
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostListener,
+  inject,
+  InjectionToken,
+  OnDestroy,
+  OnInit,
+  Renderer2,
+  ViewChild,
+  ChangeDetectionStrategy,
+  viewChild
 } from '@angular/core';
+import {SystemDropdownTriggerDirective} from '../../directives/directives/systemdropdowntrigger';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -21,6 +26,12 @@ import {backend} from "../../services/backend.service";
 import {configurationService} from "../../services/configuration.service";
 import {broadcast} from "../../services/broadcast.service";
 import {subscription} from "../../services/subscription.service";
+import {CategoryTreeAddParamsMappingI} from "../../services/interfaces.service";
+
+/**
+ * optional object a surrounding component provides to set the category tree of the category fields in its view, taking priority over any configured tree
+ */
+export const CATEGORY_TREE = new InjectionToken<{categorytreeid?: string}>('CATEGORY_TREE');
 
 /**
  * renders a field to choose from teh category tree
@@ -28,6 +39,7 @@ import {subscription} from "../../services/subscription.service";
 @Component({
     selector: 'field-categories',
     templateUrl: '../templates/fieldcategories.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
@@ -62,11 +74,32 @@ export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
     public clickListener: any;
 
     /**
-     * if the dropwodn is open
-     *
-     * @private
+     * if the dropdown is open
      */
-    public dropDownOpen: boolean = false;
+    private isDropDownOpen: boolean = false;
+
+    /**
+     * if the dropdown is open
+     */
+    get dropDownOpen(): boolean {
+        return this.isDropDownOpen;
+    }
+
+    /**
+     * opens or closes the dropdown, and its trigger with it
+     * @param isOpen
+     */
+    set dropDownOpen(isOpen: boolean) {
+        this.isDropDownOpen = isOpen;
+        const trigger = this.dropdownTrigger();
+        if (!trigger) return;
+        if (isOpen && !trigger.dropDownOpen) {
+            trigger.setDropdownElement();
+            trigger.open();
+        } else if (!isOpen && trigger.dropDownOpen) {
+            trigger.close();
+        }
+    }
 
     /**
      * the search timeout
@@ -88,6 +121,11 @@ export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
     private categoryFields: string[] = [];
 
     /**
+     * the add_params properties of the picked node the tree link of the field copies to fields of the record
+     */
+    private addParamsMapping: CategoryTreeAddParamsMappingI[] = [];
+
+    /**
      * set to true to set the displayname to the field we have in focus
      * this is only valid if we get this from treeallocation and not if the config comes from the fieldconfig
      * Legacy Support - to be removed in future releases when we discontinue the legacy support
@@ -102,7 +140,17 @@ export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
      */
     public escKeyListener: any;
 
+    /**
+     * optional object from a surrounding component holding the category tree id to use instead of the configured one
+     */
+    private providedCategoryTree: {categorytreeid?: string} = inject(CATEGORY_TREE, {optional: true});
+
     @ViewChild('focusEl') focusElement: ElementRef;
+
+    /**
+     * the dropdown trigger of the combobox: it shows the tree above a modal or a scrolling container, tied to the combobox
+     */
+    private dropdownTrigger = viewChild(SystemDropdownTriggerDirective);
     @ViewChild('categoryTree') categoryTree: ElementRef;
 
     constructor(
@@ -138,6 +186,7 @@ export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
                 if(r.module_field_c2) this.categoryFields.push(r.module_field_c2);
                 if(r.module_field_c3) this.categoryFields.push(r.module_field_c3);
                 if(r.module_field_c4) this.categoryFields.push(r.module_field_c4);
+                this.addParamsMapping = Array.isArray(r.add_params_mapping) ? r.add_params_mapping : [];
 
                 // in case we have this kind of setup set the fieldname
                 this.setFieldName = true;
@@ -150,6 +199,10 @@ export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
             if(this.fieldconfig.category2) this.categoryFields.push(this.fieldconfig.category2);
             if(this.fieldconfig.category3) this.categoryFields.push(this.fieldconfig.category3);
             if(this.fieldconfig.category4) this.categoryFields.push(this.fieldconfig.category4);
+        }
+
+        if (!this.fieldconfig.treeid && this.providedCategoryTree?.categorytreeid) {
+            this.treeid = this.providedCategoryTree.categorytreeid;
         }
 
         if (this.treeid && (!categories || !categories[this.treeid])) {
@@ -284,8 +337,9 @@ export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
         // get the display name
         let d = values.length == 0 ? undefined : values.join('/');
 
-        // set the name on the model so we are sure we have it
-        if(d != this.value) this.model.setField(this.fieldname, d, true);
+        // keep the name on the model so it is saved with the record. written to the data directly, because setField
+        // runs the validation rules, and a rule changing a field state while the template renders breaks change detection
+        if(d != this.value) this.model.data[this.fieldname] = d;
 
         // if we do not have any values
         return d;
@@ -324,6 +378,8 @@ export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
             fields[this.fieldconfig.addparams] = selected.category.add_params
         }
 
+        Object.assign(fields, this.mapAddParams(categories));
+
         // set the fields silent
         this.model.setFields(fields, true);
 
@@ -351,6 +407,21 @@ export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
     }
 
     /**
+     * the record fields of the add params mapping of the tree link with the value of their add_params key, taken from the nearest node up the path that has it, empty when none has
+     * @param levels the ids of the picked node and its parents, from the top down
+     */
+    private mapAddParams(levels: string[]): {[field: string]: unknown} {
+        const nodes: {add_params?: {[addParam: string]: unknown}}[] = levels.filter(id => !!id).map(id => this.categories.find(c => c.id == id)).reverse();
+        const fields: {[field: string]: unknown} = {};
+
+        for (const {addparam, field} of this.addParamsMapping.filter(entry => entry.addparam && entry.field)) {
+            fields[field] = nodes.find(node => node?.add_params?.[addparam])?.add_params[addparam] ?? '';
+        }
+
+        return fields;
+    }
+
+    /**
      * clears the categories
      * set empty string so that empty value for removed categories can be sent
      * @private
@@ -364,6 +435,8 @@ export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
         }
         // clear the fieldname
         fields[this.fieldname] = undefined;
+
+        Object.assign(fields, this.mapAddParams([]));
 
         this.model.setFields(fields);
 
@@ -386,7 +459,8 @@ export class fieldCategories extends fieldGeneric implements OnInit, OnDestroy {
      */
     @HostListener('document:click', ['$event.target'])
     public onPageClick(targetElement) {
-        const clickedInside = this.elementRef.nativeElement.contains(targetElement);
+        // the open tree hangs in the footer, outside of the field
+        const clickedInside = this.elementRef.nativeElement.contains(targetElement) || !!this.dropdownTrigger()?.dropdownElement?.contains(targetElement);
         if (!clickedInside) {
             this.dropDownOpen = false;
         }

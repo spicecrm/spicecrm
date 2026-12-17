@@ -1,25 +1,39 @@
-<div class="slds-tile slds-box--border slds-theme--default">
-    <div class="slds-p-around--x-small" [system-overlay-loading-spinner]="model.isSaving">
-        <div class="slds-grid slds-grid--vertical-align-center" [ngClass]="model.alert" style="border-radius: 0.25rem">
-            <div *ngIf="hasNotification" class="slds-p-right--xx-small">
-                <system-utility-icon icon="warning" addclasses="slds-icon-text-warning" size="x-small"></system-utility-icon>
-            </div>
-            <ng-container *ngIf="headerFieldset; else noheaderfieldset">
-                <object-record-fieldset-horizontal-list [fieldset]="headerFieldset" class="slds-truncate"></object-record-fieldset-horizontal-list>
-            </ng-container>
-            <ng-template #noheaderfieldset>
-                <h3 class="slds-truncate" (click)="goDetail()"><a href="javascript:void(0);">{{model.getField('summary_text')}}</a></h3>
-            </ng-template>
-            <object-action-menu class="slds-col_bump-left" buttonsize="x-small"></object-action-menu>
-        </div>
-        <div class="slds-tile__detail slds-m-top--x-small slds-text-body--small">
-            <div *ngIf="componentconfig.amount" class="slds-p-vertical--x-small">
-                <field-container [field]="componentconfig.amount" [fielddisplayclass]="'slds-text-heading--medium'"></field-container>
-            </div>
-            <div class="slds-grid" *ngFor="let componentField of componentFields">
-                <field-label class="slds-truncate slds-size--1-of-2" *ngIf="!componentField.fieldconfig.hidelabel" [fieldname]="componentField.field" [fieldconfig]="componentField.fieldconfig"></field-label>
-                <field-container class="slds-grow slds-col--bump-left slds-truncate" [field]="componentField.field" [fieldconfig]="componentField.fieldconfig" [fielddisplayclass]="'slds-truncate'"></field-container>
-            </div>
-        </div>
-    </div>
+<div class="slds-tile slds-box_border slds-theme_default" [style.box-shadow]="innerBorder">
+     <div class="slds-p-around_x-small" [system-overlay-loading-spinner]="model.isSaving">
+          <div class="slds-grid slds-grid_vertical-align-center" [ngClass]="model.alert" style="border-radius: 0.25rem">
+               @if (hasNotification) {
+               <div class="slds-p-right_xx-small">
+                    <system-utility-icon icon="warning" addclasses="slds-icon-text-warning" size="x-small"></system-utility-icon>
+               </div>
+               } @if (headerFieldset) {
+               <object-record-fieldset-horizontal-list [fieldset]="headerFieldset" class="slds-truncate"></object-record-fieldset-horizontal-list>
+               } @else {
+               <h3 class="slds-truncate" (click)="goDetail()">
+                    <a href="javascript:void(0);">{{model.getField('summary_text')}}</a>
+               </h3>
+               }
+               <!-- one bump-left on the group, so the fieldset keeps the left and the indicator stays next to the button -->
+               <div class="slds-col_bump-left slds-grid slds-grid_vertical-align-center slds-shrink-none">
+                    @if (timerField) {
+                    <field-container class="slds-p-right_xx-small" [field]="timerField" [fielddisplayclass]="'slds-truncate'"/>
+                    }
+                    <object-action-menu buttonsize="x-small"></object-action-menu>
+               </div>
+          </div>
+          <div class="slds-tile__detail slds-m-top_x-small slds-text-body_small">
+               @if (componentconfig.amount) {
+               <div class="slds-p-vertical_x-small">
+                    <field-container [field]="componentconfig.amount" [fielddisplayclass]="'slds-text-heading_medium'"></field-container>
+               </div>
+               } @for (componentField of componentFields; track componentField) {
+               <!-- the label carries its own top padding, which would sit it lower than the value beside it -->
+               <div class="slds-grid slds-grid_vertical-align-center">
+                    @if (!componentField.fieldconfig.hidelabel) {
+                    <field-label class="slds-truncate slds-size_1-of-2" addclasses="slds-form-element__label slds-p-top_none slds-m-bottom_none" [fieldname]="componentField.field" [fieldconfig]="componentField.fieldconfig"></field-label>
+                    }
+                    <field-container class="slds-grow slds-col_bump-left slds-truncate" [field]="componentField.field" [fieldconfig]="componentField.fieldconfig" [fielddisplayclass]="'slds-truncate'"></field-container>
+               </div>
+               }
+          </div>
+     </div>
 </div>

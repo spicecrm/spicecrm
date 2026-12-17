@@ -1,7 +1,7 @@
 /**
  * @module ModuleActivities
  */
-import {Component, Injector, OnDestroy, OnInit, Optional} from '@angular/core';
+import {Component, Injector, OnDestroy, OnInit, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {navigationtab} from '../../../services/navigationtab.service';
 import {model} from '../../../services/model.service';
 import {activitiytimeline} from '../../../services/activitiytimeline.service';
@@ -19,6 +19,7 @@ declare var moment;
     selector: 'activity-timeline',
     templateUrl: '../templates/activitytimeline.html',
     providers: [activitiytimeline],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimeline implements OnInit, OnDestroy {

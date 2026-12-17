@@ -13,7 +13,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Dashboards/dashlets',
-        'oldroute'    => '/module/Dashboards/dashlets',
         'class'       => DashboardManagerController::class,
         'function'    => 'getGlobalAndCustomDashlet',
         'description' => 'selects all global and custom dashlets',
@@ -22,7 +21,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Dashboards/dashlets/{dashletId}',
-        'oldroute'    => '/dashboards/dashlets/{id}',
         'class'       => DashboardManagerController::class,
         'function'    => 'replaceDashlet',
         'description' => 'replaces into the database',
@@ -144,7 +142,6 @@ $routes = [
     [
         'method'      => 'delete',
         'route'       => '/module/Dashboards/dashlets/{dashletId}',
-        'oldroute'    => '/dashboards/dashlets/{id}',
         'class'       => DashboardManagerController::class,
         'function'    => 'deleteDashlet',
         'description' => 'deletes a dashlet depending on the id',
@@ -161,7 +158,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Dashboards/{dashboardId}/components',
-        'oldroute'    => '/dashboards/{id}',
         'class'       => DashboardManagerController::class,
         'function'    => 'addDashboardComponents',
         'description' => 'Saves dashboard component',

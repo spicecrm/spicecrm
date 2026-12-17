@@ -8,86 +8,19 @@ use SpiceCRM\includes\DataStreams\StreamFactory;
 use SpiceCRM\includes\ErrorHandlers\Exception;
 use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\ErrorHandlers\UnauthorizedException;
-use SpiceCRM\includes\Logger\LoggerManager;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
-use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionary;
-use SpiceCRM\includes\SpiceDictionary\SpiceDictionaryVardefs;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSHandler;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
-use SpiceCRM\includes\SpiceUI\SpiceUIConfLoader;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
-use SpiceCRM\includes\SugarObjects\VardefManager;
-use SpiceCRM\includes\utils\FileUtils;
-use SpiceCRM\includes\utils\SpiceFileUtils;
+use SpiceCRM\includes\utils\SecurityUtils;
 use SpiceCRM\includes\utils\SpiceUtils;
 use SpiceCRM\modules\Configurator\Configurator;
 
 class AdminController
 {
-
-    /**
-     * post request that expects the username and password in the body
-     * executes a git pull command with the params for username and password on the shell
-     *
-     * @param Request $req
-     * @param Response $res
-     * @param array $args
-     * @return Response
-     */
-    public function pullFromRepository(Request $req, Response $res, array $args): Response {
-        // get the body
-        $postBody = $req->getParsedBody();
-
-        // extract username and password or token from the body
-        $username = str_replace('@','%40',$postBody['username']);
-        if (empty($postBody['password'])){
-            $password = $postBody['token'];
-        } else
-            $password = $postBody['password'];
-
-        // execute git pull
-        $gitPullLog = '';
-
-
-        // get the remote url
-        $output = '';
-        exec("git config --get remote.origin.url", $output);
-
-
-
-        // if success
-        if (empty($postBody['password'])) {
-            $remoteUrl = str_replace('//', '//' . $password . '@', $output);
-        } else
-            $remoteUrl = str_replace('//', '//' . $username . ':' . $password . '@', $output);
-
-        $remoteUrl =  trim($remoteUrl[0], '.git');
-
-        $currentBranch = null;
-        exec("git branch --show-current", $currentBranch);
-
-        exec("git pull $remoteUrl $currentBranch[0] 2>&1", $gitPullLog);
-
-
-        // error handling if this fails
-        if(empty($gitPullLog)){
-            $gitPullLog = ['Something went wrong, please check the login credentials'];
-        }
-
-        return $res->withJson(['success' => true, 'output' => $gitPullLog]);
-
-    }    public function showStatusRepository(Request $req, Response $res, array $args): Response {
-
-        // execute git status
-        $gitStatus = '';
-
-        exec("git status", $gitStatus);
-
-        return $res->withJson(['success' => true, 'output' => $gitStatus]);
-    }
 
     /**
      * resets the cache
@@ -131,13 +64,18 @@ class AdminController
 
         $statsArray['uploadfiles'] = StreamFactory::getStats('upload');
 
+        # key facts on the three storage layers, rendered as the summary blocks on top of the stats screen
+        $statsArray['databasedetails'] = $db->getDetails();
+        $statsArray['searchenginedetails'] = SpiceFTSHandler::getInstance()->getDetails(true);
+        $statsArray['streamdetails'] = StreamFactory::getDetails('upload', true);
+
         $params = $req->getQueryParams();
         if ($params['summary']) {
             return $res->withJson([
                 'database' => ['size' => $dbStats['size'], 'count' => $dbStats['count']],
                 'uploadfiles' => $statsArray['uploadfiles'],
                 'elastic' => ['size' => $statsArray['elastic']['_all']['total']['store']['size_in_bytes'], 'count' => $statsArray['elastic']['_all']['total']['docs']['count']],
-                'users' => $db->fetchByAssoc($db->fetchByAssoc("SELECT count(id) usercount FROM users WHERE status='Active'"))['usercount']
+                'users' => $db->getOne("SELECT count(id) FROM users WHERE status='Active'")
             ]);
         }
         return $res->withJson($statsArray);
@@ -166,7 +104,8 @@ class AdminController
                 'site_url' => SpiceConfig::getInstance()->config['site_url'],
                 'unique_key' => SpiceConfig::getInstance()->config['unique_key'],
                 'startup_mode' => SpiceConfig::getInstance()->config['system']['startup_mode'],
-                'edit_mode' => SpiceConfig::getInstance()->config['system']['edit_mode']
+                'edit_mode' => SpiceConfig::getInstance()->config['system']['edit_mode'],
+                'proxy' => SpiceConfig::getInstance()->config['system']['proxy'],
             ],
             'advanced' => [
                 'stack_trace_errors' => SpiceUtils::getStackTrace(),
@@ -178,9 +117,12 @@ class AdminController
                 'file_types' => SpiceConfig::getInstance()->config['attachments']['file_types'] ?: false,
                 'international_email_addresses' => SpiceConfig::getInstance()->config['international_email_addresses'],
                 'translatable_fields' => SpiceConfig::getInstance()->get('system.translatable_fields'),
-                'encryption_hash_salt' => SpiceConfig::getInstance()->get('system.encryption_hash_salt'),
+                'encryption_passphrase' => SecurityUtils::maskSensitiveValue(SpiceConfig::getInstance()->get('system.encryption_passphrase')),
                 'gateway_server_api_key' => SpiceConfig::getInstance()->get('system.gateway_server_api_key'),
                 'gateway_server_domain' => SpiceConfig::getInstance()->get('system.gateway_server_domain'),
+                'break_glass_public_key' => SecurityUtils::maskSensitiveValue(SpiceConfig::getInstance()->get('system.decryption_break_glass_public_key')),
+                'break_glass_metadata' => SpiceConfig::getInstance()->get('system.decryption_break_glass_metadata'),
+                'break_glass_credential_id' => SpiceConfig::getInstance()->get('system.decryption_break_glass_credential_id'),
             ],
             'cache' => [
                 'class' => SpiceConfig::getInstance()->config['cache']['class'] ?? 'SpiceCacheFile',
@@ -191,6 +133,15 @@ class AdminController
                 'memcached_port' => SpiceConfig::getInstance()->config['cache']['memcached_port'] ?? 11211,
                 'file_location' => SpiceConfig::getInstance()->config['cache']['file_location'] ?? 'cache',
                 'file_transparentnames' => SpiceConfig::getInstance()->config['cache']['file_transparentnames'] ?? false
+            ],
+            'session' => [
+                'class' => SpiceConfig::getInstance()->config['session']['class'] ?? '',
+                'redis_host' => SpiceConfig::getInstance()->config['session']['redis_host'] ?? 'localhost',
+                'redis_port' => SpiceConfig::getInstance()->config['session']['redis_port'] ?? 6379,
+                'gc_maxlifetime' => SpiceConfig::getInstance()->config['session']['gc_maxlifetime'] ?? ini_get('session.gc_maxlifetime')
+            ],
+            'validation' => [
+                'guid' => SpiceConfig::getInstance()->config['validation']['guid'] ?? ''
             ],
             'logger' => SpiceConfig::getInstance()->config['logger']
         ]);
@@ -224,6 +175,7 @@ class AdminController
                     case 'name':
                     case 'startup_mode':
                     case 'edit_mode':
+                    case 'proxy':
                         SpiceConfig::getInstance()->config['system'][$itemname] = $itemvalue;
                         if($db->fetchOne("SELECT * FROM config WHERE category = 'system' AND name = '$itemname'")) {
                             $query = "UPDATE config SET value = '$itemvalue' WHERE category = 'system' AND name = '$itemname'";
@@ -231,6 +183,12 @@ class AdminController
                             $query = "INSERT INTO config (category, name, value) VALUES ('system', '$itemname', '$itemvalue')";
                         }
                         $db->query($query);
+                        break;
+                        # the proxy server is environment specific, so it goes to config_override.php and not to the
+                        # database config, which would travel with a database copy to another system
+                    case 'proxy':
+                        SpiceConfig::getInstance()->config['system'][$itemname] = $itemvalue;
+                        $diffArray['system'][$itemname] = $itemvalue;
                         break;
                     default:
                         SpiceConfig::getInstance()->config[$itemname] = $itemvalue;
@@ -250,8 +208,8 @@ class AdminController
                         }
                         $db->query($query);
                         break;
-                    case 'encryption_hash_salt':
-                        SpiceConfig::getInstance()->set('system', 'encryption_hash_salt', $itemvalue);
+                    # encryption_passphrase is read-only here - only SpiceInstaller may set it
+                    case 'encryption_passphrase':
                         break;
                     case 'gateway_server_api_key':
                         SpiceConfig::getInstance()->set('system', 'gateway_server_api_key', $itemvalue);
@@ -261,6 +219,15 @@ class AdminController
                         break;
                     case 'translatable_fields':
                         SpiceConfig::getInstance()->set('system', 'translatable_fields', $itemvalue);
+                        break;
+                    case 'break_glass_public_key':
+                        SpiceConfig::getInstance()->set('system', 'decryption_break_glass_public_key', $itemvalue);
+                        break;
+                    case 'break_glass_metadata':
+                        SpiceConfig::getInstance()->set('system', 'decryption_break_glass_metadata', $itemvalue);
+                        break;
+                    case 'break_glass_credential_id':
+                        SpiceConfig::getInstance()->set('system', 'decryption_break_glass_credential_id', $itemvalue);
                         break;
                     default:
                         SpiceConfig::getInstance()->config[$itemname] = $itemvalue;
@@ -273,6 +240,18 @@ class AdminController
                 if($itemvalue == null) continue;
                 SpiceConfig::getInstance()->config['cache'][$itemname] = $itemvalue;
                 $diffArray['cache'][$itemname] = $itemvalue;
+            }
+
+            // handle the session handling settings
+            foreach ($postBody['session'] ?? [] as $itemname => $itemvalue) {
+                SpiceConfig::getInstance()->config['session'][$itemname] = $itemvalue;
+                $diffArray['session'][$itemname] = $itemvalue;
+            }
+
+            // handle the validation settings
+            foreach ($postBody['validation'] ?? [] as $itemname => $itemvalue) {
+                SpiceConfig::getInstance()->config['validation'][$itemname] = $itemvalue;
+                $diffArray['validation'][$itemname] = $itemvalue;
             }
 
             // handle logger settings

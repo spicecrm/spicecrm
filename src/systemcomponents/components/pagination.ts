@@ -1,11 +1,12 @@
 /**
  * @module SystemComponents
  */
-import {Component, EventEmitter, Input, OnChanges, Output, Pipe} from '@angular/core';
+import {Component, EventEmitter, Input, OnChanges, Output, Pipe, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
     selector: 'pagination-controls',
     templateUrl: '../templates/pagination.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class PaginationControlsComponent implements OnChanges {

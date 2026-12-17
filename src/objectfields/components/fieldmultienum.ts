@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, ElementRef, OnInit} from '@angular/core';
+import {Component, ElementRef, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -13,6 +13,7 @@ import {size} from "underscore";
 @Component({
     selector: 'field-multienum',
     templateUrl: '../templates/fieldmultienum.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldMultienum extends fieldGeneric implements OnInit {
@@ -43,7 +44,7 @@ export class fieldMultienum extends fieldGeneric implements OnInit {
 
     get sizeClass(){
         let matches = Math.ceil(this.width / 300);
-        return matches <= 8 ? `slds-size--1-of-${matches}` : 'slds-size--1-of-8';
+        return matches <= 8 ? `slds-size_1-of-${matches}` : 'slds-size_1-of-8';
     }
 
     get columns() {
@@ -79,7 +80,7 @@ export class fieldMultienum extends fieldGeneric implements OnInit {
             let value = this.model.getFieldValue(this.fieldname);
             // delete leading and trailing ^ if there is any
             if(value.substring(0, 1) == '^') value = value.substring(1, value.length - 1);
-            return value.split('^,^');
+            return value === '' ? [] : value.split('^,^'); // ''.split('^,^') would return [''], not []
         } catch (e) {
             return [];
         }

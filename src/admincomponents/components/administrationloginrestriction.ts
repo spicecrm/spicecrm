@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { backend } from '../../services/backend.service';
 import { toast } from '../../services/toast.service';
 import { take } from 'rxjs/operators';
@@ -17,6 +17,7 @@ declare var _: any;
 @Component({
     selector: 'administration-login-restriction',
     templateUrl: '../templates/administrationloginrestriction.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationLoginRestriction implements OnInit {
@@ -68,7 +69,7 @@ export class AdministrationLoginRestriction implements OnInit {
             user_blocking_duration: this.restrictions.user.blocking_type === 'time' ? this.restrictions.user.blocking_duration : '0',
         };
         this.isLoading = true;
-        this.backend.postRequest('configuration/configurator/editor/login_attempt_restriction', null, { config: config })
+        this.backend.postRequest('configuration/configurator/editor/bycategory/login_attempt_restriction', null, { config: config })
             .pipe(take(1))
             .subscribe( response => {
                 this.restrictionsBackup = JSON.parse(JSON.stringify( this.restrictions ));
@@ -79,7 +80,7 @@ export class AdministrationLoginRestriction implements OnInit {
 
     public loadConfig() {
         this.isLoading = true;
-        this.backend.getRequest('configuration/configurator/editor/login_attempt_restriction')
+        this.backend.getRequest('configuration/configurator/editor/bycategory/login_attempt_restriction')
             .pipe(take(1))
             .subscribe({
                 next: response => {

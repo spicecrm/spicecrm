@@ -1,41 +1,13 @@
 <?php
-/*********************************************************************************
-* This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
-* and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
-* You can contact us at info@spicecrm.io
-*
-* SpiceCRM is free software: you can redistribute it and/or modify
-* it under the terms of the GNU General Public License as published by
-* the Free Software Foundation, either version 3 of the License, or
-* (at your option) any later version
-*
-* The interactive user interfaces in modified source and object code versions
-* of this program must display Appropriate Legal Notices, as required under
-* Section 5 of the GNU Affero General Public License version 3.
-*
-* In accordance with Section 7(b) of the GNU Affero General Public License version 3,
-* these Appropriate Legal Notices must retain the display of the "Powered by
-* SugarCRM" logo. If the display of the logo is not reasonably feasible for
-* technical reasons, the Appropriate Legal Notices must display the words
-* "Powered by SugarCRM".
-*
-* SpiceCRM is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program.  If not, see <http://www.gnu.org/licenses/>.
-********************************************************************************/
-
+/***** SPICE-HEADER-SPACEHOLDER *****/
 namespace SpiceCRM\includes\SpiceFTSManager;
 
+use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
-use SpiceCRM\includes\TimeDate;
 use SpiceCRM\includes\SpicePhoneNumberParser\SpicePhoneNumberParser;
+use SpiceCRM\includes\TimeDate;
 use SpiceCRM\includes\utils\DBUtils;
-use SpiceCRM\includes\authentication\AuthenticationController;
-use SpiceCRM\modules\SpiceACL\SpiceACL;
 use SpiceCRM\modules\SystemTenants\SystemTenant;
 
 class SpiceFTSBeanHandler
@@ -82,7 +54,8 @@ class SpiceFTSBeanHandler
                     'label' => $indexProperty['name'],
                     'collapsed' => $indexProperty['aggregatecollapsed'] == 1,
                     'priority' => $indexProperty['aggregatepriority'],
-                    'system' => $indexProperty['aggregatesystem']
+                    'system' => $indexProperty['aggregatesystem'],
+                    'defaultcharttype' => $indexProperty['aggregatecharttype'] ?? ''
                 ];
             }
         }
@@ -97,7 +70,7 @@ class SpiceFTSBeanHandler
         $sortfields = [];
         foreach ($this->indexProperties as $indexProperty) {
             $details = SpiceFTSUtils::getDetailsForField($indexProperty['path']);
-            if (isset($indexProperty['enablesort']) && (!empty($details['field']) || !empty($details['module']))) {
+            if (!empty($indexProperty['enablesort']) && (!empty($details['field']) || !empty($details['module']))) {
                 $sortfields[] = [
                     'field' => $details['field'],
                     'module' => $details['module'],
@@ -114,28 +87,28 @@ class SpiceFTSBeanHandler
         $metricfields = [];
         foreach ($this->indexProperties as $indexProperty) {
             $details = SpiceFTSUtils::getDetailsForField($indexProperty['path']);
-            if (isset($indexProperty['aggregatemetricavg']) && (!empty($details['field']) || !empty($details['module']))) {
+            if (!empty($indexProperty['aggregatemetricavg']) && (!empty($details['field']) || !empty($details['module']))) {
                 $metricfields[] = [
                     'function' => 'avg',
                     'field' => $details['field'],
                     'module' => $details['module'],
                 ];
             }
-            if (isset($indexProperty['aggregatemetricsum']) && (!empty($details['field']) || !empty($details['module']))) {
+            if (!empty($indexProperty['aggregatemetricsum']) && (!empty($details['field']) || !empty($details['module']))) {
                 $metricfields[] = [
                     'function' => 'sum',
                     'field' => $details['field'],
                     'module' => $details['module'],
                 ];
             }
-            if (isset($indexProperty['aggregatemetricmax']) && (!empty($details['field']) || !empty($details['module']))) {
+            if (!empty($indexProperty['aggregatemetricmax']) && (!empty($details['field']) || !empty($details['module']))) {
                 $metricfields[] = [
                     'function' => 'max',
                     'field' => $details['field'],
                     'module' => $details['module'],
                 ];
             }
-            if (isset($indexProperty['aggregatemetricmin']) && (!empty($details['field']) || !empty($details['module']))) {
+            if (!empty($indexProperty['aggregatemetricmin']) && (!empty($details['field']) || !empty($details['module']))) {
                 $metricfields[] = [
                     'function' => 'min',
                     'field' => $details['field'],
@@ -160,15 +133,19 @@ class SpiceFTSBeanHandler
         ];
         foreach ($this->indexProperties as $indexProperty) {
             $indexValue = $this->getFieldValue($indexProperty);
+
+            # getFieldValue returns false when a link path resolves to no related bean
+            if (!is_array($indexValue)) continue;
+
             if ($indexValue['fieldvalue'] == '0' || !empty($indexValue['fieldvalue'])) {
                 $indexArray[$indexValue['fieldname']] = DBUtils::fromHtml($indexValue['fieldvalue']); //use from_html to avoid things like ' being translated to &#039 on bean::save()
 
                 // handling for the activities
                 if (!empty($indexProperty['activitytype'])) {
                     switch ($indexProperty['activitytype']) {
-                        case 'activityparentid';
+                        case 'activityparentid':
                             // initialize if it is not an array yet
-                            if (!is_array($indexArray['_activityparentids'])) $indexArray['_activityparentids'] = [];
+                            if (!is_array($indexArray['_activityparentids'] ?? null)) $indexArray['_activityparentids'] = [];
 
                             // append or add the id
                             if (is_array($indexValue['fieldvalue'])) {
@@ -180,9 +157,9 @@ class SpiceFTSBeanHandler
                             // remove any potential duplicates
                             // $indexArray['_activityparentids'] = array_unique($indexArray['_activityparentids']);
                             break;
-                        case 'activityparticipant';
+                        case 'activityparticipant':
                             // initialize if it is not an array yet
-                            if (!is_array($indexArray['_activityparticipantids'])) $indexArray['_activityparticipantids'] = [];
+                            if (!is_array($indexArray['_activityparticipantids'] ?? null)) $indexArray['_activityparticipantids'] = [];
 
                             // append or add the id
                             if (is_array($indexValue['fieldvalue'])) {
@@ -198,7 +175,7 @@ class SpiceFTSBeanHandler
                 }
 
                 // handling for phon enumbers
-                if ($indexProperty['phonesearch']) {
+                if (!empty($indexProperty['phonesearch'])) {
                     $indexArray['_phone'][] = SpicePhoneNumberParser::convertToE164($indexValue['fieldvalue'], $this->seed);
                 }
             }
@@ -220,11 +197,20 @@ class SpiceFTSBeanHandler
             }
         }
 
-        // ACL Controller handling
-        if (SpiceACL::getInstance() && method_exists(SpiceACL::getInstance(), 'addFTSData')) {
-            $addIndexArray = SpiceACL::getInstance()->addFTSData($this->seed);
-            foreach ($addIndexArray as $indexfield => $indexValue)
-                $indexArray[$indexfield] = $indexValue;
+        // ACL Controller handling - adds the _acl object and any acl data that stays on the document
+        foreach (SpiceFTSACLHandler::getIndexFields($this->seed) as $indexfield => $indexValue) {
+            $indexArray[$indexfield] = $indexValue;
+        }
+
+        // the records the acl references point at, so a change there reindexes this record
+        foreach (SpiceFTSACLHandler::getRelatedIds($this->seed) as $relatedId) {
+            $this->addRelated($relatedId);
+        }
+        $indexArray['related_ids'] = $this->relatedIds;
+
+        // the users of a parent record (e.g. the employee) and the parent of a user
+        foreach (SpiceFTSUserHandler::getIndexFields($this->seed) as $indexfield => $indexValue) {
+            $indexArray[$indexfield] = $indexValue;
         }
 
         // add the summary text
@@ -267,10 +253,11 @@ class SpiceFTSBeanHandler
         }
 
 
-        if (count($searchFields) == 0)
-            return [];
+        $moduleQuery = [];
 
-        if (!empty($searchterm)) {
+        # a module can be indexed without any field flagged searchable - it still has to carry its acl filters,
+        # so only the searchterm part is skipped here, never the access control below
+        if (!empty($searchterm) && count($searchFields) > 0) {
             $moduleQuery = [
                 'bool' => [
                     'must' => [
@@ -302,31 +289,13 @@ class SpiceFTSBeanHandler
         }
 
         // add ACL Check filters
-        if (!$current_user->is_admin && SpiceACL::getInstance() && method_exists(SpiceACL::getInstance(), 'getFTSQuery')) {
-            $aclFilters = SpiceACL::getInstance()->getFTSQuery($this->seedModule);
-            // enrich aclFilters with specific bean access logic
-                if($this->seed instanceof SpiceBean && method_exists($this->seed, 'ACLAccessFTSQuery')){
-                    $this->seed->ACLAccessFTSQuery($aclFilters);
-                }
-            if (count($aclFilters) > 0) {
-                // do not write empty entries
-                if (isset($aclFilters['should']) && count($aclFilters['should']) >= 1) {
-                    $moduleQuery['bool']['filter']['bool']['should'] = $aclFilters['should'];
-                    $moduleQuery['bool']['filter']['bool']['minimum_should_match'] = 1;
-                }
-                if (isset($aclFilters['must_not']) && count($aclFilters['must_not']) >= 1) {
-                    $moduleQuery['bool']['filter']['bool']['must_not'] = $aclFilters['must_not'];
-                }
-                if (isset($aclFilters['must']) && count($aclFilters['must']) >= 1) {
-                    $moduleQuery['bool']['filter']['bool']['must'] = $aclFilters['must'];
-                }
-
-            }
+        foreach (SpiceFTSACLHandler::getQueryFilters($this->seedModule, $this->seed instanceof SpiceBean ? $this->seed : null) as $occurrence => $clauses) {
+            $moduleQuery['bool']['filter']['bool'][$occurrence] = $clauses;
         }
 
         // process additional filters
         if (is_array($addFilters) && count($addFilters) > 0) {
-            if (is_array($moduleQuery['bool']['filter']['bool']['must'])) {
+            if (is_array($moduleQuery['bool']['filter']['bool']['must'] ?? null)) {
                 foreach ($addFilters as $addFilter)
                     $moduleQuery['bool']['filter']['bool']['must'][] = $addFilter;
             } else {
@@ -400,7 +369,7 @@ class SpiceFTSBeanHandler
                     }
                     break;
                 case 'field':
-                    $fieldName = isset($indexproperty['indexedname']) ? $indexproperty['indexedname'] : (!empty($fieldName) ? $fieldName . '->' . $pathRecordDetails[1] : $pathRecordDetails[1]);
+                    $fieldName = isset($indexproperty['indexedname']) ?: (!empty($fieldName) ? $fieldName . '->' . $pathRecordDetails[1] : $pathRecordDetails[1]);
                     if (is_array($valueBean)) {
                         $valArray = [];
                         foreach ($valueBean as $thisValueBean) {
@@ -513,6 +482,17 @@ class SpiceFTSBeanHandler
             ];
         }
 
+        // add the nested _acl object so the acl field values stay queryable
+        foreach (SpiceFTSACLHandler::getMappingProperties() as $propertyname => $propertydetails) {
+            $properties[$propertyname] = $propertydetails;
+        }
+
+        // add the users of a parent record and the parent of a user
+        foreach (SpiceFTSUserHandler::getMappingProperties($this->seedModule) as $propertyname => $propertydetails) {
+            $properties[$propertyname] = $propertydetails;
+        }
+
+        // add the standard files
         foreach (SpiceFTSUtils::$standardFields as $standardField => $standardFieldData) {
             $properties[$standardField] = [
                 'type' => $standardFieldData['type'] ?: 'text',
@@ -559,6 +539,11 @@ class SpiceFTSBeanHandler
         }
 
         foreach ($indexProperties as $indexProperty) {
+
+            # a runtime field is supplied by a script in the runtime block of the mapping, a property of the same
+            # name would collide with it
+            if (!empty($indexProperty['runtimefield'])) continue;
+
             $this->mapIndexProperty($indexProperty, $properties);
         }
 

@@ -21,10 +21,16 @@ import {SystemDropFile} from './directives/systemdropfile';
 import {SystemOverlayLoadingSpinnerDirective} from './directives/systemoverlayloadingspinner';
 import {SystemResizeDirective} from './directives/systemresize';
 import {SystemTitleDirective} from './directives/systemtitle';
+import {
+    SystemTabOverflowDirective,
+    SystemTabOverflowItemDirective,
+    SystemTabOverflowMoreDirective
+} from './directives/systemtaboverflow';
 import {SystemPlaceholderDirective} from './directives/systemplaceholder';
 import {SystemMultiSelectCheckboxesDirective} from './directives/systemmultiselectcheckboxes';
 import {SystemCalculatorTriggerDirective} from './directives/systemcalculatortrigger';
 import {SystemStopClickPropagationDirective} from './directives/systemstopclickpropagation';
+import {SystemBlurOnClickDirective} from './directives/systembluronclick';
 import {SystemDropUrl} from "./directives/systemdropurl";
 import {SystemDataLabelDirective} from "./directives/systemdatalabel";
 import {SystemResponsiveSidebarDirective} from "./directives/systemresponsivesidebar";
@@ -55,10 +61,14 @@ import {SystemSizeListenerDirective} from "./directives/systemsizelistener";
         SystemResizeDirective,
         SystemPlaceholderDirective,
         SystemTitleDirective,
+        SystemTabOverflowDirective,
+        SystemTabOverflowItemDirective,
+        SystemTabOverflowMoreDirective,
         SystemDataLabelDirective,
         SystemMultiSelectCheckboxesDirective,
         SystemCalculatorTriggerDirective,
         SystemStopClickPropagationDirective,
+        SystemBlurOnClickDirective,
         SystemDropUrl,
         SystemResponsiveSidebarDirective,
         SystemNativeResizableDirective,
@@ -81,10 +91,14 @@ import {SystemSizeListenerDirective} from "./directives/systemsizelistener";
         SystemResizeDirective,
         SystemPlaceholderDirective,
         SystemTitleDirective,
+        SystemTabOverflowDirective,
+        SystemTabOverflowItemDirective,
+        SystemTabOverflowMoreDirective,
         SystemDataLabelDirective,
         SystemMultiSelectCheckboxesDirective,
         SystemCalculatorTriggerDirective,
         SystemStopClickPropagationDirective,
+        SystemBlurOnClickDirective,
         SystemDropUrl,
         SystemResponsiveSidebarDirective,
         SystemNativeResizableDirective,

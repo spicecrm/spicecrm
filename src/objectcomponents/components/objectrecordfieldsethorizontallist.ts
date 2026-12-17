@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 
@@ -12,6 +12,7 @@ import {model} from '../../services/model.service';
 @Component({
     selector: 'object-record-fieldset-horizontal-list',
     templateUrl: '../templates/objectrecordfieldsethorizontallist.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordFieldsetHorizontalList implements OnInit {

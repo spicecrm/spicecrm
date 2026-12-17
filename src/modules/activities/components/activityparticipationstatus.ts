@@ -22,6 +22,7 @@ import {view} from '../../../services/view.service';
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityParticipationStatus implements ControlValueAccessor {

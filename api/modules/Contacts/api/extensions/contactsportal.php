@@ -1,7 +1,7 @@
 <?php
 /*********************************************************************************
  * This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
- * and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
+ * and is developed by SpiceCRM Flexco. All rights are (c) 2016 by SpiceCRM Flexco.
  * You can contact us at info@spicecrm.io
  *
  * SpiceCRM is free software: you can redistribute it and/or modify
@@ -35,7 +35,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Contacts/{id}/portalAccess',
-        'oldroute'    => '/portal/{id}/portalaccess',
         'class'       => ContactsPortalController::class,
         'function'    => 'getPortalUser',
         'description' => 'Gets the data of an Contact that is also Portal User.',
@@ -52,7 +51,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Contacts/{id}/portalAccess',
-        'oldroute'    => '/portal/{contactId}/portalaccess/{action:create|update}',
         'class'       => ContactsPortalController::class,
         'function'    => 'createPortalUser',
         'description' => 'handles the creating and updating of contacts as portal users',
@@ -115,7 +113,6 @@ $routes = [
     [
         'method'      => 'put',
         'route'       => '/module/Contacts/{id}/portalAccess',
-        'oldroute'    => '/portal/{contactId}/portalaccess/{action:create|update}',
         'class'       => ContactsPortalController::class,
         'function'    => 'updatePortalUser',
         'description' => 'handles the creating and updating of contacts as portal users',
@@ -178,7 +175,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Contacts/{id}/testUsername',
-        'oldroute'    => '/portal/{contactId}/testUsername',
         'class'       => ContactsPortalController::class,
         'function'    => 'checkUsernameExistance',
         'description' => 'Checks if a potential user name already exists (except the concerning user).',

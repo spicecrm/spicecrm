@@ -1,31 +1,5 @@
 <?php
-/*********************************************************************************
-* This file is part of SpiceCRM. SpiceCRM is an enhancement of SugarCRM Community Edition
-* and is developed by aac services k.s.. All rights are (c) 2016 by aac services k.s.
-* You can contact us at info@spicecrm.io
-*
-* SpiceCRM is free software: you can redistribute it and/or modify
-* it under the terms of the GNU General Public License as published by
-* the Free Software Foundation, either version 3 of the License, or
-* (at your option) any later version
-*
-* The interactive user interfaces in modified source and object code versions
-* of this program must display Appropriate Legal Notices, as required under
-* Section 5 of the GNU Affero General Public License version 3.
-*
-* In accordance with Section 7(b) of the GNU Affero General Public License version 3,
-* these Appropriate Legal Notices must retain the display of the "Powered by
-* SugarCRM" logo. If the display of the logo is not reasonably feasible for
-* technical reasons, the Appropriate Legal Notices must display the words
-* "Powered by SugarCRM".
-*
-* SpiceCRM is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program.  If not, see <http://www.gnu.org/licenses/>.
-********************************************************************************/
+/***** SPICE-HEADER-SPACEHOLDER *****/
 namespace SpiceCRM\includes\SpiceFTSManager;
 
 use SpiceCRM\includes\Logger\LoggerManager;
@@ -125,10 +99,28 @@ class SpiceFTSUtils
         ],
     ];
 
+    /**
+     * in request copy of the ftsBeanIndexProperties cache entry, null until it has been read
+     */
+    private static ?array $indexProperties = null;
+
+    /**
+     * in request copy of the ftsBeanIndexSettings cache entry, null until it has been read
+     */
+    private static ?array $indexSettings = null;
+
     static function checkElastic(){
         $handler = new ElasticHandler();
-        $response = $handler->query('GET', '');
-        return json_decode($response);
+        return $handler->query('GET', '')->getJsonResponseWithoutHeader(false);
+    }
+
+    /**
+     * drops the in request copies of the fts caches, to be called whenever the underlying cache entries are cleared
+     */
+    public static function resetRuntimeCaches(): void
+    {
+        self::$indexProperties = null;
+        self::$indexSettings = null;
     }
 
     /**
@@ -140,18 +132,21 @@ class SpiceFTSUtils
      */
     static function getBeanIndexProperties($module, $overrideCache = false)
     {
-        $db = DBManagerFactory::getInstance();
         //catch installation process and abort. table sysfts will not exist at the point during installation
         if (SpiceConfig::getInstance()->installing) return false;
 
-        $cached = SpiceCache::get('ftsBeanIndexProperties');
-        if (!$overrideCache && $cached && isset($cached[$module])) {
-            return $cached[$module];
+        # the cache entry holds every module, so it is read and unserialized once per request instead of once per lookup
+        if (self::$indexProperties === null) {
+            self::$indexProperties = SpiceCache::get('ftsBeanIndexProperties') ?: [];
+        }
+        if (!$overrideCache && isset(self::$indexProperties[$module])) {
+            return self::$indexProperties[$module];
         } else {
 
             $moduleProperties = SpiceFTSHandler::getInstance()->modules[$module];
             if ($moduleProperties) {
-                $modulePropertiesarray = json_decode(html_entity_decode($moduleProperties['ftsfields']), true);
+                # an empty or malformed ftsfields column decodes to null, so normalize before appending or iterating
+                $modulePropertiesarray = json_decode(html_entity_decode($moduleProperties['ftsfields']), true) ?: [];
                 $seed = BeanFactory::getBean($module);
 
                 // ensure the is_inactive field is properly set in the index parameters
@@ -192,42 +187,17 @@ class SpiceFTSUtils
                 }
 
                 // cache the values
-                if(!$cached) $cached = [];
-                $cached[$module] = $modulePropertiesarray;
-                SpiceCache::set('ftsBeanIndexProperties', $cached);
+                self::$indexProperties[$module] = $modulePropertiesarray;
+                SpiceCache::set('ftsBeanIndexProperties', self::$indexProperties);
 
                 return $modulePropertiesarray;
             } else {
-                if(!$cached) $cached = [];
-                $cached[$module] = false;
-                SpiceCache::set('ftsBeanIndexProperties', $cached);
+                self::$indexProperties[$module] = false;
+                SpiceCache::set('ftsBeanIndexProperties', self::$indexProperties);
             }
-
-            // $_SESSION['SpiceFTS']['indexes'][$module]['properties'] = false;
         }
 
         return false;
-    }
-
-    /**
-     * returns the infexed fields ona  bean (only for the root module
-     *
-     * @param $module
-     */
-    static function getBeanIndexedFields($module){
-        $fields = [];
-
-       $indexProperties = self::getBeanIndexProperties($module);
-       foreach($indexProperties as $indexProperty){
-           $path = explode('::', $indexProperty['path']);
-
-           // only 2 path records are allowed .. otherwise we ar not on root
-           if(count($path) > 2) continue;
-
-           $field = explode(':', $path[1])[1];
-           if($field) $fields[] = $field;
-       }
-       return $fields;
     }
 
     /**
@@ -242,21 +212,23 @@ class SpiceFTSUtils
         if( SpiceConfig::getInstance()->installing) return false;
 
 
-        $cached = SpiceCache::get('ftsBeanIndexSettings');
-        if(!$cached) $cached = [];
+        # the cache entry holds every module, so it is read and unserialized once per request instead of once per lookup
+        if (self::$indexSettings === null) {
+            self::$indexSettings = SpiceCache::get('ftsBeanIndexSettings') ?: [];
+        }
 
-        if ($cached && isset($cached[$module]['settings'])) {
-            return $cached[$module]['settings'];
+        if (isset(self::$indexSettings[$module]['settings'])) {
+            return self::$indexSettings[$module]['settings'];
         } else {
             $moduleProperties = SpiceFTSHandler::getInstance()->modules[$module];
             if ($moduleProperties) {
                 // add to cache
-                $cached[$module]['settings'] = json_decode(html_entity_decode($moduleProperties['settings']), true);
-                SpiceCache::set('ftsBeanIndexSettings', $cached);
-                return json_decode(html_entity_decode($moduleProperties['settings']), true);
+                self::$indexSettings[$module]['settings'] = json_decode(html_entity_decode($moduleProperties['settings']), true);
+                SpiceCache::set('ftsBeanIndexSettings', self::$indexSettings);
+                return self::$indexSettings[$module]['settings'];
             } else {
-                $cached[$module]['settings'] = false;
-                SpiceCache::set('ftsBeanIndexSettings', $cached);
+                self::$indexSettings[$module]['settings'] = false;
+                SpiceCache::set('ftsBeanIndexSettings', self::$indexSettings);
             }
         }
 
@@ -371,7 +343,7 @@ class SpiceFTSUtils
         }
 
         // set the cache
-        SpiceCache::set('ftsActivityModules',$modules);
+        SpiceCache::set('ftsTimelineModules',$modules);
 
         return $modules;
     }
@@ -387,7 +359,7 @@ class SpiceFTSUtils
 
         foreach (SpiceFTSHandler::getInstance()->modules as $moduleProperty) {
             $moduleSettings = json_decode(html_entity_decode($moduleProperty['settings']), true);
-            if ($moduleSettings['calendarsearch']) {
+            if ($moduleSettings['calendarsearch'] && SpiceFTSHandler::getInstance()->indexInitialized($moduleProperty['module'])) {
                 $modules[$moduleProperty['module']] = [
                     'settings' => $moduleSettings,
                     'ftsfields' => json_decode(html_entity_decode($moduleProperty['ftsfields']), true),

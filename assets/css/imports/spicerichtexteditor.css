@@ -1,0 +1,44 @@
+/*
+ * an editor toolbar stays on one line, the action groups that do not fit move into the overflow dropdown
+ */
+.slds-rich-text-editor__toolbar.spice-richtext-editor__toolbar {
+    flex-wrap: nowrap;
+}
+
+/*
+ * the action groups take the space the toolbar leaves next to its other controls
+ */
+system-toolbar-groups {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.spice-toolbar-groups {
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+}
+
+/*
+ * the overflow trigger and the buttons the editor adds join into one group, also when those buttons bring their own rounding
+ */
+.spice-toolbar-groups > ul:last-child > li:not(.slds-hide) ~ li .slds-button {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+}
+
+.spice-toolbar-groups > ul:last-child > li.slds-hide + li .slds-button {
+    border-start-start-radius: var(--slds-s-button-radius-border, 0.25rem);
+    border-end-start-radius: var(--slds-s-button-radius-border, 0.25rem);
+}
+
+/*
+ * the table size picker opens below the toolbar, also when the table action is chosen from the overflow dropdown
+ */
+.spice-richtext-editor__table-picker {
+    position: absolute;
+    top: 100%;
+    left: 0.5rem;
+}

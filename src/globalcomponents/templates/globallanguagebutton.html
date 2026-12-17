@@ -1,0 +1,21 @@
+@if (otherOptions().length) {
+<div class="slds-dropdown-trigger slds-dropdown-trigger_click" system-dropdown-trigger>
+  <button class="slds-button slds-button_icon slds-button_icon-border-filled" aria-haspopup="true" [attr.title]="activeOption()?.name">
+    <span class="slds-text-title_bold">{{activeOption()?.shortCode}}</span>
+  </button>
+  <div class="slds-dropdown slds-dropdown_right">
+    <ul class="slds-dropdown__list" role="menu">
+      @for (option of otherOptions(); track option.code) {
+      <li class="slds-dropdown__item" role="presentation" (click)="select(option.code)">
+        <a href="javascript:void(0);" role="menuitem" tabindex="0">
+          <span class="slds-grid slds-grid_vertical-align-center">
+            <span class="slds-text-title_bold slds-m-right_x-small">{{option.shortCode}}</span>
+            <span class="slds-truncate">{{option.name}}</span>
+          </span>
+        </a>
+      </li>
+      }
+    </ul>
+  </div>
+</div>
+}

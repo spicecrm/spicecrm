@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import { Component, EventEmitter, Input } from '@angular/core';
+import { Component, EventEmitter, Input, ChangeDetectionStrategy } from '@angular/core';
 import {DomSanitizer} from '@angular/platform-browser';
 import {language} from '../../services/language.service';
 
@@ -11,6 +11,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'system-object-preview-modal',
     templateUrl: '../templates/systemobjectpreviewmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemObjectPreviewModal {
@@ -46,6 +47,11 @@ export class SystemObjectPreviewModal {
      * To tell the SystemObjectPreview component that the download button has been clicked.
      */
     public downloadTrigger$ = new EventEmitter<void>;
+
+    /**
+     * the height of the preview, the height of the window less the padding, header and footer of the modal so the object fits it without scrolling
+     */
+    public readonly previewHeight: string = 'calc(100vh - 250px)';
 
     constructor(public language: language, public sanitizer: DomSanitizer) {
     }

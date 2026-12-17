@@ -1,24 +1,26 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
-<field-generic-display *ngIf="!isEditMode()" [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [fieldid]="fieldid" [fieldname]="fieldname">
-    @if (fieldconfig.displayIconSide == 'left') {
-        <system-utility-icon [icon]="language.getValidationValueObject(model.module, fieldname, value)?.icon || 'circle'" [customColor]="language.getValidationValueObject(model.module, fieldname, value)?.color" size="x-small"/>
-    }
-    @if (fieldconfig.displayIconSide != 'iconOnly') {
-        {{getValue()}}
-    } @else {
-        <system-utility-icon [title]="getValue()" [icon]="language.getValidationValueObject(model.module, fieldname, value)?.icon || 'circle'" [customColor]="language.getValidationValueObject(model.module, fieldname, value)?.color" size="x-small" class="slds-align--absolute-center"/>
-    }
-    @if (fieldconfig.displayIconSide == 'right') {
-        <system-utility-icon [icon]="language.getValidationValueObject(model.module, fieldname, value)?.icon || 'circle'" [customColor]="language.getValidationValueObject(model.module, fieldname, value)?.color" size="x-small"/>
-    }
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+} @if (!isEditMode()) {
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="isEditable()" [fieldconfig]="fieldconfig" [fieldid]="fieldid" [fieldname]="fieldname">
+  @if (displayIconSide == 'iconOnly') {
+  <system-utility-icon [title]="getValue()" [icon]="displayIcon" [customColor]="displayIconColor" size="x-small" class="slds-align_absolute-center" />
+  } @else {
+  @if (displayIconSide == 'left') {
+  <system-utility-icon [title]="getValue()" [icon]="displayIcon" [customColor]="displayIconColor" size="x-small" />
+  } {{getValue()}} @if (displayIconSide == 'right') {
+  <system-utility-icon [title]="getValue()" [icon]="displayIcon" [customColor]="displayIconColor" size="x-small" />
+  }
+  }
 </field-generic-display>
-<div *ngIf="isEditMode()" class="slds-form-element">
-    <div class="slds-form-element__control slds-m-vertical--xx-small" [ngClass]="getFieldClass()">
-        <system-select system-select-id-only [(ngModel)]="value">
-            @for (o of options; track o.value) {
-                <system-select-option [value]="o.value" [display]="o.display" [inactive]="o.status == 'i'"/>
-            }
-        </system-select>
-        <field-messages [fieldname]="fieldname"></field-messages>
-    </div>
+} @if (isEditMode()) {
+<div class="slds-form-element">
+  <div class="slds-form-element__control slds-m-vertical_xx-small" [ngClass]="getFieldClass()">
+    <system-select system-select-id-only [(ngModel)]="value">
+      @for (o of options; track o.value) {
+      <system-select-option [value]="o.value" [display]="o.display" [inactive]="o.status == 'i'" />
+      }
+    </system-select>
+    <field-messages [fieldname]="fieldname"></field-messages>
+  </div>
 </div>
+}

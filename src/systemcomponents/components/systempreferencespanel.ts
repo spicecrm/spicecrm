@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import { Component, Input, OnChanges, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {language} from '../../services/language.service';
 import {view} from '../../services/view.service';
 import {backend} from '../../services/backend.service';
@@ -19,6 +19,7 @@ declare var moment: any;
 @Component({
     selector: 'system-preferences-panel',
     templateUrl: '../templates/systempreferencespanel.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemPreferencesPanel implements OnChanges, OnInit {

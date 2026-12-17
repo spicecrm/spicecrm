@@ -2,7 +2,8 @@
  * @module SystemComponents
  */
 import {
-    Component, Input
+  Component, Input,
+  ChangeDetectionStrategy
 } from "@angular/core";
 
 /**
@@ -11,6 +12,7 @@ import {
 @Component({
     selector: "system-dueling-picklist-item",
     template: "",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemDuelingPicklistItem  {

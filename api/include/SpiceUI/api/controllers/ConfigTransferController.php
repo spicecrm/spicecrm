@@ -142,7 +142,7 @@ class ConfigTransferController
         $body = [
             'contentAsJson' => true,
             'packages' => 'system',
-            'additionalTables' => 'spiceaclstandardactions',
+            'additionalTables' => 'spiceaclstandardactions,spiceaclmoduleactions',
             'selectedTables' => array_filter($tables, fn($t) => !str_contains($t, 'custom'))
         ];
 

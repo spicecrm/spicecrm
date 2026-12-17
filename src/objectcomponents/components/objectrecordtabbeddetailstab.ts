@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {AfterViewInit, ComponentFactoryResolver, Component, ViewChild, ViewContainerRef, Input} from '@angular/core';
+import {AfterViewInit, Component, ViewChild, ViewContainerRef, Input, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
@@ -10,6 +10,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'object-record-tabbed-details-tab',
     templateUrl: '../templates/objectrecordtabbeddetailstab.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordTabbedDetailsTab implements AfterViewInit {
@@ -19,7 +20,7 @@ export class ObjectRecordTabbedDetailsTab implements AfterViewInit {
     @Input()componentset: string = '';
     componentRefs: Array<any> = [];
 
-    constructor(public view: view, public metadata: metadata, public componentFactoryResolver: ComponentFactoryResolver, public model: model, public language: language) {
+    constructor(public view: view, public metadata: metadata, public model: model, public language: language) {
 
     }
 

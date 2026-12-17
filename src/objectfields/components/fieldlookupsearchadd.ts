@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { model } from '../../services/model.service';
 import { language } from '../../services/language.service';
 
@@ -9,6 +9,7 @@ import { language } from '../../services/language.service';
     selector: '[field-lookup-search-add]',
     templateUrl: '../templates/fieldlookupsearchadd.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldLookupSearchAdd implements OnInit {

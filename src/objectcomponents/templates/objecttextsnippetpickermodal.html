@@ -1,0 +1,80 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_INSERT_TEXT_SNIPPET"/>
+  </system-modal-header>
+  <system-modal-content margin="none" [scrollable]="false">
+    <div class="slds-grid slds-grid_vertical" style="height: 60vh">
+      <div class="slds-grid slds-wrap slds-grid_vertical-align-center slds-p-around_small slds-border_bottom">
+        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_right slds-grow slds-m-right_x-small">
+          <system-utility-icon icon="search" size="x-small" addclasses="slds-input__icon"/>
+          <input type="text" class="slds-input" [(ngModel)]="searchTerm" (keyup)="triggerSearch($event)" [placeholder]="language.getModuleName('TextSnippets')"/>
+        </div>
+        @if (modulefilter && moduleName()) {
+        <button class="slds-button slds-m-right_x-small" [class.slds-button_outline-brand]="isModuleFilterActive()" [class.slds-button_neutral]="!isModuleFilterActive()" [attr.aria-pressed]="isModuleFilterActive()" (click)="toggleModuleFilter()">
+          @if (isModuleFilterActive()) {<system-button-icon icon="check" position="left"/>}{{moduleName()}}
+        </button>
+        }
+        <button class="slds-button" [class.slds-button_outline-brand]="isLanguageFilterActive()" [class.slds-button_neutral]="!isLanguageFilterActive()" [attr.aria-pressed]="isLanguageFilterActive()" (click)="toggleLanguageFilter()">
+          @if (isLanguageFilterActive()) {<system-button-icon icon="check" position="left"/>}{{languageName}}
+        </button>
+      </div>
+      <div class="slds-grid slds-wrap slds-grow" style="min-height: 0">
+        <div class="slds-size_1-of-1 slds-medium-size_2-of-5 slds-height_full slds-scrollable_y slds-border_right" #listcontent (scroll)="onScroll()">
+          <table class="slds-table slds-table_fixed-layout slds-table_bordered singleselect" style="border-radius: 0; border-top: 0; border-left: 0; border-right: 0" role="listbox">
+            <thead>
+              <tr object-list-header [showSelectColumn]="false" [showRowActionMenu]="false"></tr>
+            </thead>
+            <tbody>
+              @for (listItem of modellist.listData.list; track listItem.id) {
+              <tr object-list-item [listItem]="listItem" [showActionMenu]="false" [rowselect]="false" [displaylinks]="false" class="slds-hint-parent" [class.slds-is-selected]="listItem.id === selectedId()" [attr.aria-selected]="listItem.id === selectedId()" (click)="selectSnippet(listItem.id)" (dblclick)="insert()"></tr>
+              }
+            </tbody>
+            @if (modellist.isLoading) {
+            <tbody system-table-stencils [columns]="modellist.listfields?.length" [select]="false" [tools]="false" [rows]="5"></tbody>
+            }
+          </table>
+          @if (!modellist.isLoading && !modellist.listData.list?.length) {
+          <div class="slds-p-around_medium slds-text-align_center slds-text-color_weak">
+            <system-label label="MSG_NO_RECORDS_FOUND"/>
+          </div>
+          }
+        </div>
+        <div class="slds-size_1-of-1 slds-medium-size_3-of-5 slds-height_full slds-grid slds-grid_vertical slds-p-around_small">
+          <div class="slds-text-title slds-p-bottom_x-small">
+            <system-label label="LBL_PREVIEW"/>
+          </div>
+          <div class="slds-box slds-box_x-small slds-grow slds-scrollable_y">
+            @if (isCompiling()) {
+            <div class="slds-align_absolute-center slds-p-around_medium">
+              <system-spinner/>
+            </div>
+            } @else if (preview() !== undefined) {
+            @if (format() === 'HTML') {
+            <div class="slds-text-longform" [innerHTML]="preview()"></div>
+            } @else {
+            <div style="white-space: pre-wrap">{{preview()}}</div>
+            }
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_vertical-align-center">
+      @if (canCreate) {
+      <button class="slds-button slds-button_neutral" (click)="createSnippet()">
+        <system-label label="LBL_NEW"/>
+      </button>
+      }
+      <div class="slds-col_bump-left">
+        <button class="slds-button slds-button_neutral" (click)="close()">
+          <system-label label="LBL_CANCEL"/>
+        </button>
+        <button class="slds-button slds-button_brand" [disabled]="!canInsert()" (click)="insert()">
+          <system-label label="LBL_INSERT"/>
+        </button>
+      </div>
+    </div>
+  </system-modal-footer>
+</system-modal>

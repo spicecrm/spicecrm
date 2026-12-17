@@ -1,41 +1,66 @@
 <groupware-email-archive-pane-header></groupware-email-archive-pane-header>
 <div class="slds-tabs_default">
-    <ul class="slds-tabs_default__nav" role="tablist">
-        <!--li class="slds-tabs_default__item" title="Search" role="presentation" [ngClass]="{'slds-is-active': activetab=='beans'}">
-            <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="open('beans')">
-                <system-utility-icon icon="user" size="x-small"></system-utility-icon>
-            </a>
-        </li>
-        <li class="slds-tabs_default__item" title="Search" role="presentation" [ngClass]="{'slds-is-active': activetab=='search'}">
-            <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="open('search')">
-                <system-utility-icon icon="search" size="x-small"></system-utility-icon>
-            </a>
-        </li>
-        <li class="slds-tabs_default__item" title="Attachments" role="presentation" [ngClass]="{'slds-is-active': activetab=='attachments'}">
-            <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="open('attachments')">
-                <system-utility-icon icon="attach" size="x-small"></system-utility-icon>
-            </a>
-        </li>
-        <li class="slds-tabs_default__item" title="Attachments" role="presentation" [ngClass]="{'slds-is-active': activetab=='linked'}">
-            <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="open('linked')">
-                <system-utility-icon icon="linked" size="x-small"></system-utility-icon>
-            </a>
-        </li-->
-        <li *ngFor="let tab of getTabs(); let tabindex = index" (click)="setActiveTabIndex(tabindex)" [ngClass]="{'slds-is-active': tabindex === activetab}" class="slds-vertical-tabs__nav-item slds-text-title--caps" role="presentation">
-            <a class="slds-vertical-tabs__link" href="javascript:void(0)" role="tab" tabindex="-1" aria-selected="false">
-                <system-utility-icon [icon]="tab.icon" size="x-small"></system-utility-icon>
-            </a>
-        </li>
-    </ul>
-    <div>
-        <!--groupware-email-archive-pane-beans [ngClass]="{'slds-hide': activetab!='beans'}"></groupware-email-archive-pane-beans>
-        <groupware-email-archive-pane-search [ngClass]="{'slds-hide': activetab!='search'}"></groupware-email-archive-pane-search>
-        <groupware-email-archive-pane-attachments [ngClass]="{'slds-hide': activetab!='attachments'}"></groupware-email-archive-pane-attachments>
-        <groupware-email-archive-pane-linked [ngClass]="{'slds-hide': activetab!='linked'}"></groupware-email-archive-pane-linked-->
-        <div *ngFor="let tab of getTabs(); let tabindex = index" system-to-bottom-noscroll class="slds-vertical-tabs__content slds-scrollable--y slds-show slds-p-around--none" [ngClass]="{'slds-hide': activetab!=tabindex}" role="tabpanel">
-            <groupware-email-archive-pane-item *ngIf="tab.componentset" [componentconfig]="tab"></groupware-email-archive-pane-item>
-        </div>
+  <ul class="slds-tabs_default__nav" role="tablist">
+    <!--li class="slds-tabs_default__item" title="Search" role="presentation" [ngClass]="{'slds-is-active': activetab=='beans'}">
+    <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="open('beans')">
+      <system-utility-icon icon="user" size="x-small"></system-utility-icon>
+    </a>
+  </li>
+  <li class="slds-tabs_default__item" title="Search" role="presentation" [ngClass]="{'slds-is-active': activetab=='search'}">
+    <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="open('search')">
+      <system-utility-icon icon="search" size="x-small"></system-utility-icon>
+    </a>
+  </li>
+  <li class="slds-tabs_default__item" title="Attachments" role="presentation" [ngClass]="{'slds-is-active': activetab=='attachments'}">
+    <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="open('attachments')">
+      <system-utility-icon icon="attach" size="x-small"></system-utility-icon>
+    </a>
+  </li>
+  <li class="slds-tabs_default__item" title="Attachments" role="presentation" [ngClass]="{'slds-is-active': activetab=='linked'}">
+    <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="open('linked')">
+      <system-utility-icon icon="linked" size="x-small"></system-utility-icon>
+    </a>
+  </li-->
+    @for (tab of getTabs(); track tab; let tabindex = $index) {
+    <li
+      (click)="setActiveTabIndex(tabindex)"
+      [ngClass]="{'slds-is-active': tabindex === activetab}"
+      class="slds-vertical-tabs__nav-item slds-text-title_caps"
+      role="presentation"
+    >
+      <a
+        class="slds-vertical-tabs__link"
+        href="javascript:void(0)"
+        role="tab"
+        tabindex="-1"
+        aria-selected="false"
+      >
+        <system-utility-icon
+          [icon]="tab.icon"
+          size="x-small"
+        ></system-utility-icon>
+      </a>
+    </li>
+    }
+  </ul>
+  <div>
+    <!--groupware-email-archive-pane-beans [ngClass]="{'slds-hide': activetab!='beans'}"></groupware-email-archive-pane-beans>
+<groupware-email-archive-pane-search [ngClass]="{'slds-hide': activetab!='search'}"></groupware-email-archive-pane-search>
+<groupware-email-archive-pane-attachments [ngClass]="{'slds-hide': activetab!='attachments'}"></groupware-email-archive-pane-attachments>
+<groupware-email-archive-pane-linked [ngClass]="{'slds-hide': activetab!='linked'}"></groupware-email-archive-pane-linked-->
+    @for (tab of getTabs(); track tab; let tabindex = $index) {
+    <div
+      system-to-bottom-noscroll
+      class="slds-vertical-tabs__content slds-scrollable_y slds-show slds-p-around_none"
+      [ngClass]="{'slds-hide': activetab!=tabindex}"
+      role="tabpanel"
+    >
+      @if (tab.componentset) {
+      <groupware-email-archive-pane-item
+        [componentconfig]="tab"
+      ></groupware-email-archive-pane-item>
+      }
     </div>
-
-
+    }
+  </div>
 </div>

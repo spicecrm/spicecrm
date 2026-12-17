@@ -190,6 +190,23 @@ class BeanFactory
         return SpiceModules::getInstance()->getBeanName($module) ?? false;
     }
 
+    /**
+     * returns the object name a bean of the module would be built with, empty when the module has no bean at all
+     *
+     * @param string|null $module
+     * @return string
+     */
+    public static function resolveBeanName(?string $module): string {
+        $beanName = self::getBeanName($module);
+
+        if (!empty($beanName)) return $beanName;
+
+        // if not found use the ones defined here as systemmodules
+        self::initSystemModules();
+
+        return self::$systemModules[$module]['beanname'] ?? '';
+    }
+
     public static function getBeanClass(?string $module): string {
         return SpiceModules::getInstance()->getBeanClassForModule($module) ?? false;
     }

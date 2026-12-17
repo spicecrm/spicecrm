@@ -2,9 +2,10 @@
  * @module AddComponentsModule
  */
 import {
-    Component,
-    Input,
-    ElementRef
+  Component,
+  Input,
+  ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {userpreferences} from '../../../services/userpreferences.service';
 
@@ -16,6 +17,7 @@ declare var moment: any;
 @Component({
     selector: '[spice-timestream-header]',
     templateUrl: '../templates/spicetimestreamheader.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceTimestreamHeader {

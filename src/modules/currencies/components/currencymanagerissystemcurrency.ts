@@ -1,21 +1,17 @@
 /**
  * @module ModuleCurrencies
  */
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
 import {backend} from '../../../services/backend.service';
 import {modal} from '../../../services/modal.service';
-import {currency} from '../../../services/currency.service';
-import {toast} from "../../../services/toast.service";
-import {model} from '../../../services/model.service';
-import {view} from '../../../services/view.service';
 import {sysCurrency} from "../interfaces/currencies.interfaces";
-import {OUTPUT_INITIALIZER_FNS} from "@angular/compiler-cli/src/ngtsc/annotations";
 
 @Component({
     selector: 'currency-manager-is-systemcurrency',
     templateUrl: '../templates/currencymanagerissystemcurrency.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

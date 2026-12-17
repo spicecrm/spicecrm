@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../../services/language.service";
 import {backend} from "../../../services/backend.service";
 import {toast} from "../../../services/toast.service";
@@ -20,6 +20,7 @@ declare var _: any;
 @Component({
     selector: "user-roles",
     templateUrl: "../templates/userroles.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserRoles {

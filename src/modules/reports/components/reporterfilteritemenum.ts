@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {metadata} from '../../../services/metadata.service';
 import {backend} from '../../../services/backend.service';
@@ -10,6 +10,7 @@ import {Subscription} from "rxjs";
 @Component({
     selector: 'reporter-filter-item-enum',
     templateUrl: '../templates/reporterfilteritemenum.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFilterItemEnum implements OnInit, OnDestroy {

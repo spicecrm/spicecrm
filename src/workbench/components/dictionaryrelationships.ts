@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Injector
+  Component, Injector,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {toast} from '../../services/toast.service';
@@ -19,6 +20,7 @@ import {configurationService} from "../../services/configuration.service";
     selector: 'dictionary-relationships',
     templateUrl: '../templates/dictionaryrelationships.html',
     providers: [dictionarymanager],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryRelationships {

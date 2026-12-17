@@ -2,10 +2,11 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    Input,
-    Output,
-    EventEmitter,
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
@@ -15,6 +16,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'selecttree-add-dialog',
     templateUrl: '../templates/selecttreeadddialog.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SelectTreeAddDialog{

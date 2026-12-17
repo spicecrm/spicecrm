@@ -1,0 +1,52 @@
+<div class="slds-height_full" [ngClass]="[legendLayout().containerClass, paddingClass()]">
+  @if (hasData()) {
+  <div class="slds-grow" style="min-height: 120px" (system-size-listener)="onSizeChange($event)">
+    <svg class="slds-size_1-of-1 slds-height_full" [attr.viewBox]="layout().viewBox" (mouseleave)="hovered.set(undefined)">
+      @for (stage of layout().stages; track $index; let first = $first) {
+      @if (layout().isHorizontal) {
+      @if (!first) {
+      <line stroke-width="1" style="stroke: var(--slds-g-color-neutral-base-80, #c9c9c9)" [attr.x1]="stage.position" [attr.y1]="constants.MARGIN" [attr.x2]="stage.position" [attr.y2]="layout().plot.top + layout().plot.height"/>
+      }
+      <text [attr.font-size]="constants.TOTAL_FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-10, #181818)" [attr.x]="stage.position + 8" [attr.y]="constants.MARGIN + constants.TOTAL_FONT_SIZE">{{ loading() ? '' : stage.total }}</text>
+      <text font-weight="bold" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-30, #444444)" [attr.x]="stage.position + 8" [attr.y]="constants.MARGIN + constants.TOTAL_FONT_SIZE + constants.FONT_SIZE + 6">{{ stage.label }}</text>
+      <text [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-50, #747474)" [attr.x]="stage.position + 8" [attr.y]="constants.MARGIN + constants.TOTAL_FONT_SIZE + 2 * constants.FONT_SIZE + 10">{{ loading() ? '' : stage.share }}</text>
+      } @else {
+      @if (!first) {
+      <line stroke-width="1" style="stroke: var(--slds-g-color-neutral-base-80, #c9c9c9)" [attr.x1]="constants.MARGIN" [attr.y1]="stage.position" [attr.x2]="layout().plot.left + layout().plot.width" [attr.y2]="stage.position"/>
+      }
+      <text [attr.font-size]="constants.TOTAL_FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-10, #181818)" [attr.x]="constants.MARGIN" [attr.y]="stage.position + constants.TOTAL_FONT_SIZE + 4">{{ loading() ? '' : stage.total }}</text>
+      <text font-weight="bold" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-30, #444444)" [attr.x]="constants.MARGIN" [attr.y]="stage.position + constants.TOTAL_FONT_SIZE + constants.FONT_SIZE + 10">{{ stage.label }}</text>
+      <text [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-50, #747474)" [attr.x]="constants.MARGIN" [attr.y]="stage.position + constants.TOTAL_FONT_SIZE + 2 * constants.FONT_SIZE + 14">{{ loading() ? '' : stage.share }}</text>
+      }
+      }
+      @for (segment of layout().segments; track $index) {
+      <path style="cursor: pointer; transition: fill 1s" [attr.d]="segment.path" [style.fill]="segment.color" [attr.opacity]="segmentOpacity(segment.series, segment.stage)" (mouseenter)="hovered.set({series: segment.series, stage: segment.stage})" (click)="onValueClick(segment.series, segment.stage)"/>
+      }
+      @for (label of layout().valueLabels; track $index) {
+      <text [attr.opacity]="valueLabelOpacity()" text-anchor="middle" dominant-baseline="middle" style="pointer-events: none" [attr.font-size]="constants.FONT_SIZE" [attr.x]="label.x" [attr.y]="label.y" [style.fill]="label.color">{{ label.text }}</text>
+      }
+      @if (tooltip(); as hint) {
+      <g style="pointer-events: none">
+        <rect rx="3" style="fill: var(--slds-g-color-neutral-base-20, #2e2e2e)" [attr.x]="hint.x" [attr.y]="hint.y" [attr.width]="hint.width" [attr.height]="constants.TOOLTIP_HEIGHT"/>
+        <text text-anchor="middle" dominant-baseline="middle" [attr.font-size]="constants.FONT_SIZE" style="fill: var(--slds-g-color-neutral-base-100, #ffffff)" [attr.x]="hint.x + hint.width / 2" [attr.y]="hint.y + constants.TOOLTIP_HEIGHT / 2">{{ hint.text }}</text>
+      </g>
+      }
+    </svg>
+  </div>
+
+  @if (hasLegend()) {
+  <div [ngClass]="legendLayout().legendClass" [style.width.%]="legendLayout().width" [style.justify-content]="legendLayout().justifyContent">
+    @for (entry of legendItems(); track $index) {
+    <div class="slds-grid slds-grid_vertical-align-center slds-shrink-none" [ngClass]="legendLayout().entryClass" style="overflow: hidden; cursor: pointer" [style.opacity]="entry.hidden ? constants.HIDDEN_OPACITY : 1" (mouseenter)="hoveredLegend.set(entry.hidden ? undefined : $index)" (mouseleave)="hoveredLegend.set(undefined)" (click)="toggleSeries($index)">
+      <span class="slds-m-right_xx-small" style="width: 0.75rem; height: 0.75rem; border-radius: 0.125rem; flex-shrink: 0" [style.background]="entry.color"></span>
+      <span class="slds-text-body_small slds-truncate" [style.text-decoration]="entry.hidden ? 'line-through' : null">{{ entry.label }}</span>
+    </div>
+    }
+  </div>
+  }
+  } @else {
+  <div class="slds-size_1-of-1 slds-height_full slds-align_absolute-center">
+    <system-illustration-no-data><system-label label="LBL_NO_DATA"/></system-illustration-no-data>
+  </div>
+  }
+</div>

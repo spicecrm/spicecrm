@@ -2,8 +2,9 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    Input
+  Component,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {metadata} from '../../services/metadata.service';
@@ -13,6 +14,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'componensetmanager-add-dialog',
     templateUrl: '../templates/componentsetmanageradddialog.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ComponentsetManagerAddDialog {

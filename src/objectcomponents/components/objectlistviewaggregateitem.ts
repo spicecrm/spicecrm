@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    ElementRef, Input, OnInit
+  Component,
+  ElementRef, Input, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -17,6 +18,7 @@ import {modellist} from '../../services/modellist.service';
 @Component({
     selector: 'object-listview-aggregate-item',
     templateUrl: '../templates/objectlistviewaggregateitem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewAggregateItem {

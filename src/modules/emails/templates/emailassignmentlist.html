@@ -1,0 +1,29 @@
+<div class="slds-p-around_x-small">
+  @if (parentType() && parentId()) {
+  <h3 class="slds-text-title_caps slds-m-bottom_x-small"><system-label label="LBL_EMAIL_PRIMARY_ASSIGNMENT"/></h3>
+  <div class="slds-box slds-box_x-small slds-theme_shade slds-m-bottom_medium">
+    @for (primaryId of [parentId()]; track primaryId) {
+    <email-assignment-item [moduleConfig]="primaryModuleConfig()" [recordId]="primaryId" [emailId]="model.id" [actionset]="componentconfig().primaryactionset"/>
+    }
+  </div>
+  }
+  @if (hasOriginalFile()) {
+  <h3 class="slds-text-title_caps slds-m-bottom_x-small"><system-label label="LBL_EMAIL_ORIGINAL_MESSAGE"/></h3>
+  <field-container class="slds-show slds-m-bottom_medium" field="file" [fieldconfig]="originalFileFieldConfig"/>
+  }
+  <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_x-small">
+    <h3 class="slds-text-title_caps"><system-label label="LBL_EMAIL_FURTHER_ASSIGNMENTS"/> ({{furtherRecords().length}})</h3>
+    <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-button_icon-x-small" system-title="LBL_EMAIL_ADD_ASSIGNMENT" (click)="addAssignment()">
+      <system-button-icon icon="add"/>
+    </button>
+  </div>
+  @if (isLoading()) {
+  <system-spinner size="16" class="slds-align_absolute-center"/>
+  } @else {
+  @for (record of furtherRecords(); track record.moduleConfig.module + record.data.id) {
+  <div class="slds-box slds-box_x-small slds-theme_shade slds-m-bottom_x-small">
+    <email-assignment-item [moduleConfig]="record.moduleConfig" [recordId]="record.data.id" [emailId]="model.id" [data]="record.data"/>
+  </div>
+  }
+  }
+</div>

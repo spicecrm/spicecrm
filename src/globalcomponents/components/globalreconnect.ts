@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component, EventEmitter, OnDestroy, OnInit, Output
+  Component, EventEmitter, OnDestroy, OnInit, Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {configurationService} from '../../services/configuration.service';
@@ -17,6 +18,7 @@ import {interval, Subscription} from "rxjs";
 @Component({
     selector: 'global-re-connect',
     templateUrl: '../templates/globalreconnect.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalReConnect implements OnInit, OnDestroy {

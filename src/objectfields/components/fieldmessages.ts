@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input, OnChanges, OnInit, Optional} from '@angular/core';
+import {Component, Input, OnChanges, OnInit, Optional, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -10,6 +10,7 @@ import {fielderrorgrouping} from '../../services/fielderrorgrouping.service';
 @Component({
     selector: 'field-messages',
     templateUrl: '../templates/fieldmessages.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FieldMessagesComponent implements OnInit, OnChanges {

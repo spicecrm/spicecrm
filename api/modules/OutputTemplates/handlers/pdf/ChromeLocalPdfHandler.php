@@ -179,19 +179,34 @@ class ChromeLocalPdfHandler extends PdfHandler
      * @return string
      * @throws \Exception
      */
+    /** how long the screenshot waits for the document and its assets to load, in milliseconds */
+    const SCREENSHOT_LOAD_TIMEOUT = 15000;
+
+    /** how long the screenshot waits for chrome to return the captured image, in milliseconds */
+    const SCREENSHOT_CAPTURE_TIMEOUT = 10000;
+
     public static function getScreenshot($html, ?string $selector = null, ?string $format = 'png'): string
     {
-        $browserFactory = new BrowserFactory();
-        $browser = $browserFactory->createBrowser();
+        # the screenshot has to run on the same chrome the pdf generation is configured with,
+        # otherwise the factory falls back to whatever it can discover on the path
+        $chromePath = SpiceConfig::getInstance()->get('outputtemplates.chrome_path');
+        $options = SpiceConfig::getInstance()->get('outputtemplates.chrome_no_sandbox', 0) ? ['noSandbox' => true] : [];
+
+        $browserFactory = new BrowserFactory($chromePath);
+        $browser = $browserFactory->createBrowser($options);
 
         try {
             $page = $browser->createPage();
-            $page->setHtml($html, 3000, Page::NETWORK_IDLE);
+
+            # the load event waits for the images and fonts of the document, while chrome never emits
+            # a network idle event for content set through Page.setDocumentContent
+            $page->setHtml($html, self::SCREENSHOT_LOAD_TIMEOUT, Page::LOAD);
+
             $options = ['format' => $format];
 
             $options += self::getScreenshotElementRect($page, $selector);
 
-            return $page->screenshot($options)->getBase64(3000);
+            return $page->screenshot($options)->getBase64(self::SCREENSHOT_CAPTURE_TIMEOUT);
 
         } catch (\Exception $e) {
             throw new \Exception('Error occurred while generating screenshot: ' . $e->getMessage());
@@ -230,6 +245,8 @@ class ChromeLocalPdfHandler extends PdfHandler
 
         if ($rect) {
             $options['clip'] = new Clip($rect['x'], $rect['y'], $rect['width'], $rect['height']);
+            # an element larger than the browser window, e.g. a whole org chart, is captured in full
+            $options['captureBeyondViewport'] = true;
         }
 
         return $options;

@@ -2,10 +2,11 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    OnInit,
-    ViewChild,
-    ViewContainerRef
+  Component,
+  OnInit,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -32,6 +33,7 @@ import {layout} from "../../services/layout.service";
         }`,
         '.slds-badge { font-weight: bold; background-color: #c00; color: #fff; padding: .125rem .4rem; }'
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectVerticalTabContainer implements OnInit {

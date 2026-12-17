@@ -1,1 +1,3 @@
-<reporter-detail-visualization *ngIf="hasVisualization" [parentId]="parentId" [parentModule]="parentModule" [displayEmbedded]="true"></reporter-detail-visualization>
+@if (hasVisualization) {
+<reporter-detail-visualization [parentId]="parentId" [parentModule]="parentModule" [displayEmbedded]="true" [headerHidden]="headerHidden"></reporter-detail-visualization>
+}

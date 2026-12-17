@@ -1,9 +1,11 @@
-<field-label *ngIf="displayLabel" [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+}
 <field-generic-display [fielddisplayclass]="fielddisplayclass" [editable]="false" [fieldconfig]="fieldconfig">
-    <div class="slds-grid slds-grid--vertical-align-center">
-        <field-linked-details [fieldset]="fieldconfig.fieldset" module="Users" [data]="relData"></field-linked-details>
-        <span class="slds-p-right--xx-small">,</span>
-        <span>{{displayDate}}</span>
-        <span class="slds-p-left--xxx-small">{{displayTime}}</span>
-    </div>
+  <div class="slds-grid slds-grid_vertical-align-center">
+    <field-linked-details [fieldset]="fieldconfig.fieldset" module="Users" [data]="relData"></field-linked-details>
+    <span class="slds-p-right_xx-small">,</span>
+    <span>{{displayDate}}</span>
+    <span class="slds-p-left_xxx-small">{{displayTime}}</span>
+  </div>
 </field-generic-display>

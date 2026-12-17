@@ -2,9 +2,10 @@
  * @module ObjectComponents
  */
 import {
-    Component, Input, OnInit, Optional,
-    ViewChild,
-    ViewContainerRef,
+  Component, Input, OnInit, Optional,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {Subject, Observable} from 'rxjs';
@@ -24,6 +25,7 @@ import {navigationtab} from "../../services/navigationtab.service";
     selector: 'object-record-create-container',
     templateUrl: '../templates/objectrecordcreatecontainer.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordCreateContainer implements OnInit {

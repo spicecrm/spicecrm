@@ -1,54 +1,62 @@
 /**
  * @module WorkbenchModule
  */
-import {Component, Input, OnChanges} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, Signal} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {view} from '../../services/view.service';
+import {FieldsetItemI} from "../interfaces/systemui.interfaces";
+import {FieldsetManagerService} from "../services/fieldsetmanager.service";
 
-
+/**
+ * detail form for editing the currently selected field within the fieldset manager tree
+ */
 @Component({
     selector: 'fieldsetmanager-field-details',
     templateUrl: '../templates/fieldsetmanagerfielddetails.html',
     providers: [view],
-    standalone: false
+    standalone: false,
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class FieldsetManagerFieldDetails implements OnChanges {
+export class FieldsetManagerFieldDetails {
 
-    @Input() public field: any = {};
-    @Input() public module: string;
-    public currentField: any = {};
+    public metadata = inject(metadata);
+    public fieldsetManager = inject(FieldsetManagerService);
+    public view = inject(view);
+
+    /**
+     * the item data - a live tracked record, editing any of its top-level properties is tracked automatically
+     */
+    public itemData: Signal<FieldsetItemI> = this.fieldsetManager.selectedItemData;
+
+    /**
+     * the field types available for the selected field's module
+     */
     public fieldtypes: string[] = [];
 
-    public component: string = "";
-    public configValues: any = {};
+    /**
+     * fieldconfig as a trackable draft, since it's nested inside itemData and must be replaced wholesale on edit
+     */
+    public fieldConfig = computed(() => this.fieldsetManager.generateTrackableItem<any>(this.itemData(), 'fieldconfig'));
 
+    /**
+     * the component selector rendering a preview of the field, resolved from its field type
+     */
+    public component: Signal<string> = computed(() =>
+        this.metadata.getFieldTypeComponent(this.fieldConfig().fieldtype)
+    );
 
-    constructor(public metadata: metadata, public view: view) {
+    constructor() {
+        this.view.setEditMode();
         this.fieldtypes = this.metadata.getFieldTypes();
         this.fieldtypes.sort();
         this.fieldtypes.unshift('');
     }
 
-    public ngOnChanges() {
-
-        if (this.field.isViewMode) {
-            this.view.setViewMode();
-        } else {
-            this.view.setEditMode();
-        }
-
-        this.currentField = this.field.data;
-        this.component = this.metadata.getFieldTypeComponent(this.field.data.fieldconfig.fieldtype);
-        this.configValues = this.field.data.fieldconfig;
-    }
-
-    public selectFieldType(fieldType) {
-        // set the fieldtype
-        this.configValues.fieldtype = fieldType?.id;
-        Object.keys(this.configValues).forEach(k => {
-            if (k == 'fieldtype') return;
-            delete this.configValues[k];
-        });
-        this.component = this.metadata.getFieldTypeComponent(this.configValues.fieldtype);
+    /**
+     * replace the field's fieldconfig wholesale with a fresh config for the newly selected field type
+     * @param fieldType
+     */
+    public selectFieldType(fieldType: string) {
+        this.itemData().fieldconfig = {fieldtype: fieldType};
     }
 }

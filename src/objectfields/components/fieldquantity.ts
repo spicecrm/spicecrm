@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
@@ -15,6 +15,7 @@ import {fieldFloat} from "./fieldfloat";
 @Component({
     selector: 'field-quantity',
     templateUrl: '../templates/fieldquantity.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldQuantity extends fieldFloat implements OnInit {

@@ -1,0 +1,5 @@
+<div class="spice-email-view__body-frame slds-border_top">
+  @if (bodyUrl()) {
+  <iframe #bodyFrame class="spice-email-view__body" [src]="bodyUrl()" [style.height.px]="frameHeight()" (load)="fitContent()" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+  }
+</div>

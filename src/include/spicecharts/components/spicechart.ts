@@ -2,9 +2,10 @@
  * @module ModuleSpiceMap
  */
 import {
-    AfterViewInit,
-    Component,
-    ViewChild
+  AfterViewInit,
+  Component,
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {libloader} from '../../../services/libloader.service';
 
@@ -17,6 +18,7 @@ declare var Chart: any;
 @Component({
     selector: 'spice-chart',
     templateUrl: '../templates/spicechart.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

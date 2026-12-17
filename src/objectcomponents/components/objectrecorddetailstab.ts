@@ -2,7 +2,7 @@
  * @module ObjectComponents
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -15,6 +15,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'object-record-details-tab',
     templateUrl: '../templates/objectrecorddetailstab.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordDetailsTab implements OnInit {

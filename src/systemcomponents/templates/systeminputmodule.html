@@ -1,4 +1,9 @@
-<system-select *ngIf="_modules.length > 0" [(ngModel)]="module" [disabled]="_disabled">
-    <system-select-option *ngFor="let option of _modules" [value]="option.id" [display]="option.name"/>
+@if (_modules.length > 0) {
+<system-select [(ngModel)]="module" [disabled]="_disabled">
+  @for (option of _modules; track option) {
+  <system-select-option [value]="option.id" [display]="option.name" />
+  }
 </system-select>
-<system-input-text *ngIf="_modules.length == 0"  disabled/>
+} @if (_modules.length == 0) {
+<system-input-text disabled />
+}

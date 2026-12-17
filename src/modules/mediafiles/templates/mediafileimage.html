@@ -1,1 +1,5 @@
-<span class="slds-is-relative" [ngClass]="classOuter" [ngStyle]="styleOuter" [style.maxwidth]="frameWidth" [style.height]="frameHeight" [style.display]="styleDisplay"><img *ngIf="imageUrl" [src]="imageUrl" [title]="title" [alt]="alttext" [ngStyle]="styleImg" class="{{classImage}}" style="max-width:100%;max-height:100%" (click)="openImagePreview()" ></span>
+<span class="slds-is-relative" [ngClass]="classOuter" [ngStyle]="styleOuter" [style.maxwidth]="frameWidth" [style.height]="frameHeight" [style.display]="styleDisplay">
+  @if (imageUrl) {
+  <img [src]="imageUrl" [title]="title" [alt]="alttext" [ngStyle]="styleImg" class="{{classImage}}" style="max-width: 100%; max-height: 100%" (click)="openImagePreview()" />
+  }
+</span>

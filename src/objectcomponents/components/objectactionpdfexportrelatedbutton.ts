@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Injector, OnInit, SkipSelf} from "@angular/core";
+import {Component, Injector, OnInit, SkipSelf, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {model} from "../../services/model.service";
 import {relatedmodels} from "../../services/relatedmodels.service";
@@ -13,6 +13,7 @@ import {view} from "../../services/view.service";
     selector: "object-action-pdfexportrelated-button",
     templateUrl: "../templates/objectactionpdfexportrelatedbutton.html",
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionPdfExportRelatedButton implements OnInit {

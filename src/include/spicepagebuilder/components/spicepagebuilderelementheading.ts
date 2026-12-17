@@ -42,9 +42,9 @@ export class SpicePageBuilderElementHeading extends SpicePageBuilderElementText 
             {name: 'height', type: 'textSuffix'},
             {name: 'align', type: 'halign'}
         ], [
-            {name: 'padding', type: 'padding', class: 'slds-size--1-of-1'}
+            {name: 'padding', type: 'padding', class: 'slds-size_1-of-1'}
         ], [
-            {name: 'css-class', type: 'text', class: 'slds-size--1-of-1'}
+            {name: 'css-class', type: 'text', class: 'slds-size_1-of-1'}
         ]
     ];
     /**
@@ -74,6 +74,14 @@ export class SpicePageBuilderElementHeading extends SpicePageBuilderElementText 
         this.element.content = res.content;
         this.sanitizeContent();
         super.handleEditResponse(res);
+    }
+
+    /**
+     * re-render this element after the inspector changed it, keeping the sanitized content in sync
+     */
+    public applyExternalChange(): void {
+        this.sanitizeContent();
+        super.applyExternalChange();
     }
 
     /**

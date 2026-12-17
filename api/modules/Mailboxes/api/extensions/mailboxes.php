@@ -13,7 +13,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Mailboxes/{id}/fetchemails',
-        'oldroute'    => '/modules/Mailboxes/{id}/fetchemails',
         'class'       => MailboxesController::class,
         'function'    => 'fetchEmails',
         'description' => 'Fetches the emails from the server into the mailbox.',
@@ -36,7 +35,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Mailboxes/dashlet',
-        'oldroute'    => '/modules/Mailboxes/dashlet',
         'class'       => MailboxesController::class,
         'function'    => 'getMailboxesForDashlet',
         'description' => '',
@@ -45,7 +43,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/Mailboxes/dashlet/{type}',
-        'oldroute'    => '/modules/Mailboxes/dashlet/{type}',
         'class'       => MailboxesController::class,
         'function'    => 'getMailboxesForDashlet',
         'description' => '',

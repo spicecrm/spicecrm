@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, ElementRef, forwardRef, Injector, Input, Renderer2, ViewChild} from '@angular/core';
+import {Component, ElementRef, forwardRef, Injector, Input, Renderer2, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {userpreferences} from '../../services/userpreferences.service';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from "@angular/forms";
 import {modal} from "../../services/modal.service";
@@ -16,6 +16,7 @@ import {modal} from "../../services/modal.service";
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputNumber implements ControlValueAccessor {
@@ -160,7 +161,7 @@ export class SystemInputNumber implements ControlValueAccessor {
     }
 
     get alignmentClass(){
-        return this.leftAlign ? '' : 'slds-text-align--right';
+        return this.leftAlign ? '' : 'slds-text-align_right';
     }
 
     // ControlValueAccessor Interface: >>
@@ -297,13 +298,13 @@ export class SystemInputNumber implements ControlValueAccessor {
         if(this.moveCursorOnDecimalSeparatorRemove()){
             e.preventDefault();
             return false;
-        };
+        }
 
         // check on precision and just ignore any additional decimal digit
         if(this.removeDecimalDigits()){
             e.preventDefault();
             return false;
-        };
+        }
 
         // increment counter for decimal digits
         if(this.decimalKeyStroke == this.userpreferences.toUse.dec_sep){
@@ -507,6 +508,13 @@ export class SystemInputNumber implements ControlValueAccessor {
             return true;
         }
         return false;
+    }
+
+    /**
+     * focuses the native number input
+     */
+    public focus(): void {
+        this.numberinput?.nativeElement.focus();
     }
 
     /**

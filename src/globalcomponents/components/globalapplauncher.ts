@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component, HostListener, Input
+  Component, HostListener, Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from "@angular/router";
 import {metadata} from '../../services/metadata.service';
@@ -17,8 +18,9 @@ import {userpreferences} from "../../services/userpreferences.service";
     selector: 'global-app-launcher',
     templateUrl: '../templates/globalapplauncher.html',
     host: {
-        class: 'slds-context-bar__primary slds-context-bar__item--divider-right'
+        class: 'slds-context-bar__primary slds-context-bar__item_divider-right'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalAppLauncher {
@@ -27,7 +29,7 @@ export class GlobalAppLauncher {
      * add a control-space listener to open the quick launcher
      * @param event
      */
-    @HostListener('document:keydown.control.space')quickLaunch(event: KeyboardEvent) {
+    @HostListener('document:keydown.control.space')quickLaunch() {
         this.showAppLauncher();
     }
 

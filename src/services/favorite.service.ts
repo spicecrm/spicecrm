@@ -50,7 +50,8 @@ export class favorite {
      * checks if the current record is a favorite
      */
     get isFavorite() {
-        return !!this.favorites.find(fav => fav.module_name == this.module && fav.item_id == this.id);
+        // check that the favorites is an array otherwise the find option fails an generates a fatal error
+        return Array.isArray(this.favorites) && !!this.favorites?.find(fav => fav.module_name == this.module && fav.item_id == this.id);
     }
 
     /**

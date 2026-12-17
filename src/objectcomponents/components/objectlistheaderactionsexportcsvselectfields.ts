@@ -7,7 +7,7 @@
  */
 declare var moment: any;
 
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
 import {language} from '../../services/language.service';
@@ -21,6 +21,7 @@ import {modal} from '../../services/modal.service';
  */
 @Component({
     templateUrl: '../templates/objectlistheaderactionsexportcsvselectfields.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListHeaderActionsExportCSVSelectFields {

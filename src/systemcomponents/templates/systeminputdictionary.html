@@ -1,3 +1,5 @@
-<system-select [(ngModel)]="dictionary" (ngModelChange)="onChange($event)" [disabled]="disabled" [idOnly]="true">
-    <system-select-option *ngFor="let dictionary of dictionaries" [value]="dictionary.id" [display]="dictionary.name"/>
+<system-select [(ngModel)]="dictionary" (ngModelChange)="emitValue($event)" [disabled]="disabled">
+  @for (dictionary of dictionaries; track dictionary) {
+  <system-select-option [value]="dictionary.id" [display]="dictionary.name" />
+  }
 </system-select>

@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, output
+  Component, output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {domainmanager} from '../services/domainmanager.service';
 import {DomainValidation} from "../interfaces/domainmanager.interfaces";
@@ -13,6 +14,7 @@ import {DomainValidation} from "../interfaces/domainmanager.interfaces";
 @Component({
     selector: 'domain-manager-select-validation',
     templateUrl: '../templates/domainmanagerselectvalidation.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DomainManagerSelectValidation {

@@ -1,0 +1,70 @@
+<div class="slds-p-around_medium slds-theme_shade">
+  <div class="slds-page-header__row">
+    <div class="slds-page-header__col-title">
+      <div class="slds-media">
+        <system-icon icon="custom:custom77"></system-icon>
+        <div class="slds-media__body">
+          <div class="slds-page-header__name">
+            <div class="slds-page-header__name-title">
+              <h1>
+                <span class="slds-page-header__title slds-truncate"><system-label label="LBL_RATELIMITER_BLOCKS"></system-label></span>
+              </h1>
+            </div>
+          </div>
+          <p class="slds-page-header__name-meta">
+            {{entries.length}}
+            <system-label label="LBL_RECORDS"></system-label>
+          </p>
+        </div>
+      </div>
+    </div>
+    <button class="slds-button slds-button_icon-border" system-title="LBL_RELOAD" (click)="loadData()">
+        <system-button-icon icon="refresh"/>
+    </button>
+  </div>
+</div>
+<div system-to-bottom class="slds-border_top" [system-overlay-loading-spinner]="isLoading">
+  <table class="slds-table slds-table_bordered slds-table_fixed-layout slds-table_col-bordered slds-no-row-hover slds-table_header-fixed">
+    <thead>
+      <tr>
+        <th style="width: 12rem">
+          <system-label class="slds-th__action" label="LBL_TYPE"/>
+        </th>
+        <th>
+          <system-label class="slds-th__action" label="LBL_ID"/>
+        </th>
+        <th style="width: 8rem">
+          <system-label class="slds-th__action" label="LBL_DATE_BLOCKED"/>
+        </th>
+        <th style="width: 4rem"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (entry of entries; track entry.key) {
+      <tr>
+        <td><div class="slds-truncate">{{entry.allocationtype}}</div></td>
+        <td><div class="slds-truncate">{{entry.allocationidentifier}}</div></td>
+        <td>
+          <system-display-datetime [date]="entry.blockeddate"/>
+        </td>
+        <td class="slds-text-align_center">
+          @if (!isDeleting[entry.key]) {
+          <button class="slds-button slds-button_icon" system-title="LBL_DELETE" (click)="deleteBlock(entry)">
+            <system-button-icon icon="delete"/>
+          </button>
+          } @if (isDeleting[entry.key]) {
+          <system-button-icon icon="spinner"/>
+          }
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  @if (!isLoading && entries.length == 0) {
+      <div system-to-bottom>
+          <div class="slds-height_full slds-align_absolute-center">
+              <system-illustration-no-records><system-label label="LBL_NO_RECORDS_FOUND"/></system-illustration-no-records>
+          </div>
+      </div>
+  }
+</div>

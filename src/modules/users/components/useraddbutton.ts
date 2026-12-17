@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component, Injector} from "@angular/core";
+import {Component, Injector, ChangeDetectionStrategy} from "@angular/core";
 import {modal} from "../../../services/modal.service";
 import {session} from "../../../services/session.service";
 import {model} from "../../../services/model.service";
@@ -15,6 +15,7 @@ import {configurationService} from "../../../services/configuration.service";
 @Component({
     selector: 'user-add-button',
     templateUrl: "../templates/useraddbutton.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

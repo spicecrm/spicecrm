@@ -1,0 +1,33 @@
+# Raises the load balancer backend timeout from the GCLB default of 30s to match
+# php.ini max_execution_time = 300. Without this, long imports, PDF renders and
+# reference loads are cut off by the LB with a 502 while PHP is still working.
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: spicecrm-allinone
+  namespace: spicecrm
+spec:
+  timeoutSec: 300
+  connectionDraining:
+    drainingTimeoutSec: 60
+  healthCheck:
+    type: HTTP
+    port: 80
+    requestPath: /index.html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spicecrm-allinone
+  namespace: spicecrm
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "spicecrm-allinone"}'
+spec:
+  type: ClusterIP
+  selector:
+    app: spicecrm-allinone
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

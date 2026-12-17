@@ -1,7 +1,7 @@
 /**
  * @module ModuleGroupware
  */
-import {AfterViewInit, Component, OnDestroy, ViewChild, ViewContainerRef} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {Subscription} from "rxjs";
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
@@ -16,6 +16,7 @@ import {navigationtab} from "../../../services/navigationtab.service";
     selector: 'groupware-detail-pane-view',
     templateUrl: '../templates/groupwaredetailpaneview.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GroupwareDetailPaneView implements AfterViewInit, OnDestroy {

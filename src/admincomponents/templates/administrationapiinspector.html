@@ -1,44 +1,56 @@
-<div class="slds-grid slds-grid_vertical-align-center slds-p-around--small slds-border--bottom">
-    <system-icon icon="apex_plugin"></system-icon>
-    <h2 class="slds-text-heading_medium"><system-label label="LBL_API_INSPECTOR"></system-label> ({{apiinspector.apiEndpoints.length}})</h2>
+<div class="slds-grid slds-grid_vertical-align-center slds-p-around_small slds-border_bottom">
+  <system-icon icon="apex_plugin"></system-icon>
+  <h2 class="slds-text-heading_medium">
+    <system-label label="LBL_API_INSPECTOR"></system-label>
+    ({{apiinspector.apiEndpoints.length}})
+  </h2>
 </div>
-<div class="slds-theme--default slds-grid"  [system-overlay-loading-spinner]="apiinspector.loading">
-    <div class="slds-size--1-of-3 slds-border--right" >
-        <div class="slds-p-around--x-small slds-border--bottom">
-            <div class="slds-grid slds-grid--vertical-align-center">
-                <input class="slds-input" system-placeholder="LBL_FILTER" [(ngModel)]="apiinspector.apiFilter"/>
-                <system-utility-icon class="slds-p-left--xx-small" (click)="toggleUnauthorized($event)" icon="unlock" size="x-small" [colorclass]="apiinspector.apiFilterUnauthorized ? 'slds-icon-text-warning' : 'slds-icon-text-light'"></system-utility-icon>
-                <system-utility-icon class="slds-p-left--xx-small" (click)="toggleAdminOnly($event)" icon="user_role" size="x-small" [colorclass]="apiinspector.apiFilterAdminOnly ? 'slds-icon-text-warning' : 'slds-icon-text-light'" ></system-utility-icon>
-                <system-utility-icon class="slds-p-left--xx-small" (click)="toggleValidatedOnly($event)" icon="ribbon" size="x-small" [colorclass]="apiinspector.apiFilterValidatedOnly ? 'slds-icon-text-warning' : 'slds-icon-text-light'" ></system-utility-icon>
-            </div>
-        </div>
-        <div system-to-bottom>
-            <system-tree *ngIf="!apiinspector.loading; else treeLoadingSpinner" [sourceList]="apiinspector.apiTree" (selectedItemChange)="selectNode($event)"></system-tree>
-            <ng-template #treeLoadingSpinner>
-                <div class="slds-height_full slds-align--absolute-center">
-                    <div class="slds-grid slds-grid--vertical">
-                        <system-spinner></system-spinner>
-                        <system-label class="slds-p-vertical--small" label="LBL_LOADING_ENDPOINTS"></system-label>
-                    </div>
-                </div>
-            </ng-template>
-        </div>
+<div class="slds-theme_default slds-grid" [system-overlay-loading-spinner]="apiinspector.loading">
+  <div class="slds-size_1-of-3 slds-border_right">
+    <div class="slds-p-around_x-small slds-border_bottom">
+      <div class="slds-grid slds-grid_vertical-align-center">
+        <input class="slds-input" system-placeholder="LBL_FILTER" [(ngModel)]="apiinspector.apiFilter" />
+        <system-utility-icon class="slds-p-left_xx-small" (click)="toggleUnauthorized($event)" icon="unlock" size="x-small" [colorclass]="apiinspector.apiFilterUnauthorized ? 'slds-icon-text-warning' : 'slds-icon-text-light'"></system-utility-icon>
+        <system-utility-icon class="slds-p-left_xx-small" (click)="toggleAdminOnly($event)" icon="user_role" size="x-small" system-title="LBL_ADMIN_ONLY" [colorclass]="apiinspector.apiFilterAdminOnly ? 'slds-icon-text-warning' : 'slds-icon-text-light'"></system-utility-icon>
+        <system-utility-icon class="slds-p-left_xx-small" (click)="toggleValidatedOnly($event)" icon="ribbon" size="x-small" system-title="LBL_VALIDATED" [colorclass]="apiinspector.apiFilterValidatedOnly ? 'slds-icon-text-warning' : 'slds-icon-text-light'"></system-utility-icon>
+        <system-select-icon [ngModel]="apiinspector.scope()" (ngModelChange)="apiinspector.setScope($event)" class="slds-p-horizontal_xx-small" style="min-width: 70px">
+          <system-select-icon-item [value]="undefined" icon="dash" />
+          <system-select-icon-item value="global" icon="world" />
+          <system-select-icon-item value="custom" icon="people" />
+        </system-select-icon>
+      </div>
     </div>
-    <div class="slds-size--2-of-3" >
-        <div style="min-height: 49px;" class="slds-p-around--x-small slds-border--bottom slds-grid slds-grid--align-spread slds-grid--vertical-align-center">
-            <span class="slds-text-heading--medium">{{apiinspector.selectedAPI?.route}} ({{apiinspector.apiMethods.length}})</span>
-            <system-checkbox [(ngModel)]="apiinspector.apiSubMethods"><system-label label="LBL_INCLUDE_SUBROUTES"></system-label></system-checkbox>
-            <button *ngIf="apiinspector.selectedAPI" class="slds-button slds-button_brand slds-m-left_x-small" (click)="exportSwagger()">
-                <system-label label="EXPORT SWAGGER"></system-label>
-            </button>
+    <div system-to-bottom>
+      @if (!apiinspector.loading) {
+      <system-tree [sourceList]="apiinspector.apiTree" (selectedItemChange)="selectNode($event)"></system-tree>
+      } @else {
+      <div class="slds-height_full slds-align_absolute-center">
+        <div class="slds-grid slds-grid_vertical">
+          <system-spinner></system-spinner>
+          <system-label class="slds-p-vertical_small" label="LBL_LOADING_ENDPOINTS"></system-label>
         </div>
-        <div system-to-bottom>
-            <administration-api-inspector-methods *ngIf="apiinspector.apiMethods.length > 0; else noMethodsAvailable"></administration-api-inspector-methods>
-            <ng-template #noMethodsAvailable>
-                <div class="slds-height_full slds-align--absolute-center">
-                    <system-illustration-no-data><system-label label="LBL_NO_METHODS_FOR_ENDPOINT"></system-label></system-illustration-no-data>
-                </div>
-            </ng-template>
-        </div>
+      </div>
+      }
     </div>
+  </div>
+  <div class="slds-size_2-of-3">
+    <div style="min-height: 49px" class="slds-p-around_x-small slds-border_bottom slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+      <span class="slds-text-heading_medium">{{apiinspector.selectedAPI?.route}} ({{apiinspector.apiMethods.length}})</span>
+      <system-checkbox [(ngModel)]="apiinspector.apiSubMethods"><system-label label="LBL_INCLUDE_SUBROUTES"></system-label></system-checkbox>
+      @if (apiinspector.selectedAPI) {
+      <button class="slds-button slds-button_brand slds-m-left_x-small" (click)="exportSwagger()">
+        <system-label label="LBL_EXPORT_SWAGGER"></system-label>
+      </button>
+      }
+    </div>
+    <div system-to-bottom>
+      @if (apiinspector.apiMethods.length > 0) {
+      <administration-api-inspector-methods></administration-api-inspector-methods>
+      } @else {
+      <div class="slds-height_full slds-align_absolute-center">
+        <system-illustration-no-data><system-label label="LBL_NO_METHODS_FOR_ENDPOINT"></system-label></system-illustration-no-data>
+      </div>
+      }
+    </div>
+  </div>
 </div>

@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ElementRef, Renderer2} from '@angular/core';
+import {Component, ElementRef, Renderer2, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from "../../services/metadata.service";
 import {language} from "../../services/language.service";
 import {timeline} from "../../services/timeline.service";
@@ -12,6 +12,7 @@ import {timeline} from "../../services/timeline.service";
 @Component({
     selector: 'object-timeline-filter',
     templateUrl: '../templates/objecttimelinefilter.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTimelineFilter {

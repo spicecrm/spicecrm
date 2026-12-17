@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, EventEmitter, Injector, Output, ViewChild, ViewContainerRef
+  Component, EventEmitter, Injector, Output, ViewChild, ViewContainerRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {backend} from '../../services/backend.service';
@@ -21,6 +22,7 @@ import {DictionaryManagerUsageModal} from "./dictionarymanagereusagemodal";
 @Component({
     selector: 'dictionary-manager-definitions',
     templateUrl: '../templates/dictionarymanagerdefinitions.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerDefinitions {
@@ -90,7 +92,7 @@ export class DictionaryManagerDefinitions {
             // if we have a type filter apply it
             if(this.definitionfiltertype && d.sysdictionary_type != this.definitionfiltertype) return false;
             // if we have a term filter apply it
-            if(this.definitionfilterterm && !(d.name.toLowerCase().indexOf(this.definitionfilterterm.toLowerCase()) >= 0 || (d.tablename && d.tablename.toLowerCase().indexOf(this.definitionfilterterm.toLowerCase()) >= 0))) return false;
+            if(this.definitionfilterterm && !(d.id == this.definitionfilterterm || d.name.toLowerCase().indexOf(this.definitionfilterterm.toLowerCase()) >= 0 || (d.tablename && d.tablename.toLowerCase().indexOf(this.definitionfilterterm.toLowerCase()) >= 0))) return false;
             // if scope is set apply scope Filter
             if(this.definitionfilterscope != '' && d.scope != this.definitionfilterscope) return false;
             // if scope is set apply status Filter

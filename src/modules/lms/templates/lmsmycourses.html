@@ -1,0 +1,181 @@
+<div class="slds-p-around_small">
+  <p class="slds-text-title_caps"><system-label label="LBL_LMS_MY_LEARNING"/> · {{header().person}}</p>
+  @if (isLoading()) {
+  <system-spinner/>
+  } @else {
+  <div class="slds-grid slds-wrap slds-gutters_x-small slds-p-top_x-small">
+    <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-3">
+      <article class="slds-card slds-card_boundary" style="min-height: calc(100vh - 10rem);">
+        <div class="slds-tabs_default slds-p-horizontal_small">
+          <ul class="slds-tabs_default__nav" role="tablist">
+            <li class="slds-tabs_default__item" [class.slds-is-active]="tab() == 'active'" role="presentation">
+              <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="tab.set('active')"><system-label label="LBL_LMS_TAB_ACTIVE"/>&nbsp;({{activeRows().length}})</a>
+            </li>
+            <li class="slds-tabs_default__item" [class.slds-is-active]="tab() == 'completed'" role="presentation">
+              <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="tab.set('completed')"><system-label label="LBL_LMS_TAB_COMPLETED"/>&nbsp;({{completedRows().length}})</a>
+            </li>
+            <li class="slds-tabs_default__item" [class.slds-is-active]="tab() == 'available'" role="presentation">
+              <a class="slds-tabs_default__link" href="javascript:void(0);" role="tab" (click)="tab.set('available')"><system-label label="LBL_LMS_TAB_AVAILABLE"/>&nbsp;({{available().length}})</a>
+            </li>
+          </ul>
+        </div>
+        @if (tab() == 'available') {
+        <ng-container [ngTemplateOutlet]="availablecourses"/>
+        } @else {
+        @for (row of tabRows(); track row.enrollment.id) {
+        <lms-training-row [row]="row" [isSelected]="row.enrollment.id == selected()?.enrollment.id" [showActions]="false" [fieldsets]="enrollmentFieldsets" [modelProvider]="enrollmentRecords()[row.enrollment.id]" (open$)="select(row)"/>
+        } @empty {
+        <div class="slds-p-around_large"><system-illustration-no-records><system-label label="MSG_NO_RECORDS_FOUND"/></system-illustration-no-records></div>
+        }
+        }
+      </article>
+    </div>
+    <div class="slds-col slds-size_1-of-1 slds-large-size_2-of-3">
+      @if (selected(); as current) {
+      <h1 class="slds-text-heading_large slds-p-bottom_small">{{current.enrollment.courseName}}</h1>
+      @if (today(); as todaySession) {
+      <article class="slds-card slds-card_boundary slds-theme_shade slds-m-bottom_medium">
+        <div class="slds-card__body slds-card__body_inner slds-grid slds-wrap slds-grid_vertical-align-center slds-p-vertical_small">
+          <div class="slds-shrink-none slds-text-align_center slds-p-right_medium">
+            <div class="slds-text-heading_large">{{todaySession.day}}</div>
+            <div class="slds-text-color_weak">{{todaySession.month}}</div>
+          </div>
+          <div class="slds-col slds-has-flexi-truncate">
+            <p class="slds-text-title_caps">{{todaySession.heading}}</p>
+            <p class="slds-text-heading_medium">{{todaySession.title}}</p>
+            <p class="slds-text-color_weak">{{todaySession.details}}</p>
+          </div>
+          @if (selected().isUrgent) {
+          <button class="slds-button slds-button_brand slds-m-top_x-small" (click)="runStep(selected())"><system-label label="LBL_LMS_CHECK_IN_NOW"/></button>
+          }
+        </div>
+      </article>
+      }
+    
+      <article class="slds-card slds-card_boundary slds-m-bottom_medium">
+        <div class="slds-card__header slds-grid slds-grid_vertical-align-center">
+          <h2 class="slds-card__header-title slds-m-right_small"><system-label label="LBL_LMS_MY_PROGRESS"/></h2>
+          @if (header().overdue) {
+          <span class="slds-badge slds-theme_error">{{header().overdue}}</span>
+          }
+          <span class="slds-col_bump-left slds-text-color_weak">{{header().enrollment}}</span>
+        </div>
+        <div class="slds-card__body slds-card__body_inner">
+          @for (card of cards(); track card.unit.progressId) {
+          <div class="slds-box slds-m-bottom_small slds-grid slds-wrap slds-grid_vertical-align-center" [class.slds-theme_shade]="card.state == 'todo'" [style.border-color]="card.state == 'current' ? '#0176d3' : null">
+            <div class="slds-shrink-none slds-m-right_medium">
+              @if (card.state == 'done') {
+              <system-utility-icon icon="success" size="medium" colorclass="slds-icon-text-success"/>
+              } @else {
+              <span class="slds-badge" [class.slds-badge_inverse]="card.state == 'current'">{{card.unit.sequence}}</span>
+              }
+            </div>
+            <div class="slds-col slds-has-flexi-truncate">
+              <div class="slds-grid slds-grid_vertical-align-center">
+                <span class="slds-text-heading_small slds-truncate slds-m-right_x-small" [class.slds-text-color_weak]="card.state == 'todo'">{{card.unit.name}}</span>
+                <span class="slds-badge slds-badge_inverse spice-badge_inline" [style.background-color]="card.deliveryColor" [style.border-color]="card.deliveryColor">{{card.deliveryLabel}}</span>
+              </div>
+              <p class="slds-truncate slds-text-color_weak slds-p-top_xx-small">{{card.detail}}</p>
+            </div>
+            @if (card.actionLabel) {
+            <button class="slds-button slds-button_brand slds-shrink-none slds-m-left_small" (click)="runStep(selected())"><system-label [label]="card.actionLabel"/></button>
+            }
+          </div>
+          }
+        </div>
+      </article>
+    
+      @if (sessions().length > 0) {
+      <article class="slds-card slds-card_boundary">
+        <div class="slds-card__header slds-grid slds-grid_vertical-align-center">
+          <h2 class="slds-card__header-title slds-m-right_small">{{booking().title}}</h2>
+          @if (booking().toBook) {
+          <span class="slds-badge slds-theme_warning">{{booking().toBook}}</span>
+          }
+        </div>
+        <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-max-medium-table_stacked">
+          <thead>
+            <tr class="slds-line-height_reset">
+              <th scope="col"><system-label label="LBL_DATE"/></th>
+              <th scope="col"><system-label label="LBL_LMS_SESSION"/></th>
+              <th scope="col"><system-label label="LBL_LMS_TRAINER"/></th>
+              <th scope="col"><system-label label="LBL_CAPACITY"/></th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bookable of sessions(); track bookable.id) {
+            <tr>
+              <td>{{bookable.date}}</td>
+              <td>{{bookable.time}} · {{bookable.location}}</td>
+              <td>{{bookable.trainer}}</td>
+              <td>
+                <div class="slds-grid slds-grid_vertical-align-center">
+                  <div class="slds-progress-bar slds-progress-bar_x-small slds-progress-bar_circular" style="width: 8rem;" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="bookable.occupancy">
+                    <span class="slds-progress-bar__value" [style.width.%]="bookable.occupancy"></span>
+                  </div>
+                  <span class="slds-p-left_x-small slds-text-body_small">{{bookable.occupancyLabel}}</span>
+                </div>
+              </td>
+              <td class="slds-text-align_right">
+                @if (bookable.isBooked) {
+                <span class="slds-badge slds-theme_info"><system-label label="LBL_LMS_BOOKED"/></span>
+                } @else {
+                @if (bookable.isBookable) {
+                <button class="slds-button slds-button_neutral" (click)="book(bookable)"><system-label label="LBL_LMS_BOOK"/></button>
+                } @else if (bookable.isFull) {
+                <button class="slds-button slds-button_neutral" disabled><system-label label="LBL_LMS_FULL"/></button>
+                }
+                }
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </article>
+      }
+      }
+    </div>
+  </div>
+  }
+</div>
+
+<ng-template #availablecourses>
+  <ul class="slds-p-horizontal_small">
+    @for (course of available(); track course.courseId) {
+    <li class="slds-grid slds-grid_vertical-align-center slds-p-vertical_small slds-border_bottom">
+      <div class="slds-col slds-has-flexi-truncate slds-p-right_small">
+        @if (courseRecords()[course.courseId]; as record) {
+        <div [system-model-provider]="record">
+          <div class="slds-text-heading_small slds-truncate"><object-record-fieldset-horizontal-list [fieldset]="courseFieldsets.fieldset"/></div>
+          @if (courseFieldsets.subfieldset) {
+          <div class="slds-text-color_weak"><object-record-fieldset-horizontal-list [fieldset]="courseFieldsets.subfieldset"/></div>
+          }
+        </div>
+        } @else {
+        <p class="slds-text-heading_small slds-truncate">{{course.name}}</p>
+        @if (course.description) {
+        <p class="slds-truncate slds-text-body_small slds-text-color_weak">{{course.description}}</p>
+        }
+        }
+      </div>
+      @switch (course.state) {
+      @case ('requested') {
+      <span class="slds-badge slds-theme_warning"><system-label label="LBL_REQUESTED"/></span>
+      }
+      @case ('request') {
+      <button class="slds-button slds-button_neutral" [disabled]="enrollingCourseId()" (click)="enroll(course)"><system-label label="LBL_LMS_REQUEST_ENROLLMENT"/></button>
+      }
+      @case ('accept') {
+      <button class="slds-button slds-button_brand" [disabled]="enrollingCourseId()" (click)="enroll(course)"><system-label label="LBL_LMS_ACCEPT_INVITATION"/></button>
+      }
+      @default {
+      <button class="slds-button slds-button_neutral" [disabled]="enrollingCourseId()" (click)="enroll(course)"><system-label label="LBL_LMS_ENROLL"/></button>
+      }
+      }
+    </li>
+    } @empty {
+    <li class="slds-p-around_large"><system-illustration-no-records><system-label label="MSG_NO_RECORDS_FOUND"/></system-illustration-no-records></li>
+    }
+  </ul>
+</ng-template>

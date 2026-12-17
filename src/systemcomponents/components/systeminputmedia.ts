@@ -2,14 +2,15 @@
  * @module SystemComponents
  */
 import {
-    Component,
-    ViewChild,
-    Input,
-    OnDestroy,
-    ElementRef,
-    Renderer2,
-    ChangeDetectorRef,
-    forwardRef, EventEmitter, Output
+  Component,
+  ViewChild,
+  Input,
+  OnDestroy,
+  ElementRef,
+  Renderer2,
+  ChangeDetectorRef,
+  forwardRef, EventEmitter, Output,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {language} from "../../services/language.service";
@@ -53,6 +54,7 @@ interface mediaMetaData {
             multi: true
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemInputMedia implements OnDestroy {
@@ -113,8 +115,11 @@ export class SystemInputMedia implements OnDestroy {
      * The mime type (image/jpg, image/png, ...) of the image file when provided from outside.
      */
     @Input('mimetype') public set _mimetype( value: string ) {
-        this.mediaMetaData.mimetype = value;
-        this.mediaMetaData.fileformat = this.getFileformatFromMimetype( this.mediaMetaData.mimetype ) as string;
+        if ( this.fileFromBrowser ) return;
+        if ( value ) {
+            this.mediaMetaData.mimetype = value;
+            this.mediaMetaData.fileformat = this.getFileformatFromMimetype( this.mediaMetaData.mimetype ) as string;
+        }
     }
 
     @Output('mimetype') public mimetype = new EventEmitter<string>();
@@ -230,10 +235,9 @@ export class SystemInputMedia implements OnDestroy {
     /**
      * The compression level in case the image for a new jpeg compression the image as jpeg.
      */
-    public _imageQuality = 1;
+    public _imageQuality = 0.85;
     @Input('system-input-media-imagequality') public set quality( value: number ) {
-        this._imageQuality = value;
-
+        if ( value ) this._imageQuality = value;
     }
 
     get displayToolbars(){
@@ -491,7 +495,11 @@ export class SystemInputMedia implements OnDestroy {
      * @param type The mimetype.
      */
     public checkMimetype( type ): boolean {
-        return type === 'image/jpeg' || type === 'image/png' || type === 'image/gif';
+        return type === 'image/jpeg' || type === 'image/webp' || type === 'image/png' || type === 'image/gif';
+    }
+
+    public hasLossyCompression(): boolean {
+        return this.mediaMetaData.mimetype === 'image/jpeg' || this.mediaMetaData.mimetype === 'image/webp';
     }
 
     /**
@@ -561,6 +569,7 @@ export class SystemInputMedia implements OnDestroy {
 
         // reset the image data and emit the change
         this.mediaBase64 = null;
+        this.fileFromBrowser = null;
         this.emitChange();
     }
 
@@ -841,6 +850,7 @@ export class SystemInputMedia implements OnDestroy {
      * @param value
      */
     public writeValue( value: string ): void {
+        if ( this.fileFromBrowser ) return;
         if ( value && value != '' ) {
             this.mediaBase64 = this.sanitizer.bypassSecurityTrustResourceUrl('data:' + this.mediaMetaData.mimetype + ';base64,' + value );
         }

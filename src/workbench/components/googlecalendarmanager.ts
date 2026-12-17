@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
 import {model} from "../../services/model.service";
@@ -14,6 +14,7 @@ import {Subject} from 'rxjs';
     providers: [model, view],
     selector: "google-calendar-manager",
     templateUrl: "../templates/googlecalendarmanager.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GoogleCalendarManager {

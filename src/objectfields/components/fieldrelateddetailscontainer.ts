@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, Input, OnChanges, SimpleChanges} from '@angular/core';
+import {Component, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 
@@ -9,6 +9,7 @@ import {view} from '../../services/view.service';
     selector: 'field-related-details-container',
     templateUrl: '../templates/fieldrelateddetailscontainer.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldRelatedDetailsContainer implements OnChanges {

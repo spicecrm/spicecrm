@@ -1,11 +1,12 @@
 /**
  * @module ObjectFields
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {fieldGeneric} from './fieldgeneric';
 
 @Component({
     templateUrl: '../templates/fieldparentdetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldParentDetails extends fieldGeneric implements OnInit {

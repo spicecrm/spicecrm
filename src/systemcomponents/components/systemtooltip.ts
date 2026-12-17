@@ -1,26 +1,20 @@
 /**
  * @module SystemComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, input} from '@angular/core';
 
+/**
+ * info icon that shows the given text in a popover on hover, positioned to stay inside the viewport
+ */
 @Component({
     selector: 'system-tooltip',
     templateUrl: '../templates/systemtooltip.html',
     standalone: false
 })
 export class SystemTooltip {
-    @Input() public tooltiptext: string = '';
-    public displayHelp: boolean = false;
 
-    public toggleHelp() {
-        this.displayHelp = !this.displayHelp;
-    }
-
-    public openHelp() {
-        this.displayHelp = true;
-    }
-
-    public closeHelp() {
-        this.displayHelp = false;
-    }
+    /**
+     * the text shown in the popover
+     */
+    public tooltiptext = input<string>('');
 }

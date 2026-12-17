@@ -1,7 +1,7 @@
 /**
  * @module ModuleEmails
  */
-import {Component, Injector, SkipSelf} from '@angular/core';
+import {Component, Injector, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {modal} from '../../../services/modal.service';
 import {language} from '../../../services/language.service';
@@ -16,6 +16,7 @@ import {modelattachments} from "../../../services/modelattachments.service";
     selector: "email-schedules-related-modal",
     templateUrl: "../templates/emailschedulesrelatedmodal.html",
     providers: [model, view, modelattachments, emailsService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailSchedulesRelatedModal {

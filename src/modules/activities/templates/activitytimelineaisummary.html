@@ -1,0 +1,29 @@
+<system-modal size="medium">
+  <system-modal-header (close)="closeModal()">
+    <span class="slds-grid slds-grid_vertical-align-center">
+      <system-utility-icon icon="sparkles" size="x-small" class="slds-p-right_x-small" />
+      <system-label label="LBL_AI_SUMMARY" />
+    </span>
+  </system-modal-header>
+  <system-modal-content margin="xx-small">
+    <div class="slds-p-around_small slds-is-relative" style="min-height: 8rem" [system-overlay-loading-spinner]="loading">
+      @if (!loading) {
+        @if (summary) {
+        <div style="white-space: pre-wrap">{{summary}}</div>
+        @if (isTruncated) {
+        <p class="slds-p-top_small slds-text-body_small slds-text-color_weak">
+          <system-label label="LBL_AI_SUMMARY_TRUNCATED" />&nbsp;({{itemcount}}/{{totalcount}})
+        </p>
+        }
+        } @else {
+        <system-label label="LBL_NO_DATA" />
+        }
+      }
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_align-end">
+      <button class="slds-button slds-button_neutral" (click)="closeModal()"><system-label label="LBL_CLOSE" /></button>
+    </div>
+  </system-modal-footer>
+</system-modal>

@@ -2,8 +2,9 @@
  * @module ModuleLeads
  */
 import {
-    Component, Input, Output, EventEmitter, AfterViewInit, ViewChild, ViewContainerRef,
-    OnInit, SkipSelf
+  Component, Input, Output, EventEmitter, AfterViewInit, ViewChild, ViewContainerRef,
+  OnInit, SkipSelf,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
@@ -16,6 +17,7 @@ import {view} from '../../../services/view.service';
     selector: 'lead-convert-contact',
     templateUrl: '../templates/leadconvertcontact.html',
     providers: [view, model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadConvertContact implements AfterViewInit, OnInit {

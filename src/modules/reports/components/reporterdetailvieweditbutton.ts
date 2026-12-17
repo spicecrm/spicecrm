@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {Router} from "@angular/router";
 import {model} from "../../../services/model.service";
@@ -9,6 +9,7 @@ import {model} from "../../../services/model.service";
 @Component({
     selector: 'reporter-detail-view-edit-button',
     templateUrl: '../templates/reporterdetailvieweditbutton.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterDetailViewEditButton {

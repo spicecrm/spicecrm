@@ -1,7 +1,7 @@
 /**
  * @module ModuleContacts
  */
-import {Component, OnInit} from "@angular/core";
+import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {metadata} from "../../../services/metadata.service";
 import {model} from "../../../services/model.service";
 import {backend} from "../../../services/backend.service";
@@ -13,6 +13,7 @@ import { take } from 'rxjs/operators';
 @Component({
     selector: "contact-portal-details",
     templateUrl: "../templates/contactportaldetails.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ContactPortalDetails implements OnInit {

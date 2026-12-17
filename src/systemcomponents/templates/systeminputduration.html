@@ -1,0 +1,10 @@
+<div class="slds-grid">
+  <div class="slds-form-element__control slds-input-has-fixed-addon slds-size_1-of-2">
+    <input #input type="number" min="0" class="slds-input" [placeholder]="placeholderHours" [disabled]="disabled()" [ngModel]="hours()" (ngModelChange)="setHours($event)" (blur)="onTouched()"/>
+    <span class="slds-form-element__addon">h</span>
+  </div>
+  <div class="slds-form-element__control slds-input-has-fixed-addon slds-size_1-of-2 slds-m-left_xx-small">
+    <input type="number" min="0" max="59" class="slds-input" [placeholder]="placeholderMinutes" [disabled]="disabled()" [ngModel]="minutes()" (ngModelChange)="setMinutes($event)" (blur)="onTouched()"/>
+    <span class="slds-form-element__addon">min</span>
+  </div>
+</div>

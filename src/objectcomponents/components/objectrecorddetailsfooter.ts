@@ -2,10 +2,10 @@
  * @module ObjectComponents
  */
 import {
-    OnInit,
-    ComponentFactoryResolver,
-    Component,
-    Renderer2
+  OnInit,
+  Component,
+  Renderer2,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -20,6 +20,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'object-record-details-footer',
     templateUrl: '../templates/objectrecorddetailsfooter.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordDetailsFooter implements OnInit{

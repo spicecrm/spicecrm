@@ -1,20 +1,37 @@
 <ul class="slds-lookup__list" role="listbox">
-    <li role="presentation">
-        <div class="slds-p-horizontal--small slds-p-vertical--xx-small slds-grid slds-grid--vertical-align-center slds-border--bottom" role="option" (mousedown)="searchWithModal.emit()">
-              <system-icon [icon]="'search'" [sprite]="'utility'" [size]="'x-small'" [addclasses]="'slds-m-vertical--xxx-small slds-m-horizontal--xx-small'"></system-icon>
-              <div class="slds-media__body">
-                  <div class="slds-lookup__result-text"><system-label-modulename [module]="module"></system-label-modulename> <span class="slds-p-horizontal--xx-small" *ngIf="relatefilter?.active"> <system-label label="LBL_RELATED_TO"></system-label> {{relatefilter.display}}</span></div>
-              </div>
+  <li role="presentation">
+    <div class="slds-p-horizontal_small slds-p-vertical_xx-small slds-grid slds-grid_vertical-align-center slds-border_bottom" role="option" (mousedown)="searchWithModal.emit()">
+      <system-icon [icon]="'search'" [sprite]="'utility'" [size]="'x-small'" [addclasses]="'slds-m-vertical_xxx-small slds-m-horizontal_xx-small'"></system-icon>
+      <div class="slds-media__body">
+        <div class="slds-lookup__result-text">
+          <system-label-modulename [module]="module"></system-label-modulename>
+          @if (relatefilter?.active) {
+          <span class="slds-p-horizontal_xx-small">
+            <system-label label="LBL_RELATED_TO"></system-label>
+            {{relatefilter.display}}
+          </span>
+          }
         </div>
-    </li>
-    <li field-lookup-search-item *ngFor="let searchItem of modellist.listData.list" [module]="module" [item]="searchItem" (mousedown)="setItem(searchItem)"  [ngClass]="{'slds-is-selected slds-color__background_gray-5': selectedItem == searchItem}"></li>
-    <ng-container *ngIf="modellist.isLoading">
-        <li style="opacity: 1"><system-searchresult-stencil></system-searchresult-stencil></li>
-        <li style="opacity: 0.6"><system-searchresult-stencil></system-searchresult-stencil></li>
-        <li style="opacity: 0.2"><system-searchresult-stencil></system-searchresult-stencil></li>
-    </ng-container>
-    <div *ngIf="!modellist.isLoading && modellist.listData.totalcount == 0" class="slds-align--absolute-center slds-p-around--small">
-        <system-illustration-no-records><system-label label="MSG_NO_RECORDS_FOUND"></system-label></system-illustration-no-records>
+      </div>
     </div>
-    <li *ngIf="canAdd" field-lookup-search-add role="presentation" [module]="module" [parent]="model" (added)="recordAdded($event)"></li>
+  </li>
+  @for (searchItem of searchItems(); track searchItem) {
+  <li field-lookup-search-item [module]="module" [item]="searchItem" (mousedown)="setItem(searchItem)" [ngClass]="{'slds-is-selected slds-color__background_gray-5': selectedItem == searchItem}"></li>
+  } @if (modellist.isLoading) {
+  <li style="opacity: 1">
+    <system-searchresult-stencil></system-searchresult-stencil>
+  </li>
+  <li style="opacity: 0.6">
+    <system-searchresult-stencil></system-searchresult-stencil>
+  </li>
+  <li style="opacity: 0.2">
+    <system-searchresult-stencil></system-searchresult-stencil>
+  </li>
+  } @if (!modellist.isLoading && searchItems().length == 0) {
+  <div class="slds-align_absolute-center slds-p-around_small">
+    <system-illustration-no-records><system-label label="MSG_NO_RECORDS_FOUND"></system-label></system-illustration-no-records>
+  </div>
+  } @if (canAdd) {
+  <li field-lookup-search-add role="presentation" [module]="module" [parent]="model" (added)="recordAdded($event)"></li>
+  }
 </ul>

@@ -85,15 +85,28 @@ class VoiceOverIP
      */
     protected function writeCall($call)
     {
+        if (empty($call->state)) {
+            return; // no call status
+        }
+
         $db = DBManagerFactory::getInstance();
         $nowGmt = TimeDate::getInstance()->nowDb();
 
-        $record = $db->fetchByAssoc($db->query("SELECT id FROM voipcalls WHERE id = '{$call->id}'"));
+        $callId = $db->quoted($call->id);
+        $record = $db->fetchByAssoc($db->query("SELECT id FROM voipcalls WHERE id = $callId"));
         if ($record) {
-            $db->query("UPDATE voipcalls SET callstate = '{$call->state}', date_modified = '{$nowGmt}' WHERE id = '{$call->id}'");
+            $db->query("UPDATE voipcalls SET callstate = " . $db->quoted($call->state) . ", date_modified = '{$nowGmt}' WHERE id = $callId");
         } else {
-            $db->query("INSERT INTO voipcalls (id, channel, calldirection, callstate, callednumber, callernumber, date_entered, date_modified) 
-VALUES('{$call->id}','{$call->channel}','{$call->direction}','{$call->state}','{$call->callednumber}','{$call->callernumber}', '{$nowGmt}', '{$nowGmt}')");
+            $columns = ['id', 'channel', 'calldirection', 'callstate', 'callednumber', 'callernumber'];
+            $values = [$call->id, $call->channel, $call->direction, $call->state, $call->callednumber, $call->callernumber];
+            if (!empty($call->sessionid)) {
+                // RingCentral
+                $columns[] = 'sessionid';
+                $values[] = $call->sessionid;
+            }
+            $db->arrayQuote($values);
+            $db->query("INSERT INTO voipcalls (" . implode(', ', $columns) . ", date_entered, date_modified) 
+VALUES('" . implode("','", $values) . "', '{$nowGmt}', '{$nowGmt}')");
         }
     }
 
@@ -177,7 +190,7 @@ VALUES('{$call->id}','{$call->channel}','{$call->direction}','{$call->state}','{
     protected function getCall($callId)
     {
         $db = DBManagerFactory::getInstance();
-        $record = $db->fetchByAssoc($db->query("SELECT * FROM voipcalls WHERE id = '$callId'"));
+        $record = $db->fetchByAssoc($db->query("SELECT * FROM voipcalls WHERE id = " . $db->quoted($callId)));
         return $record;
     }
 

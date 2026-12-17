@@ -2,8 +2,9 @@
  * @module ModuleSpicePath
  */
 import {
-    Component,
-    Input
+  Component,
+  Input,
+  ChangeDetectionStrategy
 } from '@angular/core';
 declare var _: any;
 
@@ -13,6 +14,7 @@ declare var _: any;
 @Component({
     selector: 'spice-kanban-sumfield',
     templateUrl: '../templates/spicekanbansumfield.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceKanbanSumField {

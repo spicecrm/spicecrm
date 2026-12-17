@@ -4,6 +4,8 @@
 namespace SpiceCRM\includes\SpiceDictionary\database;
 
 use Exception;
+use mysqli_result;
+use mysqli_sql_exception;
 use SpiceCRM\includes\ErrorHandlers\DatabaseException;
 use SpiceCRM\includes\ErrorHandlers\ServiceUnavailableException;
 use SpiceCRM\includes\Logger\LoggerManager;
@@ -185,6 +187,25 @@ class MysqliManager extends DBManager
             $dbSize += (int)$table['Data_length'] + (int)$table['Index_length'];
         }
         return ['size' => $dbSize, 'count' => $dbCount, 'tables' => $tablesArray];
+    }
+
+    /**
+     * returns engine, version, database name, host and charset of the mysql server
+     *
+     * @return array{engine: string, version: string, name: string, host: string, charset: string}
+     */
+    public function getDetails(): array
+    {
+        $version = (string) $this->version();
+
+        return [
+            # mariadb answers version() the same way mysql does, the product name only shows up inside the version string
+            'engine' => stripos($version, 'mariadb') !== false ? 'MariaDB' : $this->dbName,
+            'version' => $version,
+            'name' => $this->connectOptions['db_name'] ?? '',
+            'host' => (string) @mysqli_get_host_info($this->database),
+            'charset' => (string) @mysqli_character_set_name($this->database)
+        ];
     }
 
     /**
@@ -400,11 +421,11 @@ class MysqliManager extends DBManager
  */
     public function fetchRow($result)
     {
-        if (empty($result)) return false;
+        if (!$result instanceof mysqli_result) return false;
 
         $row = mysqli_fetch_assoc($result);
-        if ($row == null) $row = false; //Make sure MySQLi driver results are consistent with other database drivers
-        return $row;
+
+        return $row ?? false;
     }
 
     /**
@@ -436,7 +457,7 @@ class MysqliManager extends DBManager
 
             try {
                 $this->database = mysqli_connect($dbhost, $configOptions['db_user_name'], $configOptions['db_password'], isset($configOptions['db_name']) ? $configOptions['db_name'] : '', $dbport);
-            } catch (\mysqli_sql_exception $e){
+            } catch (mysqli_sql_exception $e){
                 if($dieOnError) {
                     throw new ServiceUnavailableException("Database Error: " . $e->getMessage());
                 } else {
@@ -1014,11 +1035,14 @@ class MysqliManager extends DBManager
     /**
      * (non-PHPdoc)
      * @see DBManager::fromConvert()
-     * @return string
+     * @return string|null
      */
 
     public function fromConvert($string, $type)
     {
+        # an empty column stays empty, explode() no longer takes null
+        if ($string === null) return null;
+
         switch ($type) {
             case 'date':
                 $tmp = explode(' ', $string);
@@ -1565,6 +1589,23 @@ class MysqliManager extends DBManager
      */
     public function getNowSQL(){
         return 'NOW()';
+    }
+
+    /**
+     * quote a column or table name so a reserved word can be used safely
+     * @param string $name
+     */
+    public function quoteIdentifier(string $name): string
+    {
+        return '`' . str_replace('`', '``', $name) . '`';
+    }
+
+    /**
+     * relax the strict GROUP BY mode for this session
+     */
+    public function relaxGroupByMode(): void
+    {
+        $this->query("SET sql_mode=(SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''))");
     }
 
     /**

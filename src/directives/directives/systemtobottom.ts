@@ -40,7 +40,7 @@ export class SystemToBottomDirective implements DoCheck {
     /**
      * set the scrollable class
      */
-    @HostBinding('class.slds-scrollable--y')
+    @HostBinding('class.slds-scrollable_y')
     @Input()
     public elementClass = true;
 

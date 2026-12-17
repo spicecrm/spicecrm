@@ -1,13 +1,14 @@
 /**
  * @module ModuleActivities
  */
-import {OnInit, Component, Input, ViewContainerRef, ViewChild} from '@angular/core';
+import {OnInit, Component, Input, ViewContainerRef, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 
 
 @Component({
     selector: 'activitytimeline-item-container',
     templateUrl: '../templates/activitytimelineitemcontainer.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActivityTimelineItemContainer implements OnInit {

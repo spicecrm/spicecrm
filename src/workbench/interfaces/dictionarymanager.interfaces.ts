@@ -20,6 +20,7 @@ export interface DictionaryDefinition {
     tablename: string;
     sysdictionary_type: DictionaryType;
     sysdictionary_contenttype?: string;
+    aclaction?: string;
     description?: string;
     audited: number;
     version?: string;
@@ -111,6 +112,7 @@ export interface Relationship {
     relationship_role_column?: string;
     relationship_role_column_value?: string;
     deleted: number;
+    description?: string;
     version?: string;
     package?: string;
 }
@@ -193,6 +195,69 @@ export interface DictionaryIndexItem {
 }
 
 /**
+ * what a reshuffle would cost, as returned by GET dictionary/definition/{id}/reshuffle
+ */
+export interface DictionaryReshuffleInfoI {
+    tablename: string;
+    tableExists: boolean;
+    supportsDirectReshuffle: boolean;
+    recordCount: number;
+    reshuffleNeeded: boolean;
+}
+
+/**
  * dictionary definition type
  */
 export type DictionaryType = 'module' | 'metadata' | 'template' | 'relationship' | 'system';
+
+/**
+ * what builds a database table, empty when nothing in the dictionary does
+ */
+export type DictionaryAnalysisSource = 'dictionary' | 'vardef' | 'audit' | '';
+
+/**
+ * what is wrong with an analyzed table itself, empty when nothing is
+ */
+export type DictionaryAnalysisFinding = 'tableNotInDictionary' | 'auditTableNotAudited' | 'auditTableMissing' | '';
+
+/**
+ * the group of findings the database analysis lists at a time
+ */
+export type DictionaryAnalysisTab = 'tables' | 'audit' | 'columns';
+
+/**
+ * one column a table carries beyond the fields of the definition building it
+ */
+export interface DictionaryAnalysisColumnI {
+    name: string;
+    type: string;
+    len: string;
+    records: number;
+}
+
+/**
+ * one analyzed database table, as returned by GET dictionary/analysis/database
+ */
+export interface DictionaryAnalysisRowI {
+    table: string;
+    exists: boolean;
+    inDictionary: boolean;
+    source: DictionaryAnalysisSource;
+    definitionName: string;
+    definitionId: string;
+    finding: DictionaryAnalysisFinding;
+    records: number;
+    orphanedColumns: DictionaryAnalysisColumnI[];
+    error: string;
+    orphanedColumnNames: string;
+    dropping: boolean;
+    selected: boolean;
+}
+
+/**
+ * what happened to each table of a drop, as returned by DELETE dictionary/analysis/tables
+ */
+export interface DictionaryAnalysisDropResultI {
+    dropped: string[];
+    failed: {table: string, message: string}[];
+}

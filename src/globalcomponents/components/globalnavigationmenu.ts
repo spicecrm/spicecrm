@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, Component, ViewChild, ViewContainerRef, ElementRef
+  AfterViewInit, Component, ViewChild, ViewContainerRef, ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {broadcast} from '../../services/broadcast.service';
@@ -14,6 +15,7 @@ import {navigation} from '../../services/navigation.service';
     host: {
         '(window:resize)': 'handleResize()'
     },
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationMenu implements AfterViewInit {

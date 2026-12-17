@@ -2,10 +2,14 @@
  * @module ObjectComponents
  */
 import {
-    OnInit,
-    ComponentFactoryResolver,
-    Component,
-    Renderer2, Input, OnDestroy
+  OnInit,
+  Component,
+  Renderer2,
+  Input,
+  OnDestroy,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  inject
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {model} from '../../services/model.service';
@@ -17,6 +21,7 @@ import {Subscription} from "rxjs";
     selector: 'object-record-details',
     templateUrl: '../templates/objectrecorddetails.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordDetails implements OnInit, OnDestroy {
@@ -41,13 +46,22 @@ export class ObjectRecordDetails implements OnInit, OnDestroy {
      */
     public subscriptions: Subscription = new Subscription();
 
-    constructor(public view: view, public metadata: metadata, public componentFactoryResolver: ComponentFactoryResolver, public model: model, public language: language, public renderer: Renderer2) {
+    /**
+     * marks the view for check, so the saving overlay is removed even inside an OnPush parent
+     */
+    private changeDetectorRef = inject(ChangeDetectorRef);
+
+    constructor(public view: view, public metadata: metadata, public model: model, public language: language, public renderer: Renderer2) {
     }
 
     public ngOnInit() {
 
         // build the container
         this.buildContainer();
+
+        // the saving overlay follows model.isSaving, which no OnPush parent notices when a save ends
+        this.subscriptions.add(this.model.saved$.subscribe(() => this.changeDetectorRef.markForCheck()));
+        this.subscriptions.add(this.model.mode$.subscribe(() => this.changeDetectorRef.markForCheck()));
 
         // check if we are in readonly mode or if the view shpoudl be set as editable
         if (this.readonly === true || this.componentconfig.readonly) {

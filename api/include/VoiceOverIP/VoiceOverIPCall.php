@@ -11,6 +11,7 @@ class VoiceOverIPCall
     public $callernumber;
     public $callednumber;
     public $activecallid; // introduced for alcatel
+    public $sessionid; // introduced for RingCentral
 
     public function __construct() {
 

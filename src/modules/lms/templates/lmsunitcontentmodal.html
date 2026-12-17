@@ -1,0 +1,18 @@
+<system-modal size="large">
+  <system-modal-header (close)="close()"><system-label label="LBL_LMS_SELECT_CONTENT"/></system-modal-header>
+  <system-modal-content margin="none" [grow]="true">
+    @if (trustedSelectionUrl()) {
+    <iframe class="slds-size_full" [style.height]="'75vh'" [style.border]="'none'" [src]="trustedSelectionUrl()" allow="fullscreen; clipboard-write" title="LTI"></iframe>
+    } @else {
+    <system-spinner/>
+    }
+  </system-modal-content>
+  <system-modal-footer>
+    <div class="slds-grid slds-grid_vertical-align-center">
+      <div class="slds-text-color_weak"><system-label label="LBL_LMS_WAITING_FOR_CONTENT"/></div>
+      <div class="slds-col_bump-left">
+        <button class="slds-button slds-button_neutral" (click)="close()"><system-label label="LBL_CANCEL"/></button>
+      </div>
+    </div>
+  </system-modal-footer>
+</system-modal>

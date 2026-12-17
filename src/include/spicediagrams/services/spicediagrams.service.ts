@@ -1,4 +1,4 @@
-import {Injectable, OnDestroy, signal} from '@angular/core';
+import {inject, Injectable, OnDestroy, signal} from '@angular/core';
 import {libloader} from "../../../services/libloader.service";
 import {asapScheduler, firstValueFrom, Subject} from "rxjs";
 import {
@@ -9,7 +9,11 @@ import {
     DiagramItemI,
     DiagramLinkChangeI,
     DiagramNextItemI,
-    DiagramOptionsI
+    DiagramOptionsI,
+    DiagramReferenceElementI,
+    DiagramReferenceI,
+    DiagramHostEditorI,
+    DiagramReferenceElementRequestI
 } from "../interfaces/spicediagrams.interfaces";
 import {model} from "../../../services/model.service";
 import {metadata} from "../../../services/metadata.service";
@@ -95,6 +99,21 @@ export class SpiceDiagramService implements OnDestroy {
      */
     private isChangingItemTypeId: string;
 
+    /**
+     * the elements that stand for records and are completed in the diagram when it is loaded first, undefined to leave the elements of records as they are
+     */
+    private referenceElements: DiagramReferenceElementI[] | undefined;
+
+    /**
+     * true once the diagram was completed with its items and records, later loads keep what the user changed
+     */
+    private isCompleted = false;
+
+    /**
+     * the component around the diagram that decides which elements link to records and selects their records, missing when all elements are items
+     */
+    private host = inject(SpiceDiagramHostService, {optional: true});
+
     constructor(private libLoader: libloader,
                 private metadata: metadata,
                 private model: model) {
@@ -132,6 +151,14 @@ export class SpiceDiagramService implements OnDestroy {
     }
 
     /**
+     * set the elements that stand for records, drawn into the diagram when it is loaded first
+     * @param referenceElements
+     */
+    public setReferenceElements(referenceElements: DiagramReferenceElementI[] | undefined): void {
+        this.referenceElements = referenceElements;
+    }
+
+    /**
      * load the diagram data from the workflow tasks
      */
     public loadData(xml: string) {
@@ -141,8 +168,11 @@ export class SpiceDiagramService implements OnDestroy {
         this.clearDiagram();
 
         this.createDiagram(xml).then(() => {
+            const isChanged = !this.isCompleted && this.completeDiagram(!!xml);
+            this.isCompleted = true;
             this.activate();
             this.bpmnJS.get('canvas').zoom('fit-viewport');
+            if (isChanged) this.saveDiagramData();
         });
     }
 
@@ -179,16 +209,13 @@ export class SpiceDiagramService implements OnDestroy {
                     return;
                 }
 
-                SpiceBpmnModules.spiceContextPad.taskTypes = this.types;
-                SpiceBpmnModules.spiceContextPad.elementTypes = this.elementTypes;
-
-                if (!options?.hideCreateItemButtonsInPalette) {
-                    SpiceBpmnModules.spicePalette.taskTypes = this.types;
-                    SpiceBpmnModules.spicePalette.elementTypes = this.elementTypes;
-                }
-
                 this.bpmnJS = new BpmnJS({
                     keyboard: {bindTo: container},
+                    spiceDiagram: {
+                        taskTypes: this.types,
+                        elementTypes: this.elementTypes,
+                        paletteTaskTypes: options?.hideCreateItemButtonsInPalette ? [] : this.types
+                    },
                     moddleExtensions: {
                         spice: {
                             name: 'SpiceDiagram', prefix: 'spice', xml: {'tagAlias': 'lowerCase'},
@@ -197,7 +224,9 @@ export class SpiceDiagramService implements OnDestroy {
                                 properties: [
                                     {name: 'taskId', isAttr: true, type: 'String'},
                                     {name: 'icon', isAttr: true, type: 'String'},
-                                    {name: 'taskType', isAttr: true, type: 'String'}
+                                    {name: 'taskType', isAttr: true, type: 'String'},
+                                    {name: 'referenceModule', isAttr: true, type: 'String'},
+                                    {name: 'referenceId', isAttr: true, type: 'String'}
                                 ]
                             }]
                         }
@@ -217,38 +246,182 @@ export class SpiceDiagramService implements OnDestroy {
     }
 
     /**
-     * save diagram XML data to the workflow field
+     * save diagram XML data to the workflow field, once the running diagram command is finished
      */
     public saveDiagramData() {
-        this.bpmnJS.saveXML().then(
-            data => {
-                if (data.xml == this.diagramData()?.xml) return undefined;
-                return data.xml;
-            }).then(xml => {
-                if (!xml) return;
-            this.bpmnJS.saveSVG().then(data => {
+        // a remove event fires in the middle of the delete command, exporting right away keeps the removed element in the xml
+        asapScheduler.schedule(() => this.exportDiagramData().then(data => {
+            if (data.xml != this.diagramData()?.xml) this.diagramData.set(data);
+        }));
+    }
 
-                const parser = new DOMParser();
-                const svgDoc = parser.parseFromString(data.svg, 'image/svg+xml');
+    /**
+     * the xml of the diagram and its picture, where each shape carries the id of its item or of the record it stands for
+     */
+    private exportDiagramData(): Promise<{svg: string, xml: string}> {
+        return this.bpmnJS.saveXML().then(({xml}) =>
+            this.bpmnJS.saveSVG().then(({svg}) => ({xml, svg: this.markSvgShapes(svg)}))
+        );
+    }
 
-                const allElements = this.bpmnJS.get('elementRegistry').filter((e: BpmnElementI) => !!e.businessObject?.$attrs?.taskId && e.type != 'label');
+    /**
+     * sets the id of its item or of its record on each shape of the picture, the viewer opens them from it
+     * @param svg
+     */
+    private markSvgShapes(svg: string): string {
+        const svgDoc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+        const elements: BpmnElementI[] = this.bpmnJS.get('elementRegistry').filter((e: BpmnElementI) => e.type != 'label' && (!!e.businessObject?.$attrs?.taskId || !!e.businessObject?.$attrs?.referenceId));
 
-                allElements.forEach((element: BpmnElementI) => {
+        elements.forEach(element => {
+            const svgElement = svgDoc.querySelector(`g[data-element-id="${element.id}"]`);
+            const attrs = element.businessObject.$attrs;
+            if (!svgElement) return;
 
-                    const svgElement = svgDoc.querySelector(`g[data-element-id="${element.id}"]`);
-
-                    if (svgElement) {
-                        svgElement.setAttribute('data-task-id', element.businessObject.$attrs.taskId);
-                    }
-                });
-
-                const newSvgString = new XMLSerializer().serializeToString(svgDoc);
-
-                const svg = 'data:image/svg+xml;base64,' + btoa(newSvgString);
-
-                this.diagramData.set({xml, svg});
-            });
+            if (attrs.referenceId) {
+                svgElement.setAttribute('data-reference-module', attrs.referenceModule ?? '');
+                svgElement.setAttribute('data-reference-id', attrs.referenceId);
+            } else if (this.items.some(item => item.id == attrs.taskId)) {
+                svgElement.setAttribute('data-task-id', attrs.taskId);
+            }
         });
+
+        return 'data:image/svg+xml;base64,' + btoa(new XMLSerializer().serializeToString(svgDoc));
+    }
+
+    /**
+     * draws the items into a diagram without xml and the elements of the records into any diagram, true if the diagram changed
+     * @param hasXml
+     */
+    private completeDiagram(hasXml: boolean): boolean {
+        const isDrawn = !hasXml && this.drawItems();
+        const isSynced = this.syncReferenceElements();
+        return isDrawn || isSynced;
+    }
+
+    /**
+     * draws all items with their connections, column by column along the connections, true if there was an item
+     */
+    private drawItems(): boolean {
+        if (this.items.length == 0) return false;
+
+        const columns = this.getItemColumns();
+        const rowCounts = new Map<number, number>();
+        const shapes = new Map<string, BpmnElementI>();
+
+        this.items.forEach(item => {
+            const column = columns.get(item.id);
+            const row = rowCounts.get(column) ?? 0;
+            rowCounts.set(column, row + 1);
+            shapes.set(item.id, this.createItemShape(item, {x: 250 + column * 180, y: 150 + row * 120}));
+        });
+
+        const modeling = this.bpmnJS.get('modeling');
+        this.items.forEach(item => (item.nextItems ?? []).forEach(next => {
+            if (shapes.has(next.id)) modeling.connect(shapes.get(item.id), shapes.get(next.id));
+        }));
+        return true;
+    }
+
+    /**
+     * the column of each item: the length of the longest path of connections leading to it, a loop stops after one pass per item
+     */
+    private getItemColumns(): Map<string, number> {
+        const columns = new Map<string, number>(this.items.map(item => [item.id, 0]));
+
+        for (let pass = 0; pass < this.items.length; pass++) {
+            let isChanged = false;
+            this.items.forEach(item => (item.nextItems ?? []).forEach(next => {
+                if (!columns.has(next.id) || columns.get(next.id) > columns.get(item.id)) return;
+                columns.set(next.id, columns.get(item.id) + 1);
+                isChanged = true;
+            }));
+            if (!isChanged) break;
+        }
+        return columns;
+    }
+
+    /**
+     * creates the shape of an item at a position, linked to the item and labeled with its name; an item without a bpmn type is drawn as task
+     * @param item
+     * @param position the center of the shape
+     */
+    private createItemShape(item: DiagramItemI, position: {x: number, y: number}): BpmnElementI {
+        const [type, eventDefinitionType] = (item.type?.startsWith('bpmn:') ? item.type : 'bpmn:Task').split('::');
+        const shape = this.createShape({type, eventDefinitionType}, position);
+        const modeling = this.bpmnJS.get('modeling');
+        modeling.updateProperties(shape, {taskId: item.id});
+        modeling.updateLabel(shape, item.name);
+        return shape;
+    }
+
+    /**
+     * creates a shape at a position on the process
+     * @param attrs the bpmn type and event definition of the shape
+     * @param position the center of the shape
+     */
+    private createShape(attrs: {type: string, eventDefinitionType?: string}, position: {x: number, y: number}): BpmnElementI {
+        const shape = this.bpmnJS.get('elementFactory').createShape(attrs);
+        return this.bpmnJS.get('modeling').createShape(shape, position, this.bpmnJS.get('canvas').getRootElement());
+    }
+
+    /**
+     * aligns the elements that stand for records with the records: removes those of records that are gone, updates their labels and
+     * adds the missing ones connected to the first or last items, true if the diagram changed
+     */
+    private syncReferenceElements(): boolean {
+        if (!this.referenceElements) return false;
+
+        const modeling = this.bpmnJS.get('modeling');
+        const registry = this.bpmnJS.get('elementRegistry');
+        const key = (type: string, referenceId: string): string => type + ':' + referenceId;
+        const wanted = new Map<string, DiagramReferenceElementI>(this.referenceElements.map(record => [key(record.type, record.referenceId), record]));
+        const existing: BpmnElementI[] = registry.filter((e: BpmnElementI) => e.type != 'label' && !e.waypoints && !!e.businessObject?.$attrs?.referenceId);
+        let isChanged = false;
+
+        existing.forEach(element => {
+            const record = wanted.get(key(element.type, element.businessObject.$attrs.referenceId));
+            if (!record) {
+                modeling.removeElements([element]);
+                isChanged = true;
+            } else if (element.businessObject.name != record.label) {
+                modeling.updateLabel(element, record.label);
+                isChanged = true;
+            }
+            wanted.delete(key(element.type, element.businessObject.$attrs.referenceId));
+        });
+
+        const missing = Array.from(wanted.values());
+        missing.forEach(record => this.addReferenceElement(record));
+        return isChanged || missing.length > 0;
+    }
+
+    /**
+     * adds the element of a record below the elements of its type: a start event left of the first items connected to them,
+     * an end event right of the last items connected from them, any other element right of the items without a connection
+     * @param record
+     */
+    private addReferenceElement(record: DiagramReferenceElementI): void {
+        const items = this.getItemShapes();
+        const isStart = record.type == 'bpmn:StartEvent';
+        const isEnd = record.type == 'bpmn:EndEvent';
+        const linkedItems = isStart || isEnd ? items.filter(shape => !(isStart ? shape.incoming : shape.outgoing)?.some(connection => items.includes(isStart ? connection.source : connection.target))) : [];
+        const sameTypeCount = this.bpmnJS.get('elementRegistry').filter((e: BpmnElementI) => e.type == record.type).length;
+        const left = items.length ? Math.min(...items.map(shape => shape.x)) : 250;
+        const right = items.length ? Math.max(...items.map(shape => shape.x + shape.width)) : 250;
+        const top = linkedItems.length ? linkedItems[0].y + linkedItems[0].height / 2 : 150;
+
+        const element = this.createShape({type: record.type}, {x: isStart ? left - 100 : right + 100, y: top + sameTypeCount * 100});
+        const modeling = this.bpmnJS.get('modeling');
+        modeling.updateProperties(element, {referenceModule: record.referenceModule, referenceId: record.referenceId});
+        modeling.updateLabel(element, record.label);
+        linkedItems.forEach(shape => isStart ? modeling.connect(element, shape) : modeling.connect(shape, element));
+    }
+
+    /**
+     * the shapes of the items in the diagram
+     */
+    private getItemShapes(): BpmnElementI[] {
+        return this.bpmnJS.get('elementRegistry').filter((e: BpmnElementI) => e.type != 'label' && !e.waypoints && this.items.some(item => item.id == e.businessObject?.$attrs?.taskId));
     }
 
     /**
@@ -353,9 +526,10 @@ export class SpiceDiagramService implements OnDestroy {
         });
 
         // edit.task event is a custom event fired in SpiceContextPad class
-        this.listenToDiagramEvent('edit.task', (_, element) =>
+        this.listenToDiagramEvent('edit.task', (_, element) => this.isReferenceElement(element) ? this.requestElementReference(element) :
             this.openEditModal(element.businessObject.$attrs.taskId).subscribe(action => {
                 if (action != 'save') return;
+                this.updateItemData(element.businessObject.$attrs.taskId);
                 this.updateDiagramElementLabel(element, this.model.getField('name'));
                 this.saveDiagramData();
             })
@@ -377,6 +551,15 @@ export class SpiceDiagramService implements OnDestroy {
     }
 
     /**
+     * takes the values saved in the edit modal into the item, so saving the diagram keeps them
+     * @param itemId
+     */
+    private updateItemData(itemId: string): void {
+        const item = this.items.find(entry => entry.id == itemId);
+        if (item) item.data = {...item.data, ...this.model.utils.spiceModel2backend(this.module, this.model.data)};
+    }
+
+    /**
      * set the current editing model to be used in the edit modal
      * @param id
      * @private
@@ -386,6 +569,48 @@ export class SpiceDiagramService implements OnDestroy {
         this.model.module = this.module;
         this.model.id = id;
         this.model.setData(this.items.find(i => i.id == id).data);
+    }
+
+    /**
+     * true if the element is of a type that links to a record instead of being an item
+     * @param element
+     */
+    private isReferenceElement(element: BpmnElementI): boolean {
+        return !!this.host?.isReferenceElementType(element.type);
+    }
+
+    /**
+     * lets the user select the record of an element added by hand; an element added by the generative AI keeps its id for the connections and links to no record
+     * @param element
+     */
+    private handleAddReferenceElement(element: BpmnElementI): void {
+        if (!this.currentAddingItem) {
+            this.requestElementReference(element);
+            return;
+        }
+        this.bpmnJS.get('modeling').updateProperties(element, {taskId: this.currentAddingItem.id});
+        this.updateDiagramElementLabel(element, this.currentAddingItem.name);
+    }
+
+    /**
+     * asks the host to select the record an element links to
+     * @param element
+     */
+    private requestElementReference(element: BpmnElementI): void {
+        this.host?.requestElementReference({elementId: element.id, type: element.type, referenceId: element.businessObject.$attrs.referenceId ?? null});
+    }
+
+    /**
+     * links an element to a record, shows the label of the record on it and saves the diagram
+     * @param elementId
+     * @param reference
+     */
+    public linkElementReference(elementId: string, reference: DiagramReferenceI): void {
+        const element: BpmnElementI = this.bpmnJS?.get('elementRegistry').get(elementId);
+        if (!element) return;
+        this.bpmnJS.get('modeling').updateProperties(element, {referenceModule: reference.referenceModule, referenceId: reference.referenceId});
+        this.updateDiagramElementLabel(element, reference.label);
+        this.saveDiagramData();
     }
 
     /**
@@ -442,6 +667,11 @@ export class SpiceDiagramService implements OnDestroy {
 
         if (!isItem || this.isChangingItemTypeId) return;
 
+        if (this.isReferenceElement(element)) {
+            this.handleAddReferenceElement(element);
+            return;
+        }
+
         const bpmnTypeOrId = this.hasCustomTypes ? this.currentAddingTypeId : this.getElementType(element);
         const newItem = this.generateNewItem(bpmnTypeOrId);
 
@@ -480,6 +710,7 @@ export class SpiceDiagramService implements OnDestroy {
 
         // to prevent deleting an item on type change, remove the id reference from the old shape
         const oldItem = this.items.find(item => item.id == event.context.oldShape.businessObject.$attrs.taskId);
+        if (!oldItem) return;
 
         const modeling = this.bpmnJS.get('modeling');
         modeling.updateProperties(event.context.oldShape, {taskId: null, replacedShapeRefId: oldItem.id});
@@ -547,6 +778,7 @@ export class SpiceDiagramService implements OnDestroy {
 
         } else {
             const item = this.items.find(t => t.id == event.context.element.businessObject.$attrs.taskId);
+            if (!item) return;
             item.name = event.context.newLabel;
 
             // emit the name change only for the item. Connection name change emit is not supported
@@ -567,10 +799,10 @@ export class SpiceDiagramService implements OnDestroy {
 
         if (sequenceFlow.target.type == 'bpmn:TextAnnotation') return;
 
-        this.connectItems(
-            sequenceFlow.source.businessObject.$attrs.taskId,
-            this.items.find(t => t.id == sequenceFlow.target.businessObject.$attrs.taskId)
-        );
+        const targetItem = this.items.find(t => t.id == sequenceFlow.target.businessObject.$attrs.taskId);
+        if (!targetItem) return;
+
+        this.connectItems(sequenceFlow.source.businessObject.$attrs.taskId, targetItem);
     }
 
     /**
@@ -737,4 +969,83 @@ export class SpiceDiagramService implements OnDestroy {
         });
     }
 
+}
+
+/**
+ * connects a diagram editor with the component around it: the component provides it to zoom the editor, to decide which element types link to a record instead of being items and to select those records; the editor registers with it
+ */
+@Injectable()
+export class SpiceDiagramHostService {
+
+    /**
+     * the element types that link to a record instead of being items, set by the component around the diagram
+     */
+    public referenceElementTypes: string[] = [];
+
+    /**
+     * emits when an element that links to a record is added by hand or its record shall be changed, the component around the diagram answers with linkElementReference
+     */
+    public referenceElementRequest$ = new Subject<DiagramReferenceElementRequestI>();
+
+    /**
+     * the registered diagram editor
+     */
+    private editor: DiagramHostEditorI | undefined;
+
+    /**
+     * registers a diagram editor
+     * @param editor
+     */
+    public register(editor: DiagramHostEditorI): void {
+        this.editor = editor;
+    }
+
+    /**
+     * removes a diagram editor when the editor is destroyed
+     * @param editor
+     */
+    public unregister(editor: DiagramHostEditorI): void {
+        if (this.editor == editor) this.editor = undefined;
+    }
+
+    /**
+     * true if elements of the type link to a record instead of being items
+     * @param type
+     */
+    public isReferenceElementType(type: string): boolean {
+        return this.referenceElementTypes.includes(type);
+    }
+
+    /**
+     * passes the request of the editor to link an element to a record on to the component around the diagram
+     * @param request
+     */
+    public requestElementReference(request: DiagramReferenceElementRequestI): void {
+        this.referenceElementRequest$.next(request);
+    }
+
+    /**
+     * links an element of the registered editor to a record and shows the label on it
+     * @param elementId
+     * @param reference
+     */
+    public linkElementReference(elementId: string, reference: DiagramReferenceI): void {
+        this.editor?.linkElementReference(elementId, reference);
+    }
+
+    /**
+     * zooms the diagram editor by a factor around the center of its viewport, nothing happens without an editor
+     * @param factor
+     */
+    public zoomBy(factor: number): void {
+        if (!this.editor) return;
+        this.editor.canvas.zoom(this.editor.canvas.zoom() * factor, 'auto');
+    }
+
+    /**
+     * fits the whole diagram into the viewport of the editor
+     */
+    public fit(): void {
+        this.editor?.canvas.zoom('fit-viewport');
+    }
 }

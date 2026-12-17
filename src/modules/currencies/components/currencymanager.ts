@@ -1,7 +1,7 @@
 /**
  * @module ModuleCurrencies
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {language} from '../../../services/language.service';
 import {backend} from '../../../services/backend.service';
@@ -15,6 +15,7 @@ import {sysCurrency} from "../interfaces/currencies.interfaces";
 @Component({
     selector: 'currency-manager',
     templateUrl: '../templates/currencymanager.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

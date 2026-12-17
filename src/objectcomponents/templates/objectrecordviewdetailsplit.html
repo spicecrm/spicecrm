@@ -1,8 +1,22 @@
-<div class="slds-grid slds-wrap slds-p-top--small slds-height_full">
-    <div class="slds-col slds-p-horizontal--small slds-size--1-of-1 slds-medium-size--1-of-2 slds-large-size--1-of-2 slds-height_full">
-        <system-componentset [componentset]="componentconfig.left"></system-componentset>
-    </div>
-    <div class="slds-col slds-p-horizontal--small slds-size--1-of-1 slds-medium-size--1-of-2 slds-large-size--1-of-2 slds-height_full">
-        <system-componentset [componentset]="componentconfig.right"></system-componentset>
-    </div>
+<div class="slds-grid slds-wrap slds-p-top_small slds-height_full">
+     <div class="slds-col slds-p-horizontal_small slds-size_1-of-1 slds-height_full" [class.slds-medium-size_1-of-2]="!!rightComponentset" [class.slds-large-size_1-of-2]="!!rightComponentset && !isRightThird" [class.slds-large-size_2-of-3]="!!rightComponentset && isRightThird">
+          @if (componentconfig.scroll === 'left' || componentconfig.scroll === 'both') {
+          <div system-to-bottom>
+               <system-componentset [componentset]="componentconfig.left"></system-componentset>
+          </div>
+          } @else {
+          <system-componentset [componentset]="componentconfig.left"></system-componentset>
+          }
+     </div>
+     @if (rightComponentset) {
+     <div class="slds-col slds-p-horizontal_small slds-size_1-of-1 slds-medium-size_1-of-2 slds-height_full" [class.slds-large-size_1-of-2]="!isRightThird" [class.slds-large-size_1-of-3]="isRightThird">
+          @if (componentconfig.scroll === 'right' || componentconfig.scroll === 'both') {
+          <div system-to-bottom>
+               <system-componentset [componentset]="rightComponentset"></system-componentset>
+          </div>
+          } @else {
+          <system-componentset [componentset]="rightComponentset"></system-componentset>
+          }
+     </div>
+     }
 </div>

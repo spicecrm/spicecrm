@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    Component
+  Component,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {loginService} from '../../services/login.service';
@@ -15,6 +16,7 @@ import {HttpClient, HttpHeaders, HttpResponse} from "@angular/common/http";
 @Component({
     selector: 'global-setup',
     templateUrl: '../templates/globalsetup.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalSetup {

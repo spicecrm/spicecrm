@@ -1,7 +1,7 @@
 /**
  * @module ModuleReports
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {modal} from "../../../services/modal.service";
 import {session} from "../../../services/session.service";
@@ -9,6 +9,7 @@ import {session} from "../../../services/session.service";
 @Component({
     selector: 'reporter-filter-item-user-single',
     templateUrl: '../templates/reporterfilteritemusersingle.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReporterFilterItemUserSingle implements OnInit {

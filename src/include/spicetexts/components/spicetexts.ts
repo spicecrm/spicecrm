@@ -1,7 +1,7 @@
 /**
  * @module SpiceTextsModule
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../../services/model.service';
 import {language} from '../../../services/language.service';
 import {backend} from "../../../services/backend.service";
@@ -12,6 +12,7 @@ import {metadata} from "../../../services/metadata.service";
 @Component({
     templateUrl: '../templates/spicetexts.html',
     providers: [relatedmodels],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceTexts implements OnInit {

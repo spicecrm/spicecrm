@@ -2,15 +2,16 @@
  * @module ModuleEmails
  */
 import {
-    Component,
-    Input,
-    Output,
-    ElementRef,
-    Renderer2,
-    ViewChild,
-    ViewContainerRef,
-    OnDestroy,
-    EventEmitter, OnInit
+  Component,
+  Input,
+  Output,
+  ElementRef,
+  Renderer2,
+  ViewChild,
+  ViewContainerRef,
+  OnDestroy,
+  EventEmitter, OnInit,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {language} from "../../../services/language.service";
 import {metadata} from "../../../services/metadata.service";
@@ -18,6 +19,7 @@ import {metadata} from "../../../services/metadata.service";
 @Component({
     selector: "email-to-object-emailtext",
     templateUrl: "../templates/emailtoobjectemailtext.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmailToObjectEmailText implements OnDestroy, OnInit {

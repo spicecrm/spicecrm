@@ -1,7 +1,7 @@
 /**
  * @module ModuleUsers
  */
-import {Component, OnDestroy, ViewChild} from '@angular/core';
+import {Component, OnDestroy, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {view} from '../../../services/view.service';
 import {backend} from '../../../services/backend.service';
@@ -29,6 +29,7 @@ declare var _: any;
 @Component({
     selector: 'user-signature-modal',
     templateUrl: '../templates/usersignaturemodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserSignatureModal{

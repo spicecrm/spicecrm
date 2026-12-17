@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {metadata} from '../../services/metadata.service';
 import {language} from "../../services/language.service";
@@ -28,6 +28,7 @@ import {animate, state, style, transition, trigger} from "@angular/animations";
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectChecklists implements OnInit, OnDestroy {

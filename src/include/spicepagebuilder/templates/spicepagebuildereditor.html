@@ -1,29 +1,49 @@
 <system-modal>
-    <system-modal-header (close)="cancel()">
-        <system-label label="LBL_EDIT"></system-label> <system-label [label]="element.label"></system-label>
-    </system-modal-header>
-    <system-modal-content [grow]="grow" margin="xx-small">
-        <div class="slds-height_full slds-size--1-of-1" [ngSwitch]="element.tagName">
-            <spice-page-builder-element-heading *ngSwitchCase="'heading'" [element]="element" [isEditMode]="true"></spice-page-builder-element-heading>
-            <spice-page-builder-element-text *ngSwitchCase="'text'" [element]="element" [isEditMode]="true"></spice-page-builder-element-text>
-            <spice-page-builder-element-image *ngSwitchCase="'image'" [element]="element" [isEditMode]="true"></spice-page-builder-element-image>
-            <spice-page-builder-element-image-url *ngSwitchCase="'image-url'" [element]="element" [isEditMode]="true"></spice-page-builder-element-image-url>
-            <spice-page-builder-element-button *ngSwitchCase="'button'" [element]="element" [isEditMode]="true"></spice-page-builder-element-button>
-            <spice-page-builder-element-divider *ngSwitchCase="'divider'" [element]="element" [isEditMode]="true"></spice-page-builder-element-divider>
-            <spice-page-builder-element-spacer *ngSwitchCase="'spacer'" [element]="element" [isEditMode]="true"></spice-page-builder-element-spacer>
-            <spice-page-builder-element-code *ngSwitchCase="'raw'" [element]="element" [isEditMode]="true"></spice-page-builder-element-code>
-            <spice-page-builder-element-rss *ngSwitchCase="'rss'" [element]="element" [isEditMode]="true"></spice-page-builder-element-rss>
-            <spice-page-builder-element-section *ngSwitchCase="'section'" [section]="element" [isEditMode]="true"></spice-page-builder-element-section>
-            <spice-page-builder-element-body *ngSwitchCase="'body'" [body]="element" [isEditMode]="true"></spice-page-builder-element-body>
-            <spice-page-builder-element-social *ngSwitchCase="'social'" [element]="element" [isEditMode]="true"></spice-page-builder-element-social>
-        </div>
-    </system-modal-content>
-    <system-modal-footer>
-        <button class="slds-button slds-button--neutral" (click)="cancel()">
-            <system-label label="LBL_CANCEL"></system-label>
-        </button>
-        <button class="slds-button slds-button--brand" (click)="confirm()">
-            <system-label label="LBL_SAVE"></system-label>
-        </button>
-    </system-modal-footer>
+  <system-modal-header (close)="cancel()">
+    <system-label label="LBL_EDIT"></system-label>
+    <system-label [label]="element.label"></system-label>
+  </system-modal-header>
+  <system-modal-content [grow]="grow" margin="xx-small">
+    <div class="slds-height_full slds-size_1-of-1">
+      @switch (element.tagName) { @case ('heading') {
+      <spice-page-builder-element-heading [element]="element" [isEditMode]="true"></spice-page-builder-element-heading>
+      } @case ('text') {
+      <spice-page-builder-element-text [element]="element" [isEditMode]="true"></spice-page-builder-element-text>
+      } @case ('image') {
+      <spice-page-builder-element-image [element]="element" [isEditMode]="true"></spice-page-builder-element-image>
+      } @case ('image-url') {
+      <spice-page-builder-element-image-url [element]="element" [isEditMode]="true"></spice-page-builder-element-image-url>
+      } @case ('button') {
+      <spice-page-builder-element-button [element]="element" [isEditMode]="true"></spice-page-builder-element-button>
+      } @case ('divider') {
+      <spice-page-builder-element-divider [element]="element" [isEditMode]="true"></spice-page-builder-element-divider>
+      } @case ('spacer') {
+      <spice-page-builder-element-spacer [element]="element" [isEditMode]="true"></spice-page-builder-element-spacer>
+      } @case ('raw') {
+      <spice-page-builder-element-code [element]="element" [isEditMode]="true"></spice-page-builder-element-code>
+      } @case ('dynamic-form') {
+      <spice-page-builder-element-dynamic-form [element]="element" [isEditMode]="true"></spice-page-builder-element-dynamic-form>
+      } @case ('dynamic-form-submit') {
+      <spice-page-builder-element-dynamic-form-submit [element]="element" [isEditMode]="true"/>
+      } @case ('mobile-upload') {
+      <spice-page-builder-element-mobile-upload [element]="element" [isEditMode]="true"/>
+      } @case ('rss') {
+      <spice-page-builder-element-rss [element]="element" [isEditMode]="true"></spice-page-builder-element-rss>
+      } @case ('section') {
+      <spice-page-builder-element-section [section]="element" [isEditMode]="true"></spice-page-builder-element-section>
+      } @case ('body') {
+      <spice-page-builder-element-body [body]="element" [isEditMode]="true"></spice-page-builder-element-body>
+      } @case ('social') {
+      <spice-page-builder-element-social [element]="element" [isEditMode]="true"></spice-page-builder-element-social>
+      } }
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button class="slds-button slds-button_neutral" (click)="cancel()">
+      <system-label label="LBL_CANCEL"></system-label>
+    </button>
+    <button class="slds-button slds-button_brand" (click)="confirm()">
+      <system-label label="LBL_SAVE"></system-label>
+    </button>
+  </system-modal-footer>
 </system-modal>

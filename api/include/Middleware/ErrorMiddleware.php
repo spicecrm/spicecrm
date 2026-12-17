@@ -29,11 +29,11 @@ class ErrorMiddleware extends FailureMiddleware
      */
     private function handleErrorResponse($errno, $errstr, $errfile, $errline): ?ResponseInterface {
         if ($errno == E_USER_ERROR) {
-            $stackTraceLevel = SpiceUtils::getStackTrace();
+            $stackTraceLevel = SpiceUtils::getResponseStackTraceLevel();
             $errorMessage = "Error number[{$errno}] {$errstr} on line {$errline} in file {$errfile}";
 
             LoggerManager::getLogger()->fatal($errorMessage);
-            $responseData['error'] = [ 'message' => $stackTraceLevel ? 'Application Error.' : $errorMessage ];
+            $responseData['error'] = [ 'message' => $stackTraceLevel ? $errorMessage : 'Application Error.' ];
             $httpCode = 500;
 
             DBManagerFactory::getInstance()->transactionRollback();

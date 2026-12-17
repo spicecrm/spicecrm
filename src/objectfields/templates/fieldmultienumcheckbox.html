@@ -1,1 +1,4 @@
-<system-checkbox [disabled]="disabled" [(ngModel)]="checked">{{option.display}}</system-checkbox>
+<div class="slds-grid slds-size_1-of-1">
+  <system-checkbox [hidelabel]="true" [disabled]="disabled()" [(ngModel)]="checked" />
+  <div class="slds-truncate slds-p-left_xx-small slds-grow">{{option().display}}</div>
+</div>

@@ -8,7 +8,6 @@ $routes = [
     [
         'method' => 'get',
         'route' => '/configuration/sysmodulefilters/{module}',
-        'oldroute' => '/sysmodulefilters/{module}',
         'class' => SysModuleFiltersController::class,
         'function' => 'getFilters',
         'description' => '',
@@ -25,7 +24,6 @@ $routes = [
     [
         'method' => 'get',
         'route' => '/configuration/sysmodulefilters/{module}/{filter}',
-        'oldroute' => '/sysmodulefilters/{module}/{filter}',
         'class' => SysModuleFiltersController::class,
         'function' => 'getFilter',
         'description' => '',
@@ -48,7 +46,6 @@ $routes = [
     [
         'method' => 'post',
         'route' => '/configuration/sysmodulefilters/{module}/{filter}',
-        'oldroute' => '/sysmodulefilters/{module}/{filter}',
         'class' => SysModuleFiltersController::class,
         'function' => 'saveFilter',
         'description' => '',
@@ -119,7 +116,6 @@ $routes = [
     [
         'method' => 'delete',
         'route' => '/configuration/sysmodulefilters/{module}/{filter}',
-        'oldroute' => '/sysmodulefilters/{module}/{filter}',
         'class' => SysModuleFiltersController::class,
         'function' => 'deleteFilter',
         'description' => '',

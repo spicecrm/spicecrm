@@ -1,71 +1,84 @@
 <div class="slds-datepicker__filter slds-grid">
-    <div class="slds-datepicker__filter_month slds-grid slds-grid_align-spread slds-grow">
-        <div class="slds-align-middle">
-            <button class="slds-button slds-button_icon slds-button_icon-container" title="Previous Month" (click)="prevMonth($event)">
-                <system-button-icon [icon]="'left'"></system-button-icon>
-            </button>
-        </div>
-        <h2 aria-atomic="true" aria-live="assertive" class="slds-align-middle">{{currentMonth}} ({{curDate.year()}})</h2>
-        <div class="slds-align-middle">
-            <button class="slds-button slds-button_icon slds-button_icon-container" title="Next Month" (click)="nextMonth($event)">
-                <system-button-icon [icon]="'right'"></system-button-icon>
-            </button>
-        </div>
+  <div class="slds-datepicker__filter_month slds-grid slds-grid_align-spread slds-grow">
+    <div class="slds-align-middle">
+      <button class="slds-button slds-button_icon slds-button_icon-container" title="Previous Month" (click)="prevMonth($event)">
+        <system-button-icon [icon]="'left'"></system-button-icon>
+      </button>
     </div>
-    <div class="slds-shrink-none">
-        <system-select [(ngModel)]="currentYear" [emitInputValueOnEnterPress]="true">
-            <system-select-option *ngFor="let option of yearsList" [value]="option.id" [display]="option.name"/>
-        </system-select>
+    <h2 aria-atomic="true" aria-live="assertive" class="slds-align-middle">{{currentMonth}} ({{curDate.year()}})</h2>
+    <div class="slds-align-middle">
+      <button class="slds-button slds-button_icon slds-button_icon-container" title="Next Month" (click)="nextMonth($event)">
+        <system-button-icon [icon]="'right'"></system-button-icon>
+      </button>
     </div>
+  </div>
+  <div class="slds-shrink-none">
+    <system-select [(ngModel)]="currentYear" [emitInputValueOnEnterPress]="true">
+      @for (option of yearsList; track option.id) {
+      <system-select-option [value]="option.id" [display]="option.name" />
+      }
+    </system-select>
+  </div>
 </div>
-<div class="slds-p-left--x-small">
-    <table aria-labelledby="month" aria-multiselectable="true" class="slds-datepicker__month" role="grid">
-        <thead>
-        <tr>
-            <th *ngIf="layout.screenwidth != 'small'" scope="col"></th>
-            @for (weekday of weekdays(); track $index) {
-                <th scope="col">
-                    <abbr [title]="weekdayLong($index)">{{weekday}}</abbr>
-                </th>
-            }
-        </tr>
-        </thead>
-        <tbody>
-        <tr *ngFor="let week of currentGrid">
-            <td *ngIf="layout.screenwidth != 'small'" role="gridcell" class="slds-theme--shade">
-                <abbr class="slds-p-horizontal--xx-small" style="cursor: default" [title]="language.getLabel('LBL_WEEK')+' '+week?.number">
-                    {{week?.number}}
-                </abbr>
-            </td>
-            <td *ngFor="let day of week?.days" role="gridcell" (click)="pickDate(day, $event)" [ngClass]="{'slds-disabled-text': disabled(day), 'slds-is-today': isToday(day), 'slds-is-selected': isCurrent(day)}">
-                <span [class]="notCurrentMonth(day) && !disabled(day) ? 'slds-day_adjacent-month' : 'slds-day'" [ngStyle]="getDayStyle(day)">{{day.date()}}</span>
-            </td>
-        </tr>
-        </tbody>
-        <tbody *ngIf="dual">
-        <tr>
-            <td [attr.colspan]="weekdays().length +1" class="slds-theme--shade">
-                <div class="slds-grid slds-m-vertical--xx-small">
-                    <h2 class="slds-size--1-of-2">
-                        {{secondMonth}}
-                    </h2>
-                    <div>
-                        {{secondYearDisplay}}
-                    </div>
-                </div>
-            </td>
-        </tr>
-        <tr *ngFor="let week of secondGrid">
-            <td  *ngIf="layout.screenwidth != 'small'" role="gridcell" class="slds-theme--shade">
-                <abbr class="slds-p-horizontal--xx-small" style="cursor: default" [title]="language.getLabel('LBL_WEEK')+' '+week?.number">
-                    {{week?.number}}
-                </abbr>
-            </td>
-            <td *ngFor="let day of week?.days" role="gridcell" (click)="pickDate(day, $event)" [ngClass]="{'slds-disabled-text': disabled(day), 'slds-is-today': isToday(day), 'slds-is-selected': isCurrent(day)}">
-                <span *ngIf="day" [class]="notCurrentMonth(day) && !disabled(day) ? 'slds-day_adjacent-month' : 'slds-day'" [ngStyle]="getDayStyle(day)">{{day.date()}}</span>
-            </td>
-        </tr>
-        </tbody>
-    </table>
+<div class="slds-p-left_x-small">
+  <table aria-labelledby="month" aria-multiselectable="true" class="slds-datepicker__month" role="grid">
+    <thead>
+      <tr>
+        @if (layout.screenwidth != 'small') {
+        <th scope="col"></th>
+        } @for (weekday of weekdays(); track $index) {
+        <th scope="col">
+          <abbr [title]="weekdayLong($index)">{{weekday}}</abbr>
+        </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (week of currentGrid; track week.number) {
+      <tr>
+        @if (layout.screenwidth != 'small') {
+        <td role="gridcell" class="slds-theme_shade" [class.slds-disabled-text]="weekDisabled(week)" (click)="pickWeek(week, $event)">
+          <abbr class="slds-p-horizontal_xx-small" [style.cursor]="weekSelectable() && !weekDisabled(week) ? 'pointer' : 'default'" [title]="language.getLabel('LBL_WEEK')+' '+$safeNavigationMigration(week?.number)">{{week?.number}}</abbr>
+        </td>
+        } @for (day of week?.days; track day.date()) {
+        <td role="gridcell" (click)="pickDate(day, $event)" [ngClass]="{'slds-disabled-text': disabled(day), 'slds-is-today': isToday(day), 'slds-is-selected': isCurrent(day)}">
+          <span [class]="notCurrentMonth(day) && !disabled(day) ? 'slds-day_adjacent-month' : 'slds-day'" [ngStyle]="getDayStyle(day)">{{day.date()}}</span>
+        </td>
+        }
+      </tr>
+      }
+    </tbody>
+    @if (dual) {
+    <tbody>
+      <tr>
+        <td [attr.colspan]="weekdays().length +1" class="slds-theme_shade">
+          <div class="slds-grid slds-m-vertical_xx-small">
+            <h2 class="slds-size_1-of-2">{{secondMonth}}</h2>
+            <div>{{secondYearDisplay}}</div>
+          </div>
+        </td>
+      </tr>
+      @for (week of secondGrid; track week.number) {
+      <tr>
+        @if (layout.screenwidth != 'small') {
+        <td role="gridcell" class="slds-theme_shade" [class.slds-disabled-text]="weekDisabled(week)" (click)="pickWeek(week, $event)">
+          <abbr class="slds-p-horizontal_xx-small" [style.cursor]="weekSelectable() && !weekDisabled(week) ? 'pointer' : 'default'" [title]="language.getLabel('LBL_WEEK')+' '+$safeNavigationMigration(week?.number)">{{week?.number}}</abbr>
+        </td>
+        } @for (day of week?.days; track day.date()) {
+        <td role="gridcell" (click)="pickDate(day, $event)" [ngClass]="{'slds-disabled-text': disabled(day), 'slds-is-today': isToday(day), 'slds-is-selected': isCurrent(day)}">
+          @if (day) {
+          <span [class]="notCurrentMonth(day) && !disabled(day) ? 'slds-day_adjacent-month' : 'slds-day'" [ngStyle]="getDayStyle(day)">{{day.date()}}</span>
+          }
+        </td>
+        }
+      </tr>
+      }
+    </tbody>
+    }
+  </table>
 </div>
-<button *ngIf="showTodayButton" class="slds-button slds-align_absolute-center slds-text-link" (click)="goToday($event);"><system-label label="LBL_TODAY"></system-label></button>
+@if (showTodayButton) {
+<button class="slds-button slds-align_absolute-center slds-text-link" (click)="goToday($event);">
+  <system-label label="LBL_TODAY"></system-label>
+</button>
+}

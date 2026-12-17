@@ -1,0 +1,12 @@
+<div class="spice-pb-tree-row" [class.spice-pb-tree-row-selected]="isSelected()" [style.padding-left.rem]="indent()" (click)="select()">
+  @if (draggable()) {
+  <button cdkDragHandle class="slds-button slds-button_icon spice-pb-tree-grip" system-title="LBL_MOVE">
+    <system-utility-icon icon="move" size="xx-small"></system-utility-icon>
+  </button>
+  }
+  <system-utility-icon [icon]="node().icon" size="x-small"></system-utility-icon>
+  <span class="slds-truncate"><system-label [label]="node().label"/></span>
+  @if (node().description) {
+  <span class="slds-truncate spice-pb-tree-description">{{node().description}}</span>
+  }
+</div>

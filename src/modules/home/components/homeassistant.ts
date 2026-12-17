@@ -1,7 +1,7 @@
 /**
  * @module ModuleHome
  */
-import {Component,ViewChild, ViewContainerRef} from '@angular/core';
+import {Component, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {navigationtab} from '../../../services/navigationtab.service';
 import {assistant} from '../../../services/assistant.service';
@@ -9,6 +9,7 @@ import {assistant} from '../../../services/assistant.service';
 @Component({
     selector: 'home-assistant',
     templateUrl: '../templates/homeassistant.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HomeAssistant {

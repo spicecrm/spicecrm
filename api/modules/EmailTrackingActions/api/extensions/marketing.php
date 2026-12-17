@@ -67,6 +67,23 @@ $routes = [
     ],
     [
         'method' => 'get',
+        'route' => '/email/s/{key}',
+        'class' => EmailTrackingActionsController::class,
+        'function' => 'handleCampaignSuppression',
+        'description' => 'handles adding to suppression liste for the campaign',
+        'options' => ['noAuth' => true],
+        'parameters' => [
+            'key' => [
+                'in' => 'path',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'description' => '',
+                'example' => '',
+                'required' => true
+            ]
+        ]
+    ],
+    [
+        'method' => 'get',
         'route' => '/email/doi/{key}',
         'class' => EmailTrackingActionsController::class,
         'function' => 'handleDoubleOptin',
@@ -122,6 +139,23 @@ $routes = [
         'class' => EmailTrackingActionsController::class,
         'function' => 'getPreferences',
         'description' => 'get preferences',
+        'options' => ['noAuth' => false],
+        'parameters' => [
+            'key' => [
+                'in' => 'path',
+                'type' => ValidationMiddleware::TYPE_STRING,
+                'description' => '',
+                'example' => '',
+                'required' => true
+            ]
+        ]
+    ],
+    [
+        'method' => 'get',
+        'route' => '/email/m/{key}/data',
+        'class' => EmailTrackingActionsController::class,
+        'function' => 'decodeTrackingKey',
+        'description' => 'decode Tracking key and return its data',
         'options' => ['noAuth' => false],
         'parameters' => [
             'key' => [

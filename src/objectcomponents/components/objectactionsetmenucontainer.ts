@@ -2,8 +2,9 @@
  * @module ObjectComponents
  */
 import {
-    Component, ElementRef, Input, Output, EventEmitter, ViewChild,
-    ViewContainerRef, AfterViewInit
+  Component, ElementRef, Input, Output, EventEmitter, ViewChild,
+  ViewContainerRef, AfterViewInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {metadata} from '../../services/metadata.service';
 import {language} from '../../services/language.service';
@@ -15,6 +16,7 @@ import {helper} from '../../services/helper.service';
     selector: 'object-actionset-menu-container',
     templateUrl: '../templates/objectactionsetmenucontainer.html',
     providers: [popup, helper],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionsetMenuContainer implements AfterViewInit {

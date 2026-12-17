@@ -1,7 +1,7 @@
 /**
  * @module SystemComponents
  */
-import {Component, EventEmitter, Input, Output} from "@angular/core";
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 
 /**
@@ -10,6 +10,7 @@ import {language} from "../../services/language.service";
 @Component({
     selector: "system-section",
     templateUrl: "../templates/systemsection.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemSection {

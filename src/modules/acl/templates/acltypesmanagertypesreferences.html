@@ -1,0 +1,47 @@
+<table class="slds-table slds-table_bordered slds-table_cell-buffer">
+  <thead>
+    <tr class="slds-text-title_caps">
+      <th style="width: 2.5rem" scope="col"></th>
+      <th scope="col">
+        <div class="slds-truncate"><system-label label="LBL_LINK"/></div>
+      </th>
+      <th scope="col">
+        <div class="slds-truncate"><system-label label="LBL_MODULE"/></div>
+      </th>
+      <th scope="col">
+        <div class="slds-truncate"><system-label label="LBL_FIELD"/></div>
+      </th>
+      <th scope="col" style="width: 3rem"></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (reference of items(); track reference.id) {
+    <tr>
+      <td>
+        <system-utility-icon class="slds-p-right_xx-small" size="xx-small" [icon]="reference.scope == 'g' ? 'world' : 'people'"/>
+      </td>
+      <td>
+        <div class="slds-truncate">{{reference.linkname}}</div>
+      </td>
+      <td>
+        <div class="slds-truncate">{{reference.module}}</div>
+      </td>
+      <td>
+        <div class="slds-truncate">{{reference.fieldname}}</div>
+      </td>
+      <td style="width: 3rem">
+        <button class="slds-button slds-button_icon" [disabled]="!canDelete(reference)" (click)="deleteReference(reference)">
+          <system-button-icon icon="delete"/>
+        </button>
+      </td>
+    </tr>
+    }
+    <tr>
+      <td colspan="5" class="slds-text-align_center">
+        <button class="slds-button slds-button_icon" [disabled]="!canAdd()" (click)="add()">
+          <system-button-icon icon="add"/>
+        </button>
+      </td>
+    </tr>
+  </tbody>
+</table>

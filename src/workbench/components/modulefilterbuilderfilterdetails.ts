@@ -2,7 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-    Component, Input, OnChanges
+  Component, Input, OnChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from '../../services/backend.service';
 import {language} from '../../services/language.service';
@@ -18,6 +19,7 @@ declare var _;
 @Component({
     selector: 'module-builder-filter-details',
     templateUrl: '../templates/modulefilterbuilderfilterdetails.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ModuleFilterBuilderFilterDetails implements OnChanges {

@@ -1,0 +1,57 @@
+<div class="slds-grid slds-grid_vertical slds-height_full">
+  <div class="slds-p-around_small slds-border_bottom slds-grid slds-wrap slds-grid_vertical-align-end">
+    <div class="slds-form-element slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-3">
+      <label class="slds-form-element__label"><system-label label="LBL_JSON_SCHEMAS"/></label>
+      <div class="slds-form-element__control slds-grid slds-grid_vertical-align-center">
+        <system-select listHeight="10" [idOnly]="true" [disabled]="isLoading()" [ngModel]="selectedId()" (ngModelChange)="select($event)" class="slds-grow">
+          @for (schema of customSchemas(); track schema.id + schema.display) {
+          <system-select-option [value]="schema.id" [display]="schema.display" group="custom"/>
+          }
+          @for (schema of globalSchemas(); track schema.id + schema.display) {
+          <system-select-option [value]="schema.id" [display]="schema.display" group="global"/>
+          }
+        </system-select>
+      </div>
+    </div>
+    @if (selectedSchema() && !isValid()) {
+    <div class="slds-text-color_error slds-p-horizontal_small slds-p-bottom_xx-small"><system-label label="MSG_JSON_SCHEMA_INVALID"/></div>
+    }
+    <div class="slds-col_bump-left slds-p-top_x-small slds-grid slds-grid_vertical-align-center">
+      <div class="slds-button-group" role="group">
+        <button class="slds-button slds-button_neutral" [disabled]="isLoading()" (click)="addSchema()"><system-label label="LBL_NEW"/></button>
+        <button class="slds-button slds-button_neutral" [disabled]="!selectedSchema()" (click)="delete()"><system-label label="LBL_DELETE"/></button>
+      </div>
+      <button class="slds-button slds-button_brand slds-m-left_x-small" [disabled]="!isDirty() || !isValid()" (click)="save()"><system-label label="LBL_SAVE"/></button>
+    </div>
+  </div>
+  @if (selectedSchema()) {
+  <div class="slds-grow" style="min-height: 0">
+    <system-json-schema-editor [(pane)]="editorPane" [ngModel]="draftDefinition()" (ngModelChange)="draftDefinition.set($event)">
+      <div class="slds-form-element slds-p-bottom_x-small">
+        <label class="slds-form-element__label"><abbr class="slds-required">*</abbr><system-label label="LBL_NAME"/>
+          <system-utility-icon [icon]="isGlobalSchema() ? 'world' : 'user'" size="x-small" addclasses="slds-icon-text-default"/>
+        </label>
+        <div class="slds-form-element__control">
+          <system-input-text [ngModel]="draftLabel()" (ngModelChange)="draftLabel.set($event)"/>
+        </div>
+      </div>
+      <div class="slds-grid slds-gutters_x-small slds-p-bottom_x-small">
+        <div class="slds-col slds-form-element">
+          <label class="slds-form-element__label"><system-label label="LBL_PACKAGE"/></label>
+          <div class="slds-form-element__control">
+            <system-input-package [ngModel]="draftPackage()" (ngModelChange)="draftPackage.set($event)"/>
+          </div>
+        </div>
+        <div class="slds-col slds-form-element">
+          <label class="slds-form-element__label"><system-label label="LBL_VERSION"/></label>
+          <div class="slds-form-element__control">
+            <system-input-version [ngModel]="draftVersion()" (ngModelChange)="draftVersion.set($event)"/>
+          </div>
+        </div>
+      </div>
+    </system-json-schema-editor>
+  </div>
+  } @else {
+  <div class="slds-p-around_large slds-text-align_center slds-text-color_weak"><system-label label="LBL_MAKE_SELECTION"/></div>
+  }
+</div>

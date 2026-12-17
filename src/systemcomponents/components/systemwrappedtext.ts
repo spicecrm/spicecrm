@@ -1,12 +1,13 @@
 /**
  * @module SystemComponents
  */
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 @Component({
     selector: 'system-wrapped-text',
     templateUrl: '../templates/systemwrappedtext.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemWrappedText {

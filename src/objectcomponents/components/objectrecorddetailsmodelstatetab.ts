@@ -2,7 +2,7 @@
  * @module ObjectComponents
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {animate, state, style, transition, trigger} from "@angular/animations";
 
 import {metadata} from '../../services/metadata.service';
@@ -32,6 +32,7 @@ import {ObjectRecordDetailsTab} from "./objectrecorddetailstab";
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectRecordDetailsModelstateTab extends ObjectRecordDetailsTab{

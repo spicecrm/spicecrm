@@ -1,7 +1,7 @@
 /**
  * @module ModuleSpiceUrls
  */
-import { Component, Input, Injector} from '@angular/core';
+import { Component, Input, Injector, ChangeDetectionStrategy } from '@angular/core';
 import {helper} from "../../../services/helper.service";
 import {modal} from "../../../services/modal.service";
 import {userpreferences} from "../../../services/userpreferences.service";
@@ -14,6 +14,7 @@ import {modelurls} from "../../../services/modelurls.service";
 @Component({
     selector: 'spice-url-item',
     templateUrl: '../templates/spiceurlitem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SpiceUrlItem {

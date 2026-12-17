@@ -2,12 +2,13 @@
  * @module ObjectComponents
  */
 import {
-    Component,
-    Input,
-    Injector,
-    ViewChild,
-    ViewContainerRef,
-    AfterViewInit, OnChanges
+  Component,
+  Input,
+  Injector,
+  ViewChild,
+  ViewContainerRef,
+  AfterViewInit, OnChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {language} from '../../services/language.service';
 import {model} from '../../services/model.service';
@@ -21,6 +22,7 @@ import {toast} from "../../services/toast.service";
 @Component({
     selector: 'object-status-network-button-item',
     templateUrl: '../templates/objectstatusnetworkbuttonitem.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectStatusNetworkButtonItem implements AfterViewInit, OnChanges {

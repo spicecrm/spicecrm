@@ -1,7 +1,7 @@
 /**
  * @module SpiceImporterModule
  */
-import {Component, EventEmitter, Output,} from '@angular/core';
+import {Component, EventEmitter, Output, ChangeDetectionStrategy} from '@angular/core';
 import {toast} from '../../../services/toast.service';
 import {language} from '../../../services/language.service';
 import {SpiceImporterService} from '../services/spiceimporter.service';
@@ -15,6 +15,7 @@ import {model} from "../../../services/model.service";
 @Component({
     selector: 'spice-importer-select',
     templateUrl: '../templates/spiceimporterselect.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 
@@ -160,6 +161,11 @@ export class SpiceImporterSelect {
      */
     public setSavedImport(event) {
         this.spiceImport.setSavedImport(event.target.value);
+        if(this.spiceImport._selectedMethod){
+            let classMethod = this.spiceImport._selectedMethod.split('->');
+            this.getClassMethods(classMethod[0]);
+            this.selectedClass = {id: this.spiceImport._selectedMethod , name: classMethod[0]};
+        }
     }
 
     /**

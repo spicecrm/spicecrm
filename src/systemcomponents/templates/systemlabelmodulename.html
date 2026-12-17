@@ -1,6 +1,3 @@
-<ng-container *ngIf="!language.inlineEditEnabled; else labelListenerContainer">{{language.getModuleName(module, singular, length)}}</ng-container>
-<ng-template #labelListenerContainer>
-    <span (dblclick)="onDblClick($event)" (contextmenu)="onRightClick($event)">
-        {{language.getModuleName(module, singular, length)}}
-    </span>
-</ng-template>
+@if (!language.inlineEditEnabled) { {{language.getModuleName(module, singular, length)}} } @else {
+<span (dblclick)="onDblClick($event)" (contextmenu)="onRightClick($event)">{{language.getModuleName(module, singular, length)}}</span>
+}

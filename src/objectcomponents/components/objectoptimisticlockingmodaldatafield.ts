@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 
@@ -9,6 +9,7 @@ import {view} from '../../services/view.service';
     selector: 'object-optimisitclocking-modal-data-field',
     templateUrl: '../templates/objectoptimisticlockingmodaldatafield.html',
     providers: [model],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectOptimisticLockingModalDataField implements OnInit {

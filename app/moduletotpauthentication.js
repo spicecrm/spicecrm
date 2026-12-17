@@ -1,0 +1,4 @@
+import{m as init_chunk_7KMPTWXF}from"./chunk-D4F7D326.js?ipVKWbZL";import"./chunk-D56C99AF.js?B1nrdAIq";import"./chunk-8DFFD520.js?CXU-wZoV";import"./chunk-A8BEE7E1.js?BbF91EMc";import"./chunk-955BDD0B.js?MUw3XgOk";import"./chunk-154F99DF.js?CapMmqdQ";import"./chunk-C470F258.js?Dj1otosS";import"./chunk-DEC7D0EE.js?B2k-P7mG";import{Kt as xn}from"./chunk-A285B659.js?BlP5AtH9";import{n as V,t as S}from"./chunk-3F1764BD.js?mMBkikQ6";
+/*! ©SpiceCRM FlexCo All rights reserved.
+release: 2026.02.001 */
+init_chunk_7KMPTWXF();var a={TOTPAuthenticationGenerateButton:S,TOTPAuthenticationGenerateModal:xn};export{V as ModuleTOTPAuthentication,a as spiceComponents};

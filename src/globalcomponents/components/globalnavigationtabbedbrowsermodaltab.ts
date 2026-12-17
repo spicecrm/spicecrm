@@ -2,7 +2,8 @@
  * @module GlobalComponents
  */
 import {
-    AfterViewInit, Component, QueryList, ViewChildren, Input, ElementRef, Output, EventEmitter
+  AfterViewInit, Component, QueryList, ViewChildren, Input, ElementRef, Output, EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {navigation, objectTab} from '../../services/navigation.service';
 import {language} from '../../services/language.service';
@@ -13,6 +14,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'global-navigation-tabbed-browser-modal-tab',
     templateUrl: '../templates/globalnavigationtabbedbrowsermodaltab.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalNavigationTabbedBrowserModalTab {

@@ -1,7 +1,7 @@
 /**
  * @module ModuleReportsDesigner
  */
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {model} from "../../../services/model.service";
 import {ReportsDesignerService} from "../services/reportsdesigner.service";
@@ -9,6 +9,7 @@ import {ReportsDesignerService} from "../services/reportsdesigner.service";
 @Component({
     selector: 'reports-designer-condition-group-expansion',
     templateUrl: '../templates/reportsdesignerconditiongroupexpansion.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ReportsDesignerConditionGroupExpansion implements OnInit {

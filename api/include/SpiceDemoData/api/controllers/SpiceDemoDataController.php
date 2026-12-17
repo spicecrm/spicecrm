@@ -5,6 +5,7 @@ namespace SpiceCRM\includes\SpiceDemoData\api\controllers;
 
 use Psr\Http\Message\ServerRequestInterface as Request;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
+use SpiceCRM\includes\ErrorHandlers\ServiceUnavailableException;
 use SpiceCRM\includes\SpiceDemoData\SpiceDemoDataGenerator;
 
 /**
@@ -23,6 +24,7 @@ class SpiceDemoDataController
      * @param $res
      * @param $args
      * @return mixed
+     * @throws ServiceUnavailableException when no mockaroo API key is configured or mockaroo does not deliver demo data
      */
     public function generateB2B(Request $req, Response $res, array $args): Response {
         $demoGenerator = new SpiceDemoDataGenerator();
@@ -42,6 +44,7 @@ class SpiceDemoDataController
      * @param $res
      * @param $args
      * @return mixed
+     * @throws ServiceUnavailableException when no mockaroo API key is configured or mockaroo does not deliver demo data
      */
     public function generateForModule(Request $req, Response $res, array $args): Response {
         $demoGenerator = new SpiceDemoDataGenerator();

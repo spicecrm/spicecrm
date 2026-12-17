@@ -11,7 +11,7 @@ import {userpreferences} from "./userpreferences.service";
 import {language} from "./language.service";
 import {DomSanitizer} from "@angular/platform-browser";
 import {socket} from "./socket.service";
-import {NotificationI, SocketEventI} from "./interfaces.service";
+import {NotificationI, NotificationsDeletedEventI, SocketEventI} from "./interfaces.service";
 
 /** @ignore */
 declare var moment: any;
@@ -51,6 +51,10 @@ export class notification {
      * holds the new notifications temporary to be rendered as toast for 5 seconds
      */
     public newNotifications: NotificationI[] = [];
+    /**
+     * true once the unread notifications found at startup were announced as desktop notification
+     */
+    private hasAnnouncedStartupUnread: boolean = false;
 
     constructor(public backend: backend,
                 public broadcast: broadcast,
@@ -60,9 +64,7 @@ export class notification {
                 public sanitizer: DomSanitizer,
                 public socket: socket,
                 public session: session) {
-        this.initializeDesktopNotification().then(() =>
-            this.loadNotifications()
-        );
+        this.initializeDesktopNotification();
         this.initializeSocket();
         this.subscribeToBroadcast();
     }
@@ -121,26 +123,6 @@ export class notification {
     }
 
     /**
-     * load the notifications from the configuration service
-     */
-    public loadNotifications() {
-
-        this.setInitialValues(
-            this.configuration.getData('spicenotifications')
-        );
-
-        this.broadcast.message$.subscribe(msg => {
-
-            if (msg.messagetype !== 'loader.completed' || msg.messagedata !== 'loadUserData') {
-                return;
-            }
-            this.setInitialValues(
-                this.configuration.getData('spicenotifications')
-            );
-        });
-    }
-
-    /**
      * reload the notifications from backend
      */
     public reloadNotifications() {
@@ -177,12 +159,14 @@ export class notification {
 
                 this.isLoading = false;
 
+                this.totalCount = res.count;
                 this.notifications = this.notifications.concat(
                     res.records.map(n => this.parseNotification(n))
                 );
                 this.unreadNotifications = this.notifications.filter(n => n.notification_read != 1);
 
                 this.setUnreadCount();
+                this.announceStartupUnread();
             }, error: (err) => {
                 this.isLoading = false
             }
@@ -263,18 +247,13 @@ export class notification {
     }
 
     /**
-     * set the intial values for notifications
-     * @param data
-     * @private
+     * show one desktop notification for the unread notifications found by the first load after startup, never again afterwards
      */
-    public setInitialValues(data: { records: [], count: number }) {
+    private announceStartupUnread(): void {
+        if (this.hasAnnouncedStartupUnread) return;
 
-        if (!data || !Array.isArray(data.records)) return;
+        this.hasAnnouncedStartupUnread = true;
 
-        this.totalCount = data.count;
-        this.notifications = data.records.map(n => this.parseNotification(n));
-        this.unreadNotifications = this.notifications.filter(n => n.notification_read != 1);
-        this.setUnreadCount();
         if (this.unreadCount > 0) {
             this.pushDesktopNotification();
         }
@@ -319,6 +298,7 @@ export class notification {
             }
             if (data.messagetype === 'logout') {
                 this.socket.disconnect('notifications');
+                this.hasAnnouncedStartupUnread = false;
             }
         });
     }
@@ -336,7 +316,28 @@ export class notification {
                     this.pushNotification(event.data);
                 }
                 break;
+            case 'deleted':
+                if (event.data) {
+                    this.removeNotifications((event.data as NotificationsDeletedEventI).ids ?? []);
+                }
+                break;
         }
+    }
+
+    /**
+     * removes deleted notifications from the lists and the shown realtime notifications and adjusts the counts
+     * @param ids
+     */
+    public removeNotifications(ids: string[]): void {
+        if (ids.length == 0) return;
+
+        const removedCount = this.notifications.filter(n => ids.includes(n.id)).length;
+
+        this.notifications = this.notifications.filter(n => !ids.includes(n.id));
+        this.unreadNotifications = this.unreadNotifications.filter(n => !ids.includes(n.id));
+        this.newNotifications = this.newNotifications.filter(n => !ids.includes(n.id));
+        this.totalCount = Math.max(0, this.totalCount - removedCount);
+        this.setUnreadCount();
     }
 
     /**

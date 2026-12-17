@@ -1,7 +1,7 @@
 /**
  * @module AdminComponentsModule
  */
-import {Component, OnInit} from "@angular/core";
+import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {backend} from "../../services/backend.service";
 import {modal} from "../../services/modal.service";
 import {toast} from "../../services/toast.service";
@@ -16,9 +16,16 @@ import {configurationService} from "../../services/configuration.service";
     selector: 'administration-default-preferences',
     templateUrl: '../templates/administrationdefaultpreferences.html',
     providers: [view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AdministrationDefaultPreferences implements OnInit {
+
+    /**
+     * the id of the admin component
+     */
+    public admincomponentid: string = null;
+
     /**
      * holds the loaded preferences
      * @private
@@ -44,7 +51,7 @@ export class AdministrationDefaultPreferences implements OnInit {
     public loadPreferences() {
         const loadingModal = this.modal.await('LBL_LOADING');
 
-        this.backend.getRequest('configuration/configurator/editor/default_preferences').subscribe(data => {
+        this.backend.getRequest(`configuration/configurator/editor/${this.admincomponentid}`).subscribe(data => {
             this.preferences = data;
             loadingModal.emit();
             loadingModal.complete();
@@ -58,7 +65,7 @@ export class AdministrationDefaultPreferences implements OnInit {
     public save() {
         const loadingModal = this.modal.await('LBL_SAVING_DATA');
 
-        this.backend.postRequest('configuration/configurator/editor/default_preferences', [], { config: this.preferences }).subscribe(data => {
+        this.backend.postRequest(`configuration/configurator/editor/${this.admincomponentid}`, [], { config: this.preferences }).subscribe(data => {
             this.configuration.reloadTaskData('defaultuserpreferences');
             this.toast.sendToast(this.language.getLabel('LBL_DATA_SAVED'), 'success');
             this.view.setViewMode();

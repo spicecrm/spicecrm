@@ -1,13 +1,14 @@
 /**
  * @module WorkbenchModule
  */
-import {    Component} from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import {language} from '../../services/language.service';
 import {view} from '../../services/view.service';
 
 @Component({
     selector: 'workbench-config-option-fieldset',
     templateUrl: '../templates/workbenchconfigoptionfieldset.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class WorkbenchConfigOptionFieldset {

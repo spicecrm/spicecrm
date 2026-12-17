@@ -1,9 +1,10 @@
-import {Component} from '@angular/core';
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {DictionaryManagerRelationshipAddManyToMany} from "./dictionarymanagerrelationshipaddmanytomany";
 
 @Component({
     selector: 'dictionary-manager-relationship-add-many-to-many-self',
     templateUrl: '../templates/dictionarymanagerrelationshipaddmanytomanyself.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DictionaryManagerRelationshipAddManyToManySelf extends DictionaryManagerRelationshipAddManyToMany {

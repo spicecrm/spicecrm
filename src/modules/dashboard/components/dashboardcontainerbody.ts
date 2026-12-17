@@ -1,7 +1,7 @@
 /**
  * @module ModuleDashboard
  */
-import {Component, OnDestroy, Renderer2, ViewChild, ViewContainerRef,} from '@angular/core';
+import {Component, OnDestroy, Renderer2, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
 import {language} from '../../../services/language.service';
 import {dashboardlayout} from '../services/dashboardlayout.service';
 import {model} from "../../../services/model.service";
@@ -11,6 +11,7 @@ import {view} from "../../../services/view.service";
 @Component({
     selector: 'dashboard-container-body',
     templateUrl: '../templates/dashboardcontainerbody.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DashboardContainerBody implements OnDestroy {

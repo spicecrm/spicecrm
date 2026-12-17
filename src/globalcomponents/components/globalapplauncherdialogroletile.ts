@@ -1,7 +1,7 @@
 /**
  * @module GlobalComponents
  */
-import {Component, ElementRef, ViewChild, Input, OnInit} from '@angular/core';
+import {Component, ElementRef, ViewChild, Input, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {broadcast} from '../../services/broadcast.service';
 import {metadata} from '../../services/metadata.service';
@@ -10,6 +10,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'global-app-launcher-dialog-role-tile',
     templateUrl: '../templates/globalapplauncherdialogroletile.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GlobalAppLauncherDialogRoleTile implements OnInit {

@@ -2,16 +2,17 @@
  * @module ObjectComponents
  */
 import {
-    AfterViewInit,
-    ChangeDetectorRef,
-    Component,
-    EventEmitter,
-    Injector,
-    Input,
-    NgZone,
-    Output,
-    ViewChild,
-    ViewContainerRef
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  Injector,
+  Input,
+  NgZone,
+  Output,
+  ViewChild,
+  ViewContainerRef,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {metadata} from "../../services/metadata.service";
 import {language} from "../../services/language.service";
@@ -25,6 +26,7 @@ import {ObjectActionPdfExportRelatedButton} from "./objectactionpdfexportrelated
 @Component({
     selector: "object-action-container-item",
     templateUrl: "../templates/objectactioncontaineritem.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectActionContainerItem implements AfterViewInit {
@@ -76,6 +78,7 @@ export class ObjectActionContainerItem implements AfterViewInit {
         SAVERELATED: "ObjectActionSaveRelatedButton",
         ROUTE: "GlobalNavigationMenuItemActionRoute",
         PDF: "ObjectActionPdfExportRelatedButton",
+        NOTE: "SpiceNotesAddNoteButton",
     };
     /**
      * @ignore

@@ -2,8 +2,10 @@
 
 namespace SpiceCRM\includes\SpiceTags\api\controllers;
 
-use SpiceCRM\includes\SpiceFTSManager\ElasticHandler;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use Exception;
+use SpiceCRM\includes\SpiceFTSManager\ElasticHandler;
+use SpiceCRM\includes\SpiceTags\SpiceTagsHandler;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
 
 class SpiceTagsController
@@ -53,7 +55,7 @@ class SpiceTagsController
         ];
 
         $handler = new ElasticHandler();
-        $response = json_decode($handler->query('POST', $handler->indexPrefix . '*/_search', [], $query), true);
+        $response = $handler->queryArray('POST', $handler->indexPrefix . '*/_search', [], $query);
 
         $suggestions = [];
 
@@ -74,58 +76,19 @@ class SpiceTagsController
         return $res->withJson($suggestions);
     }
 
+    /**
+     * returns the tags containing the search term with the number of records holding each, the most used first
+     *
+     * @param Request $req
+     * @param Response $res
+     * @param array $args
+     * @return Response
+     * @throws Exception when the search index cannot be queried
+     */
     static function searchPostTags(Request $req, Response $res, array $args): Response {
         $postBody = $req->getParsedBody();
 
-        $tag = base64_decode($args['query']);
-
-        $query = [
-            "size" => 0,
-            "_source" => 'tags',
-            "query" => [
-                "match" => [
-                    "tags" => $postBody['search']
-                ]
-            ],
-            "aggs" => [
-                "tags" => [
-                    "terms" => [
-                        "field" => "tags.agg",
-                        // hack to get the search and filter case insensitive
-                        "script" => [
-                            "source" => "_value + ';' + _value.toLowerCase()",
-                            "lang" => "painless"
-                        ],
-                        "include" => ".*". strtolower($postBody['search']).".*",
-                        "order" => [
-                            "_key" => 'asc'
-                        ],
-                        "size" => 100
-                    ]
-                ]
-            ]
-        ];
-
-        $handler = new ElasticHandler();
-        $response = json_decode($handler->query('POST', $handler->indexPrefix . '*/_search', [], $query), true);
-
-        $suggestions = [];
-
-        /*
-        foreach($response['suggest']['tags'] as $tagsuggestion){
-            foreach($tagsuggestion['options'] as $suggestOption) {
-                $suggestions[] = $suggestOption['text'];
-            }
-        }
-        */
-
-        foreach($response['aggregations']['tags']['buckets'] as $bucket){
-            $key = explode(';', $bucket['key']);
-            // slpit the bucket again
-            $suggestions[] = $key[0];
-        }
-
-        return $res->withJson($suggestions);
+        return $res->withJson((new SpiceTagsHandler())->findTags((string) $postBody['search']));
     }
 
 }

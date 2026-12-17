@@ -1,7 +1,7 @@
 /**
  * @module ModuleLeads
  */
-import {Component, Output, EventEmitter, OnInit, SkipSelf} from '@angular/core';
+import {Component, Output, EventEmitter, OnInit, SkipSelf, ChangeDetectionStrategy} from '@angular/core';
 import {metadata} from '../../../services/metadata.service';
 import {model} from '../../../services/model.service';
 import {modal} from '../../../services/modal.service';
@@ -13,6 +13,7 @@ import {SystemLoadingModal} from "../../../systemcomponents/components/systemloa
     selector: 'lead-convert-consumer-modal',
     templateUrl: '../templates/leadconvertconsumermodal.html',
     providers: [model, view],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LeadConvertConsumerModal implements OnInit {

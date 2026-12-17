@@ -1,7 +1,7 @@
 /**
  * @module ModuleAccounts
  */
-import {AfterViewInit, Component, OnDestroy} from '@angular/core';
+import {AfterViewInit, Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 import {relatedmodels} from '../../../services/relatedmodels.service';
 import {model} from '../../../services/model.service';
 import {metadata} from '../../../services/metadata.service';
@@ -12,6 +12,7 @@ import {ACManagerService} from "../services/acmanager.service";
     selector: 'accounts-contacts-manager',
     templateUrl: '../templates/accountscontactsmanager.html',
     providers: [relatedmodels, ACManagerService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AccountsContactsManager implements AfterViewInit, OnDestroy {

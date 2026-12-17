@@ -13,13 +13,13 @@ use SpiceCRM\includes\SpiceBeans\SpiceBean;
 use SpiceCRM\includes\SpiceBeans\SpiceModules;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceDictionary\SpiceDictionary;
+use SpiceCRM\includes\SpiceDictionary\validators\logical\EmailValidator;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSHandler;
 use SpiceCRM\includes\SpiceFTSManager\SpiceFTSUtils;
 use SpiceCRM\includes\SugarObjects\SpiceConfig;
 use SpiceCRM\includes\TimeDate;
 use SpiceCRM\includes\utils\SpiceUtils;
 use SpiceCRM\modules\SpiceACL\SpiceACL;
-use TrueBV\Punycode;
 
 /*********************************************************************************
  * SugarCRM Community Edition is a customer relationship management program developed by
@@ -69,11 +69,6 @@ use TrueBV\Punycode;
 class EmailAddress extends SpiceBean
 {
     /**
-     * RFC 5322 regex to validate email address syntax
-     */
-    const VALIDATE_REGEX = '/^(?!(?:(?:\x22?\x5C[\x00-\x7E]\x22?)|(?:\x22?[^\x5C\x22]\x22?)){255,})(?!(?:(?:\x22?\x5C[\x00-\x7E]\x22?)|(?:\x22?[^\x5C\x22]\x22?)){65,}@)(?:(?:[\x21\x23-\x27\x2A\x2B\x2D\x2F-\x39\x3D\x3F\x5E-\x7E]+)|(?:\x22(?:[\x01-\x08\x0B\x0C\x0E-\x1F\x21\x23-\x5B\x5D-\x7F]|(?:\x5C[\x00-\x7F]))*\x22))(?:\.(?:(?:[\x21\x23-\x27\x2A\x2B\x2D\x2F-\x39\x3D\x3F\x5E-\x7E]+)|(?:\x22(?:[\x01-\x08\x0B\x0C\x0E-\x1F\x21\x23-\x5B\x5D-\x7F]|(?:\x5C[\x00-\x7F]))*\x22)))*@(?:(?:(?!.*[^.]{64,})(?:(?:(?:xn--)?[a-z0-9]+(?:-[a-z0-9]+)*\.){1,126}){1,}(?:(?:[a-z][a-z0-9]*)|(?:(?:xn--)[a-z0-9]+))(?:-[a-z0-9]+)*)|(?:\[(?:(?:IPv6:(?:(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){7})|(?:(?!(?:.*[a-f0-9][:\]]){7,})(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){0,5})?::(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){0,5})?)))|(?:(?:IPv6:(?:(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){5}:)|(?:(?!(?:.*[a-f0-9]:){5,})(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){0,3})?::(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){0,3}:)?)))?(?:(?:25[0-5])|(?:2[0-4][0-9])|(?:1[0-9]{2})|(?:[1-9]?[0-9]))(?:\.(?:(?:25[0-5])|(?:2[0-4][0-9])|(?:1[0-9]{2})|(?:[1-9]?[0-9]))){3}))\]))$/iD';
-
-    /**
      * An override for the magic setter function.
      * It's needed because EmailAddress is the only module that uses the field date_created instead of date_entered.
      *
@@ -114,50 +109,48 @@ class EmailAddress extends SpiceBean
      * clean the email address before save
      * @param false $check_notify
      * @param bool $fts_index_bean
-     * @param $ignoreInvalidEmailAddresses bool
      * @return int|string
      * @throws Exception
      * @throws \Exception
      * @see SpiceBean::save
      */
-    public function save($check_notify = false, $fts_index_bean = true, bool $ignoreInvalidEmailAddresses = true)
+    public function save($check_notify = false, $fts_index_bean = true)
     {
         $this->email_address = $this->splitEmailAddress($this->email_address)['email'];
         $this->email_address_caps = strtoupper($this->email_address);
 
-        if (!$this->isValidEmailAddress($this->email_address)) {
-            if (!$ignoreInvalidEmailAddresses) {
-                throw new Exception("Invalid Email Address: {$this->email_address}", 422);
-            } else {
-                $this->invalid_email = 1;
-            }
-        }
+        $this->invalid_email = $this->isValidEmailAddress($this->email_address) ? 0 : 1;
 
         return parent::save($check_notify, $fts_index_bean);
     }
 
     /**
      * check if the email addresses is valid
+     * @param string $value
+     * @return bool
      */
-    public static function isValidEmailAddress($text): bool
+    public static function isValidEmailAddress(string $value): bool
     {
-        $split = explode('@', $text);
-
-        if (count($split) !== 2) return false;
-
-        return self::validateEmailAddressLocalPart($split[0]) && self::validateEmailAddressDomain($split[1]);
+        try {
+            self::validateEmailAddress($value);
+            return true;
+        } catch (ValidationException $e) {
+            return false;
+        }
     }
 
     /**
-     * validate email address local part
-     * @param string $localPart
-     * @return bool
+     * validate email address and throw exception if invalid
+     * @param string $value
+     * @return void
+     * @throws ValidationException
      */
-    public static function validateEmailAddressLocalPart(string $localPart): bool
+    public static function validateEmailAddress(string $value): void
     {
-        $options = SpiceConfig::getInstance()->config['international_email_addresses'] ? FILTER_FLAG_EMAIL_UNICODE : 0;
+        $fieldDef = BeanFactory::getBean('EmailAddresses')->field_defs['email_address'];
 
-        return (bool) filter_var("$localPart@any.com", FILTER_VALIDATE_EMAIL, $options);
+        $emailValidator = new EmailValidator();
+        $emailValidator($value, $fieldDef);
     }
 
     /**
@@ -455,19 +448,6 @@ class EmailAddress extends SpiceBean
         if (!str_contains($addressString, '<')) return ['name' => null, 'email' => $addressString];
         [$nameOrEmailAddress, $emailAddress] = explode(' <', trim($addressString, '> '));
         return ["name" => $nameOrEmailAddress, "email" => !empty($emailAddress) ? strtolower($emailAddress) : $nameOrEmailAddress];
-    }
-
-    /**
-     * validate email address domain
-     * gethostbyname returns the ip address of the domain if valid, otherwise it returns the domain name
-     * @param string $domain
-     * @return bool
-     */
-    public static function validateEmailAddressDomain(string $domain): bool
-    {
-        $punycode = new Punycode();
-        $asciiDomain = $punycode->encode($domain);
-        return gethostbyname($asciiDomain) !== $asciiDomain;
     }
 
     /**

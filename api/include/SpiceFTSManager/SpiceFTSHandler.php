@@ -6,9 +6,12 @@ namespace SpiceCRM\includes\SpiceFTSManager;
 use Exception;
 use SpiceCRM\includes\authentication\AuthenticationController;
 use SpiceCRM\includes\ErrorHandlers\BadRequestException;
+use SpiceCRM\includes\ErrorHandlers\FTSException;
 use SpiceCRM\includes\SpiceBeans\api\handlers\SpiceBeanHandler;
 use SpiceCRM\includes\SpiceBeans\BeanFactory;
 use SpiceCRM\includes\SpiceBeans\SpiceBean;
+use SpiceCRM\includes\SpiceBeans\SpiceModules;
+use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpicePhoneNumberParser\SpicePhoneNumberParser;
 use SpiceCRM\includes\SugarObjects\LanguageManager;
@@ -76,8 +79,9 @@ class SpiceFTSHandler
      */
     public final function __construct()
     {
-        $this->loadModules();
+
         $this->elasticHandler = new ElasticHandler();
+        $this->loadModules();
     }
 
     /**
@@ -86,24 +90,46 @@ class SpiceFTSHandler
      * @return void
      * @throws Exception
      */
-    public function loadModules(): void
+    public function loadModules($rebuildcache = false): void
     {
         $this->modules = [];
 
+        if($rebuildcache !== true) {
+            $cached = SpiceCache::get('ftsModules');
+            if ($cached) {
+                $this->modules = $cached;
+                return;
+            }
+        }
+
+        // if not load the data
         $query = DBManagerFactory::getInstance()->query("SELECT * FROM sysfts ORDER BY index_priority");
-
-        if (!$query) return;
-
         while ($record = DBManagerFactory::getInstance()->fetchByAssoc($query)) {
+
+            // check that we have a module record
+            if(!SpiceModules::getInstance()->moduleExists($record['module'])){
+                continue;
+            }
+
+            // check if the index is mapped
+            $record['initialized'] = $this->elasticHandler->checkIndex($record['module']);
+
+            // keep the attachment indexing flag on the cached record so it is available without decoding the settings
+            $settings = json_decode(html_entity_decode($record['settings']), true);
+            $record[SpiceFTSAttachmentsHandler::INDEX_SETTING] = !empty($settings[SpiceFTSAttachmentsHandler::INDEX_SETTING]);
+
+            // write the record
             $this->modules[$record['module']] = $record;
         }
+
+        SpiceCache::set('ftsModules', $this->modules);
     }
 
     private function __clone()
     {
     }
 
-    private function __wakeup()
+    public function __wakeup()
     {
     }
 
@@ -118,6 +144,15 @@ class SpiceFTSHandler
             self::$instance = new self;
         }
         return self::$instance;
+    }
+
+    /**
+     * true if the module indexes the content of its attachments, taken from the cached fts information
+     * @param string $module
+     */
+    public function indexesAttachments(string $module): bool
+    {
+        return !empty($this->modules[$module][SpiceFTSAttachmentsHandler::INDEX_SETTING]);
     }
 
     /**
@@ -213,7 +248,7 @@ class SpiceFTSHandler
             // loop modules
             foreach ($modArray as $module) {
                 $krestHandler = new SpiceBeanHandler();
-                $listData = $krestHandler->get_bean_list($module, ['searchterm' => $postBody['searchterm']]);
+                $listData = $krestHandler->get_bean_list($module, ['searchterm' => $postBody['searchterm'], 'fields' => $postBody['fields'] ?? null]);
                 $result[$module]['aggregations'] = [];
                 $result[$module]['total'] = intval($listData['totalcount']);
                 $result[$module]['hits'] = [];
@@ -221,9 +256,7 @@ class SpiceFTSHandler
                     $hit['_module'] = $module;
                     $result[$module]['hits'][] = [
                         '_id' => $hit['id'],
-                        '_source' => $hit,
-                        '_type' => $module,
-                        '_index' => 'spice_' . strtolower($module)
+                        '_source' => $hit
                     ];
                 }
             }
@@ -324,8 +357,7 @@ class SpiceFTSHandler
     {
         if (SpiceFTSHandler::getInstance()->modules[$module]) {
             if ($checkIndex) {
-                $elastichandler = new ElasticHandler();
-                return $elastichandler->checkIndex($module);
+                return $this->indexInitialized($module);
             } else {
                 return true;
             }
@@ -351,10 +383,27 @@ class SpiceFTSHandler
 
         foreach ($fields as $field) {
             // check that we have the field and also a raw value - otherwise the search will not return proper results
-            if (!(isset($indexedFields[$field]) && isset($indexedFields[$field]['fields']['raw']))) return false;
+            if (!$this->hasRawIndexField($indexedFields, $field)) return false;
         }
 
         return true;
+    }
+
+    /**
+     * true if the field is mapped with a raw value, a field of an object (e.g. _user.status) is resolved through the properties of the object
+     * @param array $indexedFields the mapping properties of the module
+     * @param string $field the field name, a dotted path for a field of an object
+     * @return bool
+     */
+    private function hasRawIndexField(array $indexedFields, string $field): bool
+    {
+        $path = explode('.', $field);
+        $mapping = $indexedFields[array_shift($path)] ?? null;
+        foreach ($path as $property) {
+            $mapping = $mapping['properties'][$property] ?? null;
+        }
+
+        return isset($mapping['fields']['raw']);
     }
 
     /*
@@ -374,7 +423,7 @@ class SpiceFTSHandler
 
         foreach ($fields as $field) {
             // check that we have the field and also a raw value - otherwise the search will not return proper results
-            if (!(isset($indexedFields[$field]) && isset($indexedFields[$field]['fields']['raw']))) return false;
+            if (!$this->hasRawIndexField($indexedFields, $field)) return false;
         }
 
         return true;
@@ -385,36 +434,28 @@ class SpiceFTSHandler
      *
      * @param $module the name of the bean
      */
-    function resetIndexModule($module)
+    function resetIndexModule($module, $reloadcache = false)
     {
-        $db = DBManagerFactory::getInstance();
+        // reset the cache
+        if($reloadcache){
+            $this->loadModules();
+        }
 
         $seed = BeanFactory::getBean($module);
-        if ($seed)
-            $db->query('UPDATE ' . $seed->_tablename . ' SET date_indexed = NULL');
+        if ($seed) {
+            DBManagerFactory::getInstance()->query('UPDATE ' . $seed->_tablename . ' SET date_indexed = NULL');
+        }
 
     }
 
     /**
-     * heper funciton that indexes one given module.
+     * returns if the current module is initiualized
      *
-     * @param $module thebean name
+     * @param $module
+     * @return mixed
      */
-    function indexModule($module)
-    {
-        $db = DBManagerFactory::getInstance();
-
-        $seed = BeanFactory::getBean($module);
-
-        $db->query('UPDATE ' . $seed->_tablename . ' SET date_indexed = NULL');
-
-        // $ids = $db->limitQuery('SELECT id FROM ' . $seed->_tablename . ' WHERE deleted = 0', 0, 5);
-        $ids = $db->query('SELECT id FROM ' . $seed->_tablename . ' WHERE deleted = 0');
-        while ($id = $db->fetchByAssoc($ids)) {
-            $seed->retrieve($id['id'], false); //set encode to false to avoid things like ' being translated to &#039;
-            $this->indexBean($seed);
-        }
-
+    public function indexInitialized($module){
+        return $this->modules[$module]['initialized'];
     }
 
     /**
@@ -535,32 +576,23 @@ class SpiceFTSHandler
 
     }
 
-    /*
-    * function to get all modules and all indexed fields
-    */
-    function getGlobalModulesFields()
-    {
-        $db = DBManagerFactory::getInstance();
-
-        $modArray = [];
-        $searchFields = [];
-
-        foreach (SpiceFTSHandler::getInstance()->modules as $module) {
-            $settings = json_decode(html_entity_decode($module['settings']), true);
-            if (!$settings['globalsearch']) continue;
-
-            $fields = json_decode(html_entity_decode($module['ftsfields']), true);
-            foreach ($fields as $field) {
-                if ($field['indexfieldname'] && $field['search']) {
-                    $modArray[$module['module']][] = $field['indexfieldname'];
-
-                    if (array_search($field['indexfieldname'], $searchFields) === false)
-                        $searchFields[] = $field['indexfieldname'];
-                }
+    /**
+     * initializes an index by putting the proper mapping
+     *
+     * @param $beanModule
+     * @return void
+     * @throws Exception
+     */
+    function initalizeIndex($beanModule){
+        // check once more if the index maybe has been created in the meantimer
+        if(!$this->elasticHandler->checkIndex($beanModule)) {
+            # mapped directly: the REST manager's mapModule() is admin only, and this runs for any user saving a record
+            $mapResults = json_decode($this->elasticHandler->putMapping($beanModule, (new SpiceFTSBeanHandler($beanModule))->mapModule()));
+            if (!$mapResults->acknowledged) {
+                throw new Exception(' error mapping index ' . $mapResults->error->type . ' ' . $mapResults->error->reason);
             }
         }
-
-        return ['modules' => $modArray, 'searchfields' => $searchFields];
+        $this->loadModules(true);
     }
 
     /**
@@ -578,6 +610,12 @@ class SpiceFTSHandler
         $beanModule = $bean->_module;
         $indexProperties = SpiceFTSUtils::getBeanIndexProperties($beanModule);
         if ($indexProperties) {
+
+            // if the index is not intiialized map it
+            if(!$this->modules[$beanModule]['initialized']){
+                $this->initalizeIndex($beanModule);
+            }
+
             $indexArray = $beanHandler->normalizeBean();
 
             // check if we are in a transaction then collect the entries
@@ -618,9 +656,8 @@ class SpiceFTSHandler
 
                 // check if we had success
                 $indexResponse = json_decode($indexResponse, true);
-                // SPICEUI-100
-                // if (!$indexResponse->error) {
-                if ($indexResponse && !in_array('error', $indexResponse)) {
+                // SPICEUI-100 the elastic error is reported as key, not as value
+                if ($indexResponse && !isset($indexResponse['error'])) {
                     // update the date
                     $bean->db->query("UPDATE {$bean->_tablename} SET date_indexed = '" . TimeDate::getInstance()->nowDb() . "' WHERE id = '{$bean->id}'");
                 }
@@ -683,45 +720,6 @@ class SpiceFTSHandler
         return true;
     }
 
-    /*
-     * function to search in a module
-     */
-    function searchTerm($searchterm = '', $aggregatesFilters = [], $size = 25, $from = 0)
-    {
-        $searchfields = $this->getGlobalModulesFields();
-
-        // build the query
-        $queryParam = [
-            'size' => $size,
-            'from' => $from
-        ];
-        if (!empty($searchterm)) {
-            $queryParam['query'] = [
-                "bool" => [
-                    "must" => [
-                        "multi_match" => [
-                            "query" => "$searchterm",
-                            'analyzer' => 'standard',
-                            'fields' => $searchfields['searchfields']
-                        ]
-                    ]
-                ]
-            ];
-        }
-
-        // build the searchmodules list
-        $modules = [];
-        foreach ($searchfields['modules'] as $module => $modulefields) {
-            $modules[] = $module;
-        }
-
-        // make the search
-        $searchresults = $this->elasticHandler->searchModules($modules, $queryParam, $size, $from);
-
-        return $searchresults;
-
-    }
-
     private function getSortArrayEntry($seed, $indexProperties, $sortfield, $sortdirection)
     {
         // replace by metadata sortfield definition
@@ -768,9 +766,9 @@ class SpiceFTSHandler
      *
      * @return array|mixed
      */
-    public function searchModule($module, string $searchterm = '', array|null $searchtags = [], array $aggregatesFilters = [], int $size = 25,
+    public function searchModule($module, ?string $searchterm = '', array|null $searchtags = [], array $aggregatesFilters = [], int $size = 25,
                           int $from = 0, array $sort = [], array $addFilters = [], bool $useWildcard = false, array $requiredFields = [],
-                          bool $source = true, array $addAggregates = [], bool $useGlobalFilter = true, ?string $listId = null): mixed
+                          bool $source = true, array|null $addAggregates = [], bool $useGlobalFilter = true, ?string $listId = null): mixed
     {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
 
@@ -879,25 +877,8 @@ class SpiceFTSHandler
         }
 
         // add ACL Check filters
-        if (!$current_user->is_admin && SpiceACL::getInstance() && method_exists(SpiceACL::getInstance(), 'getFTSQuery')) {
-            $aclFilters = SpiceACL::getInstance()->getFTSQuery($module);
-            // enrich aclFilters with specific bean access logic
-            if(method_exists($seed, 'ACLAccessFTSQuery')){
-                $seed->ACLAccessFTSQuery($aclFilters);
-            }
-            if (count($aclFilters) > 0) {
-                // do not write empty entries
-                if (isset($aclFilters['should']) && count($aclFilters['should']) >= 1) {
-                    $queryParam['query']['bool']['filter']['bool']['should'] = $aclFilters['should'];
-                    $queryParam['query']['bool']['filter']['bool']['minimum_should_match'] = 1;
-                }
-                if (isset($aclFilters['must_not']) && count($aclFilters['must_not']) >= 1) {
-                    $queryParam['query']['bool']['filter']['bool']['must_not'] = $aclFilters['must_not'];
-                }
-                if (isset($aclFilters['must']) && count($aclFilters['must']) >= 1) {
-                    $queryParam['query']['bool']['filter']['bool']['must'] = $aclFilters['must'];
-                }
-            }
+        foreach (SpiceFTSACLHandler::getQueryFilters($module, $seed) as $occurrence => $clauses) {
+            $queryParam['query']['bool']['filter']['bool'][$occurrence] = $clauses;
         }
 
         // check if we have a global filter for the module defined
@@ -1012,28 +993,8 @@ class SpiceFTSHandler
         ];
 
         // add ACL Check filters
-        if (!$current_user->is_admin && SpiceACL::getInstance() && method_exists(SpiceACL::getInstance(), 'getFTSQuery')) {
-            $aclFilters = SpiceACL::getInstance()->getFTSQuery($module);
-            // enrich aclFilters with specific bean access logic
-            if($seed = BeanFactory::newBean($module)){
-                if(method_exists($seed, 'ACLAccessFTSQuery')){
-                    $seed->ACLAccessFTSQuery($aclFilters);
-                }
-            }
-            if (count($aclFilters) > 0) {
-                // do not write empty entries
-                if (isset($aclFilters['should']) && count($aclFilters['should']) >= 1) {
-                    $queryParam['query']['bool']['filter']['bool']['should'] = $aclFilters['should'];
-                    $queryParam['query']['bool']['filter']['bool']['minimum_should_match'] = 1;
-                }
-                if (isset($aclFilters['must_not']) && count($aclFilters['must_not']) >= 1) {
-                    $queryParam['query']['bool']['filter']['bool']['must_not'] = $aclFilters['must_not'];
-                }
-                if (isset($aclFilters['must']) && count($aclFilters['must']) >= 1) {
-                    $queryParam['query']['bool']['filter']['bool']['must'] = $aclFilters['must'];
-                }
-
-            }
+        foreach (SpiceFTSACLHandler::getQueryFilters($module) as $occurrence => $clauses) {
+            $queryParam['query']['bool']['filter']['bool'][$occurrence] = $clauses;
         }
 
         // check if we have a global filter for the module defined
@@ -1144,25 +1105,8 @@ class SpiceFTSHandler
         }
 
         // add ACL Check filters
-        if (!$current_user->is_admin && SpiceACL::getInstance() && method_exists(SpiceACL::getInstance(), 'getFTSQuery')) {
-            $aclFilters = SpiceACL::getInstance()->getFTSQuery($bean->_module);
-            // enrich aclFilters with specific bean access logic
-            if(method_exists($bean, 'ACLAccessFTSQuery')){
-                $bean->ACLAccessFTSQuery($aclFilters);
-            }
-            if (count($aclFilters) > 0) {
-                // do not write empty entries
-                if (isset($aclFilters['should']) && count($aclFilters['should']) > 1) {
-                    $queryParam['query']['bool']['filter']['bool']['should'] = $aclFilters['should'];
-                    $queryParam['query']['bool']['filter']['bool']['minimum_should_match'] = 1;
-                }
-                if (isset($aclFilters['must_not']) && count($aclFilters['must_not']) > 1) {
-                    $queryParam['query']['bool']['filter']['bool']['must_not'] = $aclFilters['must_not'];
-                }
-                if (isset($aclFilters['must']) && count($aclFilters['must']) > 1) {
-                    $queryParam['query']['bool']['filter']['bool']['must'] = $aclFilters['must'];
-                }
-            }
+        foreach (SpiceFTSACLHandler::getQueryFilters($bean->_module, $bean) as $occurrence => $clauses) {
+            $queryParam['query']['bool']['filter']['bool'][$occurrence] = $clauses;
         }
 
 
@@ -1207,6 +1151,29 @@ class SpiceFTSHandler
 
 
     /**
+     * refreshes the string fields of a hit from its record, so a stale index does not show; with return fields the source holds only these fields and the id
+     * @param array $hit the elastic hit, its _source is changed
+     * @param SpiceBean $seed the record of the hit
+     * @param string[]|null $returnFields the requested fields, null for all
+     * @return void
+     */
+    private function fillHitSource(array &$hit, SpiceBean $seed, ?array $returnFields): void
+    {
+        foreach ($seed->field_defs as $field => $fieldData) {
+            if ($returnFields !== null && !in_array($field, $returnFields, true)) continue;
+
+            # a field may hold a link object instead of a value
+            if (is_string($seed->$field)) {
+                $hit['_source'][$field] = html_entity_decode($seed->$field, ENT_QUOTES);
+            }
+        }
+
+        if ($returnFields !== null) {
+            $hit['_source'] = array_intersect_key($hit['_source'] ?? [], array_flip(array_merge($returnFields, ['id'])));
+        }
+    }
+
+    /**
      * @param $modules
      * @param $searchterm
      * @param $params
@@ -1219,6 +1186,7 @@ class SpiceFTSHandler
     function getGlobalSearchResults($modules, $searchterm, $searchtags, $params, $aggregates = [], $sort = [], $required = [], $useGlobalFilter = true)
     {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
+        $returnFields = SpiceBeanHandler::parseListFields($params['fields'] ?? null);
 
         $searchterm = mb_strtolower(trim((string)$searchterm), (SpiceConfig::getInstance()->config['fts']['searchterm_encoding'] ? SpiceConfig::getInstance()->config['fts']['searchterm_encoding']: 'UTF-8'));
 
@@ -1237,6 +1205,11 @@ class SpiceFTSHandler
             if (!$acl::checkAccess($module, 'list', true))
                 continue;
             */
+
+            // check that we have an inialized index .. otherwiese skip this module as there are no indexes and no records
+            if(!SpiceFTSHandler::getInstance()->indexInitialized($module)) {
+                continue;
+            }
 
             if (!SpiceACL::getInstance()->checkAccess($module, 'list', true))
                 continue;
@@ -1300,7 +1273,7 @@ class SpiceFTSHandler
 
 
             if (!empty($params['listid'])) {
-                $listDef = DBManagerFactory::getInstance()->fetchByAssoc(DBManagerFactory::getInstance()->query("SELECT * FROM sysmodulelists WHERE id = '{$params['listid']}'"));
+                $listDef = DBManagerFactory::getInstance()->fetchByAssoc(DBManagerFactory::getInstance()->query("SELECT * FROM sysmodulelists WHERE id = " . DBManagerFactory::getInstance()->quoted($params['listid'])));
                 $filterdefs = json_decode(html_entity_decode($listDef['filterdefs']));
                 if ($filterdefs) {
                     $sysFilter = new SysModuleFilters();
@@ -1359,24 +1332,19 @@ class SpiceFTSHandler
                         // if we do not find the record .. do not return it
                         if (!$seed) continue;
 
-                        foreach ($seed->field_defs as $field => $fieldData) {
-                            //if (!isset($hit['_source']{$field}))
-                            if (is_string($seed->$field)) {
-                                $hit['_source'][$field] = html_entity_decode($seed->$field, ENT_QUOTES);
-                            }
-                        }
+                        $this->fillHitSource($hit, $seed, $returnFields);
 
                         // get the email addresses
-                        $krestHandler = new SpiceBeanHandler();
-                        $hit['_source']['emailaddresses'] = $krestHandler->getEmailAddresses($module, $hit['_id']);
-
-                        $hit['acl'] = $seed->getACLActions();
-                        $hit['acl_fieldcontrol'] = $this->get_acl_fieldaccess($seed);
-
-                        // unset hidden fields
-                        foreach ($hit['acl_fieldcontrol'] as $field => $control) {
-                            if ($control == 1 && isset($hit['_source'][$field])) unset($hit['_source'][$field]);
+                        if ($returnFields === null || in_array('emailaddresses', $returnFields, true)) {
+                            $krestHandler = new SpiceBeanHandler();
+                            $hit['_source']['emailaddresses'] = $krestHandler->getEmailAddresses($module, $hit['_id']);
                         }
+
+                        SpiceFTSACLHandler::applyToHit($hit, $seed);
+
+                        # the index a hit was found in is an elastic internal and no part of the response
+                        unset($hit['_index']);
+
                         $searchresults[$module]['hits'][] = $hit;
                     }
 
@@ -1426,27 +1394,18 @@ class SpiceFTSHandler
                         unset($searchresults[$module]['hits'][$index]);
                         $searchresults[$module]['total']['value']--;
                         continue;
-                    };
-
-                    foreach ($seed->field_defs as $field => $fieldData) {
-                        //if (!isset($hit['_source']{$field}))
-                        if(is_string($seed->$field)) { // might be SpiceDictionaryLink Object! so check on it
-                            $hit['_source'][$field] = html_entity_decode($seed->$field, ENT_QUOTES);
-                        }
                     }
+
+                    $this->fillHitSource($hit, $seed, $returnFields);
 
                     // get the email addresses
                     $krestHandler = new SpiceBeanHandler();
                     // $hit['_source']['emailaddresses'] = $krestHandler->getEmailAddresses($module, $hit['_id']);
 
-                    $hit['acl'] = $seed->getACLActions();
-                    $hit['acl_fieldcontrol'] = $this->get_acl_fieldaccess($seed);
+                    SpiceFTSACLHandler::applyToHit($hit, $seed);
 
-                    // unset hidden fields
-                    foreach ($hit['acl_fieldcontrol'] as $field => $control) {
-                        if ($control == 1 && isset($hit['_source'][$field])) unset($hit['_source'][$field]);
-                    }
-
+                    # the index a hit was found in is an elastic internal and no part of the response
+                    unset($hit['_index']);
                 }
 
                 // reset array keys in case we removed one
@@ -1472,8 +1431,6 @@ class SpiceFTSHandler
      */
     function getModuleSearchResults($module, $searchterm, $searchtags, $params, $aggregates = [], $sort = [], $required = [])
     {
-        $searchterm = (new SpiceFTSSearchtermParser())->sanitizteSearchTerm($searchterm);
-
         $searchresults = [];
 
         // prepare the aggregates
@@ -1501,6 +1458,12 @@ class SpiceFTSHandler
                     ]
                 ]
             ];
+        }
+
+        // only the records whose attachments hold the attachment searchterm, on top of the searchterm itself
+        $attachmentFilter = $this->getAttachmentFilter($module, $params);
+        if (count($attachmentFilter) > 0) {
+            $addFilters[] = $attachmentFilter;
         }
 
         if (!empty($params['relatefilter'])) {
@@ -1538,7 +1501,7 @@ class SpiceFTSHandler
                     $addFilters[] = $sysFilter->buildElasticFilterForGroup($filter);
                     break;
                 default:
-                    $listDef = DBManagerFactory::getInstance()->fetchByAssoc(DBManagerFactory::getInstance()->query("SELECT * FROM sysmodulelists WHERE id = '{$params['listid']}'"));
+                    $listDef = DBManagerFactory::getInstance()->fetchByAssoc(DBManagerFactory::getInstance()->query("SELECT * FROM sysmodulelists WHERE id = " . DBManagerFactory::getInstance()->quoted($params['listid'])));
                     $filterdefs = json_decode(html_entity_decode($listDef['filterdefs']));
                     if ($filterdefs) {
                         $processedFilters = $sysFilter->buildElasticFilterForGroup($filterdefs);
@@ -1658,6 +1621,28 @@ class SpiceFTSHandler
     }
 
 
+    /**
+     * returns the filter clause narrowing a module search down to the records whose attachments hold the attachment
+     * searchterm, empty unless the request sent one and the module indexes its attachments
+     *
+     * the clause is returned with an empty id list when no attachment matched, which is what makes the searchterm
+     * and the attachment searchterm two conditions a record has to meet both of
+     *
+     * @param string $module
+     * @param array $params the search params of the request
+     * @return array
+     */
+    private function getAttachmentFilter(string $module, array $params): array
+    {
+        if (empty($params['searchtermattachments'])) return [];
+
+        if (!SpiceFTSAttachmentsHandler::getInstance()->isEnabled($module)) return [];
+
+        $attachmentResults = SpiceFTSAttachmentsHandler::getInstance()->searchAttachmentsForModule($params['searchtermattachments'], $module);
+
+        return ['terms' => ['id' => $attachmentResults['beanids']]];
+    }
+
     function exportGlobalSearchResults($module, $searchterm, $fields, $params, $aggregates = [], $sort = [], $required = [])
     {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
@@ -1685,12 +1670,12 @@ class SpiceFTSHandler
         return $exportresults;
     }
 
-    function getRawSearchResults($module, $searchterm, $params, $aggregates = [], $size, $from, $sort = [], $required = [], $source = true)
+    function getRawSearchResults($module, $searchterm, $params, $aggregates = [], $size = 25, $from = 0, $sort = [], $required = [], $source = true)
     {
         $current_user = AuthenticationController::getInstance()->getCurrentUser();
 
         $aggregatesFilters = [];
-        foreach ($aggregates[$module] as $aggregate) {
+        foreach (($aggregates[$module] ?? []) as $aggregate) {
             $aggregateDetails = explode('::', $aggregate);
             $aggregatesFilters[$aggregateDetails[0]][] = $aggregateDetails[1];
         }
@@ -1728,84 +1713,6 @@ class SpiceFTSHandler
 
     }
 
-
-    private
-    function get_acl_fieldaccess($bean)
-    {
-        $current_user = AuthenticationController::getInstance()->getCurrentUser();
-
-        $aclArray = [];
-        if (!$current_user->is_admin && SpiceACL::getInstance() && method_exists(SpiceACL::getInstance(), 'getFieldAccess')) {
-            $controlArray = [];
-            foreach (SpiceACL::getInstance()->getFieldAccess($bean, 'display', false) as $field => $fieldcontrol) {
-                if (!isset($controlArray[$field]) || (isset($controlArray[$field]) && $fieldcontrol > $controlArray[$field]))
-                    $aclArray[$field] = $fieldcontrol;
-            }
-            foreach (SpiceACL::getInstance()->getFieldAccess($bean, 'edit', false) as $field => $fieldcontrol) {
-                if (!isset($controlArray[$field]) || (isset($controlArray[$field]) && $fieldcontrol > $controlArray[$field]))
-                    $aclArray[$field] = $fieldcontrol;
-            }
-        }
-
-        return $aclArray;
-    }
-
-    function indexBeans($packagesize, $toConsole = false)
-    {
-        $db = DBManagerFactory::getInstance();
-
-        $beanCounter = 0;
-        echo "Starting indexing (maximal $packagesize records).\n";
-
-        foreach (SpiceFTSHandler::getInstance()->modules as $bean) {
-            echo 'Indexing module ' . $bean['module'] . ': ';
-            $seed = BeanFactory::getBean($bean['module']);
-
-            //in case of module mispelling, no bean will be found. Catch here
-            if (!$seed) {
-                echo "Module not found.\n";
-                continue;
-            }
-
-            $indexBeans = $db->limitQuery("SELECT id, deleted FROM " . $seed->_tablename . " WHERE " . SpiceFTSHandler::getSelectQueryWhere(), 0, $packagesize - $beanCounter);
-            $numRows = $indexBeans->num_rows;
-            $counterIndexed = $counterDeleted = 0;
-            if ($toConsole) {
-                echo $numRows . ' records to do.';
-                if ($numRows) {
-                    $numRowsLength = strlen($numRows); // determine the maximum character number of the counter
-                    echo ' Finished ';
-                } else echo "\n";
-            }
-
-            while ($indexBean = $db->fetchByAssoc($indexBeans)) {
-                if ($toConsole) {
-                    if ($counterIndexed + $counterDeleted > 0) echo str_repeat(chr(8), $numRowsLength); // delete previous counter output
-                    echo sprintf("%{$numRowsLength}d", $counterIndexed + $counterDeleted + 1); // output current counter
-                }
-                if ($indexBean['deleted'] == 0) {
-                    $seed->retrieve($indexBean['id']);
-                    $this->indexBean($seed);
-                    $beanCounter++;
-                    $counterIndexed++;
-                } else {
-                    $seed->retrieve($indexBean['id'], true, false);
-                    $this->deleteBean($seed);
-                    $beanCounter++;
-                    $counterDeleted++;
-                }
-            }
-            if ($numRows) {
-                if ($toConsole) echo str_repeat(chr(8), $numRowsLength + 1) . '!'; // delete previous/last counter output
-                echo " Indexed $counterIndexed, deleted $counterDeleted records.\n";
-            }
-            if ($beanCounter >= $packagesize) {
-                echo "Indexing incomplete closed, because scheduler package size ($packagesize) exceeded. Will continue next time.\n";
-                return true;
-            }
-        }
-        echo 'Indexing finished. All done.';
-    }
 
     /**
      * generate where claus for the index beans selection on the bean table
@@ -1872,7 +1779,11 @@ class SpiceFTSHandler
 
             $selectWhere = SpiceFTSHandler::getSelectQueryWhere();
             $indexBeans = $db->limitQuery("SELECT id, deleted FROM " . $seed->_tablename . " WHERE $selectWhere ORDER BY date_modified DESC", 0, $packagesize);
-            $numRows = $indexBeans->num_rows;
+
+            # counted separately rather than through getRowCount(): oracle streams a result set and cannot
+            # report its size before the rows are fetched, so getRowCount() answers 0 here and the summary
+            # below was never printed even though records had been indexed
+            $numRows = min((int) $db->getOne("SELECT count(*) FROM {$seed->_tablename} WHERE $selectWhere"), $packagesize);
             $counterIndexed = $counterDeleted = 0;
             $counterErroneous = 0;
 
@@ -1890,6 +1801,11 @@ class SpiceFTSHandler
                     echo sprintf("%{$numRowsLength}d", $counterIndexed + $counterDeleted + 1); // output current counter
                 }
                 if ($indexBean['deleted'] == 0) {
+
+                    // if the index is not intiialized map it
+                    if(!$this->modules[$bean['module']]['initialized']){
+                        $this->initalizeIndex($bean['module']);
+                    }
 
                     // get idnex properties and field defs to determine if relationships can be loaded
                     $indexProperties = SpiceFTSUtils::getBeanIndexProperties($seed->_module);
@@ -1915,22 +1831,12 @@ class SpiceFTSHandler
                     }
                     $seed->retrieve($indexBean['id'], false, false, $loadRelated );
 
-                    if ($this->elasticHandler->getMajorVersion() == '6') {
-                        $bulkItems[] = json_encode([
-                            'index' => [
-                                '_index' => $this->elasticHandler->indexPrefix . strtolower($bean['module']),
-                                '_type' => $bean['module'],
-                                '_id' => $seed->id
-                            ]
-                        ]);
-                    } else {
-                        $bulkItems[] = json_encode([
-                            'index' => [
-                                '_index' => $this->elasticHandler->indexPrefix . strtolower($bean['module']),
-                                '_id' => $seed->id
-                            ]
-                        ]);
-                    }
+                    $bulkItems[] = json_encode([
+                        'index' => [
+                            '_index' => $this->elasticHandler->indexPrefix . strtolower($bean['module']),
+                            '_id' => $seed->id
+                        ]
+                    ]);
 
                     $beanHandler = new SpiceFTSBeanHandler($seed);
                     $bulkItems[] = json_encode($beanHandler->normalizeBean());
@@ -1961,6 +1867,7 @@ class SpiceFTSHandler
             }
 
             if (count($bulkItems) > 0) {
+
                 $indexResponse = $this->elasticHandler->bulk($bulkItems);
                 $bulkItems = [];
                 $this->handleBulkResponse($indexResponse, $bulkUpdates, $seed->_tablename, $counterErroneous, $counterIndexed, $counterDeleted);
@@ -1975,10 +1882,7 @@ class SpiceFTSHandler
                 return true;
             }
         }
-        if (count($bulkItems) > 0) {
-            $indexResponse = $this->elasticHandler->bulk($bulkItems);
-            $this->handleBulkResponse($indexResponse, $bulkUpdates, $seed->_tablename, $counterErroneous, $counterIndexed, $counterDeleted);
-        }
+        # no trailing flush needed: every module iteration flushes its own remainder against its own table
         echo 'Indexing finished. All done.';
     }
 
@@ -2009,8 +1913,8 @@ class SpiceFTSHandler
                     $counterIndexed--;
                 }
 
-                if (isset($item->delete) && !in_array($item->index->status, [201, 200, 404])) {
-                    $erroneousIndexes[] = $item->index->_id;
+                if (isset($item->delete) && !in_array($item->delete->status, [201, 200, 404])) {
+                    $erroneousIndexes[] = $item->delete->_id;
                     $counterErroneous++;
                     $counterDeleted--;
                 }
@@ -2150,6 +2054,73 @@ class SpiceFTSHandler
     }
 
     /**
+     * returns key facts about the search engine cluster, restricted to admins, optionally with the health of the cluster
+     *
+     * @param bool $checkHealth adds the health under the health key, which costs one extra request to the cluster
+     * @return array
+     */
+    public function getDetails(bool $checkHealth = false): array
+    {
+        $current_user = AuthenticationController::getInstance()->getCurrentUser();
+
+        if (!$current_user->is_admin) return [];
+
+        $details = $this->elasticHandler->getDetails();
+
+        if ($checkHealth) $details['health'] = $this->getHealth();
+
+        return $details;
+    }
+
+    /**
+     * returns the health the search engine cluster reports on a health check
+     *
+     * @return array{status: string, errors: string[], warnings: string[]}
+     */
+    public function getHealth(): array
+    {
+        try {
+            $this->elasticHandler->checkHealth();
+        } catch (FTSException $e) {
+            $errors = $this->flattenHealthMessages($e->getErrors());
+            $warnings = $this->flattenHealthMessages($e->getWarnings());
+
+            return [
+                # a health check that only collected warnings leaves the cluster usable, so it stays yellow
+                'status' => empty($errors) ? ElasticHandler::ELASTIC_HEALTH_YELLOW : ElasticHandler::ELASTIC_HEALTH_RED,
+                'errors' => $errors,
+                'warnings' => $warnings
+            ];
+        } catch (Exception $e) {
+            # the health of an engine that cannot even be talked to is unknown, which is as bad as red here
+            return [
+                'status' => ElasticHandler::ELASTIC_HEALTH_RED,
+                'errors' => [$e->getMessage()],
+                'warnings' => []
+            ];
+        }
+
+        return ['status' => ElasticHandler::ELASTIC_HEALTH_GREEN, 'errors' => [], 'warnings' => []];
+    }
+
+    /**
+     * flattens the nested message arrays the health check collects into a plain list of strings
+     *
+     * @param array $messages
+     * @return string[]
+     */
+    private function flattenHealthMessages(array $messages): array
+    {
+        $flattened = [];
+
+        array_walk_recursive($messages, function($message) use (&$flattened) {
+            if (!empty($message)) $flattened[] = (string) $message;
+        });
+
+        return array_values(array_unique($flattened));
+    }
+
+    /**
      * returns the settings on the elastic cluster
      *
      * @return array|mixed
@@ -2207,7 +2178,7 @@ class SpiceFTSHandler
             }
         }
 
-        usort($returnArray, "arraySortByName");
+        usort($returnArray, fn($a, $b) => strcasecmp($a['name'], $b['name']));
         return $returnArray;
     }
 }

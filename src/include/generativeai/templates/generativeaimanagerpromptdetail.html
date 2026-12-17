@@ -1,0 +1,269 @@
+@if (prompt(); as p) {
+<div class="slds-tabs_default slds-grid slds-grid_vertical slds-height_full">
+  <ul class="slds-tabs_default__nav slds-p-horizontal_small slds-shrink-none" role="tablist">
+    <li class="slds-tabs_default__item" [class.slds-is-active]="currentTab() === 'details'" role="presentation">
+      <a class="slds-tabs_default__link" role="tab" (click)="activeTab.set('details')"><system-label label="LBL_DETAILS"/></a>
+    </li>
+    <li class="slds-tabs_default__item" [class.slds-is-active]="currentTab() === 'methods'" role="presentation">
+      <a class="slds-tabs_default__link" role="tab" (click)="activeTab.set('methods')"><system-label label="LBL_PROMPT_METHODS"/></a>
+    </li>
+    @if (isAgent()) {
+    <li class="slds-tabs_default__item" [class.slds-is-active]="currentTab() === 'links'" role="presentation">
+      <a class="slds-tabs_default__link" role="tab" (click)="activeTab.set('links')"><system-label label="LBL_LINKED_PROMPTS"/></a>
+    </li>
+    }
+    @if (isAgent()) {
+    <li class="slds-tabs_default__item" [class.slds-is-active]="currentTab() === 'metatools'" role="presentation">
+      <a class="slds-tabs_default__link" role="tab" (click)="activeTab.set('metatools')"><system-label label="LBL_AI_META_TOOLS"/></a>
+    </li>
+    }
+  </ul>
+  <div class="slds-grow" style="overflow-y: auto">
+    @switch (currentTab()) {
+    @case ('details') {
+    <div class="slds-form slds-form_stacked slds-p-around_small">
+      <div class="slds-grid slds-gutters_x-small">
+        <div class="slds-form-element slds-grow">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_NAME"></system-label>
+          </label>
+          <div class="slds-form-element__control">
+            <input [(ngModel)]="p.name" class="slds-input" />
+          </div>
+        </div>
+        <div class="slds-form-element slds-grow">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_PACKAGE"></system-label>
+          </label>
+          <div class="slds-form-element__control">
+            <system-input-package [(ngModel)]="p.package"></system-input-package>
+          </div>
+        </div>
+        <div class="slds-form-element slds-grow">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_VERSION"></system-label>
+          </label>
+          <div class="slds-form-element__control">
+            <system-input-version [(ngModel)]="p.version"></system-input-version>
+          </div>
+        </div>
+      </div>
+      <div class="slds-grid slds-wrap slds-grid_vertical-align-end slds-gutters_x-small slds-m-top_small">
+        <div class="slds-form-element slds-size_1-of-1 slds-medium-size_1-of-3">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_TYPE"/>
+          </label>
+          <div class="slds-form-element__control">
+            <div class="slds-select_container">
+              <select class="slds-select" [(ngModel)]="p.type">
+                @for (option of typeOptions; track option.value) {
+                <option [value]="option.value">{{option.display}}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="slds-form-element slds-size_1-of-1 slds-medium-size_2-of-3 slds-p-vertical_x-small">
+          <div class="slds-grid slds-grid_vertical-align-center">
+            @if (isAgent()) {
+            <div class="slds-size_1-of-2">
+              <system-checkbox [asinteger]="true" [(ngModel)]="p.requires_approval">
+                <system-label label="LBL_REQUIRES_APPROVAL"/>
+              </system-checkbox>
+            </div>
+            }
+            <div class="slds-size_1-of-2">
+              <system-checkbox [asinteger]="true" [(ngModel)]="p.log_requests">
+                <system-label label="LBL_AI_LOG_REQUESTS"/>
+              </system-checkbox>
+            </div>
+          </div>
+        </div>
+      </div>
+      @if (isAgent()) {
+      <div class="slds-form-element slds-m-top_small">
+        <label class="slds-form-element__label">
+          <system-label label="LBL_TOOL_SCOPES"/>
+        </label>
+        <div class="slds-form-element__control slds-grid slds-grid_vertical-align-center">
+          <div class="slds-grow slds-grid slds-wrap slds-grid_vertical-align-center">
+            @for (scope of toolScopes(); track scope) {
+            <span class="slds-pill slds-p-right_x-small slds-m-right_xx-small slds-m-vertical_xxx-small"><span class="slds-pill__label">{{scope}}</span></span>
+            } @empty {
+            <span class="slds-text-color_weak"><system-label label="LBL_NO_ENTRIES"/></span>
+            }
+          </div>
+          <button (click)="editToolScopes()" class="slds-button slds-button_icon slds-button_icon-border slds-m-left_x-small slds-shrink-none" [system-title]="toolScopes().length ? 'LBL_EDIT' : 'LBL_ADD'">
+            <system-button-icon [icon]="toolScopes().length ? 'edit' : 'add'"/>
+          </button>
+        </div>
+      </div>
+      }
+      <div class="slds-form-element slds-m-top_small">
+        <label class="slds-form-element__label">
+          <system-label label="LBL_DESCRIPTION"/>
+        </label>
+        <div class="slds-form-element__control">
+          <textarea [(ngModel)]="p.description" class="slds-textarea" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="slds-form-element slds-m-top_small">
+        <label class="slds-form-element__label">
+          <system-label label="LBL_PROMPT_TEXT"></system-label>
+        </label>
+        <div class="slds-form-element__control">
+          <textarea [(ngModel)]="p.prompt_text" class="slds-textarea" rows="8"></textarea>
+        </div>
+      </div>
+      <div class="slds-form-element slds-m-top_small">
+        <label class="slds-form-element__label">
+          <system-label label="LBL_PROMPT_PARAMS"></system-label>
+        </label>
+        <div class="slds-form-element__control">
+          <system-source-editor [(ngModel)]="p.prompt_params" language="json" style="height: 200px"></system-source-editor>
+        </div>
+      </div>
+    </div>
+    }
+    @case ('links') {
+    <ul class="slds-p-around_small" cdkDropList (cdkDropListDropped)="dropLink($event)">
+      @for (row of linkRows(); track row.link.id; let position = $index) {
+      <li cdkDrag [cdkDragData]="row.link" class="slds-drag--preview slds-box slds-box_x-small slds-theme_default slds-grid slds-grid_vertical-align-center slds-m-bottom_xx-small" style="cursor: move">
+        <system-utility-icon icon="drag_and_drop" size="x-small" class="slds-p-right_x-small"/>
+        <span class="slds-text-color_weak slds-p-right_x-small">{{position + 1}}</span>
+        <span class="slds-grow slds-truncate">{{row.name}}</span>
+        <span class="slds-badge slds-m-horizontal_x-small">{{row.typeName}}</span>
+        <button (click)="removeLink(row.link)" class="slds-button slds-button_icon" system-title="LBL_REMOVE">
+          <system-button-icon icon="delete"/>
+        </button>
+      </li>
+      } @empty {
+      <li class="slds-p-around_small slds-text-color_weak slds-align_absolute-center">
+        <system-label label="LBL_NO_ENTRIES"/>
+      </li>
+      }
+    </ul>
+    }
+    @case ('metatools') {
+    <ul class="slds-p-around_small">
+      @for (metaTool of metaTools(); track metaTool.id) {
+      <li class="slds-grid slds-grid_vertical-align-end slds-p-around_x-small slds-m-bottom_x-small slds-box">
+        <div class="slds-form-element slds-grow">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_AI_META_TOOL_CLASS"/>
+          </label>
+          <div class="slds-form-element__control">
+            <system-select [(ngModel)]="metaTool.class_name" [idOnly]="true" [emitInputValueOnEnterPress]="true">
+              @for (option of metaToolOptions(); track option.value) {
+              <system-select-option [value]="option.value" [display]="option.display"/>
+              }
+            </system-select>
+          </div>
+        </div>
+        <div class="slds-form-element slds-size_1-of-4 slds-m-left_x-small">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_PACKAGE"/>
+          </label>
+          <div class="slds-form-element__control">
+            <system-input-package [(ngModel)]="metaTool.package"/>
+          </div>
+        </div>
+        <div class="slds-form-element slds-size_1-of-4 slds-m-left_x-small">
+          <label class="slds-form-element__label">
+            <system-label label="LBL_VERSION"/>
+          </label>
+          <div class="slds-form-element__control">
+            <system-input-version [(ngModel)]="metaTool.version"/>
+          </div>
+        </div>
+        <button (click)="removeMetaTool(metaTool)" class="slds-button slds-button_icon slds-m-left_x-small" system-title="LBL_REMOVE">
+          <system-button-icon icon="delete"/>
+        </button>
+      </li>
+      } @empty {
+      <li class="slds-p-around_small slds-text-color_weak slds-align_absolute-center">
+        <system-label label="LBL_NO_ENTRIES"/>
+      </li>
+      }
+    </ul>
+    }
+    @case ('methods') {
+    <ul class="slds-p-around_small">
+      @for (m of methods(); track m) {
+      <li class="slds-item slds-p-around_x-small slds-grid slds-grid_align-spread slds-gutters_x-small slds-m-bottom_x-small slds-box">
+        <div class="slds-grow">
+          <div class="slds-grid slds-grid_align-end slds-grid_vertical-align-center slds-m-bottom_x-small">
+            <button (click)="deleteMethod(m)" class="slds-button slds-button_icon">
+              <system-button-icon icon="delete" size="medium"></system-button-icon>
+            </button>
+          </div>
+          <div class="slds-grid slds-gutters_x-small">
+            <div class="slds-form-element slds-grow">
+              <label class="slds-form-element__label">
+                <system-label label="LBL_METHOD"></system-label>
+              </label>
+              <div class="slds-form-element__control">
+                <system-input-backend-method [(ngModel)]="m.prompt_method"></system-input-backend-method>
+              </div>
+            </div>
+            <div class="slds-form-element slds-size_1-of-4 slds-m-left_x-small">
+              <label class="slds-form-element__label">
+                <system-label label="LBL_PACKAGE"></system-label>
+              </label>
+              <div class="slds-form-element__control">
+                <system-input-package [(ngModel)]="m.package"></system-input-package>
+              </div>
+            </div>
+            <div class="slds-form-element slds-size_1-of-4 slds-m-left_x-small">
+              <label class="slds-form-element__label">
+                <system-label label="LBL_VERSION"></system-label>
+              </label>
+              <div class="slds-form-element__control">
+                <system-input-version [(ngModel)]="m.version"></system-input-version>
+              </div>
+            </div>
+          </div>
+          <div class="slds-form-element slds-m-top_x-small">
+            <label class="slds-form-element__label">
+              <system-label label="LBL_METHOD_PARAMS"></system-label>
+            </label>
+            @if (!isEditing(m.id)) {
+            <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread slds-has-divider_bottom slds-p-vertical_x-small">
+              <div class="slds-grow slds-truncate">{{ m.method_params}}</div>
+              <button (click)="editingMethodID.set(m.id)" class="slds-button slds-button_icon slds-m-left_xx-small">
+                <system-button-icon icon="edit"></system-button-icon>
+              </button>
+            </div>
+            } @if (isEditing(m.id)) {
+            <div class="slds-form-element__control slds-grid slds-grid_vertical-align-end slds-gutters_x-small">
+              <textarea [(ngModel)]="m.method_params" class="slds-textarea slds-grow" rows="8"></textarea>
+              <button (click)="editingMethodID.set(null)" class="slds-button slds-button_icon slds-button_icon-border-filled slds-m-left_xx-small">
+                <system-button-icon icon="check"></system-button-icon>
+              </button>
+            </div>
+            }
+          </div>
+        </div>
+      </li>
+      } @if (methods().length === 0) {
+      <li class="slds-p-around_small slds-text-color_weak slds-align_absolute-center">
+        <system-label label="LBL_NO_ENTRIES"></system-label>
+      </li>
+      }
+    </ul>
+    }
+    }
+    @if (currentTab() !== 'details') {
+    <div class="slds-grid slds-grid_align-center slds-p-around_x-small slds-theme_default" style="position: sticky; bottom: 0">
+      <button (click)="addToCurrentTab()" class="slds-button slds-button_icon slds-button_icon-border-filled" style="border-radius: 50%" system-title="LBL_ADD">
+        <system-button-icon icon="add"/>
+      </button>
+    </div>
+    }
+  </div>
+</div>
+} @else {
+<div class="slds-align_absolute-center slds-text-color_weak slds-height_full">
+  <system-label label="LBL_SELECT_A_PROMPT"></system-label>
+</div>
+}

@@ -1,0 +1,10 @@
+@if (displayLabel) {
+<field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"></field-label>
+}
+<field-generic-display [fielddisplayclass]="fielddisplayclass" [fieldconfig]="fieldconfig" [editable]="false">
+     @if (duration) {
+     <!-- the badge is trimmed to the height of the row it sits in, so a tile carrying one stays the size of one that does not -->
+     <span class="slds-badge slds-m-left_none slds-truncate" style="line-height: 1.25; padding-block: 1px;"
+           [system-title]="pillTitle" [style.background-color]="pillBackground" [style.color]="pillForeground">{{duration}}</span>
+     }
+</field-generic-display>

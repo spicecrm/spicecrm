@@ -1,11 +1,12 @@
 /**
  * @module ObjectFields
  */
-import {Component, QueryList, ViewChildren} from '@angular/core';
+import {Component, QueryList, ViewChildren, ChangeDetectionStrategy, inject} from '@angular/core';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
 import {language} from '../../services/language.service';
 import {metadata} from '../../services/metadata.service';
+import {modelutilities} from '../../services/modelutilities.service';
 import {Router} from '@angular/router';
 import {fieldEnum} from "./fieldenum";
 import {fieldStatusNetworkItem} from "./fieldstatusnetworkitem";
@@ -13,6 +14,7 @@ import {fieldStatusNetworkItem} from "./fieldstatusnetworkitem";
 @Component({
     selector: 'field-statusnetwork',
     templateUrl: '../templates/fieldstatusnetwork.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldStatusNetwork extends fieldEnum {
@@ -29,6 +31,21 @@ export class fieldStatusNetwork extends fieldEnum {
      * the status network as retrieved from the config
      */
     public statusNetwork: any[] = [];
+
+    /**
+     * picks a readable text colour for the status badge
+     */
+    private modelutilities = inject(modelutilities);
+
+    /**
+     * the badge colour the cached text colour has been determined for
+     */
+    private textColorFor: string;
+
+    /**
+     * the cached text colour of the status badge
+     */
+    private cachedTextColor: string;
 
     constructor(public model: model, public view: view, public language: language, public metadata: metadata, public router: Router) {
         super(model, view, language, metadata, router);
@@ -53,6 +70,25 @@ export class fieldStatusNetwork extends fieldEnum {
     }
 
     /**
+     * the colour of the domain value of the current status, the status shows as badge in it, undefined if the value has no colour
+     */
+    get badgeColor(): string {
+        return this.validationValue?.color || undefined;
+    }
+
+    /**
+     * black or white text, whichever reads better on the badge colour
+     */
+    get badgeTextColor(): string {
+        const color = this.badgeColor;
+        if (color !== this.textColorFor) {
+            this.textColorFor = color;
+            this.cachedTextColor = color ? this.modelutilities.getReadableTextColor(color) : undefined;
+        }
+        return this.cachedTextColor;
+    }
+
+    /**
      * initializes the network
      *
      * @private
@@ -73,7 +109,8 @@ export class fieldStatusNetwork extends fieldEnum {
         let retArray = [];
         for (let statusnetworkitem of this.statusNetwork) {
 
-            const aclCheck = (!statusnetworkitem.required_model_acl_action || this.model.checkAccess(statusnetworkitem.required_model_acl_action));
+            // a transition with an acl action needs that action, which also suffices without edit right, any other transition needs edit
+            const aclCheck = this.model.checkAccess(statusnetworkitem.required_model_acl_action || 'edit');
 
             if (aclCheck && statusnetworkitem.status_from == this.value && (!statusnetworkitem.required_model_state || this.model.checkModelState(statusnetworkitem.required_model_state))) {
                 retArray.push(statusnetworkitem);

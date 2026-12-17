@@ -2,11 +2,12 @@
  * @module ModuleMailboxes
  */
 import {
-    Component,
-    OnDestroy,
-    ViewChild,
-    ViewContainerRef,
-    Injector
+  Component,
+  OnDestroy,
+  ViewChild,
+  ViewContainerRef,
+  Injector,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import {model} from "../../../services/model.service";
 import {modal} from "../../../services/modal.service";
@@ -24,6 +25,7 @@ import {toast} from "../../../services/toast.service";
     providers: [model, view],
     selector: "mailbox-manager-email-details",
     templateUrl: "../templates/mailboxmanageremaildetails.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxmanagerEmailDetails implements OnDestroy {

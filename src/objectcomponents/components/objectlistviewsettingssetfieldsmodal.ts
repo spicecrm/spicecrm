@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import {language} from '../../services/language.service';
 import {metadata} from '../../services/metadata.service';
@@ -15,6 +15,7 @@ declare var _: any;
 @Component({
     selector: 'object-listview-settings-setfields-modal',
     templateUrl: '../templates/objectlistviewsettingssetfieldsmodal.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewSettingsSetfieldsModal {

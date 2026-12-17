@@ -1,13 +1,21 @@
-<div class="slds-is-absolute__top" *ngIf="oview.connectors.length > 0">
-    <svg xmlns="http://www.w3.org/2000/svg" [attr.height]="oview.viewport.scrollHeight" [attr.width]="oview.viewport.scrollWidth">
-        <defs>
-            <filter x="0" y="0" width="1" height="1">
-                <feFlood flood-color="white"></feFlood>
-                <feComposite in="SourceGraphic"></feComposite>
-            </filter>
-        </defs>
-        <g *ngFor="let c of oview.connectors">
-            <path [attr.d]="c" fill="none" stroke-dasharray="" stroke-linejoin="round" stroke-width="1" stroke="#555"></path>
-        </g>
-    </svg>
+@if (oview.connectors.length > 0) {
+<div class="slds-is-absolute__top">
+  <svg xmlns="http://www.w3.org/2000/svg" [attr.height]="oview.contentHeight()" [attr.width]="oview.contentWidth()">
+    <defs>
+      <filter x="0" y="0" width="1" height="1">
+        <feFlood flood-color="white"></feFlood>
+        <feComposite in="SourceGraphic"></feComposite>
+      </filter>
+      <!-- the transition into a linked org chart, its forward tip sits on the top edge of the node -->
+      <marker id="orgunits-chart-link" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" orient="auto">
+        <path d="M 0 5 L 5 0 L 10 5 L 5 10 Z" fill="#555"/>
+      </marker>
+    </defs>
+    @for (c of oview.connectors; track c.path) {
+    <g>
+      <path [attr.d]="c.path" fill="none" [attr.stroke-dasharray]="c.type == 'staff' ? '6 4' : null" [attr.marker-end]="c.type == 'chart' ? 'url(#orgunits-chart-link)' : null" stroke-linejoin="round" stroke-width="1" stroke="#555"></path>
+    </g>
+    }
+  </svg>
 </div>
+}

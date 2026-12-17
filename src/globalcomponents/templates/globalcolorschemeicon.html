@@ -1,0 +1,23 @@
+@switch (colorScheme()) {
+@case (colorSchemes.light) {
+<svg class="slds-icon slds-icon_container slds-icon--x-small slds-icon-text-default" viewBox="0 0 52 52" aria-hidden="true">
+  <circle cx="26" cy="26" r="11" />
+  <rect x="23.5" y="1" width="5" height="9" rx="2.5" />
+  <rect x="23.5" y="42" width="5" height="9" rx="2.5" />
+  <rect x="23.5" y="1" width="5" height="9" rx="2.5" transform="rotate(45 26 26)" />
+  <rect x="23.5" y="42" width="5" height="9" rx="2.5" transform="rotate(45 26 26)" />
+  <rect x="23.5" y="1" width="5" height="9" rx="2.5" transform="rotate(90 26 26)" />
+  <rect x="23.5" y="42" width="5" height="9" rx="2.5" transform="rotate(90 26 26)" />
+  <rect x="23.5" y="1" width="5" height="9" rx="2.5" transform="rotate(135 26 26)" />
+  <rect x="23.5" y="42" width="5" height="9" rx="2.5" transform="rotate(135 26 26)" />
+</svg>
+}
+@case (colorSchemes.dark) {
+<svg class="slds-icon slds-icon_container slds-icon--x-small slds-icon-text-default" viewBox="0 0 52 52" aria-hidden="true">
+  <path d="M30 4a22 22 0 1 0 18 34.5A24 24 0 0 1 30 4z" />
+</svg>
+}
+@default {
+<system-utility-icon icon="desktop_and_phone" size="x-small" />
+}
+}

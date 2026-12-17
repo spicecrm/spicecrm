@@ -4,12 +4,12 @@ namespace SpiceCRM\includes\SpiceUI\api\controllers;
 
 use Exception;
 use Psr\Http\Message\ServerRequestInterface as Request;
-use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR;
+use SpiceCRM\modules\SystemDeploymentCRs\SystemDeploymentCR ;
 use SpiceCRM\includes\ErrorHandlers\ForbiddenException;
 use SpiceCRM\includes\SpiceCache\SpiceCache;
 use SpiceCRM\includes\SpiceDictionary\database\DBManagerFactory;
 use SpiceCRM\includes\SpiceSlim\SpiceResponse as Response;
-use SpiceCRM\includes\SpiceUI\SpiceUIRESTHelper;
+use SpiceCRM\modules\Administration\AdministrationAccess;
 use stdClass;
 
 
@@ -102,7 +102,7 @@ class SpiceUIActionsetsController
         $data = $req->getParsedBody();
 
         // check if we are an admin user
-        SpiceUIRESTHelper::checkAdmin();
+        AdministrationAccess::checkAdministrator($req);
 
         // insert actionsets
         foreach ($data['add'] as $actionsetId => $actionsetData) {
@@ -296,7 +296,7 @@ class SpiceUIActionsetsController
     function deleteActionSets(Request $req, Response $res, $args): Response {
 
         $db = DBManagerFactory::getInstance();
-        SpiceUIRESTHelper::checkAdmin();
+        AdministrationAccess::checkAdministrator($req);
 
         $params = $req->getQueryParams();
 

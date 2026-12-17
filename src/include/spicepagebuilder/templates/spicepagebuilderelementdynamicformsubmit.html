@@ -1,0 +1,33 @@
+@if (!isEditMode) {
+<spice-page-builder-block-chrome [element]="element" icon="button_choice" label="LBL_SUBMIT_BUTTON"
+  (edit$)="edit()" (duplicate$)="duplicate()" (save$)="spicePageBuilderService.saveCustomElement(element, 'item')" (delete$)="delete$.emit()">
+  <article (dblclick)="edit()" class="spice-drop-zone-content">
+    <div [ngStyle]="submitStyles().container">
+      <button type="button" class="slds-button" [ngStyle]="submitStyles().button" inert>
+        @if (element.content) {
+        {{element.content}}
+        } @else {
+        <system-label label="LBL_SEND"/>
+        }
+      </button>
+    </div>
+  </article>
+</spice-page-builder-block-chrome>
+} @else {
+<div class="slds-p-horizontal_xx-small">
+  <div class="slds-form-element slds-size_1-of-1">
+    <label class="slds-form-element__label"><system-label label="LBL_TEXT"/></label>
+    <div class="slds-form-element__control">
+      <input type="text" class="slds-input" [(ngModel)]="element.content" (ngModelChange)="onContentChange()"/>
+    </div>
+  </div>
+  <div class="slds-size_1-of-1 slds-p-vertical_x-small">
+    <spice-page-builder-element-attributes [attributesList]="mainAttributesList" [element]="element"/>
+  </div>
+</div>
+<system-section titlelabel="LBL_STYLING" [expanded]="false">
+  <div class="slds-size_1-of-1 slds-p-horizontal_xx-small slds-p-vertical_x-small">
+    <spice-page-builder-element-attributes [attributesList]="attributesList" [element]="element"/>
+  </div>
+</system-section>
+}

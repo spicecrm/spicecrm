@@ -1,0 +1,119 @@
+<div class="slds-grid slds-grid_vertical-align-center">
+  <div class="slds-grow slds-grid slds-grid_vertical-align-center">
+    @if (displayLabel) {
+    <field-label [fieldname]="fieldname" [fieldconfig]="fieldconfig"/>
+    }
+    @if (requiredCounter()) {
+    <span class="slds-text-body_small slds-p-left_x-small"
+          [class.slds-text-color_success]="missingSlots().length == 0"
+          [class.slds-text-color_error]="isEditing() && missingSlots().length > 0"
+          [class.slds-text-color_weak]="!isEditing() && missingSlots().length > 0">· {{requiredCounter()}}</span>
+    }
+  </div>
+  <div class="slds-button-group" role="group">
+    <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-button_icon-small" [class.slds-is-selected]="viewMode() == 'tiles'" [attr.aria-pressed]="viewMode() == 'tiles'" system-title="LBL_TILES" (click)="setViewMode('tiles')">
+      <system-button-icon icon="tile_card_list" size="small" [inverse]="viewMode() == 'tiles'"/>
+    </button>
+    <button class="slds-button slds-button_icon slds-button_icon-border-filled slds-button_icon-small" [class.slds-is-selected]="viewMode() == 'list'" [attr.aria-pressed]="viewMode() == 'list'" system-title="LBL_LIST" (click)="setViewMode('list')">
+      <system-button-icon icon="list" size="small" [inverse]="viewMode() == 'list'"/>
+    </button>
+  </div>
+</div>
+
+<div class="slds-is-relative slds-m-top_xx-small"
+     [style.border]="isEditing() ? '1px dashed ' + (dragFileCount() > 0 ? 'var(--slds-g-color-brand-base-50, #0176d3)' : 'var(--slds-g-color-border-base-1, #c9c9c9)') : ''"
+     [style.padding]="isEditing() ? '0.5rem' : '0'" style="border-radius: 0.25rem"
+     (dragover)="onFrameDragOver($event)" (dragleave)="onFrameDragLeave($event)" (drop)="onFrameDrop($event)">
+  @if (viewMode() == 'tiles') {
+  <div cdkDropList cdkDropListOrientation="mixed" [cdkDropListData]="tiles()" (cdkDropListDropped)="onReorder($event)"
+       style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.5rem">
+    @for (tile of tiles(); track tileKey(tile)) {
+    @switch (tile.kind) {
+    @case ('file') {
+    <div cdkDrag [cdkDragData]="tile.file" [cdkDragDisabled]="!isDraggable(tile)" tabindex="0" (keydown)="onTileKeydown($event, tile.file)">
+      <spice-attachments-field-tile [tile]="tile" [slots]="slots()" [isEditing]="isEditing()" viewMode="tiles"
+                                    [module]="model.module" [recordId]="model.id" [fieldname]="fieldname" [canPreview]="previewCount() == 0"
+                                    (preview$)="preview(tile.file)" (download$)="download(tile.file)" (rename$)="rename(tile.file)" (replace$)="replace(tile.file)"
+                                    (markAs$)="markAs(tile.file, $event)" (remove$)="remove([tile.file])"/>
+    </div>
+    }
+    @case ('upload') {
+    <spice-attachments-field-tile [tile]="tile" viewMode="tiles" (retry$)="retry(tile.upload)" (discard$)="discard(tile.upload)"/>
+    }
+    @case ('slot') {
+    <spice-attachments-field-slot [slot]="tile.slot" [isEditing]="isEditing()" [isMissing]="isEditing() && !!tile.slot.required" viewMode="tiles"
+                                  [accept]="config.accept ?? ''" [inputId]="fieldid + tile.slot.key" (files$)="addFiles($event, tile.slot.key)"/>
+    }
+    @case ('add') {
+    <label class="slds-box slds-box_x-small slds-grid slds-grid_vertical slds-grid_align-center slds-grid_vertical-align-center slds-text-align_center slds-theme_shade"
+           [attr.for]="fieldid + 'add'" style="min-height: 180px; margin: 0; cursor: pointer; border-style: dashed">
+      <system-button-icon icon="add"/>
+      <div class="slds-p-top_x-small"><system-label label="LBL_ADD_FILE"/></div>
+      <div class="slds-text-color_weak slds-text-body_small"><system-label label="LBL_OR_DROP_HERE"/></div>
+    </label>
+    }
+    }
+    }
+  </div>
+  } @else {
+  <div cdkDropList [cdkDropListData]="tiles()" (cdkDropListDropped)="onReorder($event)" class="slds-has-dividers_bottom-space">
+    @for (tile of tiles(); track tileKey(tile)) {
+    @switch (tile.kind) {
+    @case ('file') {
+    <div cdkDrag [cdkDragData]="tile.file" [cdkDragDisabled]="!isDraggable(tile)" tabindex="0" class="slds-item" style="padding: 0" (keydown)="onTileKeydown($event, tile.file)">
+      <spice-attachments-field-tile [tile]="tile" [slots]="slots()" [isEditing]="isEditing()" viewMode="list"
+                                    [module]="model.module" [recordId]="model.id" [fieldname]="fieldname" [canPreview]="previewCount() == 0"
+                                    (preview$)="preview(tile.file)" (download$)="download(tile.file)" (rename$)="rename(tile.file)" (replace$)="replace(tile.file)"
+                                    (markAs$)="markAs(tile.file, $event)" (remove$)="remove([tile.file])"/>
+    </div>
+    }
+    @case ('upload') {
+    <div class="slds-item" style="padding: 0">
+      <spice-attachments-field-tile [tile]="tile" viewMode="list" (retry$)="retry(tile.upload)" (discard$)="discard(tile.upload)"/>
+    </div>
+    }
+    @case ('slot') {
+    <div class="slds-item" style="padding: 0">
+      <spice-attachments-field-slot [slot]="tile.slot" [isEditing]="isEditing()" [isMissing]="isEditing() && !!tile.slot.required" viewMode="list"
+                                    [accept]="config.accept ?? ''" [inputId]="fieldid + tile.slot.key" (files$)="addFiles($event, tile.slot.key)"/>
+    </div>
+    }
+    @case ('add') {
+    <label class="slds-item slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small slds-p-horizontal_x-small" [attr.for]="fieldid + 'add'" style="margin: 0; cursor: pointer">
+      <system-button-icon icon="add"/>
+      <span class="slds-p-left_x-small"><system-label label="LBL_ADD_FILE"/></span>
+      <span class="slds-p-left_xx-small slds-text-color_weak slds-text-body_small"><system-label label="LBL_OR_DROP_HERE"/></span>
+    </label>
+    }
+    }
+    }
+  </div>
+  }
+  @if (dragFileCount() > 0) {
+  <div class="slds-is-absolute slds-grid slds-grid_align-center slds-grid_vertical-align-center slds-text-heading_small"
+       style="top: 0; right: 0; bottom: 0; left: 0; background: rgba(255, 255, 255, 0.85); pointer-events: none; color: var(--slds-g-color-brand-base-50, #0176d3)">
+    {{dropText()}}
+  </div>
+  }
+  @if (!isEditing() && files().length == 0 && slots().length == 0) {
+  <div class="slds-text-color_weak slds-p-vertical_xx-small"><system-label label="LBL_NO_FILE"/></div>
+  }
+</div>
+
+@if (isEditing()) {
+<input #addinput type="file" multiple [attr.accept]="config.accept || null" [id]="fieldid + 'add'" class="slds-assistive-text" (click)="addinput.value = null" (change)="addFiles(addinput.files)"/>
+<input #replaceinput type="file" [attr.accept]="config.accept || null" class="slds-assistive-text" (click)="replaceinput.value = null" (change)="onReplaceChosen(replaceinput.files)"/>
+@if (hint()) {
+<div class="slds-text-color_weak slds-text-body_small slds-p-top_xx-small">{{hint()}}</div>
+}
+@if (notice()) {
+<div class="slds-text-color_error slds-text-body_small slds-p-top_xx-small">{{notice()}}</div>
+}
+@if (removed().length > 0) {
+<div class="slds-text-body_small slds-p-top_xx-small">
+  {{removedText()}}
+  · <a href="javascript:void(0);" (click)="undoRemove()"><system-label label="LBL_UNDO"/></a>
+</div>
+}
+<field-messages [fieldname]="fieldname"/>
+}

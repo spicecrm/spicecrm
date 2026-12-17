@@ -2,12 +2,13 @@
  * @module SystemComponents
  */
 import {
-    Component,
-    Input,
-    OnInit,
-    ChangeDetectorRef,
-    SkipSelf,
-    OnDestroy
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectorRef,
+  SkipSelf,
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {Router} from '@angular/router';
 import {Subscription} from 'rxjs';
@@ -29,6 +30,7 @@ declare var _: any;
     selector: 'system-navigation-manager-route-container',
     templateUrl: '../templates/systemnavigationmanagerroutecontainer.html',
     providers: [navigationtab],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SystemNavigationManagerRouteContainer implements OnInit, OnDestroy {

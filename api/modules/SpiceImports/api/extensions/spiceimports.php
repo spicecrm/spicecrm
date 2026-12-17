@@ -14,7 +14,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/SpiceImports/savedimports/{beanName}',
-        'oldroute'    => '/modules/SpiceImports/savedImports/{beanName}',
         'class'       => SpiceImportsController::class,
         'function'    => 'getSavedImports',
         'description' => 'get the saved spice imports',
@@ -31,7 +30,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/SpiceImports/filepreview',
-        'oldroute'    => '/modules/SpiceImports/filePreview',
         'class'       => SpiceImportsController::class,
         'function'    => 'getFilePreview',
         'description' => 'get the file reviews',
@@ -62,7 +60,6 @@ $routes = [
     [
         'method'      => 'delete',
         'route'       => '/module/SpiceImports/upf',
-        'oldroute'    => '/modules/SpiceImports/upf',
         'class'       => SpiceImportsController::class,
         'function'    => 'deleteImportFile',
         'description' => 'delete the import files',
@@ -71,7 +68,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/SpiceImports/import',
-        'oldroute'    => '/modules/SpiceImports/import',
         'class'       => SpiceImportsController::class,
         'function'    => 'saveFromImport',
         'description' => 'saves data from an imports',
@@ -90,7 +86,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/module/SpiceImports/{importId}/logs',
-        'oldroute'    => '/modules/SpiceImports/{importId}/logs',
         'class'       => SpiceImportsController::class,
         'function'    => 'getImportLog',
         'description' => 'get the spice import log entries',

@@ -1,147 +1,130 @@
-<td *ngFor="let field of itemFields">
-        <div class="slds-form-element slds-size--1-of-1 slds-truncate">
-            <div class="slds-form-element__control slds-size--1-of-1" [ngStyle]="divStyle">
-                @switch (field.type){
-                    @case('json'){
-                        @if (isEditMode(field)) {
-                            <div class="slds-grid">
-                                <system-input-text [(ngModel)]="entry.data[field.name]" class="slds-grow"/>
-                                <button (click)="openSourceCodeEditModal(entry, field.name, 'json')" class="slds-m-left--xx-small">
-                                    <system-button-icon icon="new_window"/>
-                                </button>
-                            </div>
-                        } @else {
-                            <span class="slds-truncate_container_25" style="max-width: 200px;">{{entry.data[field.name]}}</span>
-                        }
-                    }
-                    @case('css'){
-                        @if (isEditMode(field)) {
-                            <div class="slds-grid">
-                                <system-input-text [(ngModel)]="entry.data[field.name]" class="slds-grow"/>
-                                <button (click)="openSourceCodeEditModal(entry, field.name, 'css')" class="slds-m-left--xx-small">
-                                    <system-button-icon icon="new_window"/>
-                                </button>
-                            </div>
-                        } @else {
-                            <span class="slds-truncate_container_25" style="max-width: 200px;">{{entry.data[field.name]}}</span>
-                        }
-                    }
-                    @case('text'){
-                        @if (isEditMode(field)) {
-                            <textarea class="slds-textarea slds-scrollable--y" [(ngModel)]="entry.data[field.name]" ></textarea>
-                        }@else {
-                            <span class="slds-truncate_container_25" style="max-width: 200px;">{{entry.data[field.name]}}</span>
-                        }
-                    }
-                    @case('label'){
-                        <system-input-label [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]" ></system-input-label>
-                    }
-                    @case('date'){
-                        <system-input-date [disabled]="!isEditMode(field)" [ngModel]="entry.data[field.name]" (ngModelChange)="setFormattedDate(field.name, $event)" system-input-date-formatted [showCalendarButton]="false" ></system-input-date>
-                    }
-                    @case('module'){
-                        @if (isEditMode(field)) {
-                            <system-input-module system-input-module-display_asterisk [(ngModel)]="entry.data[field.name]"></system-input-module>
-                        } @else {
-                            <system-input-text disabled [(ngModel)]="entry.data[field.name]"></system-input-text>
-                        }
-                    }
-                    @case('fieldname'){
-                        @if(entry.data[field.modulefield] && entry.data[field.modulefield] != '*' && isEditMode(field)){
-                            <system-input-module-field [module]="entry.data[field.modulefield]" [(ngModel)]="entry.data[field.name]"></system-input-module-field>
-                        } @else if(entry.data[field.modulefield] && entry.data[field.modulefield] == '*' && isEditMode(field)) {
-                            <system-input-text></system-input-text>
-                        } @else {
-                            <system-input-text disabled [(ngModel)]="entry.data[field.name]"></system-input-text>
-                        }
-                    }
-                    @case('fieldset'){
-                        <system-input-fieldset [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-fieldset>
-                    }
-                    @case('filter'){
-                        <system-input-filter [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-filter>
-                    }
-                    @case('componentset'){
-                        <system-input-componentset [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-componentset>
-                    }
-                    @case('companycode'){
-                        <system-input-companycodes [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-companycodes>
-                    }
-                    @case('bool'){
-                        <system-checkbox [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"> </system-checkbox>
-                    }
-                    @case('boolean'){
-                        <system-checkbox [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"> </system-checkbox>
-                    }
-                    @case('foreign'){
-                        <system-select [disabled]="!isEditMode(field)" [ngModel]="entry.data[field.name] ? {id: entry.data[field.name], name: getForeignName(field.name)} : undefined" (ngModelChange)="entry.data[field.name] = $event.id">
-                            <system-select-option *ngFor="let foreignKey of getForeignKeys(field.name)" [value]="foreignKey.value" [display]="foreignKey.display"/>
-                        </system-select>
-                    }
-                    @case('role'){
-                        <administration-configurator-item-role [editmode]="true" [(fieldvalue)]="entry.data[field.name]"></administration-configurator-item-role>
-                    }
-                    @case('dictionary'){
-                        <system-input-dictionary [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-dictionary>
-                    }
-                    @case('version'){
-                        @if (isEditMode(field)) {
-                            <system-input-version [(ngModel)]="entry.data[field.name]"></system-input-version>
-                        } @else {
-                            <system-input-text [disabled]="true" [(ngModel)]="entry.data[field.name]"></system-input-text>
-                        }
-                    }
-                    @case('package'){
-                        @if (isEditMode(field)) {
-                            <system-input-package [(ngModel)]="entry.data[field.name]"></system-input-package>
-                        }@else {
-                            <system-input-text [disabled]="true" [(ngModel)]="entry.data[field.name]"></system-input-text>
-                        }
-                    }
-                    @case('country'){
-                        <system-input-country [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]" system-input-country-strict></system-input-country>
-                    }
-                    @case('number'){
-                        <system-input-number [disabled]="!isEditMode(field)" [asNumber]="true" precision="2" [(ngModel)]="entry.data[field.name]"/>
-                    }
-                    @case('color'){
-                        @if (isEditMode(field)) {
-                            <system-input-color [(ngModel)]="entry.data[field.name]"/>
-                        }@else {
-                            <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical--xx-small">
-                                <div style="width:16px; height: 16px;border: 1px solid #d2d2d2" [ngStyle]="{backgroundColor: entry.data[field.name]}"></div>
-                                <div class="slds-p-left--small">{{entry.data[field.name]}}</div>
-                            </div>
-                        }
-                    }
-                    @default{
-                        <system-input-text [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"/>
-                    }
-                }
-            </div>
-        </div>
+@for (field of itemFields; track field) {
+<td>
+  <div class="slds-form-element slds-size_1-of-1 slds-truncate">
+    <div class="slds-form-element__control slds-size_1-of-1" [ngStyle]="divStyle">
+      @switch (field.type){ @case('json'){ @if (isEditMode(field)) {
+      <div class="slds-grid">
+        <system-input-text [(ngModel)]="entry.data[field.name]" class="slds-grow" />
+        <button (click)="openSourceCodeEditModal(entry, field.name, 'json')" class="slds-m-left_xx-small">
+          <system-button-icon icon="new_window" />
+        </button>
+      </div>
+      } @else {
+      <span class="slds-truncate_container_25" style="max-width: 200px">{{entry.data[field.name]}}</span>
+      } } @case('jsonschema'){ @if (isEditMode(field)) {
+      <div class="slds-grid">
+        <system-input-text [(ngModel)]="entry.data[field.name]" class="slds-grow" />
+        <button (click)="openJsonSchemaEditorModal(entry, field.name)" class="slds-m-left_xx-small" system-title="LBL_JSON_SCHEMA_EDITOR">
+          <system-button-icon icon="new_window" />
+        </button>
+      </div>
+      } @else {
+      <span class="slds-truncate_container_25" style="max-width: 200px">{{entry.data[field.name]}}</span>
+      } } @case('css'){ @if (isEditMode(field)) {
+      <div class="slds-grid">
+        <system-input-text [(ngModel)]="entry.data[field.name]" class="slds-grow" />
+        <button (click)="openSourceCodeEditModal(entry, field.name, 'css')" class="slds-m-left_xx-small">
+          <system-button-icon icon="new_window" />
+        </button>
+      </div>
+      } @else {
+      <span class="slds-truncate_container_25" style="max-width: 200px">{{entry.data[field.name]}}</span>
+      } } @case('text'){ @if (isEditMode(field)) {
+      <textarea class="slds-textarea slds-scrollable_y" [(ngModel)]="entry.data[field.name]"></textarea>
+      }@else {
+      <span class="slds-truncate_container_25" style="max-width: 200px">{{entry.data[field.name]}}</span>
+      } } @case('label'){
+      <system-input-label [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-label>
+      } @case('date'){
+      <system-input-date [disabled]="!isEditMode(field)" [ngModel]="entry.data[field.name]" (ngModelChange)="setFormattedDate(field.name, $event)" system-input-date-formatted [showCalendarButton]="false"></system-input-date>
+      } @case('module'){ @if (isEditMode(field)) {
+      <system-input-module system-input-module-display_asterisk [(ngModel)]="entry.data[field.name]"></system-input-module>
+      } @else {
+      <system-input-text disabled [(ngModel)]="entry.data[field.name]"></system-input-text>
+      } } @case('fieldname'){ @if(entry.data[field.modulefield] && entry.data[field.modulefield] != '*' && isEditMode(field)){
+      <system-input-module-field [module]="entry.data[field.modulefield]" [(ngModel)]="entry.data[field.name]"></system-input-module-field>
+      } @else if(entry.data[field.modulefield] && entry.data[field.modulefield] == '*' && isEditMode(field)) {
+      <system-input-text></system-input-text>
+      } @else {
+      <system-input-text disabled [(ngModel)]="entry.data[field.name]"></system-input-text>
+      } } @case('fieldset'){
+      <system-input-fieldset [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-fieldset>
+      } @case('filter'){
+      <system-input-filter [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-filter>
+      } @case('componentset'){
+      <system-input-componentset [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-componentset>
+      } @case('companycode'){
+      <system-input-companycodes [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-companycodes>
+      } @case('bool'){
+      <system-checkbox [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-checkbox>
+      } @case('boolean'){
+      <system-checkbox [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-checkbox>
+      } @case('foreign'){
+      <system-select [disabled]="!isEditMode(field)" [ngModel]="entry.data[field.name] ? {id: entry.data[field.name], name: getForeignName(field.name)} : undefined" (ngModelChange)="entry.data[field.name] = $event.id">
+        @for (foreignKey of getForeignKeys(field.name); track foreignKey) {
+        <system-select-option [value]="foreignKey.value" [display]="foreignKey.display" />
+        }
+      </system-select>
+      } @case('role'){
+      <administration-configurator-item-role [editmode]="true" [(fieldvalue)]="entry.data[field.name]"></administration-configurator-item-role>
+      } @case('dictionary'){
+      <system-input-dictionary [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]"></system-input-dictionary>
+      } @case('version'){ @if (isEditMode(field)) {
+      <system-input-version [(ngModel)]="entry.data[field.name]"></system-input-version>
+      } @else {
+      <system-input-text [disabled]="true" [(ngModel)]="entry.data[field.name]"></system-input-text>
+      } } @case('package'){ @if (isEditMode(field)) {
+      <system-input-package [(ngModel)]="entry.data[field.name]"></system-input-package>
+      }@else {
+      <system-input-text [disabled]="true" [(ngModel)]="entry.data[field.name]"></system-input-text>
+      } } @case('country'){
+      <system-input-country [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]" system-input-country-strict></system-input-country>
+      } @case('number'){
+      <system-input-number [disabled]="!isEditMode(field)" [asNumber]="true" precision="2" [(ngModel)]="entry.data[field.name]" />
+      } @case('color'){ @if (isEditMode(field)) {
+      <system-input-color [(ngModel)]="entry.data[field.name]" />
+      }@else {
+      <div class="slds-grid slds-grid_vertical-align-center slds-p-vertical_xx-small">
+        <div style="width: 16px; height: 16px; border: 1px solid #d2d2d2" [ngStyle]="{backgroundColor: entry.data[field.name]}"></div>
+        <div class="slds-p-left_small">{{entry.data[field.name]}}</div>
+      </div>
+      } } @case ('enum') {
+      <system-select [(ngModel)]="entry.data[field.name]" [idOnly]="true" [emitInputValueOnEnterPress]="true" [disabled]="!isEditMode(field)">
+        @for (option of field.options; track option.value) {
+        <system-select-option [value]="option.value" [display]="language.getLabel(option.label)" />
+        }
+      </system-select>
+      } @default{
+      <system-input-text [disabled]="!isEditMode(field)" [(ngModel)]="entry.data[field.name]" />
+      } }
+    </div>
+  </div>
 </td>
-<td class="slds-theme--default" style="position: sticky; right: 0; z-index: 10">
-    <div *ngIf="!isEditMode()" class="slds-button-group slds-float--right" role="group">
-        <button class="slds-button slds-button--icon-border" (click)="setEditMode()">
-            <system-button-icon [icon]="'edit'" [size]="'small'"></system-button-icon>
-        </button>
-        <button class="slds-button slds-button--icon-border" (click)="copy(entry.id)">
-            <system-button-icon [icon]="'copy'" [size]="'small'"></system-button-icon>
-        </button>
-        <button class="slds-button slds-button--icon-border" (click)="delete()">
-            <system-button-icon [icon]="'delete'" [size]="'small'"></system-button-icon>
-        </button>
-    </div>
-    <div *ngIf="isEditMode()" class="slds-button-group slds-float--right" role="group">
-        <button class="slds-button slds-button--icon-border" (click)="goDetail()">
-            <system-button-icon [icon]="'expand'" [size]="'small'" ></system-button-icon>
-        </button>
-        <button class="slds-button slds-button--icon-border" (click)="setViewMode()">
-            <system-button-icon [icon]="'close'" [size]="'small'" ></system-button-icon>
-        </button>
-        <button class="slds-button slds-button--icon-border" [disabled]="!canSave" (click)="save()">
-            <system-button-icon [icon]="'check'" [size]="'small'"></system-button-icon>
-        </button>
-    </div>
+}
+<td class="slds-theme_default" style="position: sticky; right: 0; z-index: 10">
+  @if (!isEditMode()) {
+  <div class="slds-button-group slds-float_right" role="group">
+    <button class="slds-button slds-button_icon-border" (click)="setEditMode()">
+      <system-button-icon [icon]="'edit'" [size]="'small'"></system-button-icon>
+    </button>
+    <button class="slds-button slds-button_icon-border" (click)="copy(entry.id)">
+      <system-button-icon [icon]="'copy'" [size]="'small'"></system-button-icon>
+    </button>
+    <button class="slds-button slds-button_icon-border" (click)="delete()">
+      <system-button-icon [icon]="'delete'" [size]="'small'"></system-button-icon>
+    </button>
+  </div>
+  } @if (isEditMode()) {
+  <div class="slds-button-group slds-float_right" role="group">
+    <button class="slds-button slds-button_icon-border" (click)="goDetail()">
+      <system-button-icon [icon]="'expand'" [size]="'small'"></system-button-icon>
+    </button>
+    <button class="slds-button slds-button_icon-border" (click)="setViewMode()">
+      <system-button-icon [icon]="'close'" [size]="'small'"></system-button-icon>
+    </button>
+    <button class="slds-button slds-button_icon-border" [disabled]="!canSave" (click)="save()">
+      <system-button-icon [icon]="'check'" [size]="'small'"></system-button-icon>
+    </button>
+  </div>
+  }
 </td>

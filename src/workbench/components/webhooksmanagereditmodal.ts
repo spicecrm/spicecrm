@@ -2,8 +2,8 @@
  * @module WorkbenchModule
  */
 import {
-
-    Component, ComponentRef, OnInit
+  Component, ComponentRef, OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {backend} from "../../services/backend.service";
 import {language} from "../../services/language.service";
@@ -22,6 +22,7 @@ import {HooksManager} from "./hooksmanager";
     selector: 'web-hooks-manager-edit-modal',
     templateUrl: '../templates/webhooksmanagereditmodal.html',
     providers: [WebHooksManager, HooksManager],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class WebHooksManagerEditModal implements OnInit {

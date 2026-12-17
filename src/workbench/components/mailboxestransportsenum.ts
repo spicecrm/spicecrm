@@ -1,7 +1,7 @@
 /**
  * @module WorkbenchModule
  */
-import {Component} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from "@angular/core";
 import {language} from "../../services/language.service";
 import {metadata} from "../../services/metadata.service";
 import {model} from "../../services/model.service";
@@ -12,6 +12,7 @@ import {fieldGeneric} from "../../objectfields/components/fieldgeneric";
 
 @Component({
     templateUrl: "../templates/mailboxestransportsenum.html",
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MailboxesTransportsEnum extends fieldGeneric {

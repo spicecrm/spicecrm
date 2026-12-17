@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, ElementRef, Renderer2, Injector} from '@angular/core';
+import {Component, ElementRef, Renderer2, Injector, ChangeDetectionStrategy} from '@angular/core';
 import {modellist} from '../../services/modellist.service';
 import {modal} from '../../services/modal.service';
 import {toast} from '../../services/toast.service';
@@ -12,6 +12,7 @@ import {ObjectListViewSettingsSetfieldsModal} from "./objectlistviewsettingssetf
 @Component({
     selector: 'object-listview-settings',
     templateUrl: '../templates/objectlistviewsettings.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewSettings {

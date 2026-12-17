@@ -1,16 +1,21 @@
-<div class="slds-grid slds-grid--vertical-align-center">
-    <div *ngIf="item.displayName; else noDisplayname"><system-label [label]="item.displayName"></system-label></div>
-    <ng-template #noDisplayname>
-        <div>
-            <object-listview-aggregate-item-term *ngIf="item.from" [aggregate]="aggregate" [item]="{key: item.from}"></object-listview-aggregate-item-term>
-            <span *ngIf="!item.from">*</span>
-        </div>
-        <div class="slds-p-horizontal--xx-small">
-            -
-        </div>
-        <div>
-            <object-listview-aggregate-item-term *ngIf="item.to" [aggregate]="aggregate" [item]="{key: item.to}"></object-listview-aggregate-item-term>
-            <span *ngIf="!item.to">*</span>
-        </div>
-    </ng-template>
+<div class="slds-grid slds-grid_vertical-align-center">
+     @if (item.displayName) {
+     <div><system-label [label]="item.displayName"></system-label></div>
+     } @else {
+     <div>
+          @if (item.from) {
+          <object-listview-aggregate-item-term [aggregate]="aggregate" [item]="{key: item.from}"></object-listview-aggregate-item-term>
+          } @if (!item.from) {
+          <span>*</span>
+          }
+     </div>
+     <div class="slds-p-horizontal_xx-small">-</div>
+     <div>
+          @if (item.to) {
+          <object-listview-aggregate-item-term [aggregate]="aggregate" [item]="{key: item.to}"></object-listview-aggregate-item-term>
+          } @if (!item.to) {
+          <span>*</span>
+          }
+     </div>
+     }
 </div>

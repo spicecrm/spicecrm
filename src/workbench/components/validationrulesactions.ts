@@ -2,9 +2,10 @@
  * @module WorkbenchModule
  */
 import {
-    Component,
-    Input,
-    OnInit,
+  Component,
+  Input,
+  OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {modelutilities} from '../../services/modelutilities.service';
 import {metadata} from '../../services/metadata.service';
@@ -13,6 +14,7 @@ import {language} from '../../services/language.service';
 @Component({
     selector: 'validationrules-actions',
     templateUrl: '../templates/validationrulesactions.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ValidationRulesActions implements OnInit {

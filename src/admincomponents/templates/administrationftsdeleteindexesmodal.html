@@ -1,0 +1,41 @@
+<system-modal size="small">
+  <system-modal-header (close)="close()">
+    <system-label label="LBL_DELETE"/>
+  </system-modal-header>
+  <system-modal-content>
+    <div class="slds-p-around_small">
+      <div class="slds-p-bottom_x-small">
+        @if (emptyOnly()) {
+          <system-label label="MSG_FTS_DELETE_EMPTY_ONLY"/>
+        } @else {
+          <system-label label="MSG_FTS_DELETE_ALL"/>
+        }
+      </div>
+      <div class="slds-form-element slds-p-top_x-small">
+        <system-checkbox [ngModel]="deleteModuleIndexes()" (ngModelChange)="deleteModuleIndexes.set($event)">
+          <system-label label="LBL_FTS_DELETE_MODULE_INDEXES"/>
+        </system-checkbox>
+      </div>
+      @if (attachmentsIndexExists()) {
+        <div class="slds-form-element slds-p-top_x-small">
+          <system-checkbox [ngModel]="deleteAttachmentsIndex()" (ngModelChange)="deleteAttachmentsIndex.set($event)">
+            <system-label label="LBL_FTS_DELETE_ATTACHMENTS_INDEX"/>
+          </system-checkbox>
+        </div>
+      }
+      @if (!canConfirm()) {
+        <div class="slds-text-color_error slds-p-top_x-small">
+          <system-label label="MSG_FTS_SELECT_ONE_INDEX"/>
+        </div>
+      }
+    </div>
+  </system-modal-content>
+  <system-modal-footer>
+    <button type="button" class="slds-button slds-button_neutral" (click)="close()">
+      <system-label label="LBL_CANCEL"/>
+    </button>
+    <button type="button" class="slds-button slds-button_brand" [disabled]="!canConfirm()" (click)="confirm()">
+      <system-label label="LBL_DELETE"/>
+    </button>
+  </system-modal-footer>
+</system-modal>

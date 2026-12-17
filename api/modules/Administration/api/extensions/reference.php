@@ -22,7 +22,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/system/reference',
-        'oldroute'    => '/reference',
         'class'       => ReferenceController::class,
         'function'    => 'getCurrentSystemConf',
         'description' => 'get the current system Configuration',
@@ -31,7 +30,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/configuration/load/languages/{languages}',
-        'oldroute'    => '/load/languages/{languages}',
         'class'       => ReferenceController::class,
         'function'    => 'loadSystemLanguage',
         'description' => 'load the system languages',
@@ -49,7 +47,6 @@ $routes = [
     [
         'method'      => 'get',
         'route'       => '/configuration/load/configs',
-        'oldroute'    => '/load/configs',
         'class'       => ReferenceController::class,
         'function'    => 'cleanUpDefaultConf',
         'description' => 'cleanup and load the default configuration',

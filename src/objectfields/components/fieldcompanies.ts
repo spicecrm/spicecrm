@@ -1,7 +1,7 @@
 /**
  * @module ObjectFields
  */
-import {Component, OnInit} from '@angular/core';
+import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {Router} from '@angular/router';
 import {model} from '../../services/model.service';
 import {view} from '../../services/view.service';
@@ -20,6 +20,7 @@ import {fieldGeneric} from './fieldgeneric';
 @Component({
     selector: 'field-companies',
     templateUrl: '../templates/fieldcompanies.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class fieldCompanies extends fieldGeneric implements OnInit {
@@ -58,6 +59,38 @@ export class fieldCompanies extends fieldGeneric implements OnInit {
                 }
             }
         }
+    }
+
+    /**
+     * the company code id, read from the id field when bound to a relate field
+     */
+    get value(): string {
+        return this.model.getField(this.idFieldName);
+    }
+
+    /**
+     * sets the company code id into the id field and its name into every relate field of that id field, so a required relate field is filled as well
+     * @param id
+     */
+    set value(id: string) {
+        const fields: Record<string, string> = {[this.idFieldName]: id};
+        this.relateNameFieldNames.forEach(fieldName => fields[fieldName] = this.getName(id));
+        this.model.setFields(fields);
+    }
+
+    /**
+     * the field the company code id is stored in, the id field of the relate field when the field is bound to one
+     */
+    private get idFieldName(): string {
+        return this.metadata.getFieldDefs(this.model.module, this.fieldname)?.id_name ?? this.fieldname;
+    }
+
+    /**
+     * the relate fields of the module that show the name of the company code stored in the id field, e.g. companycode_name for companycode_id
+     */
+    private get relateNameFieldNames(): string[] {
+        const fieldDefs: Record<string, {name: string, type: string, id_name?: string}> = this.metadata.getModuleFields(this.model.module);
+        return Object.values(fieldDefs).filter(fieldDef => fieldDef.type == 'relate' && fieldDef.id_name == this.idFieldName).map(fieldDef => fieldDef.name);
     }
 
     get displayName(): string {

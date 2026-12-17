@@ -1,4 +1,6 @@
 <global-navigation-tabbed-menu-modules></global-navigation-tabbed-menu-modules>
-<global-navigation-tabbed-menu-tab *ngFor="let maintab of objectTabs; trackBy: trackByFn" [object]="maintab" [cdkDragDisabled]="maintab.pinned" cdkDrag [cdkDragData]="maintab" cdkDragBoundary=".globalnavigationtabbeddragboundary"></global-navigation-tabbed-menu-tab>
+@for (maintab of objectTabs(); track maintab.id) {
+<global-navigation-tabbed-menu-tab [object]="maintab" [cdkDragDisabled]="maintab.pinned" cdkDrag [cdkDragData]="maintab" cdkDragBoundary=".globalnavigationtabbeddragboundary"></global-navigation-tabbed-menu-tab>
+}
 <global-navigation-tabbed-more-tab class="slds-hidden"></global-navigation-tabbed-more-tab>
-<global-navigation-tabbed-browser class="slds-col--bump-left"></global-navigation-tabbed-browser>
+<global-navigation-tabbed-browser class="slds-col_bump-left"></global-navigation-tabbed-browser>

@@ -156,7 +156,7 @@ class LDAPAuthenticate implements AuthenticatorI
                 }
 
                 if ($userObj = $this->ldapAuthenticate($authData->username, $authData->password)) {
-                    return new AuthResponse($userObj->user_name, $this->getUserLdapValues($userObj));
+                    return new AuthResponse($userObj->user_name, optionalParams: $this->getUserLdapValues($userObj));
                 } else {
                     // if no connection made it, try Spice Authentication
                     if(!next($this->config['servers'])){

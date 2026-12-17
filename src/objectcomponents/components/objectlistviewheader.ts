@@ -1,7 +1,7 @@
 /**
  * @module ObjectComponents
  */
-import {Component, Input} from '@angular/core';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
 import {modellist} from '../../services/modellist.service';
 import {language} from '../../services/language.service';
 import {metadata} from '../../services/metadata.service';
@@ -29,6 +29,7 @@ import {layout} from "../../services/layout.service";
             ])
         ])
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectListViewHeader {
@@ -101,6 +102,21 @@ export class ObjectListViewHeader {
 
     get searchTerm(): string {
         return this.modellist.searchTerm;
+    }
+
+    /**
+     * the search term the attachments of the records are searched by
+     */
+    set searchTermAttachments(value: string) {
+
+        if (value == this.modellist.searchTermAttachments) return;
+
+        this.modellist.searchTermAttachments = value;
+        this.reloadList();
+    }
+
+    get searchTermAttachments(): string {
+        return this.modellist.searchTermAttachments;
     }
 
     /**

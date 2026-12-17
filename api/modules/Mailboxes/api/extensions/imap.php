@@ -18,7 +18,6 @@ $routes = [
     [
         'method'      => 'post',
         'route'       => '/module/Mailboxes/imap/folders',
-        'oldroute'    => '/mailboxes/imap/getmailboxfolders',
         'class'       => ImapController::class,
         'function'    => 'getMailboxFolders',
         'description' => '',

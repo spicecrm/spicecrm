@@ -1,36 +1,94 @@
-@if (oview.loading){
-    <div class="slds-size--1-of-1 slds-align--absolute-center" style="min-height: 300px">
-        <system-spinner message="LBL_LOADING"/>
-    </div>
+@if (oview.orgunits.length > 0 && !oview.loading) {
+<div class="slds-p-bottom_x-small slds-grid slds-grid_align-end slds-grid_vertical-align-center slds-wrap">
+  @if (breadcrumbs().length > 0 || focusPath().length > 0) {
+  <nav class="slds-grow slds-p-right_small" style="min-width: 0">
+    <ol class="slds-breadcrumb slds-list_horizontal slds-wrap">
+      @for (crumb of breadcrumbs(); track crumb.chartId) {
+      <li class="slds-breadcrumb__item"><a href="javascript:void(0);" (click)="openChart(crumb.chartId)">{{crumb.chartName}}</a></li>
+      <li class="slds-breadcrumb__item"><span class="slds-p-horizontal_x-small">{{crumb.unitName}}</span></li>
+      }
+      @if (focusPath().length > 0) {
+      <li class="slds-breadcrumb__item"><a href="javascript:void(0);" (click)="focusUnit(null)">{{chartName()}}</a></li>
+      @for (unit of focusPath(); track $index; let last = $last) {
+      @if (last) {
+      <li class="slds-breadcrumb__item"><span class="slds-p-horizontal_x-small slds-text-title_bold">{{unit.name}}</span></li>
+      } @else {
+      <li class="slds-breadcrumb__item"><a href="javascript:void(0);" (click)="focusUnit(unit.id)">{{unit.name}}</a></li>
+      }
+      }
+      } @else {
+      <li class="slds-breadcrumb__item"><span class="slds-p-horizontal_x-small slds-text-title_bold">{{chartName()}}</span></li>
+      }
+    </ol>
+  </nav>
+  }
+  @if (!isListMode()) {
+  <button class="slds-button slds-button_icon" [disabled]="zoom() <= minZoom" (click)="zoomout()" system-title="LBL_ZOOM_OUT">
+    <system-button-icon icon="zoomout"/>
+  </button>
+  <system-slider class="slds-p-horizontal_x-small" [min]="minZoom" [max]="maxZoom" [step]="zoomStep" [displayValue]="false" [ngModel]="zoom()" (ngModelChange)="setZoom($event)"/>
+  <button class="slds-button slds-button_icon" [disabled]="zoom() >= maxZoom" (click)="zoomin()" system-title="LBL_ZOOM_IN">
+    <system-button-icon icon="zoomin"/>
+  </button>
+  <span class="slds-text-body_small slds-text-color_weak slds-text-align_right slds-p-horizontal_x-small" style="width: 3.75rem; font-variant-numeric: tabular-nums">{{zoom()}} %</span>
+  }
+  <button class="slds-button slds-button_icon" (click)="expandAll()" system-title="LBL_EXPAND_ALL">
+    <system-button-icon icon="expand_all"/>
+  </button>
+  <button class="slds-button slds-button_icon slds-m-right_x-small" (click)="collapseAll()" system-title="LBL_COLLAPSE_ALL">
+    <system-button-icon icon="collapse_all"/>
+  </button>
+  @if (!isListMode()) {
+  @if (oview.layout() == 'compact') {
+  <button class="slds-button slds-button_icon slds-m-right_x-small" (click)="setLayout('classic')" system-title="LBL_LAYOUT_COMPACT">
+    <system-button-icon icon="rows"/>
+  </button>
+  } @else {
+  <button class="slds-button slds-button_icon slds-m-right_x-small" (click)="setLayout('compact')" system-title="LBL_LAYOUT_CLASSIC">
+    <system-button-icon icon="hierarchy"/>
+  </button>
+  }
+  <button class="slds-button slds-button_icon" (click)="fitToView()" system-title="LBL_FIT_TO_SCREEN">
+    <system-button-icon icon="expand_alt"/>
+  </button>
+  <button class="slds-button slds-button_icon" system-title="LBL_EXPORT" (click)="exportPng()">
+    <system-button-icon icon="download"/>
+  </button>
+  }
+  <button class="slds-button slds-button_icon" (click)="reload()" system-title="LBL_RELOAD">
+    <system-button-icon icon="refresh"/>
+  </button>
+</div>
 }
-<div class="slds-size--1-of-1 slds-p-around--small slds-scrollable--x">
-    <div #orgviewport class="slds-is-relative">
-        @if (oview.orgunits.length > 0 && !oview.loading) {
-            <orgunits-chart-connector/>
-            <div [ngStyle]="zoomedStyle">
-                <orgunits-chart-view-orgunit [orgunitid]="rootID"/>
-            </div>
+@if (oview.loading) {
+<div class="slds-size_1-of-1 slds-align_absolute-center" style="min-height: 300px">
+  <system-spinner message="LBL_LOADING"/>
+</div>
+}
+<div system-to-bottom-noscroll class="slds-grid slds-grid_vertical" [class.slds-hide]="oview.loading || oview.orgunits.length == 0">
+  @if (isListMode()) {
+  <div class="slds-grow slds-scrollable_y" style="min-height: 0">
+    <orgunits-chart-list/>
+  </div>
+  }
+  <div #orgviewport [class.slds-hide]="isListMode()" class="slds-grow slds-p-around_small slds-scrollable" style="min-height: 0" [style.cursor]="isPanning() ? 'grabbing' : 'grab'" (mousedown)="startPan($event)" (wheel)="zoomWithWheel($event)">
+    <div [ngStyle]="sizerStyle()" style="margin: 0 auto">
+      <div #orgcontent class="slds-is-relative" style="width: max-content; transform-origin: 0 0" [style.transform]="scaleTransform()">
+        @if (oview.orgunits.length > 0 && !oview.loading && !isListMode()) {
+        <orgunits-chart-connector/>
+        <!-- keyed by the unit so focusing another branch renders its nodes anew -->
+        @for (displayRootId of [rootID]; track displayRootId) {
+        <div orgunits-chart-view-orgunit [orgunitid]="displayRootId"></div>
         }
+        }
+      </div>
     </div>
+  </div>
 </div>
 @if (oview.orgunits.length == 0 && !oview.loading) {
-    <div class="slds-size--1-of-1 slds-box--border slds-align--absolute-center" style="min-height: 300px">
-        <button class="slds-button slds-button--neutral" (click)="add()">
-            <system-label label="LBL_ADDORGUNIT"/>
-        </button>
-    </div>
-}
-@if (oview.orgunits.length > 0 && !oview.loading) {
-    <div class="slds-p-top--small slds-grid slds-grid--align-end slds-grid--vertical-align-center">
-        <button [disabled]="oview.loading" class="slds-button slds-button--icon" (click)="zoomout()" system-title="LBL_RELOAD">
-            <system-button-icon icon="zoomout"/>
-        </button>
-        <system-slider class="slds-p-horizontal--x-small" min="10" max="100" step="10" [displayValue]="false" [(ngModel)]="zoom" ></system-slider>
-        <button [disabled]="oview.loading" class="slds-button slds-button--icon" (click)="zoomin()" system-title="LBL_RELOAD">
-            <system-button-icon icon="zoomin"/>
-        </button>
-        <button [disabled]="oview.loading" class="slds-button slds-button--icon" (click)="oview.loadOrgUnits()" system-title="LBL_RELOAD">
-            <system-button-icon icon="refresh"/>
-        </button>
-    </div>
+<div class="slds-size_1-of-1 slds-box_border slds-align_absolute-center" style="min-height: 300px">
+  <button class="slds-button slds-button_neutral" (click)="add()">
+    <system-label label="LBL_ADDORGUNIT"/>
+  </button>
+</div>
 }

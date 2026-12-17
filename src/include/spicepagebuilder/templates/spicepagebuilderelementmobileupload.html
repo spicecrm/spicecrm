@@ -1,0 +1,17 @@
+@if (!isEditMode) {
+<spice-page-builder-block-chrome [element]="element" icon="phone_portrait" label="LBL_MOBILE_UPLOAD"
+  (edit$)="edit()" (duplicate$)="duplicate()" (save$)="spicePageBuilderService.saveCustomElement(element, 'item')" (delete$)="delete$.emit()">
+  <article (dblclick)="edit()" class="spice-drop-zone-content" [ngStyle]="{padding: element.attributes?.padding}">
+    <div class="slds-grid slds-grid_vertical" inert>
+      <button type="button" class="slds-button slds-button_neutral slds-button_stretch slds-m-bottom_x-small"><system-label label="LBL_LP_MOBILEUPLOAD_TAKE_PHOTO"/></button>
+      <button type="button" class="slds-button slds-button_neutral slds-button_stretch"><system-label label="LBL_SELECT_FILE"/></button>
+    </div>
+  </article>
+</spice-page-builder-block-chrome>
+} @else {
+<system-section titlelabel="LBL_STYLING" [expanded]="true">
+  <div class="slds-size_1-of-1 slds-p-horizontal_xx-small slds-p-vertical_x-small">
+    <spice-page-builder-element-attributes [attributesList]="attributesList" [element]="element"/>
+  </div>
+</system-section>
+}
