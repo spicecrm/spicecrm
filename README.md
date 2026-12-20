@@ -5,9 +5,11 @@
 </p>
  
 <p align="center">
-  <img src="https://www.spicecrm.com/api/media/file/SpiceCRM_Logo_colored.svg" height="56" alt="SpiceCRM" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/images/headerimagedark.png" />
+    <img src="./assets/images/headerimage.png" height="56" alt="Spice" />
+  </picture>
 </p>
- 
 <h2 align="center">The configurable open-source CRM and business platform</h2>
  
 <p align="center">
